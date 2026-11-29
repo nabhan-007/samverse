@@ -151,7 +151,7 @@ export default function AdminUsers() {
                 </thead>
                 <tbody>
                   {users.map((user) => (
-                    <tr key={user._id} className="border-t border-slate-100">
+                    <tr key={user._id} className="border-t border-slate-100 transition-colors hover:bg-slate-50/70">
                       <td className="px-4 py-3 font-medium text-slate-900">
                         {user.name}
                       </td>

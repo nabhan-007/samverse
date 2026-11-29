@@ -9,3 +9,17 @@
 body {
   @apply bg-white text-slate-900 antialiased;
 }
+
+::selection {
+  background: #1a44d6;
+  color: #fff;
+}
+
+/* Chrome paints autofilled fields in its own blue, which breaks the palette. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #15171c;
+  caret-color: #15171c;
+  box-shadow: 0 0 0 100px #fff inset;
+}
