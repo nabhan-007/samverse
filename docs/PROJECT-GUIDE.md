@@ -286,8 +286,9 @@ assets and works offline.
 - Validation runs **twice**: `validators/authValidator.js` on the server, and
   the same rules inline in the form so the user sees the error before a round
   trip. The server copy is the one that counts.
-- Rules: name 3+ characters and no digits; `+91` followed by ten digits starting
-  6–9; password 8+ with upper case, lower case and a digit; passwords must match.
+- Rules: name 3+ characters and no digits; a 10-digit mobile starting 6–9, with
+  or without `+91` (the API stores the canonical `+91XXXXXXXXXX`); password 8+
+  with upper case, lower case and a digit; passwords must match.
 - `/signin` → `POST /user/auth/login`. A wrong email and a wrong password return
   the **same** `401 Invalid email or password`, so the response cannot be used to
   discover which addresses are registered.

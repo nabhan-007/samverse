@@ -4,6 +4,7 @@ import api from "../api/axios";
 import { clearAuth, getToken, getUser, setAuth } from "../api/auth";
 import Avatar from "../components/Avatar";
 import AddressModal from "../components/profile/AddressModal";
+import { formatPhone } from "../utils/phone";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -157,7 +158,7 @@ export default function Profile() {
             <div className="flex-1">
               <h2 className="text-xl font-bold text-slate-900">{profile.name}</h2>
               <p className="mt-0.5 text-sm text-slate-600">
-                {profile.phone} · {profile.email}
+                {formatPhone(profile.phone)} · {profile.email}
               </p>
               <p className="mt-1 text-xs text-slate-400">
                 Member since{" "}
@@ -224,7 +225,7 @@ export default function Profile() {
                   <p className="text-sm text-slate-500">
                     {address.address}, {address.city} {address.pin}
                   </p>
-                  <p className="text-sm text-slate-500">{address.phone}</p>
+                  <p className="text-sm text-slate-500">{formatPhone(address.phone)}</p>
 
                   <div className="mt-3 flex flex-wrap gap-2 text-xs font-medium">
                     <button

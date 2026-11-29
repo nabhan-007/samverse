@@ -4,6 +4,7 @@ const bcrypt = require("bcryptjs");
 const User = require("../models/userModel");
 const Address = require("../models/addressModel");
 const otpService = require("./otpService");
+const { normalizePhone } = require("../utils/phone");
 
 const fail = (message, status) => {
   const err = new Error(message);
@@ -34,7 +35,7 @@ const updateProfile = async (userId, { name, phone }) => {
   if (!user) fail("User not found", 404);
 
   user.name = name;
-  user.phone = phone;
+  user.phone = normalizePhone(phone);
   await user.save();
 
   return publicUser(user);
@@ -129,7 +130,12 @@ const createAddress = async (userId, body) => {
   const count = await Address.countDocuments({ userId });
   const isDefault = body.isDefault === true || count === 0;
 
-  const address = await Address.create({ ...body, userId, isDefault });
+  const address = await Address.create({
+    ...body,
+    phone: normalizePhone(body.phone),
+    userId,
+    isDefault,
+  });
   if (isDefault) await normaliseDefault(userId, address._id);
 
   return address;
@@ -142,7 +148,8 @@ const updateAddress = async (userId, addressId, body) => {
   // only these fields may change - body.userId must never be copied
   const fields = ["name", "label", "address", "city", "pin", "phone"];
   for (const key of fields)
-    if (body[key] !== undefined) address[key] = body[key];
+    if (body[key] !== undefined)
+      address[key] = key === "phone" ? normalizePhone(body[key]) : body[key];
   if (typeof body.isDefault === "boolean") address.isDefault = body.isDefault;
 
   await address.save();

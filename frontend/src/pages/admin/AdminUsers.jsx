@@ -3,6 +3,7 @@ import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import Avatar from "../../components/Avatar";
+import { formatPhone } from "../../utils/phone";
 
 const LIMIT = 8;
 
@@ -200,7 +201,7 @@ export default function AdminUsers() {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-slate-600">{user.email}</td>
-                      <td className="px-4 py-3 text-slate-600">{user.phone}</td>
+                      <td className="px-4 py-3 text-slate-600">{formatPhone(user.phone)}</td>
                       <td className="px-4 py-3 text-slate-600">
                         {joined(user.createdAt)}
                       </td>
@@ -259,7 +260,7 @@ export default function AdminUsers() {
                         <p className="truncate text-sm text-slate-600">
                           {user.email}
                         </p>
-                        <p className="text-sm text-slate-500">{user.phone}</p>
+                        <p className="text-sm text-slate-500">{formatPhone(user.phone)}</p>
                       </div>
                     </div>
                     <span

@@ -1,5 +1,6 @@
 const bcrypt = require("bcryptjs");
 const User = require("../models/userModel");
+const { normalizePhone } = require("../utils/phone");
 const otpService = require("./otpService");
 const { signToken } = require("../utils/token");
 
@@ -17,7 +18,7 @@ const requestSignup = async ({ name, email, phone, password }) => {
   return otpService.issue({
     email,
     purpose: "signup",
-    payload: { name, email, phone, passwordHash },
+    payload: { name, email, phone: normalizePhone(phone), passwordHash },
   });
 };
 

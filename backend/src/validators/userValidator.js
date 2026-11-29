@@ -1,5 +1,6 @@
+const { isPhone } = require("../utils/phone");
+
 const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-const isPhone = (v) => /^\+91[6-9]\d{9}$/.test(v);
 const isPin = (v) => /^\d{6}$/.test(String(v));
 const isCode = (v) => /^\d{6}$/.test(String(v));
 
@@ -19,7 +20,7 @@ const validateProfileUpdate = ({ name, phone }) => {
   else if (/\d/.test(name)) errors.name = "Name cannot contain numbers";
 
   if (!phone || !isPhone(phone))
-    errors.phone = "Enter a valid +91 mobile number";
+    errors.phone = "Enter a valid 10-digit mobile number";
 
   return errors;
 };
@@ -32,7 +33,7 @@ const validateAddress = ({ name, address, city, pin, phone }) => {
     errors.address = "Enter the full address";
   if (!city || city.trim().length < 2) errors.city = "City is required";
   if (!isPin(pin)) errors.pin = "PIN code must be 6 digits";
-  if (!isPhone(phone)) errors.phone = "Enter a valid +91 mobile number";
+  if (!isPhone(phone)) errors.phone = "Enter a valid 10-digit mobile number";
 
   return errors;
 };
