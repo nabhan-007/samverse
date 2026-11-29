@@ -454,6 +454,9 @@ All responses are JSON. Success is `{ success: true, ... }`; failure is
 - `authMiddleware` (`protect`) reads `Bearer`, verifies the JWT, re-loads the
   user, and rejects with `403` if `isBlocked`. Re-loading is what makes a block
   take effect immediately, even though the token is valid for 7 days.
+- The frontend answers that `403 Account blocked` with a response interceptor in
+  `api/axios.js`: it clears the token and lands on `/signin?blocked=1`, where the
+  page explains the block instead of looking like a random logout.
 - `adminMiddleware` (`adminOnly`) runs after `protect` and requires
   `role === "admin"`. Authentication says who you are; this says what you may
   touch.

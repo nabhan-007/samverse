@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
 import { setAuth } from "../api/auth";
 import AuthLayout from "../components/AuthLayout";
@@ -7,6 +7,8 @@ import SsoButtons from "../components/SsoButtons";
 
 export default function SignIn() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const blocked = params.get("blocked") === "1";
   const [form, setForm] = useState({ email: "", password: "" });
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
@@ -40,6 +42,16 @@ export default function SignIn() {
       subtitle="Enter your credentials to access your account."
     >
       <form onSubmit={submit} className="mt-6 space-y-4">
+        {blocked && !error && (
+          <p
+            role="status"
+            className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700"
+          >
+            Your account has been blocked. Contact support if you think this is
+            a mistake.
+          </p>
+        )}
+
         {error && (
           <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">
             {error}
