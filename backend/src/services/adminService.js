@@ -1,4 +1,7 @@
+const fs = require("fs");
+const path = require("path");
 const User = require("../models/userModel");
+const Address = require("../models/addressModel");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -26,7 +29,7 @@ const listUsers = async ({
 
   const [users, total] = await Promise.all([
     User.find(filter)
-      .select("name email phone isBlocked createdAt")
+      .select("name email phone isBlocked createdAt avatar")
       .sort(sortMap[sort] || sortMap.latest)
       .skip((pageNum - 1) * limitNum)
       .limit(limitNum),
@@ -56,4 +59,23 @@ const setBlocked = async (id, isBlocked) => {
   return { id: user._id, isBlocked: user.isBlocked };
 };
 
-module.exports = { listUsers, setBlocked };
+const deleteUser = async (id) => {
+  const user = await User.findOneAndDelete({ _id: id, role: "user" });
+  if (!user) {
+    const err = new Error("User not found");
+    err.status = 404;
+    throw err;
+  }
+
+  // the account is gone, so its addresses and uploaded photo must go too
+  await Address.deleteMany({ userId: user._id });
+  const file = user.avatar?.publicId;
+  if (file) {
+    const target = path.join(__dirname, "../../uploads/avatars", file);
+    fs.promises.unlink(target).catch(() => {});
+  }
+
+  return { id: user._id };
+};
+
+module.exports = { listUsers, setBlocked, deleteUser };

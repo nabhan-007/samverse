@@ -8,6 +8,7 @@ const {
   listUsers,
   blockUser,
   unblockUser,
+  deleteUser,
 } = require("../controllers/adminController");
 
 const router = express.Router();
@@ -16,5 +17,6 @@ router.post("/auth/login", validate(validateLogin), login);
 router.get("/users", protect, adminOnly, listUsers);
 router.patch("/users/:id/block", protect, adminOnly, blockUser);
 router.patch("/users/:id/unblock", protect, adminOnly, unblockUser);
+router.delete("/users/:id", protect, adminOnly, deleteUser);
 
 module.exports = router;

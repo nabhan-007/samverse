@@ -42,4 +42,13 @@ const unblockUser = async (req, res, next) => {
   }
 };
 
-module.exports = { login, listUsers, blockUser, unblockUser };
+const deleteUser = async (req, res, next) => {
+  try {
+    const data = await adminService.deleteUser(req.params.id);
+    res.json({ success: true, message: "User deleted", data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { login, listUsers, blockUser, unblockUser, deleteUser };
