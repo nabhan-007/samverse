@@ -64,17 +64,17 @@ export default function ChangeEmail({ currentEmail, onChanged }) {
 
   return (
     <div className="mt-4">
-      <div className="flex items-center justify-between rounded-lg bg-slate-50 px-4 py-3">
-        <div>
+      <div className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-4 py-3">
+        <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">
             Current email
           </p>
-          <p className="text-[15px] text-slate-800">{currentEmail}</p>
+          <p className="truncate text-[15px] text-slate-800">{currentEmail}</p>
         </div>
         {step === "idle" && (
           <button
             onClick={() => setStep("email")}
-            className="rounded-lg border border-brand px-4 py-2 text-sm font-medium text-brand hover:bg-brand/5"
+            className="shrink-0 rounded-lg border border-brand px-4 py-2 text-sm font-medium text-brand hover:bg-brand/5"
           >
             Change
           </button>

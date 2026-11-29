@@ -8,6 +8,7 @@ import VerifyOtp from "./pages/VerifyOtp";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Profile from "./pages/Profile";
+import EditProfile from "./pages/EditProfile";
 import AuthCallback from "./pages/AuthCallback";
 import AdminSignIn from "./pages/admin/AdminSignIn";
 import AdminUsers from "./pages/admin/AdminUsers";
@@ -25,6 +26,7 @@ function Storefront() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/profile/edit" element={<EditProfile />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
         </Routes>
       </main>

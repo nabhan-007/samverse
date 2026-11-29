@@ -87,7 +87,13 @@ export default function Header() {
             {user ? (
               <>
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-slate-200 text-xs font-bold text-slate-700">
-                  {user.name?.slice(0, 2).toUpperCase()}
+                  {user.name
+                    ?.split(" ")
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((w) => w[0])
+                    .join("")
+                    .toUpperCase()}
                 </span>
                 <span className="hidden sm:inline">{user.name?.split(" ")[0]}</span>
               </>

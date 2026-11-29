@@ -38,21 +38,24 @@ export default function AdminUsers() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setError("");
 
-    adminApi
-      .get("/admin/users", { params: { search: query, page, limit: LIMIT } })
-      .then(({ data }) => {
+    (async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const { data } = await adminApi.get("/admin/users", {
+          params: { search: query, page, limit: LIMIT },
+        });
         if (!alive) return;
         setUsers(data.users);
         setPagination(data.pagination);
-      })
-      .catch((err) => {
+      } catch (err) {
         if (!alive) return;
         setError(err.response?.data?.message || "Could not load users");
-      })
-      .finally(() => alive && setLoading(false));
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
 
     return () => {
       alive = false;

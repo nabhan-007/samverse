@@ -6,20 +6,14 @@ import { setAuth } from "../api/auth";
 export default function AuthCallback() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const [error, setError] = useState("");
+  const token = params.get("token");
+  const failed = params.get("error");
+  const [error, setError] = useState(
+    () => failed || (token ? "" : "No sign-in token received"),
+  );
 
   useEffect(() => {
-    const token = params.get("token");
-    const failed = params.get("error");
-
-    if (failed) {
-      setError(failed);
-      return;
-    }
-    if (!token) {
-      setError("No sign-in token received");
-      return;
-    }
+    if (failed || !token) return;
 
     localStorage.setItem("token", token);
     api
@@ -37,7 +31,7 @@ export default function AuthCallback() {
         localStorage.removeItem("token");
         setError("Could not finish sign-in. Try again.");
       });
-  }, [params, navigate]);
+  }, [token, failed, navigate]);
 
   return (
     <section className="flex flex-1 items-center justify-center bg-[#f4f7fd] px-4 py-16">
