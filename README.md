@@ -120,3 +120,13 @@ Admin: `/admin/login` `/admin/users`
 - Uploaded avatars land in `backend/uploads/avatars` and are served from `/uploads`.
 - Design deviations from the Figma file are logged in
   `FromHub/Module 16/Learnings/Project-RAW/FIGMA-CHANGES.md`.
+
+## Troubleshooting
+
+- **Page loads with no CSS.** The running Vite server cached an older
+  `src/index.css`; its file watcher misses the mass rewrite a `git checkout` /
+  branch switch does. Stop the frontend dev server and run `npm run dev` again.
+  Check with `curl http://localhost:5173/src/index.css` - if it contains
+  `@tailwind utilities` or `@apply`, the server is stale.
+- **Env changes ignored.** `node --watch` reloads code, not `.env`. Restart the
+  backend after editing `backend/.env`.
