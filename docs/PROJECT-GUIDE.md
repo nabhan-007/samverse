@@ -224,7 +224,7 @@ main            ← only ever receives merged pull requests
 
 - `main` is never committed to directly. Every block of work is a feature branch
   off `week-1`, pushed, opened as a pull request, and squash-merged.
-- 17 pull requests are merged. Each title states what changed, so `git log` on
+- Every block is merged as a pull request. Each title states what changed, so `git log` on
   `main` reads as a build history rather than a list of "update" commits.
 - `.env`, `node_modules`, `dist` and `uploads` are gitignored. No secret has ever
   been committed.
