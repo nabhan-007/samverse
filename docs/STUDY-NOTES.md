@@ -70,6 +70,7 @@ proven.
 | Validation | `validators/authValidator.js`, `validators/userValidator.js` |
 | Avatar upload | `middlewares/uploadMiddleware.js` (multer, 2MB, jpg/png/webp) |
 | Storefront shell | `frontend/src/App.jsx` → `Storefront` |
+| Profile display / edit | `pages/Profile.jsx` (display), `pages/EditProfile.jsx` (edit) |
 | Admin shell | `frontend/src/App.jsx` → `Admin`, `components/admin/AdminShell.jsx` |
 | Token storage | `frontend/src/api/auth.js` (user), `api/admin.js` (admin) |
 | API client | `frontend/src/api/axios.js` |
@@ -120,7 +121,10 @@ the code is sent, so the plain password never touches the database or the mail.
 
 - `GET /user/profile` returns `{ id, name, email, phone, role, avatar, provider,
   emailVerified, createdAt }` — never `passwordHash`.
-- Display and edit are the same page with an `editing` flag; nothing reloads.
+- **Two pages, as the module asks.** `/profile` displays (avatar, name, phone,
+  email, addresses). `/profile/edit` edits (name + phone with Save/Cancel, the
+  email-change flow, the password form). The display page links to the edit page;
+  Cancel goes back without saving.
 - Avatar: `POST /user/profile/avatar` with `multipart/form-data`, multer writes to
   `uploads/avatars`, the file is served by `express.static("/uploads")`, and the
   previous file is deleted after a successful save.
@@ -188,12 +192,12 @@ the code is sent, so the plain password never touches the database or the mail.
 2. Open Gmail, read the code, type it in `/verify-otp`; show the countdown;
    let it expire once and use **Resend code**.
 3. Land on `/` with your name in the header.
-4. `/profile` — change the photo, edit the name, add an address, set it default,
-   delete it and cancel the confirm.
-5. Change password, then sign out and sign in with the new one.
+4. `/profile` — change the photo, add an address, set it default, delete it and
+   cancel the confirm. Then **Edit Profile** → change the name → Save → back on
+   the display page. Show Cancel discarding a change.
+5. On the edit page, change password, then sign out and sign in with the new one.
 6. `/forgot-password` — full reset.
-7. Sign in with Google (if keys exist) to show SSO; otherwise explain the flow
-   and show `503 sign-in is not configured yet`.
+7. Sign in with Google, then sign out and sign in with Facebook — both live.
 8. `/admin/login` → user list → search `rahul` → clear → page 2 → block → confirm
    → unblock.
 9. Back on the storefront, try to sign in as the blocked user: `403 Account blocked`.
@@ -224,9 +228,9 @@ the code is sent, so the plain password never touches the database or the mail.
    E1, E9 and E10: cart icon, wider search, Facebook button, gradient hero,
    invented mobile layout, screens Figma never had, and the profile blocks that
    M16 scope excludes.
-10. **What is not finished?** Real OAuth keys (code is ready, apps unregistered),
-    no IP rate limit, addresses are not wired into checkout because orders are
-    out of scope.
+10. **What is not finished?** No IP rate limit on `resendotp`/`forgotpassword`,
+    addresses are not wired into checkout because orders are out of scope, and
+    there is no automated test suite — verification was manual in a browser.
 
 ---
 
