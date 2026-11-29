@@ -1,0 +1,524 @@
+# Samverse — project guide
+
+This document explains how the whole project is built: the shape of the system,
+what every folder is for, how each of the five exam portals is implemented, and
+why the code is arranged the way it is. Read this once and you can answer
+questions about any file in the repository.
+
+For review answers in spoken form, use `STUDY-NOTES.md`. This file is the map;
+that one is the script.
+
+---
+
+## 1. What the project is
+
+Samverse is a Samsung-style e-commerce storefront. It is deliberately **not** a
+working shop: products, cart, orders, wishlist, coupons, returns, referrals and
+reports are outside Module 16 and are not implemented.
+
+What is implemented is the part the module grades — **identity and account
+management**:
+
+- a visitor can create an account, prove they own the email with a real code,
+  sign in with a password or with Google / Facebook, and recover a forgotten
+  password;
+- a signed-in shopper can see their profile, change their photo, name and phone,
+  change their email (proving the new one with a code), change their password,
+  and manage delivery addresses;
+- staff can sign in to a separate console, search accounts, page through them and
+  block or unblock any of them.
+
+Everything else on the home page is a static catalogue that exists so the screen
+looks finished.
+
+---
+
+## 2. The shape of the system
+
+Two separate applications in one repository.
+
+```
+Browser
+  │
+  ├── http://localhost:5173 ── React SPA (Vite)  ── frontend/
+  │        │
+  │        └── axios, JSON, Bearer token ──► http://localhost:5000
+  │                                              Express API ── backend/
+  │                                                   │
+  │                                                   └── Mongoose ──► MongoDB
+  └── Google / Facebook ── OAuth redirect back to the API ──► SPA
+```
+
+- The frontend is a single-page app. It never renders HTML on the server; it
+  fetches JSON and draws the result.
+- The backend is a JSON API only. It has no views and no templating engine.
+- MongoDB runs on the same machine. Only ports 5000 and 5173 ever need to leave
+  the laptop.
+
+Why two apps instead of server-rendered pages: the exam asks for a separate
+admin surface and a mobile-reachable link. A JSON API can be consumed by both
+surfaces and by a phone through a forwarded port without rewriting anything.
+
+---
+
+## 3. Folder map
+
+### 3.1 Backend — `backend/`
+
+```
+backend/
+├── src/
+│   ├── server.js          reads .env, connects Mongo, starts listening
+│   ├── app.js             builds the Express app, mounts routes, /health, /uploads
+│   ├── config/db.js       Mongoose connection
+│   ├── routes/            URL → controller, nothing else
+│   ├── controllers/       read req, call a service, write res
+│   ├── services/          all business rules; throws Error with .status
+│   ├── models/            Mongoose schemas only
+│   ├── middlewares/       auth, admin check, validation runner, upload, errors
+│   ├── validators/        pure functions returning { field: message }
+│   └── utils/             mailer, JWT signing, seed scripts
+├── uploads/avatars/       written by multer, gitignored
+└── .env                   secrets, gitignored
+```
+
+Each folder has exactly one job:
+
+| Layer | May do | May not do |
+|---|---|---|
+| Route | pick the middleware chain for a URL | contain logic |
+| Validator | return an object of field errors | touch the database |
+| Controller | read `req`, call one service, send `res` | contain business rules |
+| Service | all rules, database access, throw `Error` with `.status` | know about `req` / `res` |
+| Model | describe the data and its indexes | contain rules |
+
+The payoff is visible in one place: `authService.login` is called by **both**
+`authController.login` (shoppers) and `adminController.login` (staff). The rule
+"blocked accounts cannot sign in" exists once, not twice.
+
+### 3.2 Frontend — `frontend/`
+
+```
+frontend/src/
+├── main.jsx               React root
+├── App.jsx                two routers: /admin/* and everything else
+├── index.css              Tailwind entry + brand tokens
+├── api/
+│   ├── axios.js           base URL, attaches the user token
+│   ├── auth.js            token + user in localStorage, useAuth() hook
+│   └── admin.js           separate axios instance with the admin token
+├── components/
+│   ├── Header.jsx         storefront header, reflects signed-in state
+│   ├── Footer.jsx         dark four-column footer
+│   ├── AuthLayout.jsx     split layout used by every auth screen
+│   ├── OtpInput.jsx       six-box code input with paste + arrow keys
+│   ├── SsoButtons.jsx     Google and Facebook buttons
+│   ├── DeviceArt.jsx      inline SVG phones/tablets/watches/buds
+│   ├── profile/           AddressModal, ChangeEmail, ChangePassword
+│   └── admin/             AdminShell, ConfirmDialog
+├── pages/
+│   ├── Home.jsx           static storefront home
+│   ├── SignIn / SignUp / VerifyOtp / ForgotPassword / ResetPassword
+│   ├── Profile.jsx        display page
+│   ├── EditProfile.jsx    edit page (name, phone, email, password)
+│   ├── AuthCallback.jsx   receives ?token= from the OAuth redirect
+│   └── admin/             AdminSignIn, AdminUsers
+├── data/products.js       hardcoded catalogue for the home page
+└── hooks/useCountdown.js  shared second-ticker (OTP timer, deals timer)
+```
+
+`App.jsx` is worth reading first. It splits the app in two:
+
+```jsx
+<Route path="/admin/*" element={<Admin />} />   // no header, no footer
+<Route path="*" element={<Storefront />} />     // header + main + footer
+```
+
+That is why the admin console has no shop chrome, and why `/admin/anything`
+cannot accidentally fall through to the storefront.
+
+---
+
+## 4. One request, end to end
+
+Take `POST /user/auth/register`, the first half of signup.
+
+1. `app.js` mounts `authRoutes` at `/user/auth`.
+2. `authRoutes.js` applies `validate(validateRegister)` to the route.
+3. `validateMiddleware` runs the validator, gets `{ email: "…" }` back, and if it
+   is non-empty responds `400 { success:false, message:"Validation failed", errors }`
+   — the frontend paints those under the fields.
+4. `authController.register` takes the four fields off `req.body` and calls
+   `authService.requestSignup`.
+5. The service rejects a duplicate email with `409`, hashes the password with
+   bcrypt, and hands `{ name, email, phone, passwordHash }` to
+   `otpService.issue` as the **payload**.
+6. `otpService` makes a 6-digit code with `crypto.randomInt`, upserts one `Otp`
+   document for `email + purpose`, sets `expiresAt = now + 120s`, and mails it.
+7. The response is `201 { data: { email, expiresIn: 120 } }`. **No token.**
+
+Step 7 is the part people ask about. Registration does not create a user. It
+reserves a pending signup, with the password already hashed, inside the OTP
+document. The `users` row is only written once the code is proven — so an
+unverified email can never hold an account.
+
+---
+
+## 5. Data model
+
+Three collections. Every relationship is explicit.
+
+### `users`
+
+| Field | Type | Notes |
+|---|---|---|
+| `name`, `email`, `phone` | String | `email` unique, lowercased |
+| `passwordHash` | String | bcrypt, cost 10; random for SSO-only accounts |
+| `provider` | `local` / `google` / `facebook` | how the account signs in |
+| `providerId` | String | the id at that provider; `provider + providerId` is how SSO finds you |
+| `role` | `user` / `admin` | checked by `adminMiddleware` |
+| `isBlocked` | Boolean | re-read on **every** request by `authMiddleware` |
+| `avatar` | `{ url, publicId }` | only `url` is used; files live on disk |
+| `emailVerified` | Boolean | true after OTP signup or SSO |
+| `pendingEmail` | String | reserved for an in-flight email change |
+| `mustChangePassword`, `walletBalance`, `referralCode`, `referredBy` | — | carried over from the module-12 schema plan, not exposed by any M16 screen |
+
+`timestamps: true` adds `createdAt`, which is what the admin table sorts on.
+
+### `addresses`
+
+`userId` (indexed), `name`, `label`, `address`, `city`, `pin`, `phone`,
+`isDefault`. Every query is scoped by `userId`, so there is no endpoint that can
+read or write another user's row.
+
+### `otps`
+
+`email`, `purpose` (`signup` / `reset` / `email-change`), `code`, `payload`,
+`attempts`, `expiresAt`.
+
+A **unique index on `email + purpose`** is the core design decision: a signup
+code, a password-reset code and an email-change code for the same address can
+never overwrite each other, and requesting a second code for the same purpose
+replaces the first rather than creating a pile.
+
+`payload` is what makes resend cheap. For a signup it holds the hashed password
+and the typed details, so a user whose code expired can press **Resend code**
+without retyping the form.
+
+---
+
+## 6. Portal 1 — Git setup
+
+Repository: `github.com/nabhan-007/samverse`.
+
+```
+main            ← only ever receives merged pull requests
+└── week-1      ← the integration branch for this module
+    ├── auth-login
+    ├── admin
+    ├── frontend
+    ├── otp-signup
+    ├── auth-extras
+    └── ...
+```
+
+- `main` is never committed to directly. Every block of work is a feature branch
+  off `week-1`, pushed, opened as a pull request, and squash-merged.
+- 13 pull requests are merged. Each title states what changed, so `git log` on
+  `main` reads as a build history rather than a list of "update" commits.
+- `.env`, `node_modules`, `dist` and `uploads` are gitignored. No secret has ever
+  been committed.
+
+This is what the portal asks for: initialise a repository, branch for development
+and for feature work, commit and push regularly.
+
+---
+
+## 7. Portal 2 — Admin side
+
+### Sign in
+
+`/admin/login` → `POST /admin/auth/login` → `adminController.login` →
+`authService.login` (the same function the shopper login uses) → then a check
+that `role === "admin"`, otherwise `403 Admin access only`.
+
+The admin token is stored under a **different localStorage key** (`adminToken`,
+`adminUser`) and sent by a **separate axios instance** (`api/admin.js`). That
+means signing into the console does not sign you into the store, and the two
+sessions can coexist while you demo.
+
+### User management
+
+`/admin/users` → `GET /admin/users?search=&page=&limit=` → `adminService.listUsers`.
+
+| Requirement | Where it is done |
+|---|---|
+| Search with a clear button, backend | `adminService` builds `$or` over name/email/phone with `escapeRx` on the input; the input has an ✕ that resets the query and page |
+| Pagination, backend | `skip((page-1)*limit).limit(limit)` plus `countDocuments` for `totalPages`; the table shows `Page X of Y` with Previous / Next |
+| Latest first | `sortMap.latest = { createdAt: -1 }` is the default |
+| Block / unblock with confirmation | `PATCH /admin/users/:id/block|unblock`; the UI opens `ConfirmDialog` first and explains what will happen |
+
+`escapeRx` escapes regex metacharacters before `new RegExp(...)`, so typing `.*`
+or `(` searches for those characters literally instead of crashing the server or
+widening the query.
+
+Two smaller decisions in the same screen: typing is debounced by 350 ms so a
+search does not fire on every keystroke, and a new search resets to page 1 so you
+never land on an empty page 3.
+
+---
+
+## 8. Portal 3 — User side
+
+### Home
+
+`/` renders `pages/Home.jsx` from `data/products.js`. Six sections in Figma order:
+hero, four category tiles, Featured Products, Deals of the Day with a live
+countdown, Best Sellers, Recently Viewed. Product data is hardcoded and no
+product API exists — the screen is graded, the catalogue is not. The device
+pictures are inline SVG (`components/DeviceArt.jsx`), so the page needs no image
+assets and works offline.
+
+### Signup and login with validation
+
+- `/signup` collects name, phone, email, password, confirm.
+- Validation runs **twice**: `validators/authValidator.js` on the server, and
+  the same rules inline in the form so the user sees the error before a round
+  trip. The server copy is the one that counts.
+- Rules: name 3+ characters and no digits; `+91` followed by ten digits starting
+  6–9; password 8+ with upper case, lower case and a digit; passwords must match.
+- `/signin` → `POST /user/auth/login`. A wrong email and a wrong password return
+  the **same** `401 Invalid email or password`, so the response cannot be used to
+  discover which addresses are registered.
+
+### Signup with OTP (timer and resend)
+
+1. `/signup` submits → `POST /user/auth/register` → `201 { expiresIn: 120 }`.
+2. The SPA navigates to `/verify-otp` with `{ email, expiresIn }` in router state.
+3. `useCountdown` ticks down from 120 and shows `Expires in 01:45`.
+4. `POST /user/auth/verifyotp` checks in this order: **exists → expired → too
+   many attempts → wrong code → correct**. A wrong code returns
+   `400 Invalid code. N attempts left.`
+5. On success the OTP document is deleted, the user is created with
+   `emailVerified: true`, and `{ token, user }` comes back.
+6. When the timer hits zero the screen says **Code expired** and enables
+   **Resend code**, which calls `POST /user/auth/resendotp`. Resend re-issues a
+   code against the stored payload, so the form does not need to be retyped.
+
+Limits: 120 s TTL, 5 attempts, one document per `email + purpose`.
+
+### Single sign-on (Google and Facebook)
+
+No Passport. The code flow is done by hand in `services/oauthService.js` and
+`controllers/oauthController.js`:
+
+1. `GET /user/auth/google` builds the provider URL with a random `state` stored in
+   an **httpOnly SameSite=Lax cookie**, then redirects.
+2. The provider returns to `GET /user/auth/google/callback` with `code` and
+   `state`. A mismatched `state` is rejected — that is the CSRF guard.
+3. The code is exchanged for an access token (`POST` with a form body for both
+   providers), then the profile is fetched.
+4. The account is resolved in this order: match `provider + providerId` → match
+   by email (and link the provider onto the existing row) → otherwise create a
+   new user with a random password hash and `emailVerified: true`.
+5. The API redirects to `${FRONTEND_URL}/auth/callback?token=…`. `AuthCallback.jsx`
+   stores the token, loads the profile and goes home.
+
+Facebook's Graph API is pinned to `v26.0` in `oauthService.js`; older versions
+are retired.
+
+### Forgot password
+
+`/forgot-password` → `POST /user/auth/forgotpassword` issues a `reset` code →
+`/reset-password` → `POST /user/auth/newpassword` verifies the code and saves the
+new hash. Reusing a code after it has been used returns
+`400 No active code. Request a new one.`
+
+An unknown email returns `404 No account with this email`. That is a deliberate,
+documented simplification: a production site would answer `200` regardless so the
+form cannot be used to enumerate accounts.
+
+### Profile
+
+Two pages, as the module asks.
+
+- **`/profile` — display.** Avatar (click to replace), name, phone, email, member
+  since, the saved address list, and buttons to edit or sign out.
+- **`/profile/edit` — edit.** Name and phone with a **Save Profile Changes**
+  button in the page header, the registered email with a verified badge, the
+  change-email flow, and the change-password form. **Cancel** returns without
+  saving.
+
+| Detail | How |
+|---|---|
+| Profile image | `POST /user/profile/avatar`, `multipart/form-data`, multer writes to `uploads/avatars`, served by `express.static("/uploads")`; the previous file is deleted after a successful save; 2 MB, jpg/png/webp |
+| Address | shown on the display page, managed through `AddressModal` |
+| Email change | `POST /user/email-change` issues a code to the **new** address with `payload: { userId }`; `POST /user/email-change/verify` checks the code, checks it belongs to this user, checks the address is free, then swaps it |
+| Change password | `PUT /user/change-password` needs the current password; SSO accounts are refused because they have no password to change |
+
+Splitting the pages matters for more than tidiness: the display page is a read
+surface, so the destructive and multi-step actions (email change, password
+change) are one click away instead of permanently on screen.
+
+### Address management
+
+`GET/POST /user/addresses`, `PUT/DELETE /user/addresses/:id`.
+
+- Every query carries `userId: req.user.id`.
+- Exactly one default: the first address is forced to default, setting a new
+  default unsets the rest, deleting the default promotes the newest remaining
+  one.
+- Delete is a two-step confirm in the UI (`Delete` → `Confirm delete` / `Keep`),
+  so nothing is destroyed on a single misclick.
+
+---
+
+## 9. Portal 4 — Project structure
+
+The requirement is separation of concerns (routes, controllers, models,
+services) and consistent naming. Both are literal here:
+
+- Every backend folder is named for its layer, and every file inside is named
+  `<feature><Layer>.js` — `authRoutes`, `authController`, `authService`,
+  `authValidator`, `authMiddleware`.
+- A feature never reaches across a layer. Routes import controllers; controllers
+  import services; services import models. Nothing imports upward.
+- Errors are one shape everywhere: services throw `Error` with a `.status`, and
+  `middlewares/errorMiddleware.js` turns that into
+  `{ success: false, message }`. Multer's file-size error and Mongo's duplicate
+  key error are mapped there too, so the client sees one format.
+- Validation lives in `validators/` as pure functions returning
+  `{ field: message }`, which is why the same object can be rendered under the
+  fields and returned as JSON.
+
+---
+
+## 10. Portal 5 — Make it live
+
+VS Code port forwarding, no hosting. Both ports are forwarded and set to
+**Public**, and the reviewer opens the `5173` address.
+
+The full procedure, including what to change in `.env` and in the two OAuth
+consoles, is in `PORT-FORWARDING.md`. Two things that bite if forgotten:
+
+- `frontend/.env` must point `VITE_API_URL` at the forwarded **5000** address,
+  and Vite only reads it at boot.
+- `vite.config.js` lists `server.allowedHosts: [".devtunnels.ms"]`. Vite rejects
+  unknown `Host` headers, so without that entry the forwarded URL answers
+  `Blocked request. This host is not allowed.`
+
+---
+
+## 11. API reference
+
+All responses are JSON. Success is `{ success: true, ... }`; failure is
+`{ success: false, message }`, plus `errors: { field: message }` for validation.
+
+### Auth — `/user/auth`
+
+| Method | Path | Body | Result |
+|---|---|---|---|
+| POST | `/register` | name, email, phone, password, confirmPassword | `201 { data:{ email, expiresIn } }` |
+| POST | `/verifyotp` | email, code | `200 { token, user }` |
+| POST | `/resendotp` | email | `200 { data:{ email, expiresIn } }` |
+| POST | `/login` | email, password | `200 { token, user }` |
+| POST | `/forgotpassword` | email | `200` |
+| POST | `/newpassword` | email, code, password, confirmPassword | `200 { token }` |
+| GET | `/google`, `/facebook` | — | `302` to the provider |
+| GET | `/:provider/callback` | — | `302` to the SPA with `?token=` |
+
+### Profile — `/user` (Bearer token required)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/profile` | own profile, never `passwordHash` |
+| PUT | `/profile` | name + phone |
+| POST | `/profile/avatar` | multipart image upload |
+| PUT | `/change-password` | current + new password |
+| POST | `/email-change` | code to the new address |
+| POST | `/email-change/verify` | confirm the new address |
+| GET / POST | `/addresses` | list / add |
+| PUT / DELETE | `/addresses/:id` | edit / remove |
+
+### Admin — `/admin`
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | `/auth/login` | — | staff sign-in |
+| GET | `/users` | admin | `search`, `page`, `limit`, `sort` |
+| PATCH | `/users/:id/block` | admin | block |
+| PATCH | `/users/:id/unblock` | admin | unblock |
+
+### Guards
+
+- `authMiddleware` (`protect`) reads `Bearer`, verifies the JWT, re-loads the
+  user, and rejects with `403` if `isBlocked`. Re-loading is what makes a block
+  take effect immediately, even though the token is valid for 7 days.
+- `adminMiddleware` (`adminOnly`) runs after `protect` and requires
+  `role === "admin"`. Authentication says who you are; this says what you may
+  touch.
+
+---
+
+## 12. UI system
+
+- Tailwind 4 through `@tailwindcss/vite`. Brand tokens live in `index.css`:
+  `--color-brand: #1a44d6`, `--color-brand-dark: #12339f`, `--color-ink: #15171c`.
+- Storefront pages: white or `#f4f7fd` canvas, white cards with a 1 px
+  `slate-200` border, `rounded-2xl`, no heavy shadows.
+- Auth screens share `AuthLayout` — a dark gradient panel on the left with a
+  headline, the form on the right. The admin sign-in deliberately does **not**
+  use it: it is a light staff tool, and a full-bleed black page read as a
+  marketing hero.
+- Layout rule: a short page fills the first screen and the footer starts exactly
+  at the fold; a long page scrolls. The storefront `<main>` carries
+  `min-h-[calc(100dvh-65px)]` to make that hold.
+- Every deliberate difference from the Figma file is recorded in
+  `FIGMA-CHANGES.md` with a reason, so nothing looks accidental.
+
+---
+
+## 13. Decisions worth defending
+
+| Decision | Why |
+|---|---|
+| Express, not Next | The module is about routing, controllers and services; a framework that generates them would hide the work being graded |
+| Layered backend, no logic in controllers | One rule, one place — `authService.login` serves both shopper and admin sign-in |
+| OTP stored in its own collection | Signup, reset and email-change codes must not collide; a unique index on `email + purpose` guarantees it |
+| Password hashed before the code is sent | The plain password never touches the database or an email |
+| Token in `localStorage` | Simple and demo-friendly. Trade-off accepted and documented: it is readable by JavaScript, so it is XSS-sensitive |
+| Blocking re-checked on every request | A block must bite immediately, not when the 7-day token expires |
+| Raw OAuth instead of Passport | Two providers, one redirect; the flow is ~120 lines and can be explained line by line |
+| Avatars on local disk, not Cloudinary | No third-party account, no key to leak, and `express.static` is one line |
+| Static catalogue on the home page | Products are out of scope; the screen is graded, the API is not |
+
+---
+
+## 14. What is deliberately absent
+
+Listed here so nobody has to guess whether something is missing or skipped.
+
+- **Products, product detail, cart, checkout, orders, wishlist, coupons,
+  returns, referrals, wallet, support** — outside Module 16. The header's heart
+  and cart icons are decorative buttons, not links to missing pages.
+- **Refresh tokens** — one 7-day JWT. A refresh pair is the hardening step, not
+  an exam requirement.
+- **Rate limiting** on `resendotp` and `forgotpassword` — a determined sender
+  could spam a mailbox. Documented gap, not an oversight.
+- **Email enumeration protection on forgot-password** — it answers `404` for an
+  unknown address so the demo is easy to follow.
+- **Cloud image storage** — avatars are local files.
+- **Tests** — verification for this project is manual, in a real browser, screen
+  by screen. There is no test suite.
+
+---
+
+## 15. Reading order if you have ten minutes
+
+1. `backend/src/app.js` — see the three mount points.
+2. `backend/src/routes/authRoutes.js` — see the middleware chain.
+3. `backend/src/services/authService.js` — see where the rules live.
+4. `backend/src/services/otpService.js` — see the code that makes signup real.
+5. `frontend/src/App.jsx` — see the two-router split.
+6. `frontend/src/pages/Profile.jsx` and `EditProfile.jsx` — see display vs edit.
+7. `frontend/src/pages/admin/AdminUsers.jsx` — see search, paging and confirm.
