@@ -134,7 +134,7 @@ export default function Home() {
   const seconds = left % 60;
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-4 py-6 md:px-12 md:py-8">
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 md:px-12 md:py-8">
       {/* Hero */}
       <section className="grid items-center gap-8 rounded-3xl bg-[#eef2f8] p-6 md:grid-cols-2 md:p-10">
         <div>

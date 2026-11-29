@@ -36,7 +36,13 @@ const verifySignup = async ({ email, code }) => {
 
   return {
     token: signToken(user),
-    user: { id: user._id, name: user.name, email: user.email, role: user.role },
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      avatar: user.avatar?.url || null,
+    },
   };
 };
 
@@ -63,7 +69,13 @@ const resetPassword = async ({ email, code, password }) => {
 
   return {
     token: signToken(user),
-    user: { id: user._id, name: user.name, email: user.email, role: user.role },
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      avatar: user.avatar?.url || null,
+    },
   };
 };
 
@@ -77,7 +89,13 @@ const login = async ({ email, password }) => {
 
   return {
     token: signToken(user),
-    user: { id: user._id, name: user.name, email: user.email, role: user.role },
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      avatar: user.avatar?.url || null,
+    },
   };
 };
 

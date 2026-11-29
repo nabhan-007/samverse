@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import useAuth from "../api/auth";
+import Avatar from "./Avatar";
 
 const SearchIcon = () => (
   <svg
@@ -47,7 +48,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
-      <div className="mx-auto flex h-14 w-full items-center gap-4 px-4 md:h-16 md:gap-10 md:px-12">
+      <div className="mx-auto flex h-14 w-full max-w-[1600px] items-center gap-4 px-4 md:h-16 md:gap-10 md:px-12">
         <Link to="/" className="flex shrink-0 items-center gap-2">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-brand text-lg font-bold text-white">
             S
@@ -86,15 +87,12 @@ export default function Header() {
           >
             {user ? (
               <>
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-slate-200 text-xs font-bold text-slate-700">
-                  {user.name
-                    ?.split(" ")
-                    .filter(Boolean)
-                    .slice(0, 2)
-                    .map((w) => w[0])
-                    .join("")
-                    .toUpperCase()}
-                </span>
+                <Avatar
+                  url={user.avatar}
+                  name={user.name}
+                  className="h-8 w-8"
+                  textClassName="text-xs"
+                />
                 <span className="hidden sm:inline">{user.name?.split(" ")[0]}</span>
               </>
             ) : (

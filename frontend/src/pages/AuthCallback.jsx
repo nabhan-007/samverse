@@ -19,12 +19,7 @@ export default function AuthCallback() {
     api
       .get("/user/profile")
       .then(({ data }) => {
-        setAuth(token, {
-          id: data.data.id,
-          name: data.data.name,
-          email: data.data.email,
-          role: data.data.role,
-        });
+        setAuth(token, data.data);
         navigate("/", { replace: true });
       })
       .catch(() => {
