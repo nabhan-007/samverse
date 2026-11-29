@@ -72,12 +72,14 @@ export default function Header() {
           <button className="text-slate-600 md:hidden" aria-label="Search">
             <SearchIcon />
           </button>
-          <Link to="/wishlist" className="text-brand hover:opacity-70">
+          {/* Wishlist and cart are outside M16 scope - icons stay as decoration
+              so the header matches Figma without linking to a missing page. */}
+          <button type="button" aria-label="Wishlist" title="Outside M16 scope" className="text-brand hover:opacity-70">
             <HeartIcon />
-          </Link>
-          <Link to="/cart" className="text-brand hover:opacity-70">
+          </button>
+          <button type="button" aria-label="Cart" title="Outside M16 scope" className="text-brand hover:opacity-70">
             <CartIcon />
-          </Link>
+          </button>
           <Link
             to={user ? "/profile" : "/signin"}
             className="flex items-center gap-2 text-[15px] font-medium text-brand hover:underline"
