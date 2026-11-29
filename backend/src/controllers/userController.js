@@ -1,4 +1,5 @@
 const userService = require("../services/userService");
+const pinService = require("../services/pinService");
 
 const ok = (res, data, message) =>
   res.json({ success: true, ...(message ? { message } : {}), data });
@@ -96,6 +97,14 @@ const updateAddress = async (req, res, next) => {
   }
 };
 
+const lookupPin = async (req, res, next) => {
+  try {
+    ok(res, await pinService.lookupPin(req.params.pin));
+  } catch (err) {
+    next(err);
+  }
+};
+
 const deleteAddress = async (req, res, next) => {
   try {
     await userService.deleteAddress(req.user.id, req.params.id);
@@ -116,4 +125,5 @@ module.exports = {
   createAddress,
   updateAddress,
   deleteAddress,
+  lookupPin,
 };

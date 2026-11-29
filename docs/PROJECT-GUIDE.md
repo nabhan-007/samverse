@@ -376,6 +376,12 @@ change) are one click away instead of permanently on screen.
 - Delete is a two-step confirm in the UI (`Delete` → `Confirm delete` / `Keep`),
   so nothing is destroyed on a single misclick.
 
+The PIN field has an optional **Verify** button: `GET /user/pincode/:pin` asks
+India Post's free directory (`api.postalpincode.in`) and answers the district and
+state, filling the city when it is empty. It is advisory — a slow or unreachable
+directory returns `502` and never blocks saving an address; six digits are still
+enforced on save.
+
 ---
 
 ## 9. Portal 4 — Project structure
@@ -444,6 +450,7 @@ All responses are JSON. Success is `{ success: true, ... }`; failure is
 | POST | `/email-change/verify` | confirm the new address |
 | GET / POST | `/addresses` | list / add |
 | PUT / DELETE | `/addresses/:id` | edit / remove |
+| GET | `/pincode/:pin` | India Post lookup for the address form |
 
 ### Admin — `/admin`
 
