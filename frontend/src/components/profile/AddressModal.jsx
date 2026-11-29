@@ -173,7 +173,7 @@ export default function AddressModal({ initial, onClose, onSaved }) {
             </div>
           </div>
 
-          {field("Phone", "phone", "+919876543210", { type: "tel" })}
+          {field("Phone", "phone", "98765 43210", { type: "tel" })}
 
           <label className="flex items-center gap-2 text-sm text-slate-600">
             <input

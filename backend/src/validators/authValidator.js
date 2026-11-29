@@ -1,5 +1,6 @@
+const { isPhone } = require("../utils/phone");
+
 const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-const isPhone = (v) => /^\+91[6-9]\d{9}$/.test(v);
 const isCode = (v) => /^\d{6}$/.test(String(v));
 
 const passwordError = (password) => {
@@ -25,7 +26,7 @@ const validateRegister = ({
 
   if (!email || !isEmail(email)) errors.email = "Enter a valid email address";
   if (!phone || !isPhone(phone))
-    errors.phone = "Enter a valid +91 mobile number";
+    errors.phone = "Enter a valid 10-digit mobile number";
 
   const pwError = passwordError(password);
   if (pwError) errors.password = pwError;
