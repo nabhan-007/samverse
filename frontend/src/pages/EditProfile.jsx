@@ -46,12 +46,7 @@ export default function EditProfile() {
     setErrors({});
     try {
       const { data } = await api.put("/user/profile", form);
-      setAuth(getToken(), {
-        id: data.data.id,
-        name: data.data.name,
-        email: data.data.email,
-        role: data.data.role,
-      });
+      setAuth(getToken(), data.data);
       setProfile(data.data);
       setNotice("Profile updated");
     } catch (err) {
@@ -194,12 +189,7 @@ export default function EditProfile() {
             currentEmail={profile.email}
             onChanged={(updated) => {
               setProfile(updated);
-              setAuth(getToken(), {
-                id: updated.id,
-                name: updated.name,
-                email: updated.email,
-                role: updated.role,
-              });
+              setAuth(getToken(), updated);
               setNotice("Email updated");
             }}
           />

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
+import Avatar from "../../components/Avatar";
 
 const LIMIT = 8;
 
@@ -11,6 +12,30 @@ const joined = (value) =>
     month: "short",
     year: "numeric",
   });
+
+const dialogFor = (target) => {
+  const name = target.user.name;
+  if (target.action === "delete")
+    return {
+      danger: true,
+      title: "Delete this user?",
+      message: `${name} and their saved addresses will be removed permanently. This cannot be undone.`,
+      confirmLabel: "Delete user",
+    };
+  if (target.action === "block")
+    return {
+      danger: true,
+      title: "Block this user?",
+      message: `${name} will be signed out of new sessions and cannot sign in until unblocked.`,
+      confirmLabel: "Block user",
+    };
+  return {
+    danger: false,
+    title: "Unblock this user?",
+    message: `${name} will be able to sign in and shop again.`,
+    confirmLabel: "Unblock user",
+  };
+};
 
 export default function AdminUsers() {
   const [users, setUsers] = useState([]);
@@ -22,6 +47,7 @@ export default function AdminUsers() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const [tick, setTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -60,25 +86,32 @@ export default function AdminUsers() {
     return () => {
       alive = false;
     };
-  }, [query, page]);
+  }, [query, page, tick]);
 
-  const toggleBlock = async () => {
+  const runAction = async () => {
+    const { user, action } = target;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const { data } = await adminApi.patch(
-        `/admin/users/${target._id}/${target.isBlocked ? "unblock" : "block"}`,
-      );
+      if (action === "delete") {
+        await adminApi.delete(`/admin/users/${user._id}`);
+        setNotice(`${user.name} was deleted`);
+        setTarget(null);
+        // deleting the only row on a page would leave it empty
+        if (users.length === 1 && page > 1) setPage(page - 1);
+        else setTick((t) => t + 1);
+        return;
+      }
+
+      const { data } = await adminApi.patch(`/admin/users/${user._id}/${action}`);
       setUsers((list) =>
         list.map((u) =>
-          u._id === target._id ? { ...u, isBlocked: data.data.isBlocked } : u,
+          u._id === user._id ? { ...u, isBlocked: data.data.isBlocked } : u,
         ),
       );
       setNotice(
-        data.data.isBlocked
-          ? `${target.name} is blocked`
-          : `${target.name} is unblocked`,
+        data.data.isBlocked ? `${user.name} is blocked` : `${user.name} is unblocked`,
       );
       setTarget(null);
     } catch (err) {
@@ -89,7 +122,10 @@ export default function AdminUsers() {
   };
 
   return (
-    <AdminShell title="User management" subtitle="Search, review and block accounts">
+    <AdminShell
+      title="User management"
+      subtitle="Search, review and manage accounts"
+    >
       {(notice || error) && (
         <p
           className={`mb-4 rounded-lg px-4 py-2.5 text-sm ${
@@ -155,8 +191,13 @@ export default function AdminUsers() {
                 <tbody>
                   {users.map((user) => (
                     <tr key={user._id} className="border-t border-slate-100 transition-colors hover:bg-slate-50/70">
-                      <td className="px-4 py-3 font-medium text-slate-900">
-                        {user.name}
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <Avatar url={user.avatar?.url} name={user.name} />
+                          <span className="font-medium text-slate-900">
+                            {user.name}
+                          </span>
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-slate-600">{user.email}</td>
                       <td className="px-4 py-3 text-slate-600">{user.phone}</td>
@@ -174,17 +215,30 @@ export default function AdminUsers() {
                           {user.isBlocked ? "Blocked" : "Active"}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={() => setTarget(user)}
-                          className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-                            user.isBlocked
-                              ? "border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-                              : "border-red-300 text-[#c1121f] hover:bg-red-50"
-                          }`}
-                        >
-                          {user.isBlocked ? "Unblock" : "Block"}
-                        </button>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end gap-2">
+                          <button
+                            onClick={() =>
+                              setTarget({
+                                user,
+                                action: user.isBlocked ? "unblock" : "block",
+                              })
+                            }
+                            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                              user.isBlocked
+                                ? "border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                                : "border-red-300 text-[#c1121f] hover:bg-red-50"
+                            }`}
+                          >
+                            {user.isBlocked ? "Unblock" : "Block"}
+                          </button>
+                          <button
+                            onClick={() => setTarget({ user, action: "delete" })}
+                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-[#c1121f] hover:text-[#c1121f]"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -196,14 +250,17 @@ export default function AdminUsers() {
               {users.map((user) => (
                 <div key={user._id} className="p-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-slate-900">
-                        {user.name}
-                      </p>
-                      <p className="truncate text-sm text-slate-600">
-                        {user.email}
-                      </p>
-                      <p className="text-sm text-slate-500">{user.phone}</p>
+                    <div className="flex min-w-0 items-start gap-3">
+                      <Avatar url={user.avatar?.url} name={user.name} />
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-900">
+                          {user.name}
+                        </p>
+                        <p className="truncate text-sm text-slate-600">
+                          {user.email}
+                        </p>
+                        <p className="text-sm text-slate-500">{user.phone}</p>
+                      </div>
                     </div>
                     <span
                       className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
@@ -215,20 +272,33 @@ export default function AdminUsers() {
                       {user.isBlocked ? "Blocked" : "Active"}
                     </span>
                   </div>
-                  <div className="mt-3 flex items-center justify-between">
+                  <div className="mt-3 flex items-center justify-between gap-2">
                     <span className="text-xs text-slate-500">
                       Joined {joined(user.createdAt)}
                     </span>
-                    <button
-                      onClick={() => setTarget(user)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-                        user.isBlocked
-                          ? "border-emerald-300 text-emerald-700"
-                          : "border-red-300 text-[#c1121f]"
-                      }`}
-                    >
-                      {user.isBlocked ? "Unblock" : "Block"}
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() =>
+                          setTarget({
+                            user,
+                            action: user.isBlocked ? "unblock" : "block",
+                          })
+                        }
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                          user.isBlocked
+                            ? "border-emerald-300 text-emerald-700"
+                            : "border-red-300 text-[#c1121f]"
+                        }`}
+                      >
+                        {user.isBlocked ? "Unblock" : "Block"}
+                      </button>
+                      <button
+                        onClick={() => setTarget({ user, action: "delete" })}
+                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -261,16 +331,9 @@ export default function AdminUsers() {
 
       {target && (
         <ConfirmDialog
-          danger={!target.isBlocked}
-          title={target.isBlocked ? "Unblock this user?" : "Block this user?"}
-          message={
-            target.isBlocked
-              ? `${target.name} will be able to sign in and shop again.`
-              : `${target.name} will be signed out of new sessions and cannot sign in until unblocked.`
-          }
-          confirmLabel={target.isBlocked ? "Unblock user" : "Block user"}
+          {...dialogFor(target)}
           busy={busy}
-          onConfirm={toggleBlock}
+          onConfirm={runAction}
           onClose={() => setTarget(null)}
         />
       )}

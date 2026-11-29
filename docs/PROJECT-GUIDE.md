@@ -257,6 +257,7 @@ sessions can coexist while you demo.
 | Pagination, backend | `skip((page-1)*limit).limit(limit)` plus `countDocuments` for `totalPages`; the table shows `Page X of Y` with Previous / Next |
 | Latest first | `sortMap.latest = { createdAt: -1 }` is the default |
 | Block / unblock with confirmation | `PATCH /admin/users/:id/block|unblock`; the UI opens `ConfirmDialog` first and explains what will happen |
+| Delete with confirmation | `DELETE /admin/users/:id` removes the user, their addresses and their uploaded photo; only `role: "user"` documents are touchable, so an admin id answers `404` |
 
 `escapeRx` escapes regex metacharacters before `new RegExp(...)`, so typing `.*`
 or `(` searches for those characters literally instead of crashing the server or
@@ -448,6 +449,7 @@ All responses are JSON. Success is `{ success: true, ... }`; failure is
 | GET | `/users` | admin | `search`, `page`, `limit`, `sort` |
 | PATCH | `/users/:id/block` | admin | block |
 | PATCH | `/users/:id/unblock` | admin | unblock |
+| DELETE | `/users/:id` | admin | delete a user, their addresses and their photo |
 
 ### Guards
 

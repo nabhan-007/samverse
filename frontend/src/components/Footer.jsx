@@ -4,7 +4,7 @@ const support = ["Help Center", "Returns & Warranty", "Shipping", "Contact"];
 export default function Footer() {
   return (
     <footer className="bg-ink text-slate-300">
-      <div className="mx-auto w-full px-4 py-10 md:px-12 md:py-14">
+      <div className="mx-auto w-full max-w-[1600px] px-4 py-10 md:px-12 md:py-14">
         <div className="grid gap-10 md:grid-cols-4">
           <div>
             <p className="text-lg font-bold text-white">Samverse</p>
@@ -52,7 +52,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-slate-400 md:flex-row md:items-center md:justify-between">
-          <p>© 2024 Samverse India. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Samverse India. All rights reserved.</p>
           <div className="flex gap-6">
             <a href="#" className="hover:text-white">
               Privacy Policy

@@ -1,17 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import api, { assetUrl } from "../api/axios";
-import { clearAuth, getToken } from "../api/auth";
+import api from "../api/axios";
+import { clearAuth, getToken, getUser, setAuth } from "../api/auth";
+import Avatar from "../components/Avatar";
 import AddressModal from "../components/profile/AddressModal";
-
-const initials = (name = "") =>
-  name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -66,6 +58,7 @@ export default function Profile() {
       body.append("avatar", file);
       const { data } = await api.post("/user/profile/avatar", body);
       setProfile(data.data);
+      setAuth(getToken(), { ...getUser(), avatar: data.data.avatar });
       setNotice("Photo updated");
     } catch (err) {
       setError(err.response?.data?.message || "Could not upload the photo");
@@ -143,17 +136,12 @@ export default function Profile() {
               className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-slate-200"
               title="Change photo"
             >
-              {profile.avatar ? (
-                <img
-                  src={assetUrl(profile.avatar)}
-                  alt={profile.name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span className="grid h-full w-full place-items-center text-xl font-bold text-slate-600">
-                  {initials(profile.name)}
-                </span>
-              )}
+              <Avatar
+                url={profile.avatar}
+                name={profile.name}
+                className="h-full w-full"
+                textClassName="text-xl"
+              />
               <span className="absolute inset-0 hidden place-items-center bg-slate-900/50 text-[11px] font-semibold text-white group-hover:grid">
                 Change
               </span>

@@ -22,7 +22,12 @@ const providers = {
       });
       if (!res.ok) throw new Error("Google profile request failed");
       const data = await res.json();
-      return { id: data.sub, name: data.name, email: data.email };
+      return {
+        id: data.sub,
+        name: data.name,
+        email: data.email,
+        picture: data.picture,
+      };
     },
   },
   facebook: {
@@ -33,11 +38,16 @@ const providers = {
     clientSecret: () => process.env.FACEBOOK_APP_SECRET,
     async profile(accessToken) {
       const res = await fetch(
-        `https://graph.facebook.com/${GRAPH_VERSION}/me?fields=id,name,email&access_token=${accessToken}`,
+        `https://graph.facebook.com/${GRAPH_VERSION}/me?fields=id,name,email,picture.type(large)&access_token=${accessToken}`,
       );
       if (!res.ok) throw new Error("Facebook profile request failed");
       const data = await res.json();
-      return { id: data.id, name: data.name, email: data.email };
+      return {
+        id: data.id,
+        name: data.name,
+        email: data.email,
+        picture: data.picture?.data?.url,
+      };
     },
   },
 };
@@ -107,6 +117,8 @@ const signIn = async (provider, accessToken) => {
     user.providerId = info.id;
     user.emailVerified = true;
     if (!user.name && info.name) user.name = info.name;
+    // a photo the user uploaded always wins over the provider's
+    if (!user.avatar?.url && info.picture) user.avatar = { url: info.picture };
     await user.save();
   } else {
     const random = crypto.randomBytes(24).toString("hex");
@@ -118,12 +130,19 @@ const signIn = async (provider, accessToken) => {
       provider,
       providerId: info.id,
       emailVerified: true,
+      avatar: info.picture ? { url: info.picture } : undefined,
     });
   }
 
   return {
     token: signToken(user),
-    user: { id: user._id, name: user.name, email: user.email, role: user.role },
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      avatar: user.avatar?.url || null,
+    },
   };
 };
 
