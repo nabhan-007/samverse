@@ -51,6 +51,7 @@ const callback = (provider) => async (req, res, next) => {
       `${oauthService.FRONTEND_URL()}/auth/callback?token=${token}`,
     );
   } catch (err) {
+    console.error(`[oauth:${provider}]`, err.cause || err);
     fail(err.message || "Sign-in failed");
   }
 };
