@@ -18,12 +18,37 @@ export default function AddressModal({ initial, onClose, onSaved }) {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [checkingPin, setCheckingPin] = useState(false);
+  const [pinInfo, setPinInfo] = useState(null);
 
   const change = (e) => {
     const { name, value, type, checked } = e.target;
     setForm({ ...form, [name]: type === "checkbox" ? checked : value });
     setErrors({ ...errors, [name]: "" });
     setError("");
+    if (name === "pin") setPinInfo(null);
+  };
+
+  const checkPin = async () => {
+    if (!/^\d{6}$/.test(form.pin)) {
+      setErrors({ ...errors, pin: "PIN code must be 6 digits" });
+      return;
+    }
+    setCheckingPin(true);
+    setPinInfo(null);
+    try {
+      const { data } = await api.get(`/user/pincode/${form.pin}`);
+      setPinInfo(data.data);
+      // keep a city the user already typed; fill it only when empty
+      setForm((f) => ({ ...f, city: f.city || data.data.city }));
+      setErrors((e) => ({ ...e, pin: "" }));
+    } catch (err) {
+      setPinInfo({
+        error: err.response?.data?.message || "Could not verify this PIN",
+      });
+    } finally {
+      setCheckingPin(false);
+    }
   };
 
   const submit = async (e) => {
@@ -107,7 +132,45 @@ export default function AddressModal({ initial, onClose, onSaved }) {
 
           <div className="grid gap-3.5 sm:grid-cols-2">
             {field("City", "city", "Kozhikode")}
-            {field("PIN code", "pin", "673001", { inputMode: "numeric", maxLength: 6 })}
+            <div>
+              <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
+                PIN code
+              </label>
+              <div className="flex gap-2">
+                <input
+                  name="pin"
+                  value={form.pin}
+                  onChange={change}
+                  placeholder="673001"
+                  inputMode="numeric"
+                  maxLength={6}
+                  className={`h-11 w-full rounded-lg border px-3.5 text-[15px] outline-none transition focus:ring-2 ${
+                    errors.pin
+                      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                      : "border-slate-300 focus:border-brand focus:ring-brand/15"
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={checkPin}
+                  disabled={checkingPin}
+                  className="h-11 shrink-0 rounded-lg border border-brand px-4 text-sm font-semibold text-brand transition hover:bg-brand/5 disabled:opacity-60"
+                >
+                  {checkingPin ? "Checking..." : "Verify"}
+                </button>
+              </div>
+              {pinInfo && !pinInfo.error && (
+                <p className="mt-1 text-xs text-emerald-700">
+                  {pinInfo.city}, {pinInfo.state}
+                </p>
+              )}
+              {pinInfo?.error && (
+                <p className="mt-1 text-xs text-red-600">{pinInfo.error}</p>
+              )}
+              {errors.pin && (
+                <p className="mt-1 text-xs text-red-600">{errors.pin}</p>
+              )}
+            </div>
           </div>
 
           {field("Phone", "phone", "+919876543210", { type: "tel" })}

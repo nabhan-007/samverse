@@ -20,6 +20,7 @@ const {
   createAddress,
   updateAddress,
   deleteAddress,
+  lookupPin,
 } = require("../controllers/userController");
 
 const router = express.Router();
@@ -38,6 +39,8 @@ router.post(
   validate(validateEmailChangeCode),
   confirmEmailChange,
 );
+
+router.get("/pincode/:pin", lookupPin);
 
 router.get("/addresses", listAddresses);
 router.post("/addresses", validate(validateAddress), createAddress);
