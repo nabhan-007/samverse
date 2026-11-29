@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import AuthLayout from "../components/AuthLayout";
 import SsoButtons from "../components/SsoButtons";
+import { isPhone } from "../utils/phone";
 
 const empty = { name: "", email: "", phone: "", password: "", confirmPassword: "" };
 
@@ -17,8 +18,8 @@ const validate = (form) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
     e.email = "Enter a valid email address";
 
-  if (!/^\+91[6-9]\d{9}$/.test(form.phone))
-    e.phone = "Use +91 followed by 10 digits";
+  if (!isPhone(form.phone))
+    e.phone = "Enter a valid 10-digit mobile number";
 
   if (form.password.length < 8)
     e.password = "Password must be at least 8 characters";
@@ -139,7 +140,7 @@ export default function SignUp() {
             label="Phone number"
             name="phone"
             type="tel"
-            placeholder="+919876543210"
+            placeholder="98765 43210"
             value={form.phone}
             error={errors.phone}
             onChange={change}

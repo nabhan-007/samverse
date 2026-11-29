@@ -4,6 +4,7 @@ import api from "../api/axios";
 import { clearAuth, getToken, setAuth } from "../api/auth";
 import ChangeEmail from "../components/profile/ChangeEmail";
 import ChangePassword from "../components/profile/ChangePassword";
+import { localPhone } from "../utils/phone";
 
 export default function EditProfile() {
   const navigate = useNavigate();
@@ -21,7 +22,7 @@ export default function EditProfile() {
       .get("/user/profile")
       .then(({ data }) => {
         setProfile(data.data);
-        setForm({ name: data.data.name, phone: data.data.phone });
+        setForm({ name: data.data.name, phone: localPhone(data.data.phone) });
       })
       .catch(() => {
         clearAuth();
@@ -155,7 +156,7 @@ export default function EditProfile() {
                     setForm({ ...form, phone: e.target.value });
                     setErrors({ ...errors, phone: "" });
                   }}
-                  placeholder="+919876543210"
+                  placeholder="98765 43210"
                   className={input("phone")}
                 />
                 {errors.phone && (
