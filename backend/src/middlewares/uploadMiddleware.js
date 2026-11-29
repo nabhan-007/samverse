@@ -20,8 +20,11 @@ const avatarUpload = multer({
   storage,
   limits: { fileSize: 2 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    if (!allowed.includes(file.mimetype))
-      return cb(new Error("Use a JPG, PNG or WebP image"));
+    if (!allowed.includes(file.mimetype)) {
+      const err = new Error("Use a JPG, PNG or WebP image");
+      err.status = 400;
+      return cb(err);
+    }
     cb(null, true);
   },
 });

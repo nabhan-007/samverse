@@ -9,9 +9,10 @@ const listUsers = async ({
   sort = "latest",
 } = {}) => {
   const filter = { role: "user" };
+  const term = String(search ?? "").trim();
 
-  if (search.trim()) {
-    const rx = new RegExp(escapeRx(search.trim()), "i");
+  if (term) {
+    const rx = new RegExp(escapeRx(term), "i");
     filter.$or = [{ name: rx }, { email: rx }, { phone: rx }];
   }
 
@@ -20,8 +21,8 @@ const listUsers = async ({
     oldest: { createdAt: 1 },
     name: { name: 1 },
   };
-  const pageNum = Number(page) || 1;
-  const limitNum = Number(limit) || 10;
+  const pageNum = Math.max(Number(page) || 1, 1);
+  const limitNum = Math.min(Math.max(Number(limit) || 10, 1), 50);
 
   const [users, total] = await Promise.all([
     User.find(filter)
@@ -44,7 +45,7 @@ const listUsers = async ({
 };
 
 const setBlocked = async (id, isBlocked) => {
-  const user = await User.findById(id);
+  const user = await User.findOne({ _id: id, role: "user" });
   if (!user) {
     const err = new Error("User not found");
     err.status = 404;

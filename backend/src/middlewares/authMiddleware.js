@@ -23,10 +23,13 @@ const protect = async (req, res, next) => {
 
     req.user = user;
     next();
-  } catch {
-    res
-      .status(401)
-      .json({ success: false, message: "Invalid or expired token" });
+  } catch (err) {
+    if (err.name === "JsonWebTokenError" || err.name === "TokenExpiredError")
+      return res
+        .status(401)
+        .json({ success: false, message: "Invalid or expired token" });
+
+    next(err); // database or other failure: keep it a 500, not a silent logout
   }
 };
 
