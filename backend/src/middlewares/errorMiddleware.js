@@ -12,6 +12,16 @@ const errorHandler = (err, req, res, next) => {
     message = "That value is already taken";
   }
 
+  if (err.name === "CastError") {
+    status = 400;
+    message = "Invalid id";
+  }
+
+  if (err.name === "ValidationError") {
+    status = 400;
+    message = Object.values(err.errors)[0].message;
+  }
+
   if (status === 500) console.error(err);
 
   res.status(status).json({ success: false, message });

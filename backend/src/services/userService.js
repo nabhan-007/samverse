@@ -139,10 +139,20 @@ const updateAddress = async (userId, addressId, body) => {
   const address = await Address.findOne({ _id: addressId, userId });
   if (!address) fail("Address not found", 404);
 
-  Object.assign(address, body);
+  // only these fields may change - body.userId must never be copied
+  const fields = ["name", "label", "address", "city", "pin", "phone"];
+  for (const key of fields)
+    if (body[key] !== undefined) address[key] = body[key];
+  if (typeof body.isDefault === "boolean") address.isDefault = body.isDefault;
+
   await address.save();
 
   if (address.isDefault) await normaliseDefault(userId, address._id);
+  else if (!(await Address.exists({ userId, isDefault: true }))) {
+    // unchecking the only default would leave none; keep exactly one
+    address.isDefault = true;
+    await address.save();
+  }
 
   return address;
 };
