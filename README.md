@@ -13,7 +13,7 @@ unblock them.
 
 | Portal | What is there |
 |---|---|
-| Git setup | `main` ← `week-1` ← feature branches, one pull request per block (16 merged) |
+| Git setup | `main` ← `week-1` ← feature branches, one pull request per block (17 merged) |
 | Admin side | `/admin/login`, `/admin/users` — server-side search, pagination, latest-first sort, block/unblock with confirmation |
 | User side | `/` home, signup with OTP, login, Google + Facebook SSO, forgot password, profile, addresses |
 | Project structure | `backend/src/{routes,controllers,services,models,middlewares,validators,utils}` |
