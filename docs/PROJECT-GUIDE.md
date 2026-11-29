@@ -325,6 +325,10 @@ No Passport. The code flow is done by hand in `services/oauthService.js` and
 5. The API redirects to `${FRONTEND_URL}/auth/callback?token=…`. `AuthCallback.jsx`
    stores the token, loads the profile and goes home.
 
+The provider's profile photo is copied into `avatar.url` only when the account
+has no photo of its own, so an upload always wins. Provider URLs can expire; the
+`Avatar` component falls back to initials when the image stops loading.
+
 Facebook's Graph API is pinned to `v26.0` in `oauthService.js`; older versions
 are retired.
 
