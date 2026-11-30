@@ -179,7 +179,7 @@ Three collections. Every relationship is explicit.
 | `providerId` | String | the id at that provider; `provider + providerId` is how SSO finds you |
 | `role` | `user` / `admin` | checked by `adminMiddleware` |
 | `isBlocked` | Boolean | re-read on **every** request by `authMiddleware` |
-| `avatar` | `{ url, publicId }` | only `url` is used; files live on disk |
+| `avatar` | `{ url, publicId }` | `url` is served; `publicId` is the filename used to delete the old file |
 | `emailVerified` | Boolean | true after OTP signup or SSO |
 | `pendingEmail` | String | unused; the email-change flow keys off the OTP payload |
 | `mustChangePassword`, `walletBalance`, `referralCode`, `referredBy` | — | carried over from the module-12 schema plan, not exposed by any M16 screen |
