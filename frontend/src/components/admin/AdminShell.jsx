@@ -1,5 +1,6 @@
 import { Link, Navigate, NavLink, useNavigate } from "react-router-dom";
 import { clearAdmin, getAdminToken } from "../../api/admin";
+import Logo from "../Logo";
 
 export default function AdminShell({ title, subtitle, children }) {
   const navigate = useNavigate();
@@ -21,9 +22,7 @@ export default function AdminShell({ title, subtitle, children }) {
     <div className="flex min-h-dvh bg-[#f4f7fd]">
       <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-6 md:flex">
         <Link to="/admin/users" className="flex items-center gap-2 px-2">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-brand text-lg font-bold text-white">
-            S
-          </span>
+          <Logo />
           <span className="text-lg font-bold tracking-tight text-brand">
             Samverse
           </span>
@@ -52,9 +51,7 @@ export default function AdminShell({ title, subtitle, children }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-8">
           <div className="flex items-center gap-3">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-brand text-sm font-bold text-white md:hidden">
-              S
-            </span>
+            <Logo className="h-8 w-8 md:hidden" />
             <div>
               <h1 className="text-base font-bold text-slate-900">{title}</h1>
               {subtitle && (

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import adminApi, { getAdminToken, setAdmin } from "../../api/admin";
+import Logo from "../../components/Logo";
 
 const LockIcon = () => (
   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -47,9 +48,7 @@ export default function AdminSignIn() {
 
       <div className="relative w-full max-w-[430px]">
         <div className="mb-7 flex items-center justify-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-brand text-lg font-bold text-white">
-            S
-          </span>
+          <Logo className="h-10 w-10" />
           <span className="text-xl font-bold tracking-tight text-ink">Samverse</span>
           <span className="h-5 w-px bg-slate-300" />
           <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-500">
