@@ -54,7 +54,7 @@ export default function Footer() {
         <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-slate-400 md:flex-row md:items-center md:justify-between">
           <p>© {new Date().getFullYear()} Samverse India. All rights reserved.</p>
           <div className="flex gap-6">
-            <a href="#" className="hover:text-white">
+            <a href="/privacy.html" className="hover:text-white">
               Privacy Policy
             </a>
             <a href="#" className="hover:text-white">
