@@ -55,6 +55,16 @@ const newPassword = async (req, res, next) => {
   }
 };
 
+const verifyResetCode = async (req, res, next) => {
+  try {
+    const { email, code } = req.body;
+    await authService.checkReset({ email, code });
+    res.json({ success: true, message: "Code verified" });
+  } catch (err) {
+    next(err);
+  }
+};
+
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
@@ -71,5 +81,6 @@ module.exports = {
   resendOtp,
   forgotPassword,
   newPassword,
+  verifyResetCode,
   login,
 };

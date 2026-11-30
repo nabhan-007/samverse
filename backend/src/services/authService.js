@@ -58,6 +58,11 @@ const requestReset = async ({ email }) => {
   return otpService.issue({ email, purpose: "reset", payload: { email } });
 };
 
+const checkReset = async ({ email, code }) => {
+  await otpService.verify({ email, purpose: "reset", code, consume: false });
+  return { email };
+};
+
 const resetPassword = async ({ email, code, password }) => {
   await otpService.verify({ email, purpose: "reset", code });
 
@@ -105,6 +110,7 @@ module.exports = {
   verifySignup,
   resendSignup,
   requestReset,
+  checkReset,
   resetPassword,
   login,
 };

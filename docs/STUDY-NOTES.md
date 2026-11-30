@@ -115,6 +115,10 @@ the code is sent, so the plain password never touches the database or the mail.
 - Unknown email → `404 No account with this email` (a deliberate, documented
   simplification for a single-vendor demo).
 - The reset step verifies the code, then re-hashes and saves the new password.
+- To show the password fields only after the code is good, the page first calls
+  `POST /user/auth/verify-reset-code`. It runs the same check with
+  `otpService.verify({ consume: false })`, so the code survives until the password
+  is actually written. The second submit re-checks the code before deleting it.
 - Reusing the same code → `400 No active code. Request a new one.`
 - The old password stops working immediately; the new one returns a fresh token.
 
@@ -182,7 +186,8 @@ the code is sent, so the plain password never touches the database or the mail.
 - `DELETE /admin/users/:id` removes the user, their addresses and their uploaded
   photo. Only `role:"user"` rows are touchable, so an admin id answers `404`.
 - The frontend debounces typing by 350ms, resets to page 1 on a new search,
-  offers a clear (✕) button, and confirms block/unblock in a dialog.
+  offers a clear (✕) button, confirms block/unblock in a dialog, and lets you pick
+  10 / 25 / 50 rows per page with a `1–10 of 57` range in the footer.
 - `/admin/account` changes the admin email (OTP) and password through the same
   `/user` endpoints; `protect` accepts either role, `adminOnly` guards only
   `/admin/users`. The admin token stays valid after either change.
