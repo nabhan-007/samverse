@@ -561,11 +561,15 @@ Listed here so nobody has to guess whether something is missing or skipped.
   and cart icons are decorative buttons, not links to missing pages.
 - **Refresh tokens** — one 7-day JWT. A refresh pair is the hardening step, not
   an exam requirement.
+- **Server-side logout** — signing out clears the token in the browser; the JWT
+  itself stays valid until it expires. Revoking it early needs a denylist or
+  short-lived access tokens plus a refresh token.
 - **Rate limiting** on `login`, `resendotp` and `forgotpassword` — a determined
   sender could spam a mailbox or guess passwords. Documented gap, not an
   oversight.
 - **Email enumeration protection on forgot-password** — it answers `404` for an
-  unknown address so the demo is easy to follow.
+  unknown address so a typo fails loudly. A production site would answer `200`
+  regardless so the form cannot be used to discover accounts.
 - **Cloud image storage** — avatars are local files.
 - **Tests** — verification for this project is manual, in a real browser, screen
   by screen. There is no test suite.
