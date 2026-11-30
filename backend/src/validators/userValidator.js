@@ -19,7 +19,7 @@ const validateProfileUpdate = ({ name, phone }) => {
     errors.name = "Name must be at least 3 characters";
   else if (/\d/.test(name)) errors.name = "Name cannot contain numbers";
 
-  if (!phone || !isPhone(phone))
+  if (phone && !isPhone(phone))
     errors.phone = "Enter a valid 10-digit mobile number";
 
   return errors;

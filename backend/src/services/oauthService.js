@@ -125,7 +125,7 @@ const signIn = async (provider, accessToken) => {
     user = await User.create({
       name: info.name || info.email.split("@")[0],
       email: info.email,
-      phone: "+910000000000",
+      phone: null,
       passwordHash: await bcrypt.hash(random, 10),
       provider,
       providerId: info.id,

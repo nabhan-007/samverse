@@ -158,7 +158,8 @@ export default function Profile() {
             <div className="flex-1">
               <h2 className="text-xl font-bold text-slate-900">{profile.name}</h2>
               <p className="mt-0.5 text-sm text-slate-600">
-                {formatPhone(profile.phone)} · {profile.email}
+                {profile.phone ? formatPhone(profile.phone) : "No phone added"} ·{" "}
+                {profile.email}
               </p>
               <p className="mt-1 text-xs text-slate-400">
                 Member since{" "}

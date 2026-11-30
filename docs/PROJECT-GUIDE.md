@@ -123,7 +123,7 @@ frontend/src/
 │   ├── Profile.jsx        display page
 │   ├── EditProfile.jsx    edit page (name, phone, email, password)
 │   ├── AuthCallback.jsx   receives ?token= from the OAuth redirect
-│   └── admin/             AdminSignIn, AdminUsers
+│   └── admin/             AdminSignIn, AdminUsers, AdminAccount
 ├── data/products.js       hardcoded catalogue for the home page
 └── hooks/useCountdown.js  shared second-ticker (OTP timer, deals timer)
 ```
@@ -173,7 +173,7 @@ Three collections. Every relationship is explicit.
 
 | Field | Type | Notes |
 |---|---|---|
-| `name`, `email`, `phone` | String | `email` unique, lowercased |
+| `name`, `email`, `phone` | String | `email` unique, lowercased; `phone` is required at signup, `null` for an SSO account until the user adds one |
 | `passwordHash` | String | bcrypt, cost 10; random for SSO-only accounts |
 | `provider` | `local` / `google` / `facebook` | how the account signs in |
 | `providerId` | String | the id at that provider; `provider + providerId` is how SSO finds you |
@@ -267,6 +267,14 @@ widening the query.
 Two smaller decisions in the same screen: typing is debounced by 350 ms so a
 search does not fire on every keystroke, and a new search resets to page 1 so you
 never land on an empty page 3.
+
+### Account
+
+`/admin/account` reuses the same account endpoints as the shopper profile
+(`PUT /user/change-password`, `POST /user/email-change` and `/verify`) with the
+**admin token**. `protect` accepts either role; `adminOnly` guards only the
+`/admin/users` routes. The page exists so staff can change their email and
+password without signing in through the storefront.
 
 ---
 
@@ -467,6 +475,10 @@ All responses are JSON. Success is `{ success: true, ... }`; failure is
 | PATCH | `/users/:id/block` | admin | block |
 | PATCH | `/users/:id/unblock` | admin | unblock |
 | DELETE | `/users/:id` | admin | delete a user, their addresses and their photo |
+
+The account screen calls the user endpoints (`PUT /user/change-password`,
+`POST /user/email-change` and `/verify`) with the admin token. `protect` accepts
+either role; `adminOnly` guards only the admin user routes.
 
 ### Guards
 
