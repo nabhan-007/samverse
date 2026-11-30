@@ -123,7 +123,7 @@ frontend/src/
 │   ├── Profile.jsx        display page
 │   ├── EditProfile.jsx    edit page (name, phone, email, password)
 │   ├── AuthCallback.jsx   receives ?token= from the OAuth redirect
-│   └── admin/             AdminSignIn, AdminUsers, AdminAccount
+│   └── admin/             AdminSignIn, AdminUsers, AdminUserDetail, AdminAccount
 ├── data/products.js       hardcoded catalogue for the home page
 └── hooks/useCountdown.js  shared second-ticker (OTP timer, deals timer)
 ```
@@ -259,6 +259,7 @@ sessions can coexist while you demo.
 | Latest first | `sortMap.latest = { createdAt: -1 }` is the default |
 | Block / unblock with confirmation | `PATCH /admin/users/:id/block|unblock`; the UI opens `ConfirmDialog` first and explains what will happen |
 | Delete with confirmation | `DELETE /admin/users/:id` removes the user, their addresses and their uploaded photo; only `role: "user"` documents are touchable, so an admin id answers `404` |
+| User detail and edit | clicking a row opens `/admin/users/:id`; `GET` returns the profile and addresses, `PATCH` edits name and phone with the same validator as the shopper profile |
 
 `escapeRx` escapes regex metacharacters before `new RegExp(...)`, so typing `.*`
 or `(` searches for those characters literally instead of crashing the server or
@@ -267,6 +268,19 @@ widening the query.
 Two smaller decisions in the same screen: typing is debounced by 350 ms so a
 search does not fire on every keystroke, and a new search resets to page 1 so you
 never land on an empty page 3.
+
+### User detail
+
+Clicking a row (or its **View** link) opens `/admin/users/:id` →
+`GET /admin/users/:id` → `adminService.getUser`, which returns the account plus
+its addresses. `PATCH /admin/users/:id` reuses `validateProfileUpdate` and
+`normalizePhone`, so the admin edits **name and phone** under the same rules as
+the shopper: no digits in the name, optional phone stored as `+91XXXXXXXXXX`.
+
+Email is deliberately **not** editable here. Ownership is proved by a code sent
+to the new address (`/user/email-change`), and letting staff overwrite an email
+would bypass that proof. The detail page still carries block/unblock and delete,
+each behind the same confirmation dialog as the table.
 
 ### Account
 
@@ -472,6 +486,8 @@ All responses are JSON. Success is `{ success: true, ... }`; failure is
 |---|---|---|---|
 | POST | `/auth/login` | — | staff sign-in |
 | GET | `/users` | admin | `search`, `page`, `limit`, `sort` |
+| GET | `/users/:id` | admin | one user plus their addresses |
+| PATCH | `/users/:id` | admin | edit name and phone |
 | PATCH | `/users/:id/block` | admin | block |
 | PATCH | `/users/:id/unblock` | admin | unblock |
 | DELETE | `/users/:id` | admin | delete a user, their addresses and their photo |

@@ -2,8 +2,22 @@ const fs = require("fs");
 const path = require("path");
 const User = require("../models/userModel");
 const Address = require("../models/addressModel");
+const { normalizePhone } = require("../utils/phone");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// everything the admin screens may see, and nothing more (no passwordHash)
+const adminUser = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  phone: user.phone,
+  provider: user.provider,
+  emailVerified: user.emailVerified,
+  avatar: user.avatar,
+  isBlocked: user.isBlocked,
+  createdAt: user.createdAt,
+});
 
 const listUsers = async ({
   search = "",
@@ -47,6 +61,39 @@ const listUsers = async ({
   };
 };
 
+const getUser = async (id) => {
+  const user = await User.findOne({ _id: id, role: "user" }).select(
+    "name email phone provider emailVerified avatar isBlocked createdAt",
+  );
+  if (!user) {
+    const err = new Error("User not found");
+    err.status = 404;
+    throw err;
+  }
+
+  const addresses = await Address.find({ userId: user._id }).sort({
+    isDefault: -1,
+    createdAt: -1,
+  });
+
+  return { user: adminUser(user), addresses };
+};
+
+const updateUser = async (id, { name, phone }) => {
+  const user = await User.findOne({ _id: id, role: "user" });
+  if (!user) {
+    const err = new Error("User not found");
+    err.status = 404;
+    throw err;
+  }
+
+  user.name = name.trim();
+  user.phone = phone ? normalizePhone(phone) : null;
+  await user.save();
+
+  return adminUser(user);
+};
+
 const setBlocked = async (id, isBlocked) => {
   const user = await User.findOne({ _id: id, role: "user" });
   if (!user) {
@@ -78,4 +125,4 @@ const deleteUser = async (id) => {
   return { id: user._id };
 };
 
-module.exports = { listUsers, setBlocked, deleteUser };
+module.exports = { listUsers, getUser, updateUser, setBlocked, deleteUser };
