@@ -6,7 +6,7 @@ import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import Avatar from "../../components/Avatar";
 import { formatPhone } from "../../utils/phone";
 
-const LIMIT = 8;
+const PAGE_SIZES = [10, 25, 50];
 
 const joined = (value) =>
   new Date(value).toLocaleDateString("en-IN", {
@@ -44,12 +44,14 @@ export default function AdminUsers() {
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState({
     page: 1,
+    limit: 10,
     total: 0,
     totalPages: 1,
   });
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [tick, setTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -73,7 +75,7 @@ export default function AdminUsers() {
       setError("");
       try {
         const { data } = await adminApi.get("/admin/users", {
-          params: { search: query, page, limit: LIMIT },
+          params: { search: query, page, limit },
         });
         if (!alive) return;
         setUsers(data.users);
@@ -89,7 +91,7 @@ export default function AdminUsers() {
     return () => {
       alive = false;
     };
-  }, [query, page, tick]);
+  }, [query, page, limit, tick]);
 
   const runAction = async () => {
     const { user, action } = target;
@@ -123,6 +125,10 @@ export default function AdminUsers() {
       setBusy(false);
     }
   };
+
+  const from =
+    pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1;
+  const to = Math.min(pagination.page * pagination.limit, pagination.total);
 
   return (
     <AdminShell
@@ -327,10 +333,28 @@ export default function AdminUsers() {
           </>
         )}
 
-        <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-          <p className="text-sm text-slate-500">
-            Page {pagination.page} of {Math.max(pagination.totalPages, 1)}
-          </p>
+        <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <select
+              value={limit}
+              onChange={(e) => {
+                setLimit(Number(e.target.value));
+                setPage(1);
+              }}
+              aria-label="Users per page"
+              className="h-9 rounded-lg border border-slate-300 bg-white pl-3 pr-8 text-sm font-medium text-slate-700 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+            >
+              {PAGE_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+            <p className="text-sm text-slate-500">
+              {pagination.total === 0 ? "0" : `${from}–${to}`} of{" "}
+              {pagination.total}
+            </p>
+          </div>
           <div className="flex gap-2">
             <button
               onClick={() => setPage((p) => Math.max(p - 1, 1))}

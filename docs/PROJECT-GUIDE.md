@@ -255,7 +255,7 @@ sessions can coexist while you demo.
 | Requirement | Where it is done |
 |---|---|
 | Search with a clear button, backend | `adminService` builds `$or` over name/email/phone with `escapeRx` on the input; the input has an ✕ that resets the query and page |
-| Pagination, backend | `skip((page-1)*limit).limit(limit)` plus `countDocuments` for `totalPages`; the table shows `Page X of Y` with Previous / Next |
+| Pagination, backend | `skip((page-1)*limit).limit(limit)` plus `countDocuments` for `totalPages`; the footer has a rows-per-page selector (10 / 25 / 50), a `1–10 of 57` range and Previous / Next |
 | Latest first | `sortMap.latest = { createdAt: -1 }` is the default |
 | Block / unblock with confirmation | `PATCH /admin/users/:id/block|unblock`; the UI opens `ConfirmDialog` first and explains what will happen |
 | Delete with confirmation | `DELETE /admin/users/:id` removes the user, their addresses and their uploaded photo; only `role: "user"` documents are touchable, so an admin id answers `404` |
@@ -359,9 +359,12 @@ are retired.
 ### Forgot password
 
 `/forgot-password` → `POST /user/auth/forgotpassword` issues a `reset` code →
-`/reset-password` → `POST /user/auth/newpassword` verifies the code and saves the
-new hash. Reusing a code after it has been used returns
-`400 No active code. Request a new one.`
+`/reset-password` asks for the code first. **Verify code** calls
+`POST /user/auth/verify-reset-code`, which checks the code **without spending it**
+(`otpService.verify({ consume: false })`). Only then do the password fields appear;
+**Update password** sends the same code to `POST /user/auth/newpassword`, which
+verifies it again, deletes it and saves the new hash. Reusing a code after it has
+been used returns `400 No active code. Request a new one.`
 
 An unknown email returns `404 No account with this email`. That is a deliberate,
 documented simplification: a production site would answer `200` regardless so the
@@ -462,6 +465,7 @@ All responses are JSON. Success is `{ success: true, ... }`; failure is
 | POST | `/resendotp` | email | `200 { data:{ email, expiresIn } }` |
 | POST | `/login` | email, password | `200 { token, user }` |
 | POST | `/forgotpassword` | email | `200` |
+| POST | `/verify-reset-code` | email, code | `200` — code checked, not consumed |
 | POST | `/newpassword` | email, code, password, confirmPassword | `200 { token }` |
 | GET | `/google`, `/facebook` | — | `302` to the provider |
 | GET | `/:provider/callback` | — | `302` to the SPA with `?token=` |

@@ -13,6 +13,7 @@ const {
   resendOtp,
   forgotPassword,
   newPassword,
+  verifyResetCode,
   login,
 } = require("../controllers/authController");
 const oauth = require("../controllers/oauthController");
@@ -23,6 +24,7 @@ router.post("/register", validate(validateRegister), register);
 router.post("/verifyotp", validate(validateVerifyOtp), verifyOtp);
 router.post("/resendotp", validate(validateEmailOnly), resendOtp);
 router.post("/forgotpassword", validate(validateEmailOnly), forgotPassword);
+router.post("/verify-reset-code", validate(validateVerifyOtp), verifyResetCode);
 router.post("/newpassword", validate(validateNewPassword), newPassword);
 router.post("/login", validate(validateLogin), login);
 

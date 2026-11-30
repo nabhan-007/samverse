@@ -35,7 +35,7 @@ const resend = async ({ email, purpose = "signup" }) => {
   return issue({ email, purpose, payload: existing.payload });
 };
 
-const verify = async ({ email, purpose = "signup", code }) => {
+const verify = async ({ email, purpose = "signup", code, consume = true }) => {
   const otp = await Otp.findOne({ email, purpose });
   if (!otp) fail("No active code. Request a new one.", 400);
 
@@ -54,7 +54,9 @@ const verify = async ({ email, purpose = "signup", code }) => {
     fail(`Invalid code. ${left} attempt${left === 1 ? "" : "s"} left.`, 400);
   }
 
-  await Otp.deleteOne({ _id: otp._id });
+  // consume: false is the "verify now, use later" check that lets the UI reveal
+  // the next step without burning the code before the real action runs.
+  if (consume) await Otp.deleteOne({ _id: otp._id });
   return otp.payload;
 };
 

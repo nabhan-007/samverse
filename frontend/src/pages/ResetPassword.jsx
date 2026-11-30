@@ -27,11 +27,19 @@ export default function ResetPassword() {
   const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
+  const [verified, setVerified] = useState(false);
   const [left, reset] = useCountdown(state?.expiresIn ?? 120);
 
   if (!email) return <Navigate to="/forgot-password" replace />;
 
   const expired = left <= 0;
+  const actionLabel = verified
+    ? loading
+      ? "Updating..."
+      : "Update password"
+    : loading
+      ? "Checking..."
+      : "Verify code";
 
   const submit = async (e) => {
     e.preventDefault();
@@ -39,10 +47,12 @@ export default function ResetPassword() {
     const found = {};
 
     if (code.length !== 6) found.code = "Enter the 6-digit code";
-    const pwError = passwordError(password);
-    if (pwError) found.password = pwError;
-    if (confirmPassword !== password)
-      found.confirmPassword = "Passwords do not match";
+    if (verified) {
+      const pwError = passwordError(password);
+      if (pwError) found.password = pwError;
+      if (confirmPassword !== password)
+        found.confirmPassword = "Passwords do not match";
+    }
 
     setErrors(found);
     if (Object.keys(found).length > 0) return;
@@ -50,6 +60,13 @@ export default function ResetPassword() {
     setLoading(true);
     setServerError("");
     try {
+      // Step 1 proves the code without spending it; step 2 spends it.
+      if (!verified) {
+        await api.post("/user/auth/verify-reset-code", { email, code });
+        setVerified(true);
+        return;
+      }
+
       const { data } = await api.post("/user/auth/newpassword", {
         email,
         code,
@@ -78,6 +95,7 @@ export default function ResetPassword() {
       const { data } = await api.post("/user/auth/forgotpassword", { email });
       reset(data.data.expiresIn);
       setDigits(["", "", "", "", "", ""]);
+      setVerified(false);
       setInfo("A new code is on its way.");
     } catch (err) {
       setServerError(err.response?.data?.message || "Could not resend the code");
@@ -97,6 +115,7 @@ export default function ResetPassword() {
           value={digits}
           onChange={(next) => {
             setDigits(next);
+            setVerified(false);
             setErrors({ ...errors, code: "" });
           }}
           invalid={Boolean(errors.code)}
@@ -120,64 +139,72 @@ export default function ResetPassword() {
           </button>
         </div>
 
-        <div className="mt-6 space-y-4">
-          <div>
-            <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
-              New password
-            </label>
-            <div className="relative">
+        {verified && (
+          <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-center text-sm text-emerald-700">
+            Code verified. Pick a new password.
+          </p>
+        )}
+
+        {verified && (
+          <div className="mt-6 space-y-4">
+            <div>
+              <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
+                New password
+              </label>
+              <div className="relative">
+                <input
+                  type={show ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setErrors({ ...errors, password: "" });
+                  }}
+                  placeholder="At least 8 characters"
+                  className={`h-12 w-full rounded-lg border px-4 pr-12 text-[15px] outline-none transition focus:ring-2 ${
+                    errors.password
+                      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                      : "border-slate-300 focus:border-brand focus:ring-brand/15"
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShow(!show)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 hover:text-slate-600"
+                >
+                  {show ? "Hide" : "Show"}
+                </button>
+              </div>
+              {errors.password && (
+                <p className="mt-1.5 text-xs text-red-600">{errors.password}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
+                Confirm password
+              </label>
               <input
                 type={show ? "text" : "password"}
-                value={password}
+                value={confirmPassword}
                 onChange={(e) => {
-                  setPassword(e.target.value);
-                  setErrors({ ...errors, password: "" });
+                  setConfirmPassword(e.target.value);
+                  setErrors({ ...errors, confirmPassword: "" });
                 }}
-                placeholder="At least 8 characters"
-                className={`h-12 w-full rounded-lg border px-4 pr-12 text-[15px] outline-none transition focus:ring-2 ${
-                  errors.password
+                placeholder="Repeat your password"
+                className={`h-12 w-full rounded-lg border px-4 text-[15px] outline-none transition focus:ring-2 ${
+                  errors.confirmPassword
                     ? "border-red-400 focus:border-red-500 focus:ring-red-100"
                     : "border-slate-300 focus:border-brand focus:ring-brand/15"
                 }`}
               />
-              <button
-                type="button"
-                onClick={() => setShow(!show)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 hover:text-slate-600"
-              >
-                {show ? "Hide" : "Show"}
-              </button>
+              {errors.confirmPassword && (
+                <p className="mt-1.5 text-xs text-red-600">
+                  {errors.confirmPassword}
+                </p>
+              )}
             </div>
-            {errors.password && (
-              <p className="mt-1.5 text-xs text-red-600">{errors.password}</p>
-            )}
           </div>
-
-          <div>
-            <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
-              Confirm password
-            </label>
-            <input
-              type={show ? "text" : "password"}
-              value={confirmPassword}
-              onChange={(e) => {
-                setConfirmPassword(e.target.value);
-                setErrors({ ...errors, confirmPassword: "" });
-              }}
-              placeholder="Repeat your password"
-              className={`h-12 w-full rounded-lg border px-4 text-[15px] outline-none transition focus:ring-2 ${
-                errors.confirmPassword
-                  ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                  : "border-slate-300 focus:border-brand focus:ring-brand/15"
-              }`}
-            />
-            {errors.confirmPassword && (
-              <p className="mt-1.5 text-xs text-red-600">
-                {errors.confirmPassword}
-              </p>
-            )}
-          </div>
-        </div>
+        )}
 
         {serverError && (
           <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-center text-sm text-red-600">
@@ -194,7 +221,7 @@ export default function ResetPassword() {
           disabled={loading}
           className="mt-6 h-13 w-full rounded-lg bg-brand text-[15px] font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
         >
-          {loading ? "Updating..." : "Update password"}
+          {actionLabel}
         </button>
       </form>
 
