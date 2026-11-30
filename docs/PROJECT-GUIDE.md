@@ -25,8 +25,8 @@ management**:
 - a signed-in shopper can see their profile, change their photo, name and phone,
   change their email (proving the new one with a code), change their password,
   and manage delivery addresses;
-- staff can sign in to a separate console, search accounts, page through them and
-  block or unblock any of them.
+- staff can sign in to a separate console, search accounts, page through them, open
+  a user's details, edit their name and phone, and block, unblock or delete them.
 
 Everything else on the home page is a static catalogue that exists so the screen
 looks finished.
@@ -42,7 +42,7 @@ Browser
   │
   ├── http://localhost:5173 ── React SPA (Vite)  ── frontend/
   │        │
-  │        └── axios, JSON, Bearer token ──► http://localhost:5000
+  │        └── axios, JSON, Bearer token ──► Express :5000 (or /api via the Vite proxy)
   │                                              Express API ── backend/
   │                                                   │
   │                                                   └── Mongoose ──► MongoDB
@@ -109,6 +109,7 @@ frontend/src/
 │   └── admin.js           separate axios instance with the admin token
 ├── components/
 │   ├── Header.jsx         storefront header, reflects signed-in state
+  ├── Logo.jsx           the Samverse mark (32×32 SVG) used by every shell
 │   ├── Footer.jsx         dark four-column footer
 │   ├── Avatar.jsx         provider/uploaded photo, initials fallback
 │   ├── AuthLayout.jsx     split layout used by every auth screen
@@ -223,12 +224,16 @@ main            ← only ever receives merged pull requests
     └── ...
 ```
 
-- `main` is never committed to directly. Every block of work is a feature branch
-  off `week-1`, pushed, opened as a pull request, and squash-merged.
-- Every block is merged as a pull request. Each title states what changed, so `git log` on
-  `main` reads as a build history rather than a list of "update" commits.
-- `.env`, `node_modules`, `dist` and `uploads` are gitignored. No secret has ever
-  been committed.
+- `main` only receives merges from `week-1`; nobody commits to it directly.
+  Feature work lands on `week-1` as one squash commit — through a pull request
+  while the work went to GitHub (#1–#29), and as a local squash merge after that.
+  The local commits keep the same numbering convention (#30 onward) so the history
+  reads as one sequence; the number in those titles is not a GitHub PR number.
+- Each squash commit names the block and carries its PR number when there is one,
+  so `git log` reads as a build history rather than a list of "update" commits.
+- `backend/.env`, `node_modules`, `dist` and `uploads` are gitignored.
+  `frontend/.env` is committed on purpose: it holds only `VITE_API_URL=/api`.
+  No secret has ever been committed.
 
 This is what the portal asks for: initialise a repository, branch for development
 and for feature work, commit and push regularly.
@@ -423,8 +428,9 @@ services) and consistent naming. Both are literal here:
   import services; services import models. Nothing imports upward.
 - Errors are one shape everywhere: services throw `Error` with a `.status`, and
   `middlewares/errorMiddleware.js` turns that into
-  `{ success: false, message }`. Multer's file-size error and Mongo's duplicate
-  key error are mapped there too, so the client sees one format.
+  `{ success: false, message }`. Multer's file-size error, Mongo's duplicate key
+  error, a bad ObjectId (`CastError`) and a schema `ValidationError` are mapped
+  there too, so the client sees one format.
 - Validation lives in `validators/` as pure functions returning
   `{ field: message }`, which is why the same object can be rendered under the
   fields and returned as JSON.
@@ -455,6 +461,8 @@ consoles, is in `PORT-FORWARDING.md`. Three things that bite if forgotten:
 
 All responses are JSON. Success is `{ success: true, ... }`; failure is
 `{ success: false, message }`, plus `errors: { field: message }` for validation.
+`GET /health` answers `{ ok: true, service: "samverse-api" }` without touching
+Mongo — the quickest way to check the API before forwarding a port.
 
 ### Auth — `/user/auth`
 

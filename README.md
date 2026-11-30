@@ -6,14 +6,14 @@ project. MERN stack: React on the front, Express and MongoDB behind it.
 Two audiences share one codebase. Shoppers browse the storefront, create an
 account with a code emailed to them, sign in with a password or with Google /
 Facebook, and keep their profile and delivery addresses up to date. Staff sign in
-at `/admin` and manage those accounts — search them, page through them, block and
-unblock them, delete them.
+at `/admin` and manage those accounts — search them, page through them, open one
+to see and edit its details, block or unblock it, delete it.
 
 ## What the five exam portals map to
 
 | Portal            | What is there                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Git setup         | `main` ← `week-1` ← feature branches, one pull request per block                                                    |
+| Git setup         | `main` ← `week-1` ← feature branches, squash-merged block by block                                              |
 | Admin side        | `/admin/login`, `/admin/users`, `/admin/users/:id`, `/admin/account` — server-side search, pagination, latest-first sort, block/unblock with confirmation, user detail with name/phone edit, change email/password |
 | User side         | `/` home, signup with OTP, login, Google + Facebook SSO, forgot password, profile, addresses                        |
 | Project structure | `backend/src/{routes,controllers,services,models,middlewares,validators,utils}`                                     |
@@ -49,6 +49,11 @@ cd backend
 node src/utils/seedAdmin.js
 node src/utils/seedDemoUsers.js
 ```
+
+`seedDemoUsers.js` adds 9 filler rows (`demo1…demo9@samverse.test`, password
+`Test@1234`) so the admin table has a second page; they are not part of the demo.
+This machine's database holds only `royjack032@gmail.com` and
+`teengeeks3@gmail.com` right now.
 
 Copy `backend/.env.example` to `backend/.env` and fill in the SMTP and OAuth keys.
 Without them the app still runs: codes print in the backend terminal and the SSO
