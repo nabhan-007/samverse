@@ -72,7 +72,8 @@ proven.
 | Storefront shell | `frontend/src/App.jsx` → `Storefront` |
 | Profile display / edit | `pages/Profile.jsx` (display), `pages/EditProfile.jsx` (edit) |
 | Admin shell | `frontend/src/App.jsx` → `Admin`, `components/admin/AdminShell.jsx` |
-| Admin account | `pages/admin/AdminUserDetail.jsx`, `AdminAccount.jsx` (reuses `ChangePassword` / `ChangeEmail` with the admin token) |
+| Admin user detail | `pages/admin/AdminUserDetail.jsx` (profile, addresses, name/phone edit, block/delete) |
+| Admin account | `pages/admin/AdminAccount.jsx` (reuses `ChangePassword` / `ChangeEmail` with the admin token) |
 | Token storage | `frontend/src/api/auth.js` (user), `api/admin.js` (admin) |
 | API client | `frontend/src/api/axios.js` |
 
@@ -113,7 +114,7 @@ the code is sent, so the plain password never touches the database or the mail.
 → `/reset-password` → `POST /user/auth/newpassword`.
 
 - Unknown email → `404 No account with this email` (a deliberate, documented
-  simplification for a single-vendor demo).
+  simplification for a single-vendor build).
 - The reset step verifies the code, then re-hashes and saves the new password.
 - To show the password fields only after the code is good, the page first calls
   `POST /user/auth/verify-reset-code`. It runs the same check with
@@ -202,7 +203,7 @@ the code is sent, so the plain password never touches the database or the mail.
 |---|---|
 | Why bcrypt, not SHA? | bcrypt is deliberately slow and salted per hash; SHA is fast and unsalted. Cost 10 here. |
 | Where is the token stored? | `localStorage`, sent as `Bearer`. The API is stateless, so there is no session store. It is readable by JS, so an XSS bug would expose it; React escapes output and we render no raw HTML. httpOnly cookie + CSRF token is the hardening step, listed with the gaps. |
-| Why is the password check inside `protect`? | A blocked user must lose access **immediately**, even with a token still valid for 7 days. So `protect` re-reads the user and returns 403 if `isBlocked`. |
+| Why is the blocked check inside `protect`? | A blocked user must lose access **immediately**, even with a token still valid for 7 days. So `protect` re-reads the user and returns 403 if `isBlocked`. |
 | Why does `adminOnly` exist separately? | Authentication ≠ authorisation. `protect` says who you are; `adminOnly` says you may touch `/admin`. |
 | Where does the admin change email/password? | `/admin/account`; it calls `PUT /user/change-password` and `POST /user/email-change(/verify)` with the admin token — `protect` accepts either role. |
 | Can an admin edit a user? | Yes — `/admin/users/:id`. `PATCH` accepts **name and phone only**, using the same validator and phone normaliser as the shopper profile. Email stays user-owned because it needs the OTP proof. |
@@ -225,10 +226,15 @@ the code is sent, so the plain password never touches the database or the mail.
 5. On the edit page, change password, then sign out and sign in with the new one.
 6. `/forgot-password` — full reset.
 7. Sign in with Google, then sign out and sign in with Facebook — both live.
-8. `/admin/login` → user list → search `demo` (9 results, 2 pages) → clear →
-   page 2 → block → confirm → unblock.
-9. Back on the storefront, try to sign in as the blocked user: `403 Account blocked`.
+8. `/admin/login` → the list shows 2 accounts. Search `gmail` → both rows; clear
+   it with the ✕. Open the rows-per-page selector (10 / 25 / 50). Click a row →
+   detail page → change the phone → save.
+9. Block `royjack032` from the table → confirm → try that sign-in on the
+   storefront: `403 Account blocked` → return and unblock.
 10. Open VS Code Ports, show the public URL, load the app on your phone.
+
+With only two accounts there is no page 2. If the reviewer wants to see paging,
+run `node src/utils/seedDemoUsers.js` before the call: 9 filler rows, 11 total.
 
 ---
 
@@ -274,6 +280,6 @@ the code is sent, so the plain password never touches the database or the mail.
 | Phone rule | 10 digits starting 6-9, with or without `+91`; stored as `+91XXXXXXXXXX` |
 | PIN rule | 6 digits |
 | Avatar limit | 2MB, jpg/png/webp |
-| Admin page size | 8 rows |
+| Admin page size | 10 rows by default; selector 10 / 25 / 50 |
 | Search debounce | 350ms |
-| Brand blue / footer | `#1a44d6` / `#15171c` |
+| Brand blue / footer / mark | `#1a44d6` / `#15171c` / `#0055FF` |

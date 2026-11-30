@@ -3,8 +3,11 @@ const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const User = require("../models/userModel");
 
-// Demo rows so the admin table has more than one page to page through.
+// Demo rows so the admin table has a second page to page through.
+// Names are words, not digits: the profile validator rejects digits in a name,
+// so "Demo User 1" could never be saved from the admin detail page.
 const COUNT = 9;
+const NAMES = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 const DAY = 24 * 60 * 60 * 1000;
 
 (async () => {
@@ -15,7 +18,7 @@ const DAY = 24 * 60 * 60 * 1000;
   await User.deleteMany({ email: /^demo\d+@samverse\.test$/ });
   await User.insertMany(
     Array.from({ length: COUNT }, (_, i) => ({
-      name: `Demo User ${i + 1}`,
+      name: `Demo ${NAMES[i]}`,
       email: `demo${i + 1}@samverse.test`,
       phone: `+919876543${String(i).padStart(3, "0")}`,
       passwordHash,
