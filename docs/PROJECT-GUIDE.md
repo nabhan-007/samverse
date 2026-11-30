@@ -109,7 +109,7 @@ frontend/src/
 │   └── admin.js           separate axios instance with the admin token
 ├── components/
 │   ├── Header.jsx         storefront header, reflects signed-in state
-  ├── Logo.jsx           the Samverse mark (32×32 SVG) used by every shell
+│   ├── Logo.jsx           the Samverse mark (32×32 SVG) used by every shell
 │   ├── Footer.jsx         dark four-column footer
 │   ├── Avatar.jsx         provider/uploaded photo, initials fallback
 │   ├── AuthLayout.jsx     split layout used by every auth screen
@@ -126,7 +126,8 @@ frontend/src/
 │   ├── AuthCallback.jsx   receives ?token= from the OAuth redirect
 │   └── admin/             AdminSignIn, AdminUsers, AdminUserDetail, AdminAccount
 ├── data/products.js       hardcoded catalogue for the home page
-└── hooks/useCountdown.js  shared second-ticker (OTP timer, deals timer)
+├── hooks/useCountdown.js  shared second-ticker (OTP timer, deals timer)
+└── utils/                 initials for the avatar fallback, phone formatting
 ```
 
 `App.jsx` is worth reading first. It splits the app in two:
