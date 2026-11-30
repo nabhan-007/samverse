@@ -257,8 +257,9 @@ the code is sent, so the plain password never touches the database or the mail.
    layout, screens Figma never had, and the profile blocks that M16 scope
    excludes.
 10. **What is not finished?** No IP rate limit on `login`/`resendotp`/`forgotpassword`,
-    addresses are not wired into checkout because orders are out of scope, and
-    there is no automated test suite — verification was manual in a browser.
+    addresses are not wired into checkout because orders are out of scope, there is
+    no automated test suite, and auth still uses one 7-day JWT — the refresh-token
+    design is written down and is the next change, not part of this build.
 
 ---
 
