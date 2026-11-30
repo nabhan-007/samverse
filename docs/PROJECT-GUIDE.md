@@ -52,8 +52,8 @@ Browser
 - The frontend is a single-page app. It never renders HTML on the server; it
   fetches JSON and draws the result.
 - The backend is a JSON API only. It has no views and no templating engine.
-- MongoDB runs on the same machine. Only ports 5000 and 5173 ever need to leave
-  the laptop.
+- MongoDB runs on the same machine. Only 5173 ever needs to leave the laptop;
+  Express stays on localhost and the Vite proxy reaches it.
 
 Why two apps instead of server-rendered pages: the exam asks for a separate
 admin surface and a mobile-reachable link. A JSON API can be consumed by both
@@ -110,6 +110,7 @@ frontend/src/
 ├── components/
 │   ├── Header.jsx         storefront header, reflects signed-in state
 │   ├── Footer.jsx         dark four-column footer
+│   ├── Avatar.jsx         provider/uploaded photo, initials fallback
 │   ├── AuthLayout.jsx     split layout used by every auth screen
 │   ├── OtpInput.jsx       six-box code input with paste + arrow keys
 │   ├── SsoButtons.jsx     Google and Facebook buttons
@@ -180,7 +181,7 @@ Three collections. Every relationship is explicit.
 | `isBlocked` | Boolean | re-read on **every** request by `authMiddleware` |
 | `avatar` | `{ url, publicId }` | only `url` is used; files live on disk |
 | `emailVerified` | Boolean | true after OTP signup or SSO |
-| `pendingEmail` | String | reserved for an in-flight email change |
+| `pendingEmail` | String | unused; the email-change flow keys off the OTP payload |
 | `mustChangePassword`, `walletBalance`, `referralCode`, `referredBy` | — | carried over from the module-12 schema plan, not exposed by any M16 screen |
 
 `timestamps: true` adds `createdAt`, which is what the admin table sorts on.
@@ -407,14 +408,18 @@ services) and consistent naming. Both are literal here:
 
 ## 10. Portal 5 — Make it live
 
-VS Code port forwarding, no hosting. Both ports are forwarded and set to
-**Public**, and the reviewer opens the `5173` address.
+VS Code port forwarding, no hosting. Only **5173** is forwarded and set to
+**Public**; the reviewer opens that one address. Express stays on localhost and
+the Vite proxy sends `/api/*` to it, so there is one public origin, no CORS and
+the OAuth state cookie stays same-site.
 
 The full procedure, including what to change in `.env` and in the two OAuth
-consoles, is in `PORT-FORWARDING.md`. Two things that bite if forgotten:
+consoles, is in `PORT-FORWARDING.md`. Three things that bite if forgotten:
 
-- `frontend/.env` must point `VITE_API_URL` at the forwarded **5000** address,
-  and Vite only reads it at boot.
+- `frontend/.env` stays `VITE_API_URL=/api`; Vite only reads it at boot.
+- `backend/.env` must set `API_URL` and `FRONTEND_URL` to the forwarded 5173
+  origin (`API_URL` ends in `/api`), because the OAuth callback comes back
+  through the proxy.
 - `vite.config.js` lists `server.allowedHosts: [".devtunnels.ms"]`. Vite rejects
   unknown `Host` headers, so without that entry the forwarded URL answers
   `Blocked request. This host is not allowed.`
@@ -483,15 +488,19 @@ All responses are JSON. Success is `{ success: true, ... }`; failure is
   `--color-brand: #1a44d6`, `--color-brand-dark: #12339f`, `--color-ink: #15171c`.
 - Storefront pages: white or `#f4f7fd` canvas, white cards with a 1 px
   `slate-200` border, `rounded-2xl`, no heavy shadows.
+- Home, Header and Footer share one content width: `max-w-[1600px]` with
+  responsive side padding, so the hero, header and footer edges line up.
 - Auth screens share `AuthLayout` — a dark gradient panel on the left with a
   headline, the form on the right. The admin sign-in deliberately does **not**
   use it: it is a light staff tool, and a full-bleed black page read as a
   marketing hero.
 - Layout rule: a short page fills the first screen and the footer starts exactly
   at the fold; a long page scrolls. The storefront `<main>` carries
-  `min-h-[calc(100dvh-65px)]` to make that hold.
+  `min-h-[calc(100dvh-57px)] md:min-h-[calc(100dvh-65px)]`, so the 57 px mobile
+  header and the 65 px desktop header both leave a full-height main.
 - Every deliberate difference from the Figma file is recorded in
-  `FIGMA-CHANGES.md` with a reason, so nothing looks accidental.
+  `FromHub/Module 16/Learnings/Project-RAW/FIGMA-CHANGES.md` with a reason, so
+  nothing looks accidental.
 
 ---
 
@@ -520,8 +529,9 @@ Listed here so nobody has to guess whether something is missing or skipped.
   and cart icons are decorative buttons, not links to missing pages.
 - **Refresh tokens** — one 7-day JWT. A refresh pair is the hardening step, not
   an exam requirement.
-- **Rate limiting** on `resendotp` and `forgotpassword` — a determined sender
-  could spam a mailbox. Documented gap, not an oversight.
+- **Rate limiting** on `login`, `resendotp` and `forgotpassword` — a determined
+  sender could spam a mailbox or guess passwords. Documented gap, not an
+  oversight.
 - **Email enumeration protection on forgot-password** — it answers `404` for an
   unknown address so the demo is easy to follow.
 - **Cloud image storage** — avatars are local files.
