@@ -7,25 +7,25 @@ Two audiences share one codebase. Shoppers browse the storefront, create an
 account with a code emailed to them, sign in with a password or with Google /
 Facebook, and keep their profile and delivery addresses up to date. Staff sign in
 at `/admin` and manage those accounts — search them, page through them, block and
-unblock them.
+unblock them, delete them.
 
 ## What the five exam portals map to
 
-| Portal | What is there |
-|---|---|
-| Git setup | `main` ← `week-1` ← feature branches, one pull request per block |
-| Admin side | `/admin/login`, `/admin/users` — server-side search, pagination, latest-first sort, block/unblock with confirmation |
-| User side | `/` home, signup with OTP, login, Google + Facebook SSO, forgot password, profile, addresses |
-| Project structure | `backend/src/{routes,controllers,services,models,middlewares,validators,utils}` |
-| Go live | VS Code port forwarding — see `docs/PORT-FORWARDING.md` |
+| Portal            | What is there                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Git setup         | `main` ← `week-1` ← feature branches, one pull request per block                                                    |
+| Admin side        | `/admin/login`, `/admin/users` — server-side search, pagination, latest-first sort, block/unblock with confirmation |
+| User side         | `/` home, signup with OTP, login, Google + Facebook SSO, forgot password, profile, addresses                        |
+| Project structure | `backend/src/{routes,controllers,services,models,middlewares,validators,utils}`                                     |
+| Go live           | VS Code port forwarding — see `docs/PORT-FORWARDING.md`                                                             |
 
 ## Stack
 
-| Layer | Tools |
-|---|---|
-| Frontend | React 19, Vite 8, Tailwind 4, React Router 7, axios |
-| Backend | Express 4, Mongoose 9, JWT, bcryptjs, nodemailer, multer |
-| Database | MongoDB, local at `127.0.0.1:27017/samverse` |
+| Layer    | Tools                                                    |
+| -------- | -------------------------------------------------------- |
+| Frontend | React 19, Vite 8, Tailwind 4, React Router 7, axios      |
+| Backend  | Express 4, Mongoose 9, JWT, bcryptjs, nodemailer, multer |
+| Database | MongoDB, local at `127.0.0.1:27017/samverse`             |
 
 ## Run it
 
@@ -56,17 +56,17 @@ buttons report that sign-in is not configured.
 
 ## Demo logins
 
-| Who | Email | Password |
-|---|---|---|
-| Admin | `admin@samverse.in` | `Admin@1234` |
-| Shopper | `royjack032@gmail.com` | `Test@1234` |
-| Shoppers (seed) | `demo1@samverse.test` … `demo9@samverse.test` | `Test@1234` |
+| Who             | Email                                         | Password     |
+| --------------- | --------------------------------------------- | ------------ |
+| Admin           | `admin@samverse.in`                           | `Admin@1234` |
+| Shopper         | `royjack032@gmail.com`                        | `Test@1234`  |
+| Shoppers (seed) | `demo1@samverse.test` … `demo9@samverse.test` | `Test@1234`  |
 
 ## Documentation
 
-| File | Read it for |
-|---|---|
-| `docs/PROJECT-GUIDE.md` | how the whole project is put together — architecture, data model, every flow |
-| `docs/STUDY-NOTES.md` | answers to give in the review |
-| `docs/PORT-FORWARDING.md` | making the project reachable for the reviewer |
-| `FromHub/Module 16/Learnings/Project-RAW/FIGMA-CHANGES.md` | every deliberate deviation from the Figma file |
+| File                                                       | Read it for                                                                  |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `docs/PROJECT-GUIDE.md`                                    | how the whole project is put together — architecture, data model, every flow |
+| `docs/STUDY-NOTES.md`                                      | answers to give in the review                                                |
+| `docs/PORT-FORWARDING.md`                                  | making the project reachable for the reviewer                                |
+| `FromHub/Module 16/Learnings/Project-RAW/FIGMA-CHANGES.md` | every deliberate deviation from the Figma file                               |
