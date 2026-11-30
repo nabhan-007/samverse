@@ -201,7 +201,7 @@ the code is sent, so the plain password never touches the database or the mail.
 | Question | Answer |
 |---|---|
 | Why bcrypt, not SHA? | bcrypt is deliberately slow and salted per hash; SHA is fast and unsalted. Cost 10 here. |
-| Where is the token stored? | `localStorage`, sent as `Bearer`. Trade-off: readable by JS, so it is XSS-sensitive. Cookies + CSRF token would be the hardening step. |
+| Where is the token stored? | `localStorage`, sent as `Bearer`. The API is stateless, so there is no session store. It is readable by JS, so an XSS bug would expose it; React escapes output and we render no raw HTML. httpOnly cookie + CSRF token is the hardening step, listed with the gaps. |
 | Why is the password check inside `protect`? | A blocked user must lose access **immediately**, even with a token still valid for 7 days. So `protect` re-reads the user and returns 403 if `isBlocked`. |
 | Why does `adminOnly` exist separately? | Authentication ≠ authorisation. `protect` says who you are; `adminOnly` says you may touch `/admin`. |
 | Where does the admin change email/password? | `/admin/account`; it calls `PUT /user/change-password` and `POST /user/email-change(/verify)` with the admin token — `protect` accepts either role. |

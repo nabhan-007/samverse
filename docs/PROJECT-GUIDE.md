@@ -544,7 +544,7 @@ either role; `adminOnly` guards only the admin user routes.
 | Layered backend, no logic in controllers | One rule, one place — `authService.login` serves both shopper and admin sign-in |
 | OTP stored in its own collection | Signup, reset and email-change codes must not collide; a unique index on `email + purpose` guarantees it |
 | Password hashed before the code is sent | The plain password never touches the database or an email |
-| Token in `localStorage` | Simple and demo-friendly. Trade-off accepted and documented: it is readable by JavaScript, so it is XSS-sensitive |
+| JWT in `localStorage` | The API is stateless JSON, so the SPA holds the token and axios sends `Authorization: Bearer`. It is readable by JavaScript, so an XSS bug would expose it; React escapes by default and the app renders no raw HTML. An httpOnly cookie would remove that exposure, at the cost of CSRF protection and cookie handling — the next hardening step, listed with the other gaps |
 | Blocking re-checked on every request | A block must bite immediately, not when the 7-day token expires |
 | Raw OAuth instead of Passport | Two providers, one redirect; the flow is ~120 lines and can be explained line by line |
 | Avatars on local disk, not Cloudinary | No third-party account, no key to leak, and `express.static` is one line |
