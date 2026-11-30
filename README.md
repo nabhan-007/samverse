@@ -56,11 +56,11 @@ buttons report that sign-in is not configured.
 
 ## Demo logins
 
-| Who             | Email                                         | Password     |
-| --------------- | --------------------------------------------- | ------------ |
-| Admin           | `admin@samverse.in`                           | `Admin@1234` |
-| Shopper         | `royjack032@gmail.com`                        | `Test@1234`  |
-| Shoppers (seed) | `demo1@samverse.test` … `demo9@samverse.test` | `Test@1234`  |
+| Who            | Email                    | Password     |
+| -------------- | ------------------------ | ------------ |
+| Admin          | `admin@samverse.in`      | `Admin@1234` |
+| Shopper        | `royjack032@gmail.com`   | `Test@1234`  |
+| Shopper (SSO)  | `teengeeks3@gmail.com`   | Google       |
 
 ## Documentation
 
