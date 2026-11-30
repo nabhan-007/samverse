@@ -2,7 +2,7 @@ import { useState } from "react";
 import api from "../../api/axios";
 import OtpInput from "../OtpInput";
 
-export default function ChangeEmail({ currentEmail, onChanged }) {
+export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
   const [step, setStep] = useState("idle");
   const [email, setEmail] = useState("");
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
@@ -23,7 +23,7 @@ export default function ChangeEmail({ currentEmail, onChanged }) {
     setLoading(true);
     setError("");
     try {
-      await api.post("/user/email-change", { email });
+      await client.post("/user/email-change", { email });
       setStep("verify");
       setInfo(`We sent a 6-digit code to ${email}`);
     } catch (err) {
@@ -49,7 +49,7 @@ export default function ChangeEmail({ currentEmail, onChanged }) {
     setLoading(true);
     setError("");
     try {
-      const { data } = await api.post("/user/email-change/verify", {
+      const { data } = await client.post("/user/email-change/verify", {
         email,
         code,
       });

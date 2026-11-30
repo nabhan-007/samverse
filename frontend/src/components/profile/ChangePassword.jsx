@@ -3,7 +3,7 @@ import api from "../../api/axios";
 
 const empty = { currentPassword: "", password: "", confirmPassword: "" };
 
-export default function ChangePassword() {
+export default function ChangePassword({ client = api }) {
   const [form, setForm] = useState(empty);
   const [show, setShow] = useState(false);
   const [errors, setErrors] = useState({});
@@ -24,7 +24,7 @@ export default function ChangePassword() {
     setMessage("");
     setError("");
     try {
-      const { data } = await api.put("/user/change-password", form);
+      const { data } = await client.put("/user/change-password", form);
       setMessage(data.message);
       setForm(empty);
       setErrors({});

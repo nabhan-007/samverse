@@ -35,7 +35,7 @@ const updateProfile = async (userId, { name, phone }) => {
   if (!user) fail("User not found", 404);
 
   user.name = name;
-  user.phone = normalizePhone(phone);
+  user.phone = phone ? normalizePhone(phone) : null;
   await user.save();
 
   return publicUser(user);

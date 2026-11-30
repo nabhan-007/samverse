@@ -1,4 +1,4 @@
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, NavLink, useNavigate } from "react-router-dom";
 import { clearAdmin, getAdminToken } from "../../api/admin";
 
 export default function AdminShell({ title, subtitle, children }) {
@@ -11,6 +11,11 @@ export default function AdminShell({ title, subtitle, children }) {
     clearAdmin();
     navigate("/admin/login");
   };
+
+  const navClass = ({ isActive }) =>
+    `block rounded-lg px-3 py-2.5 text-sm font-semibold ${
+      isActive ? "bg-brand/10 text-brand" : "text-slate-600 hover:bg-slate-50"
+    }`;
 
   return (
     <div className="flex min-h-dvh bg-[#f4f7fd]">
@@ -28,12 +33,12 @@ export default function AdminShell({ title, subtitle, children }) {
         </p>
 
         <nav className="mt-8 space-y-1">
-          <Link
-            to="/admin/users"
-            className="block rounded-lg bg-brand/10 px-3 py-2.5 text-sm font-semibold text-brand"
-          >
+          <NavLink to="/admin/users" className={navClass}>
             Users
-          </Link>
+          </NavLink>
+          <NavLink to="/admin/account" className={navClass}>
+            Account
+          </NavLink>
         </nav>
 
         <Link
