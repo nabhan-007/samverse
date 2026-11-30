@@ -24,6 +24,24 @@ const listUsers = async (req, res, next) => {
   }
 };
 
+const getUser = async (req, res, next) => {
+  try {
+    const data = await adminService.getUser(req.params.id);
+    res.json({ success: true, ...data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const updateUser = async (req, res, next) => {
+  try {
+    const user = await adminService.updateUser(req.params.id, req.body);
+    res.json({ success: true, message: "User updated", user });
+  } catch (err) {
+    next(err);
+  }
+};
+
 const blockUser = async (req, res, next) => {
   try {
     const data = await adminService.setBlocked(req.params.id, true);
@@ -51,4 +69,12 @@ const deleteUser = async (req, res, next) => {
   }
 };
 
-module.exports = { login, listUsers, blockUser, unblockUser, deleteUser };
+module.exports = {
+  login,
+  listUsers,
+  getUser,
+  updateUser,
+  blockUser,
+  unblockUser,
+  deleteUser,
+};

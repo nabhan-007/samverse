@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
@@ -39,6 +40,7 @@ const dialogFor = (target) => {
 };
 
 export default function AdminUsers() {
+  const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState({
     page: 1,
@@ -191,7 +193,11 @@ export default function AdminUsers() {
                 </thead>
                 <tbody>
                   {users.map((user) => (
-                    <tr key={user._id} className="border-t border-slate-100 transition-colors hover:bg-slate-50/70">
+                    <tr
+                      key={user._id}
+                      onClick={() => navigate(`/admin/users/${user._id}`)}
+                      className="cursor-pointer border-t border-slate-100 transition-colors hover:bg-slate-50/70"
+                    >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <Avatar url={user.avatar?.url} name={user.name} />
@@ -217,14 +223,22 @@ export default function AdminUsers() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex justify-end gap-2">
+                        <div className="flex items-center justify-end gap-2">
+                          <Link
+                            to={`/admin/users/${user._id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="rounded-lg px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand/10"
+                          >
+                            View
+                          </Link>
                           <button
-                            onClick={() =>
+                            onClick={(e) => {
+                              e.stopPropagation();
                               setTarget({
                                 user,
                                 action: user.isBlocked ? "unblock" : "block",
-                              })
-                            }
+                              });
+                            }}
                             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                               user.isBlocked
                                 ? "border-emerald-300 text-emerald-700 hover:bg-emerald-50"
@@ -234,7 +248,10 @@ export default function AdminUsers() {
                             {user.isBlocked ? "Unblock" : "Block"}
                           </button>
                           <button
-                            onClick={() => setTarget({ user, action: "delete" })}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setTarget({ user, action: "delete" });
+                            }}
                             className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-[#c1121f] hover:text-[#c1121f]"
                           >
                             Delete
@@ -250,7 +267,10 @@ export default function AdminUsers() {
             <div className="divide-y divide-slate-100 md:hidden">
               {users.map((user) => (
                 <div key={user._id} className="p-4">
-                  <div className="flex items-start justify-between gap-3">
+                  <Link
+                    to={`/admin/users/${user._id}`}
+                    className="flex items-start justify-between gap-3"
+                  >
                     <div className="flex min-w-0 items-start gap-3">
                       <Avatar url={user.avatar?.url} name={user.name} />
                       <div className="min-w-0">
@@ -272,7 +292,7 @@ export default function AdminUsers() {
                     >
                       {user.isBlocked ? "Blocked" : "Active"}
                     </span>
-                  </div>
+                  </Link>
                   <div className="mt-3 flex items-center justify-between gap-2">
                     <span className="text-xs text-slate-500">
                       Joined {joined(user.createdAt)}

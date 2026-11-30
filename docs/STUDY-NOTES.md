@@ -72,7 +72,7 @@ proven.
 | Storefront shell | `frontend/src/App.jsx` → `Storefront` |
 | Profile display / edit | `pages/Profile.jsx` (display), `pages/EditProfile.jsx` (edit) |
 | Admin shell | `frontend/src/App.jsx` → `Admin`, `components/admin/AdminShell.jsx` |
-| Admin account | `pages/admin/AdminAccount.jsx` (reuses `ChangePassword` / `ChangeEmail` with the admin token) |
+| Admin account | `pages/admin/AdminUserDetail.jsx`, `AdminAccount.jsx` (reuses `ChangePassword` / `ChangeEmail` with the admin token) |
 | Token storage | `frontend/src/api/auth.js` (user), `api/admin.js` (admin) |
 | API client | `frontend/src/api/axios.js` |
 
@@ -174,6 +174,11 @@ the code is sent, so the plain password never touches the database or the mail.
 - Default sort is `createdAt: -1` (latest first). `page`/`limit` become
   `skip`/`limit`; the response carries `pagination:{ page, limit, total, totalPages }`.
 - `PATCH /admin/users/:id/block|unblock` flips `isBlocked`.
+- `GET /admin/users/:id` returns one user plus their addresses; clicking a table
+  row opens `/admin/users/:id` in the SPA.
+- `PATCH /admin/users/:id` edits **name and phone** only, reusing
+  `validateProfileUpdate` + `normalizePhone`. Email is not editable by staff —
+  it stays behind the user's OTP proof of ownership.
 - `DELETE /admin/users/:id` removes the user, their addresses and their uploaded
   photo. Only `role:"user"` rows are touchable, so an admin id answers `404`.
 - The frontend debounces typing by 350ms, resets to page 1 on a new search,
@@ -195,6 +200,7 @@ the code is sent, so the plain password never touches the database or the mail.
 | Why is the password check inside `protect`? | A blocked user must lose access **immediately**, even with a token still valid for 7 days. So `protect` re-reads the user and returns 403 if `isBlocked`. |
 | Why does `adminOnly` exist separately? | Authentication ≠ authorisation. `protect` says who you are; `adminOnly` says you may touch `/admin`. |
 | Where does the admin change email/password? | `/admin/account`; it calls `PUT /user/change-password` and `POST /user/email-change(/verify)` with the admin token — `protect` accepts either role. |
+| Can an admin edit a user? | Yes — `/admin/users/:id`. `PATCH` accepts **name and phone only**, using the same validator and phone normaliser as the shopper profile. Email stays user-owned because it needs the OTP proof. |
 | Can an OTP be brute forced? | 6 digits, 5 attempts, then the document is dead and a new code must be requested. 120s TTL. |
 | What stops another user reading my address? | Every address query includes `userId: req.user.id`. There is no "get by id alone" endpoint. |
 | SSO CSRF? | The `state` cookie. Without it an attacker could feed their own code into your callback. |

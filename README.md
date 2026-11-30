@@ -14,7 +14,7 @@ unblock them, delete them.
 | Portal            | What is there                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Git setup         | `main` ← `week-1` ← feature branches, one pull request per block                                                    |
-| Admin side        | `/admin/login`, `/admin/users`, `/admin/account` — server-side search, pagination, latest-first sort, block/unblock with confirmation, change email/password |
+| Admin side        | `/admin/login`, `/admin/users`, `/admin/users/:id`, `/admin/account` — server-side search, pagination, latest-first sort, block/unblock with confirmation, user detail with name/phone edit, change email/password |
 | User side         | `/` home, signup with OTP, login, Google + Facebook SSO, forgot password, profile, addresses                        |
 | Project structure | `backend/src/{routes,controllers,services,models,middlewares,validators,utils}`                                     |
 | Go live           | VS Code port forwarding — see `docs/PORT-FORWARDING.md`                                                             |
