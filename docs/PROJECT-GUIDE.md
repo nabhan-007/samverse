@@ -559,8 +559,8 @@ Listed here so nobody has to guess whether something is missing or skipped.
 - **Products, product detail, cart, checkout, orders, wishlist, coupons,
   returns, referrals, wallet, support** — outside Module 16. The header's heart
   and cart icons are decorative buttons, not links to missing pages.
-- **Refresh tokens** — one 7-day JWT. A refresh pair is the hardening step, not
-  an exam requirement.
+- **Refresh tokens** — one 7-day JWT. The replacement design is below; it is the
+  next auth change, not an exam requirement.
 - **Server-side logout** — signing out clears the token in the browser; the JWT
   itself stays valid until it expires. Revoking it early needs a denylist or
   short-lived access tokens plus a refresh token.
@@ -573,6 +573,25 @@ Listed here so nobody has to guess whether something is missing or skipped.
 - **Cloud image storage** — avatars are local files.
 - **Tests** — verification for this project is manual, in a real browser, screen
   by screen. There is no test suite.
+
+### Planned: short-lived access tokens
+
+The design is fixed so the change is mechanical; it is not built yet.
+
+| Piece | Plan |
+|---|---|
+| Access token | 15-minute JWT, same `{ id, role }` claims |
+| Refresh token | 32 random bytes, only its SHA-256 stored in Mongo, 7 days |
+| Transport | refresh token in an `httpOnly`, `SameSite=Lax` cookie scoped to `/user/auth`; access token kept in memory and `localStorage` |
+| Rotation | every refresh replaces the stored hash; a replayed token revokes the family |
+| Endpoints | `POST /user/auth/refresh`, `POST /user/auth/logout` |
+| Axios | on 401, one refresh call, queued requests retry once, then sign out |
+| Admin | second cookie (`refresh_admin`) so a shopper and a staff session can coexist in one browser |
+| OAuth | the callback sets the refresh cookie and redirects without a token in the query string; the SPA calls `/refresh` on load |
+| Revocation | logout, block and password change delete the stored hash |
+
+Blocked users are still re-checked on every request, so a refresh cannot revive a
+blocked account.
 
 ---
 
