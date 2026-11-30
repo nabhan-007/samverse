@@ -65,7 +65,7 @@ proven.
 | Mail transport | `backend/src/utils/mailer.js` |
 | SSO | `backend/src/services/oauthService.js`, `controllers/oauthController.js` |
 | Profile / addresses | `backend/src/services/userService.js`, `controllers/userController.js` |
-| Admin list / block | `backend/src/services/adminService.js`, `controllers/adminController.js` |
+| Admin list / block / delete | `backend/src/services/adminService.js`, `controllers/adminController.js` |
 | Guards | `middlewares/authMiddleware.js`, `adminMiddleware.js` |
 | Validation | `validators/authValidator.js`, `validators/userValidator.js` |
 | Avatar upload | `middlewares/uploadMiddleware.js` (multer, 2MB, jpg/png/webp) |
@@ -128,6 +128,9 @@ the code is sent, so the plain password never touches the database or the mail.
 - Avatar: `POST /user/profile/avatar` with `multipart/form-data`, multer writes to
   `uploads/avatars`, the file is served by `express.static("/uploads")`, and the
   previous file is deleted after a successful save.
+- Provider photos: SSO copies the provider's photo into `avatar.url` only when
+  the account has none, so an upload always wins; `Avatar.jsx` falls back to
+  initials when the image stops loading.
 - Change password: current password must match, and SSO accounts are refused
   (`Your account signs in with google`).
 - Change email: `POST /user/email-change` issues `purpose:"email-change"` whose
@@ -143,6 +146,10 @@ the code is sent, so the plain password never touches the database or the mail.
   new default unsets the rest, and deleting the default promotes the newest
   remaining address.
 - Delete is a two-step confirm in the UI (`Delete` → `Confirm delete` / `Keep`).
+- The PIN field has an optional **Verify** button: `GET /user/pincode/:pin` asks
+  India Post (`api.postalpincode.in`) for the district and state, and fills the
+  city when it is empty. It is advisory — a failed lookup returns `502` and never
+  blocks saving an address; six digits are still enforced on save.
 
 ### 4.6 SSO (Google, Facebook)
 
@@ -166,6 +173,8 @@ the code is sent, so the plain password never touches the database or the mail.
 - Default sort is `createdAt: -1` (latest first). `page`/`limit` become
   `skip`/`limit`; the response carries `pagination:{ page, limit, total, totalPages }`.
 - `PATCH /admin/users/:id/block|unblock` flips `isBlocked`.
+- `DELETE /admin/users/:id` removes the user, their addresses and their uploaded
+  photo. Only `role:"user"` rows are touchable, so an admin id answers `404`.
 - The frontend debounces typing by 350ms, resets to page 1 on a new search,
   offers a clear (✕) button, and confirms block/unblock in a dialog.
 
@@ -182,7 +191,7 @@ the code is sent, so the plain password never touches the database or the mail.
 | Can an OTP be brute forced? | 6 digits, 5 attempts, then the document is dead and a new code must be requested. 120s TTL. |
 | What stops another user reading my address? | Every address query includes `userId: req.user.id`. There is no "get by id alone" endpoint. |
 | SSO CSRF? | The `state` cookie. Without it an attacker could feed their own code into your callback. |
-| Anything not handled? | No rate limit per IP on `resendotp`/`forgotpassword`; a determined sender could spam a mailbox. Documented as a known gap. |
+| Anything not handled? | No rate limit per IP on `login`/`resendotp`/`forgotpassword`; a determined sender could spam a mailbox or guess passwords. Documented as a known gap. |
 
 ---
 
@@ -198,10 +207,10 @@ the code is sent, so the plain password never touches the database or the mail.
 5. On the edit page, change password, then sign out and sign in with the new one.
 6. `/forgot-password` — full reset.
 7. Sign in with Google, then sign out and sign in with Facebook — both live.
-8. `/admin/login` → user list → search `rahul` → clear → page 2 → block → confirm
-   → unblock.
+8. `/admin/login` → user list → search `demo` (9 results, 2 pages) → clear →
+   page 2 → block → confirm → unblock.
 9. Back on the storefront, try to sign in as the blocked user: `403 Account blocked`.
-10. Open VS Code Ports, show the public URLs, load the app on your phone.
+10. Open VS Code Ports, show the public URL, load the app on your phone.
 
 ---
 
@@ -224,11 +233,12 @@ the code is sent, so the plain password never touches the database or the mail.
    `protect`, which sees `isBlocked` and returns 403.
 8. **Why is the admin console a separate shell?** Different navigation and no
    storefront chrome; `/admin/*` is routed before the storefront branch.
-9. **What did you change from the Figma?** Point at `FIGMA-CHANGES.md` sections
-   E1, E9 and E10: cart icon, wider search, Facebook button, gradient hero,
-   invented mobile layout, screens Figma never had, and the profile blocks that
-   M16 scope excludes.
-10. **What is not finished?** No IP rate limit on `resendotp`/`forgotpassword`,
+9. **What did you change from the Figma?** Point at
+   `FromHub/Module 16/Learnings/Project-RAW/FIGMA-CHANGES.md` sections E1, E9 and
+   E10: cart icon, wider search, Facebook button, gradient hero, invented mobile
+   layout, screens Figma never had, and the profile blocks that M16 scope
+   excludes.
+10. **What is not finished?** No IP rate limit on `login`/`resendotp`/`forgotpassword`,
     addresses are not wired into checkout because orders are out of scope, and
     there is no automated test suite — verification was manual in a browser.
 
@@ -242,7 +252,7 @@ the code is sent, so the plain password never touches the database or the mail.
 | JWT lifetime | 7 days |
 | bcrypt cost | 10 |
 | Password rule | 8+ chars, upper, lower, digit |
-| Phone rule | `+91` then 10 digits starting 6-9 |
+| Phone rule | 10 digits starting 6-9, with or without `+91`; stored as `+91XXXXXXXXXX` |
 | PIN rule | 6 digits |
 | Avatar limit | 2MB, jpg/png/webp |
 | Admin page size | 8 rows |
