@@ -73,7 +73,6 @@ proven.
 | Profile display / edit | `pages/Profile.jsx` (display), `pages/EditProfile.jsx` (edit) |
 | Admin shell | `frontend/src/App.jsx` → `Admin`, `components/admin/AdminShell.jsx` |
 | Admin user detail | `pages/admin/AdminUserDetail.jsx` (profile, addresses, name/phone edit, block/delete) |
-| Admin account | `pages/admin/AdminAccount.jsx` (reuses `ChangePassword` / `ChangeEmail` with the admin token) |
 | Token storage | `frontend/src/api/auth.js` (user), `api/admin.js` (admin) |
 | API client | `frontend/src/api/axios.js` |
 
@@ -190,9 +189,10 @@ the code is sent, so the plain password never touches the database or the mail.
   offers a clear (✕) button, confirms block/unblock in a dialog, and shows the
   compact pager above the table — 10 / 25 / 50 rows per page, a `1–10 of 57`
   range and chevrons — with plain Previous / Next buttons at the bottom.
-- `/admin/account` changes the admin email (OTP) and password through the same
-  `/user` endpoints; `protect` accepts either role, `adminOnly` guards only
-  `/admin/users`. The admin token stays valid after either change.
+- Admins cannot change their email or password in-app. The account comes from
+  `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `backend/.env`
+  (`npm run seed:admin`), and that script demotes every other admin so a changed
+  address revokes the old one.
 - An SSO account starts with `phone: null`; the profile shows "No phone added"
   and Edit Profile accepts an empty phone. Local signup still requires one.
 
@@ -206,7 +206,7 @@ the code is sent, so the plain password never touches the database or the mail.
 | Where is the token stored? | `localStorage`, sent as `Bearer`. The API is stateless, so there is no session store. It is readable by JS, so an XSS bug would expose it; React escapes output and we render no raw HTML. httpOnly cookie + CSRF token is the hardening step, listed with the gaps. |
 | Why is the blocked check inside `protect`? | A blocked user must lose access **immediately**, even with a token still valid for 7 days. So `protect` re-reads the user and returns 403 if `isBlocked`. |
 | Why does `adminOnly` exist separately? | Authentication ≠ authorisation. `protect` says who you are; `adminOnly` says you may touch `/admin`. |
-| Where does the admin change email/password? | `/admin/account`; it calls `PUT /user/change-password` and `POST /user/email-change(/verify)` with the admin token — `protect` accepts either role. |
+| Where does the admin change email/password? | Nowhere - there is no self-service page. Edit `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `backend/.env` and run `npm run seed:admin`; it demotes every other admin, so the old login loses access. |
 | Can an admin edit a user? | Yes — `/admin/users/:id`. `PATCH` accepts **name and phone only**, using the same validator and phone normaliser as the shopper profile. Email stays user-owned because it needs the OTP proof. |
 | Can an OTP be brute forced? | 6 digits, 5 attempts, then the document is dead and a new code must be requested. 120s TTL. |
 | What stops another user reading my address? | Every address query includes `userId: req.user.id`. There is no "get by id alone" endpoint. |
