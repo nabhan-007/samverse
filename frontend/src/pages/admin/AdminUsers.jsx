@@ -39,23 +39,6 @@ const dialogFor = (target) => {
   };
 };
 
-const RefreshIcon = () => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-    <path d="M21 3v6h-6" />
-  </svg>
-);
-
 const Chevron = ({ dir }) => (
   <svg
     width="16"
@@ -72,14 +55,14 @@ const Chevron = ({ dir }) => (
   </svg>
 );
 
-function Pager({ limit, onLimit, page, totalPages, total, from, to, loading, onRefresh, onPrev, onNext }) {
+function Pager({ limit, onLimit, page, totalPages, total, from, to, loading, onPrev, onNext }) {
   return (
     <div className="flex items-center gap-3">
       <select
         value={limit}
         onChange={(e) => onLimit(Number(e.target.value))}
         aria-label="Users per page"
-        className="h-9 rounded-lg border border-slate-300 bg-white pl-3 pr-2 text-sm font-medium text-slate-700 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+        className="h-9 min-w-[74px] rounded-lg border border-slate-200 bg-white pl-3 pr-2 text-sm font-medium text-slate-700 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
       >
         {PAGE_SIZES.map((size) => (
           <option key={size} value={size}>
@@ -91,18 +74,6 @@ function Pager({ limit, onLimit, page, totalPages, total, from, to, loading, onR
       <p className="text-sm text-slate-500">
         {total === 0 ? "0" : `${from} – ${to}`} of {total}
       </p>
-
-      <button
-        onClick={onRefresh}
-        disabled={loading}
-        aria-label="Refresh users"
-        title="Refresh"
-        className="grid h-8 w-8 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40"
-      >
-        <span className={loading ? "animate-spin" : ""}>
-          <RefreshIcon />
-        </span>
-      </button>
 
       <div className="flex items-center gap-1">
         <button
@@ -139,7 +110,6 @@ export default function AdminUsers() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
-  const [tick, setTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -178,7 +148,7 @@ export default function AdminUsers() {
     return () => {
       alive = false;
     };
-  }, [query, page, limit, tick]);
+  }, [query, page, limit]);
 
   const runAction = async () => {
     const { user, action } = target;
@@ -230,7 +200,6 @@ export default function AdminUsers() {
       from={from}
       to={to}
       loading={loading}
-      onRefresh={() => setTick((t) => t + 1)}
       onPrev={() => setPage((p) => Math.max(p - 1, 1))}
       onNext={() => setPage((p) => p + 1)}
     />
@@ -251,14 +220,26 @@ export default function AdminUsers() {
         </p>
       )}
 
-      <div className="rounded-2xl border border-slate-200 bg-white">
-        <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full sm:max-w-[360px]">
+      <div className="rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="flex flex-col gap-3 border-b border-slate-200/80 p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
+          <div className="relative w-full sm:max-w-[480px]">
+            <svg
+              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name, email or phone"
-              className="h-11 w-full rounded-lg border border-slate-300 pl-4 pr-10 text-[15px] outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+              className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-10 text-[15px] outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
             />
             {search && (
               <button
@@ -288,16 +269,16 @@ export default function AdminUsers() {
           </p>
         ) : (
           <>
-            <div className="hidden md:block">
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-[11px] uppercase tracking-[0.08em] text-slate-500">
+                <thead className="bg-slate-50/80 text-[11px] uppercase tracking-[0.07em] text-slate-400">
                   <tr>
-                    <th className="px-4 py-3 font-bold">Name</th>
-                    <th className="px-4 py-3 font-bold">Email</th>
-                    <th className="px-4 py-3 font-bold">Phone</th>
-                    <th className="px-4 py-3 font-bold">Joined</th>
-                    <th className="px-4 py-3 font-bold">Status</th>
-                    <th className="px-4 py-3 text-right font-bold">Action</th>
+                    <th className="px-4 py-3 font-semibold">Name</th>
+                    <th className="px-4 py-3 font-semibold">Email</th>
+                    <th className="px-4 py-3 font-semibold">Phone</th>
+                    <th className="px-4 py-3 font-semibold">Joined</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 text-right font-semibold">Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -322,12 +303,17 @@ export default function AdminUsers() {
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                             user.isBlocked
                               ? "bg-red-50 text-[#c1121f]"
                               : "bg-emerald-50 text-emerald-700"
                           }`}
                         >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              user.isBlocked ? "bg-[#c1121f]" : "bg-emerald-500"
+                            }`}
+                          />
                           {user.isBlocked ? "Blocked" : "Active"}
                         </span>
                       </td>
@@ -393,12 +379,17 @@ export default function AdminUsers() {
                       </div>
                     </div>
                     <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${
                         user.isBlocked
                           ? "bg-red-50 text-[#c1121f]"
                           : "bg-emerald-50 text-emerald-700"
                       }`}
                     >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          user.isBlocked ? "bg-[#c1121f]" : "bg-emerald-500"
+                        }`}
+                      />
                       {user.isBlocked ? "Blocked" : "Active"}
                     </span>
                   </Link>
@@ -436,18 +427,18 @@ export default function AdminUsers() {
           </>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3">
+        <div className="flex justify-end gap-2 border-t border-slate-200/80 px-4 py-3 md:px-5">
           <button
             onClick={() => setPage((p) => Math.max(p - 1, 1))}
             disabled={page <= 1 || loading}
-            className="h-9 rounded-lg border border-slate-300 px-4 text-sm font-medium text-slate-600 disabled:opacity-40"
+            className="h-9 rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white"
           >
             Previous
           </button>
           <button
             onClick={() => setPage((p) => p + 1)}
             disabled={page >= pagination.totalPages || loading}
-            className="h-9 rounded-lg border border-slate-300 px-4 text-sm font-medium text-slate-600 disabled:opacity-40"
+            className="h-9 rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white"
           >
             Next
           </button>

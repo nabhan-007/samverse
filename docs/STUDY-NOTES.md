@@ -189,7 +189,7 @@ the code is sent, so the plain password never touches the database or the mail.
 - The frontend debounces typing by 350ms, resets to page 1 on a new search,
   offers a clear (✕) button, confirms block/unblock in a dialog, and shows the
   compact pager above the table — 10 / 25 / 50 rows per page, a `1–10 of 57`
-  range, refresh and chevrons — with plain Previous / Next buttons at the bottom.
+  range and chevrons — with plain Previous / Next buttons at the bottom.
 - `/admin/account` changes the admin email (OTP) and password through the same
   `/user` endpoints; `protect` accepts either role, `adminOnly` guards only
   `/admin/users`. The admin token stays valid after either change.
