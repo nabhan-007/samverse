@@ -436,7 +436,22 @@ export default function AdminUsers() {
           </>
         )}
 
-        <div className="border-t border-slate-200 px-4 py-3">{pager}</div>
+        <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3">
+          <button
+            onClick={() => setPage((p) => Math.max(p - 1, 1))}
+            disabled={page <= 1 || loading}
+            className="h-9 rounded-lg border border-slate-300 px-4 text-sm font-medium text-slate-600 disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <button
+            onClick={() => setPage((p) => p + 1)}
+            disabled={page >= pagination.totalPages || loading}
+            className="h-9 rounded-lg border border-slate-300 px-4 text-sm font-medium text-slate-600 disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
       </div>
 
       {target && (
