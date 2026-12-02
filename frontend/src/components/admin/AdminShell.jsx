@@ -66,7 +66,7 @@ export default function AdminShell({ title, subtitle, children }) {
 
   return (
     <div className="min-h-dvh bg-[#f4f7fd]">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col overflow-hidden bg-[#0b0b10] px-4 py-6 md:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col overflow-hidden bg-[#0b0b10] px-4 py-6 md:flex">
         <Link to="/admin/users" className="flex items-center gap-2.5 px-2">
           <Logo className="h-9 w-9" />
           <span className="text-[19px] font-semibold tracking-tight text-[#4d7cff]">
@@ -93,22 +93,22 @@ export default function AdminShell({ title, subtitle, children }) {
             Back to store
           </Link>
 
-          <div className="rounded-2xl bg-white/[0.06] p-3 ring-1 ring-white/5">
-            <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-white">
+          <div className="rounded-2xl bg-white/[0.06] p-2.5 ring-1 ring-white/5">
+            <div className="flex items-center gap-2.5">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-white">
                 {initials(admin?.name || "Samverse Admin")}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-white">
+                <p className="truncate text-[13px] font-semibold text-white">
                   {admin?.name || "Samverse Admin"}
                 </p>
-                <p className="text-xs text-white/40">Administrator</p>
+                <p className="text-[11px] text-white/40">Administrator</p>
               </div>
               <button
                 onClick={signOut}
                 aria-label="Sign out"
                 title="Sign out"
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/50 transition hover:bg-white/10 hover:text-white"
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white/50 transition hover:bg-white/10 hover:text-white"
               >
                 <SignOutIcon />
               </button>
@@ -117,7 +117,7 @@ export default function AdminShell({ title, subtitle, children }) {
         </div>
       </aside>
 
-      <div className="flex min-h-dvh flex-col md:pl-72">
+      <div className="flex min-h-dvh flex-col md:pl-64">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur md:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <Logo className="h-8 w-8 md:hidden" />
@@ -139,7 +139,7 @@ export default function AdminShell({ title, subtitle, children }) {
           </button>
         </header>
 
-        <main className="flex-1 p-4 md:p-8">{children}</main>
+        <main className="flex-1 p-4 md:px-8 md:py-4">{children}</main>
       </div>
     </div>
   );
