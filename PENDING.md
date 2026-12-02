@@ -30,19 +30,34 @@ and at least one proposal is either built or rejected with a reason.
 Done when: a skill has produced a reviewed change in this repo, or a written
 decision says the installed set is enough.
 
-## 3. Avatars to object storage (S3 or Cloudinary)
+## 3. All media to object storage (S3, Cloudinary or R2)
 
-Moved from `AGENTS.md` (added 30 Nov 2026, after the M16 review).
+Moved from `AGENTS.md` (added 30 Nov 2026, after the M16 review). Scope widened
+2 Dec 2026: not just avatars.
 
-- [ ] Avatars are on local disk (`backend/uploads/avatars/`, multer
-      diskStorage, served by Express `/uploads`); the DB keeps only
-      `user.avatar.{url,publicId}`.
-- [ ] Swap multer for S3 or Cloudinary before any multi-instance or ephemeral
-      deploy. Migrate the existing files and reuse `publicId` as the delete key.
-- [ ] Product art is inline SVG today, so avatars are the only upload to move.
+- [ ] Every uploaded binary moves out: avatars, product images (M17 needs 3+ per
+      product), category images, and any future review photo. The DB keeps only
+      `{ url, publicId }` - never bytes, never a local path.
+- [ ] Today avatars sit on local disk (`backend/uploads/avatars/`, multer
+      diskStorage, served by Express `/uploads`); product art is inline SVG, so
+      avatars are the only real upload to migrate.
+- [ ] Free-tier comparison, checked 2 Dec 2026:
 
-Done when: uploads survive a redeploy with the local disk wiped, and deleting an
-avatar removes the stored object.
+  | Provider | Free allowance | Catch |
+  | --- | --- | --- |
+  | AWS S3 | No permanent free tier. New accounts get the Free plan: $100 credits plus up to $100 more, and the account closes after 6 months | The old 12-month 5 GB tier no longer exists for accounts opened after 15 Jul 2025 |
+  | Cloudinary | 25 credits/month, forever, no card. 1 credit = 1 GB stored, 1 GB delivered, or 1,000 transformations | Transformations, storage and bandwidth share the same 25 credits; not an S3 API |
+  | Cloudflare R2 | 10 GB stored, 1M Class A (writes), 10M Class B (reads) per month, free egress, permanent | S3-compatible API, so the same SDK code works |
+
+- [ ] Decision: write the upload layer against the S3 SDK with a `STORAGE_*` env
+      block, point the endpoint at R2 for the free tier, and swap to real S3 only
+      if a deploy needs it. Cloudinary only if server-side image transforms
+      (crop, resize, format) are wanted for free.
+- [ ] Migrate the existing avatar files, reuse `publicId` as the delete key, and
+      delete the object when its row is deleted.
+
+Done when: uploads survive a redeploy with the local disk wiped, deleting a row
+deletes the object, and the chosen provider's free limit is written in `docs/`.
 
 ## 4. Super admin / staff roles — deferred
 
@@ -55,6 +70,9 @@ deleted from the console, and its credentials rotate through `.env` + reseed.
       to `superadmin`, add create/disable admin flows, and an audit line per
       action.
 - [ ] Keep the rotation rule: the seed script demotes every other admin.
+- [ ] Bring back `mustChangePassword` at the same time (removed 2 Dec 2026 as
+      dead code): an admin-created account gets a temp password, needs the flag,
+      and needs a first-login page in the same commit.
 
 Done when: two staff accounts can exist, only the super admin can create or
 disable one, and a credential change revokes the old login.
