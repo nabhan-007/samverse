@@ -227,15 +227,15 @@ the code is sent, so the plain password never touches the database or the mail.
 5. On the edit page, change password, then sign out and sign in with the new one.
 6. `/forgot-password` — full reset.
 7. Sign in with Google, then sign out and sign in with Facebook — both live.
-8. `/admin/login` → the list shows 2 accounts. Search `gmail` → both rows; clear
-   it with the ✕. Open the rows-per-page selector (10 / 25 / 50). Click a row →
-   detail page → change the phone → save.
+8. `/admin/login` → the list shows 25 accounts, 10 per page. Search `gmail` →
+   four rows; clear it with the ✕. Open the rows-per-page selector (10 / 25 / 50).
+   Click a row → detail page → change the phone → save.
 9. Block `royjack032` from the table → confirm → try that sign-in on the
    storefront: `403 Account blocked` → return and unblock.
 10. Open VS Code Ports, show the public URL, load the app on your phone.
 
-With only two accounts there is no page 2. If the reviewer wants to see paging,
-run `node src/utils/seedDemoUsers.js` before the call: 9 filler rows, 11 total.
+There are three pages at 10 per page. If the filler rows are ever deleted,
+`node src/utils/seedDemoUsers.js` rebuilds the 21 of them.
 
 ---
 

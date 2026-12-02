@@ -50,10 +50,9 @@ node src/utils/seedAdmin.js
 node src/utils/seedDemoUsers.js
 ```
 
-`seedDemoUsers.js` adds 9 filler rows (`demo1…demo9@samverse.test`, password
-`Test@1234`) so the admin table has a second page; they are not part of the demo.
-This machine's database holds only `royjack032@gmail.com` and
-`teengeeks3@gmail.com` right now.
+`seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`, password
+`Test@1234`) so the pager has three pages at 10 rows. They are filler accounts,
+not demo logins. With the four existing accounts the table totals 25.
 
 Copy `backend/.env.example` to `backend/.env` and fill in the SMTP and OAuth keys.
 Without them the app still runs: codes print in the backend terminal and the SSO
