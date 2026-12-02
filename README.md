@@ -14,7 +14,7 @@ to see and edit its details, block or unblock it, delete it.
 | Portal            | What is there                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Git setup         | `main` ← `week-1` ← feature branches, squash-merged block by block                                              |
-| Admin side        | `/admin/login`, `/admin/users`, `/admin/users/:id`, `/admin/account` — server-side search, pagination, latest-first sort, block/unblock with confirmation, user detail with name/phone edit, change email/password |
+| Admin side        | `/admin/login`, `/admin/users`, `/admin/users/:id` — server-side search, pagination, latest-first sort, block/unblock with confirmation, user detail with name/phone edit |
 | User side         | `/` home, signup with OTP, login, Google + Facebook SSO, forgot password, profile, addresses                        |
 | Project structure | `backend/src/{routes,controllers,services,models,middlewares,validators,utils}`                                     |
 | Go live           | VS Code port forwarding — see `docs/PORT-FORWARDING.md`                                                             |
@@ -42,11 +42,12 @@ npm install
 npm run dev            # http://localhost:5173
 ```
 
-First run only — create the staff account and some rows to page through:
+First run only — set `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` in
+`backend/.env`, then create the staff account and some rows to page through:
 
 ```powershell
 cd backend
-node src/utils/seedAdmin.js
+npm run seed:admin
 node src/utils/seedDemoUsers.js
 ```
 
@@ -60,11 +61,15 @@ buttons report that sign-in is not configured.
 
 ## Demo logins
 
-| Who            | Email                    | Password     |
-| -------------- | ------------------------ | ------------ |
-| Admin          | `admin@samverse.in`      | `Admin@1234` |
-| Shopper        | `royjack032@gmail.com`   | `Test@1234`  |
-| Shopper (SSO)  | `teengeeks3@gmail.com`   | Google       |
+| Who            | Email                            | Password                          |
+| -------------- | -------------------------------- | --------------------------------- |
+| Admin          | `ADMIN_EMAIL` in `backend/.env`  | `ADMIN_PASSWORD` in `backend/.env` |
+| Shopper        | `royjack032@gmail.com`           | `Test@1234`                       |
+| Shopper (SSO)  | `teengeeks3@gmail.com`           | Google                            |
+
+There is no `/admin/account` page. To rotate the admin login, change the
+`ADMIN_*` values in `backend/.env` and rerun `npm run seed:admin`; the script
+demotes any other admin so the old login stops working.
 
 ## Documentation
 

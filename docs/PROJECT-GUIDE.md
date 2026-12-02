@@ -124,7 +124,7 @@ frontend/src/
 │   ├── Profile.jsx        display page
 │   ├── EditProfile.jsx    edit page (name, phone, email, password)
 │   ├── AuthCallback.jsx   receives ?token= from the OAuth redirect
-│   └── admin/             AdminSignIn, AdminUsers, AdminUserDetail, AdminAccount
+│   └── admin/             AdminSignIn, AdminUsers, AdminUserDetail
 ├── data/products.js       hardcoded catalogue for the home page
 ├── hooks/useCountdown.js  shared second-ticker (OTP timer, deals timer)
 └── utils/                 initials for the avatar fallback, phone formatting
@@ -288,13 +288,14 @@ to the new address (`/user/email-change`), and letting staff overwrite an email
 would bypass that proof. The detail page still carries block/unblock and delete,
 each behind the same confirmation dialog as the table.
 
-### Account
+### Admin credentials
 
-`/admin/account` reuses the same account endpoints as the shopper profile
-(`PUT /user/change-password`, `POST /user/email-change` and `/verify`) with the
-**admin token**. `protect` accepts either role; `adminOnly` guards only the
-`/admin/users` routes. The page exists so staff can change their email and
-password without signing in through the storefront.
+The admin is seeded from `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` in
+`backend/.env` (`npm run seed:admin`). There is no self-service account page:
+rotating a leaked login means editing the env values and rerunning the script,
+which also demotes every other admin so the old address loses access. The
+seeded account cannot be blocked or deleted from the console because
+`/admin/users` only touches `role: "user"` rows.
 
 ---
 
@@ -505,9 +506,9 @@ Mongo — the quickest way to check the API before forwarding a port.
 | PATCH | `/users/:id/unblock` | admin | unblock |
 | DELETE | `/users/:id` | admin | delete a user, their addresses and their photo |
 
-The account screen calls the user endpoints (`PUT /user/change-password`,
-`POST /user/email-change` and `/verify`) with the admin token. `protect` accepts
-either role; `adminOnly` guards only the admin user routes.
+Admin credentials come from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `backend/.env`
+(`npm run seed:admin`); there is no account screen. `protect` accepts either
+role, and `adminOnly` guards only the admin user routes.
 
 ### Guards
 

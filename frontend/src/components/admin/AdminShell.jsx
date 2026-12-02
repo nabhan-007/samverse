@@ -24,13 +24,6 @@ const UsersIcon = () => (
   </svg>
 );
 
-const AccountIcon = () => (
-  <svg {...iconProps}>
-    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-    <circle cx="12" cy="7" r="4" />
-  </svg>
-);
-
 const StoreIcon = () => (
   <svg {...iconProps}>
     <path d="M19 12H5" />
@@ -77,10 +70,6 @@ export default function AdminShell({ title, subtitle, children }) {
           <NavLink to="/admin/users" className={navClass}>
             <UsersIcon />
             Users
-          </NavLink>
-          <NavLink to="/admin/account" className={navClass}>
-            <AccountIcon />
-            Account
           </NavLink>
         </nav>
 
