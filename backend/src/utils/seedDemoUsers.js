@@ -3,11 +3,15 @@ const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const User = require("../models/userModel");
 
-// Demo rows so the admin table has a second page to page through.
+// Filler rows so the pager has three pages at the default 10 rows.
 // Names are words, not digits: the profile validator rejects digits in a name,
 // so "Demo User 1" could never be saved from the admin detail page.
-const COUNT = 9;
-const NAMES = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+const COUNT = 21;
+const NAMES = [
+  "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf",
+  "Hotel", "India", "Juliet", "Kilo", "Lima", "Mike", "November",
+  "Oscar", "Papa", "Quebec", "Romeo", "Sierra", "Tango", "Uniform",
+];
 const DAY = 24 * 60 * 60 * 1000;
 
 (async () => {
