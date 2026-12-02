@@ -1,6 +1,50 @@
 import { Link, Navigate, NavLink, useNavigate } from "react-router-dom";
 import { clearAdmin, getAdminToken } from "../../api/admin";
 import Logo from "../Logo";
+import initials from "../../utils/initials";
+
+const iconProps = {
+  width: 18,
+  height: 18,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.8,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+};
+
+const UsersIcon = () => (
+  <svg {...iconProps}>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+  </svg>
+);
+
+const AccountIcon = () => (
+  <svg {...iconProps}>
+    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </svg>
+);
+
+const StoreIcon = () => (
+  <svg {...iconProps}>
+    <path d="M19 12H5" />
+    <path d="m12 19-7-7 7-7" />
+  </svg>
+);
+
+const SignOutIcon = () => (
+  <svg {...iconProps}>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <polyline points="16 17 21 12 16 7" />
+    <line x1="21" x2="9" y1="12" y2="12" />
+  </svg>
+);
 
 export default function AdminShell({ title, subtitle, children }) {
   const navigate = useNavigate();
@@ -14,63 +58,85 @@ export default function AdminShell({ title, subtitle, children }) {
   };
 
   const navClass = ({ isActive }) =>
-    `block rounded-lg px-3 py-2.5 text-sm font-semibold ${
-      isActive ? "bg-brand/10 text-brand" : "text-slate-600 hover:bg-slate-50"
+    `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${
+      isActive
+        ? "bg-white/[0.08] text-white"
+        : "text-white/55 hover:bg-white/[0.04] hover:text-white"
     }`;
 
   return (
-    <div className="flex min-h-dvh bg-[#f4f7fd]">
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-6 md:flex">
-        <Link to="/admin/users" className="flex items-center gap-2 px-2">
-          <Logo />
-          <span className="text-lg font-bold tracking-tight text-brand">
+    <div className="min-h-dvh bg-[#f4f7fd]">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col overflow-hidden bg-[#0b0b10] px-4 py-6 md:flex">
+        <Link to="/admin/users" className="flex items-center gap-2.5 px-2">
+          <Logo className="h-9 w-9" />
+          <span className="text-[19px] font-semibold tracking-tight text-[#4d7cff]">
             Samverse
           </span>
         </Link>
-        <p className="mt-1 px-2 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
-          Admin
-        </p>
-
-        <nav className="mt-8 space-y-1">
+        <nav className="mt-10 space-y-1">
           <NavLink to="/admin/users" className={navClass}>
+            <UsersIcon />
             Users
           </NavLink>
           <NavLink to="/admin/account" className={navClass}>
+            <AccountIcon />
             Account
           </NavLink>
         </nav>
 
-        <Link
-          to="/"
-          className="mt-auto rounded-lg px-3 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50"
-        >
-          ← Back to store
-        </Link>
+        <div className="mt-auto space-y-3">
+          <Link
+            to="/"
+            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/45 transition hover:bg-white/[0.04] hover:text-white"
+          >
+            <StoreIcon />
+            Back to store
+          </Link>
+
+          <div className="rounded-2xl bg-white/[0.06] p-3 ring-1 ring-white/5">
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-white">
+                {initials(admin?.name || "Samverse Admin")}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-white">
+                  {admin?.name || "Samverse Admin"}
+                </p>
+                <p className="text-xs text-white/40">Administrator</p>
+              </div>
+              <button
+                onClick={signOut}
+                aria-label="Sign out"
+                title="Sign out"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/50 transition hover:bg-white/10 hover:text-white"
+              >
+                <SignOutIcon />
+              </button>
+            </div>
+          </div>
+        </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-8">
-          <div className="flex items-center gap-3">
+      <div className="flex min-h-dvh flex-col md:pl-72">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur md:px-8">
+          <div className="flex min-w-0 items-center gap-3">
             <Logo className="h-8 w-8 md:hidden" />
-            <div>
-              <h1 className="text-base font-bold text-slate-900">{title}</h1>
+            <div className="min-w-0">
+              <h1 className="truncate text-[17px] font-semibold tracking-tight text-slate-900">
+                {title}
+              </h1>
               {subtitle && (
-                <p className="text-xs text-slate-500">{subtitle}</p>
+                <p className="truncate text-xs text-slate-500">{subtitle}</p>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-slate-600 sm:inline">
-              {admin?.name}
-            </span>
-            <button
-              onClick={signOut}
-              className="h-9 rounded-lg border border-slate-300 px-4 text-sm font-medium text-slate-600 hover:bg-slate-50"
-            >
-              Sign out
-            </button>
-          </div>
+          <button
+            onClick={signOut}
+            className="h-9 shrink-0 rounded-lg border border-slate-200 px-3.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 md:hidden"
+          >
+            Sign out
+          </button>
         </header>
 
         <main className="flex-1 p-4 md:p-8">{children}</main>
