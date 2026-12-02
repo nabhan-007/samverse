@@ -261,7 +261,7 @@ sessions can coexist while you demo.
 | Requirement | Where it is done |
 |---|---|
 | Search with a clear button, backend | `adminService` builds `$or` over name/email/phone with `escapeRx` on the input; the input has an ✕ that resets the query and page |
-| Pagination, backend | `skip((page-1)*limit).limit(limit)` plus `countDocuments` for `totalPages`; the footer has a rows-per-page selector (10 / 25 / 50), a `1–10 of 57` range and Previous / Next |
+| Pagination, backend | `skip((page-1)*limit).limit(limit)` plus `countDocuments` for `totalPages`; the same compact pager sits above and below the table — a rows-per-page selector (10 / 25 / 50), a `1–10 of 57` range, a refresh button and chevron page controls |
 | Latest first | `sortMap.latest = { createdAt: -1 }` is the default |
 | Block / unblock with confirmation | `PATCH /admin/users/:id/block|unblock`; the UI opens `ConfirmDialog` first and explains what will happen |
 | Delete with confirmation | `DELETE /admin/users/:id` removes the user, their addresses and their uploaded photo; only `role: "user"` documents are touchable, so an admin id answers `404` |

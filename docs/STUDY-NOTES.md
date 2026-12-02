@@ -187,8 +187,9 @@ the code is sent, so the plain password never touches the database or the mail.
 - `DELETE /admin/users/:id` removes the user, their addresses and their uploaded
   photo. Only `role:"user"` rows are touchable, so an admin id answers `404`.
 - The frontend debounces typing by 350ms, resets to page 1 on a new search,
-  offers a clear (✕) button, confirms block/unblock in a dialog, and lets you pick
-  10 / 25 / 50 rows per page with a `1–10 of 57` range in the footer.
+  offers a clear (✕) button, confirms block/unblock in a dialog, and shows the
+  same pager above and below the table: 10 / 25 / 50 rows per page, a
+  `1–10 of 57` range, a refresh button and chevron page controls.
 - `/admin/account` changes the admin email (OTP) and password through the same
   `/user` endpoints; `protect` accepts either role, `adminOnly` guards only
   `/admin/users`. The admin token stays valid after either change.

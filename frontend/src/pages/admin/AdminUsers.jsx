@@ -39,6 +39,93 @@ const dialogFor = (target) => {
   };
 };
 
+const RefreshIcon = () => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+    <path d="M21 3v6h-6" />
+  </svg>
+);
+
+const Chevron = ({ dir }) => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d={dir === "left" ? "M15 18l-6-6 6-6" : "M9 18l6-6-6-6"} />
+  </svg>
+);
+
+function Pager({ limit, onLimit, page, totalPages, total, from, to, loading, onRefresh, onPrev, onNext }) {
+  return (
+    <div className="flex items-center gap-3">
+      <select
+        value={limit}
+        onChange={(e) => onLimit(Number(e.target.value))}
+        aria-label="Users per page"
+        className="h-9 rounded-lg border border-slate-300 bg-white pl-3 pr-2 text-sm font-medium text-slate-700 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+      >
+        {PAGE_SIZES.map((size) => (
+          <option key={size} value={size}>
+            {size}
+          </option>
+        ))}
+      </select>
+
+      <p className="text-sm text-slate-500">
+        {total === 0 ? "0" : `${from} – ${to}`} of {total}
+      </p>
+
+      <button
+        onClick={onRefresh}
+        disabled={loading}
+        aria-label="Refresh users"
+        title="Refresh"
+        className="grid h-8 w-8 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40"
+      >
+        <span className={loading ? "animate-spin" : ""}>
+          <RefreshIcon />
+        </span>
+      </button>
+
+      <div className="flex items-center gap-1">
+        <button
+          onClick={onPrev}
+          disabled={page <= 1 || loading}
+          aria-label="Previous page"
+          className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <Chevron dir="left" />
+        </button>
+        <button
+          onClick={onNext}
+          disabled={page >= totalPages || loading}
+          aria-label="Next page"
+          className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <Chevron dir="right" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminUsers() {
   const navigate = useNavigate();
   const [users, setUsers] = useState([]);
@@ -130,6 +217,25 @@ export default function AdminUsers() {
     pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.limit + 1;
   const to = Math.min(pagination.page * pagination.limit, pagination.total);
 
+  const pager = (
+    <Pager
+      limit={limit}
+      onLimit={(value) => {
+        setLimit(value);
+        setPage(1);
+      }}
+      page={page}
+      totalPages={pagination.totalPages}
+      total={pagination.total}
+      from={from}
+      to={to}
+      loading={loading}
+      onRefresh={() => setTick((t) => t + 1)}
+      onPrev={() => setPage((p) => Math.max(p - 1, 1))}
+      onNext={() => setPage((p) => p + 1)}
+    />
+  );
+
   return (
     <AdminShell
       title="User management"
@@ -169,10 +275,7 @@ export default function AdminUsers() {
             )}
           </div>
 
-          <p className="text-sm text-slate-500">
-            {pagination.total} user{pagination.total === 1 ? "" : "s"}
-            {query && ` matching "${query}"`}
-          </p>
+          {pager}
         </div>
 
         {loading ? (
@@ -333,45 +436,7 @@ export default function AdminUsers() {
           </>
         )}
 
-        <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <select
-              value={limit}
-              onChange={(e) => {
-                setLimit(Number(e.target.value));
-                setPage(1);
-              }}
-              aria-label="Users per page"
-              className="h-9 rounded-lg border border-slate-300 bg-white pl-3 pr-8 text-sm font-medium text-slate-700 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
-            >
-              {PAGE_SIZES.map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
-            <p className="text-sm text-slate-500">
-              {pagination.total === 0 ? "0" : `${from}–${to}`} of{" "}
-              {pagination.total}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setPage((p) => Math.max(p - 1, 1))}
-              disabled={page <= 1 || loading}
-              className="h-9 rounded-lg border border-slate-300 px-4 text-sm font-medium text-slate-600 disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <button
-              onClick={() => setPage((p) => p + 1)}
-              disabled={page >= pagination.totalPages || loading}
-              className="h-9 rounded-lg border border-slate-300 px-4 text-sm font-medium text-slate-600 disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <div className="border-t border-slate-200 px-4 py-3">{pager}</div>
       </div>
 
       {target && (
