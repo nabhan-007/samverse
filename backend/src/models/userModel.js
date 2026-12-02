@@ -20,7 +20,6 @@ const userSchema = new mongoose.Schema(
     providerId: { type: String, default: null },
     role: { type: String, enum: ["user", "admin"], default: "user" },
     isBlocked: { type: Boolean, default: false },
-    mustChangePassword: { type: Boolean, default: false },
     walletBalance: { type: Number, default: 0 },
     referralCode: { type: String, unique: true, sparse: true },
     referredBy: { type: String, default: null },

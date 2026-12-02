@@ -73,7 +73,6 @@ const changePassword = async (userId, { currentPassword, password }) => {
   if (!matches) fail("Current password is wrong", 401);
 
   user.passwordHash = await bcrypt.hash(password, 10);
-  user.mustChangePassword = false;
   await user.save();
 };
 
