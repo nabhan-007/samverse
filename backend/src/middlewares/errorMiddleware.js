@@ -7,6 +7,11 @@ const errorHandler = (err, req, res, next) => {
     message = "Image must be under 2MB";
   }
 
+  if (err.code === "LIMIT_UNEXPECTED_FILE") {
+    status = 400;
+    message = "Use the images field, at most 10 files";
+  }
+
   if (err.code === 11000) {
     status = 409;
     message = "That value is already taken";

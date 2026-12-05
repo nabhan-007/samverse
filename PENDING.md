@@ -49,11 +49,17 @@ Moved from `AGENTS.md` (added 30 Nov 2026, after the M16 review). Scope widened
   | Cloudinary | 25 credits/month, forever, no card. 1 credit = 1 GB stored, 1 GB delivered, or 1,000 transformations | Transformations, storage and bandwidth share the same 25 credits; not an S3 API |
   | Cloudflare R2 | 10 GB stored, 1M Class A (writes), 10M Class B (reads) per month, free egress, permanent | S3-compatible API, so the same SDK code works |
 
-- [x] Decision 4 Dec 2026: the mentor approved Cloudflare R2. Write the upload
-      layer against the S3 SDK with a `STORAGE_*` env block pointed at R2.
-      Crop and resize in the browser before upload; Cloudinary not needed.
-- [ ] Migrate the existing avatar files, reuse `publicId` as the delete key, and
-      delete the object when its row is deleted.
+- [x] Decision 4 Dec 2026: the mentor approved Cloudflare R2. Crop and resize in
+      the browser before upload; Cloudinary not needed.
+- [x] 5 Dec: `backend/src/utils/imageStore.js` uses R2 when all five `R2_*` keys
+      are set, local disk otherwise. No code change is needed at activation.
+- [ ] Migration script for already-uploaded files: refuse to run unless all R2
+      keys exist; upload each local file using its existing `publicId` as the R2
+      key; rewrite `Product.images[].url` and `User.avatar.url` from `/uploads/…`
+      to `R2_PUBLIC_URL/<publicId>`; delete local files only after the DB write
+      succeeds (opt-in flag). Dry-run by default.
+- [ ] Switch `userService.updateAvatar` to `imageStore` too — today it still
+      writes new avatars straight to local disk, bypassing the switch.
 
 Done when: uploads survive a redeploy with the local disk wiped, deleting a row
 deletes the object, and the chosen provider's free limit is written in `docs/`.
