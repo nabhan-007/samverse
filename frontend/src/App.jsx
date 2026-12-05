@@ -18,6 +18,7 @@ import AdminSignIn from "./pages/admin/AdminSignIn";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminCategories from "./pages/admin/AdminCategories";
 import AdminProducts from "./pages/admin/AdminProducts";
+import AdminReviews from "./pages/admin/AdminReviews";
 import AdminUserDetail from "./pages/admin/AdminUserDetail";
 
 function Storefront() {
@@ -54,6 +55,7 @@ function Admin() {
       <Route path="users/:id" element={<AdminUserDetail />} />
       <Route path="categories" element={<AdminCategories />} />
       <Route path="products" element={<AdminProducts />} />
+      <Route path="reviews" element={<AdminReviews />} />
       <Route path="*" element={<Navigate to="/admin/users" replace />} />
     </Routes>
   );

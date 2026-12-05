@@ -40,6 +40,13 @@ const ProductIcon = () => (
   </svg>
 );
 
+const ReviewIcon = () => (
+  <svg {...iconProps}>
+    <path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10Z" />
+    <path d="M8 9h8M8 12h5" />
+  </svg>
+);
+
 const StoreIcon = () => (
   <svg {...iconProps}>
     <path d="M19 12H5" />
@@ -94,6 +101,10 @@ export default function AdminShell({ title, subtitle, children }) {
           <NavLink to="/admin/products" className={navClass}>
             <ProductIcon />
             Products
+          </NavLink>
+          <NavLink to="/admin/reviews" className={navClass}>
+            <ReviewIcon />
+            Reviews
           </NavLink>
         </nav>
 
