@@ -12,6 +12,7 @@ const {
 const cartController = require("../controllers/cartController");
 const reviewController = require("../controllers/reviewController");
 const { validateReview } = require("../validators/reviewValidator");
+const couponController = require("../controllers/couponController");
 const {
   getProfile,
   updateProfile,
@@ -56,6 +57,9 @@ router.post(
   validate(validateReview),
   reviewController.create,
 );
+
+router.post("/coupons/quote", couponController.quote);
+router.post("/checkout", couponController.checkout);
 
 router.get("/wishlist", cartController.getWishlist);
 router.post("/wishlist/:id", cartController.toggleWishlist);

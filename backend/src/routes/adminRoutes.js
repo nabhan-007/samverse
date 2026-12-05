@@ -19,6 +19,8 @@ const {
 const categoryController = require("../controllers/categoryController");
 const productController = require("../controllers/productController");
 const reviewController = require("../controllers/reviewController");
+const couponController = require("../controllers/couponController");
+const { validateCoupon } = require("../validators/couponValidator");
 
 const router = express.Router();
 
@@ -87,5 +89,22 @@ router.patch(
 router.get("/reviews", protect, adminOnly, reviewController.adminList);
 router.patch("/reviews/:id/approve", protect, adminOnly, reviewController.approve);
 router.patch("/reviews/:id/reject", protect, adminOnly, reviewController.reject);
+
+router.get("/coupons", protect, adminOnly, couponController.adminList);
+router.post(
+  "/coupons",
+  protect,
+  adminOnly,
+  validate(validateCoupon),
+  couponController.create,
+);
+router.patch(
+  "/coupons/:id",
+  protect,
+  adminOnly,
+  validate(validateCoupon),
+  couponController.update,
+);
+router.patch("/coupons/:id/toggle", protect, adminOnly, couponController.toggle);
 
 module.exports = router;

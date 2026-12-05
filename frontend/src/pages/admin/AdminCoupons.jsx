@@ -1,0 +1,167 @@
+import { useEffect, useState } from "react";
+import adminApi from "../../api/admin";
+import AdminShell from "../../components/admin/AdminShell";
+
+const empty = {
+  code: "", description: "", type: "flat", value: "", maxDiscount: "",
+  minCartValue: 0, expiresAt: "", maxUses: "", maxUsesPerUser: "",
+  scope: "all", categoryIds: [], productIds: [], eligibleCities: "",
+  eligibleStates: "", stackGroup: "catalog", isActive: true,
+};
+
+const joined = (value) => value ? new Date(value).toLocaleDateString("en-IN") : "—";
+
+export default function AdminCoupons() {
+  const [coupons, setCoupons] = useState([]);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [form, setForm] = useState(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    const id = setTimeout(() => setPage(1), 350);
+    return () => clearTimeout(id);
+  }, [search]);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const { data } = await adminApi.get("/admin/coupons", {
+          params: { search: search.trim(), page, limit: 10 },
+        });
+        if (!alive) return;
+        setCoupons(data.data.coupons);
+        setTotalPages(data.data.pagination.totalPages);
+        setTotal(data.data.pagination.total);
+      } catch (err) {
+        if (alive) setError(err.response?.data?.message || "Could not load coupons");
+      }
+    })();
+    return () => { alive = false; };
+  }, [search, page, refresh]);
+
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const reload = () => setRefresh((n) => n + 1);
+
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const payload = { ...form };
+      if (form._id) await adminApi.patch(`/admin/coupons/${form._id}`, payload);
+      else await adminApi.post("/admin/coupons", payload);
+      setForm(null);
+      setNotice(form._id ? "Coupon updated" : "Coupon created");
+      reload();
+    } catch (err) {
+      const errors = err.response?.data?.errors;
+      setError(errors ? Object.values(errors).join(" ") : err.response?.data?.message || "Could not save");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggle = async (coupon) => {
+    await adminApi.patch(`/admin/coupons/${coupon._id}/toggle`);
+    setNotice(coupon.isActive ? `${coupon.code} disabled` : `${coupon.code} enabled`);
+    reload();
+  };
+
+  const input = "mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand";
+
+  return (
+    <AdminShell title="Coupons" subtitle="Codes, eligibility and discount rules">
+      {(notice || error) && (
+        <p className={`mb-4 rounded-lg px-4 py-2.5 text-sm ${error ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-700"}`}>
+          {error || notice}
+        </p>
+      )}
+      <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 p-4 md:p-5">
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search codes" aria-label="Search codes" className="h-10 w-full max-w-xs rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand" />
+          <div className="flex items-center gap-3">
+            <p className="text-sm text-slate-500">{total} coupons</p>
+            <button onClick={() => setForm({ ...empty })} className="h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark">Add coupon</button>
+          </div>
+        </div>
+
+        {coupons.length === 0 ? (
+          <p className="px-4 py-16 text-center text-sm text-slate-500">No coupons yet</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50/80 text-[11px] uppercase tracking-wide text-slate-400">
+                <tr><th className="px-4 py-3">Code</th><th className="px-4 py-3">Discount</th><th className="px-4 py-3">Group</th><th className="px-4 py-3">Used</th><th className="px-4 py-3">Expires</th><th className="px-4 py-3 text-right">Action</th></tr>
+              </thead>
+              <tbody>
+                {coupons.map((coupon) => (
+                  <tr key={coupon._id} className="border-t border-slate-100">
+                    <td className="px-4 py-3">
+                      <span className="font-semibold text-ink">{coupon.code}</span>
+                      <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold ${coupon.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                        {coupon.isActive ? "Live" : "Off"}
+                      </span>
+                      <p className="text-xs text-slate-400">{coupon.description}</p>
+                    </td>
+                    <td className="px-4 py-3">{coupon.type === "flat" ? `₹${coupon.value} off` : `${coupon.value}% off`}{coupon.maxDiscount ? ` · cap ₹${coupon.maxDiscount}` : ""}</td>
+                    <td className="px-4 py-3 capitalize">{coupon.stackGroup}</td>
+                    <td className="px-4 py-3">{coupon.usedCount}{coupon.maxUses ? ` / ${coupon.maxUses}` : ""}</td>
+                    <td className="px-4 py-3">{joined(coupon.expiresAt)}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-2">
+                        <button onClick={() => setForm(coupon)} className="text-xs font-semibold text-brand">Edit</button>
+                        <button onClick={() => toggle(coupon)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600">
+                          {coupon.isActive ? "Disable" : "Enable"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <div className="flex justify-end gap-2 border-t border-slate-200/80 px-4 py-3">
+          <button onClick={() => setPage((p) => Math.max(p - 1, 1))} disabled={page <= 1} className="h-9 rounded-lg border border-slate-200 px-4 text-sm text-slate-600 disabled:opacity-40">Previous</button>
+          <span className="self-center text-sm text-slate-500">Page {page} of {totalPages}</span>
+          <button onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages} className="h-9 rounded-lg border border-slate-200 px-4 text-sm text-slate-600 disabled:opacity-40">Next</button>
+        </div>
+      </div>
+
+      {form && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 p-4">
+          <form onSubmit={save} className="mx-auto w-full max-w-[620px] rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-ink">{form._id ? "Edit coupon" : "New coupon"}</h2>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-medium text-slate-700">Code<input autoFocus value={form.code} onChange={set("code")} className={input} placeholder="EID50" /></label>
+              <label className="text-sm font-medium text-slate-700">Description<input value={form.description} onChange={set("description")} className={input} /></label>
+              <label className="text-sm font-medium text-slate-700">Type<select value={form.type} onChange={set("type")} className={input}><option value="flat">Flat ₹ off</option><option value="percent">Percent off</option></select></label>
+              <label className="text-sm font-medium text-slate-700">Value<input type="number" min="0" value={form.value} onChange={set("value")} className={input} /></label>
+              <label className="text-sm font-medium text-slate-700">Max discount (₹)<input type="number" min="0" value={form.maxDiscount} onChange={set("maxDiscount")} className={input} /></label>
+              <label className="text-sm font-medium text-slate-700">Min cart value (₹)<input type="number" min="0" value={form.minCartValue} onChange={set("minCartValue")} className={input} /></label>
+              <label className="text-sm font-medium text-slate-700">Expires<input type="date" value={form.expiresAt ? String(form.expiresAt).slice(0, 10) : ""} onChange={set("expiresAt")} className={input} /></label>
+              <label className="text-sm font-medium text-slate-700">Max uses<input type="number" min="1" value={form.maxUses} onChange={set("maxUses")} className={input} /></label>
+              <label className="text-sm font-medium text-slate-700">Max uses per user<input type="number" min="1" value={form.maxUsesPerUser} onChange={set("maxUsesPerUser")} className={input} /></label>
+              <label className="text-sm font-medium text-slate-700">Stack group<select value={form.stackGroup} onChange={set("stackGroup")} className={input}><option value="catalog">Catalog</option><option value="payment">Payment</option><option value="category">Category</option></select></label>
+              <label className="text-sm font-medium text-slate-700">Scope<select value={form.scope} onChange={set("scope")} className={input}><option value="all">All products</option><option value="category">Category</option><option value="product">Product</option></select></label>
+              <label className="text-sm font-medium text-slate-700">Eligible cities <span className="font-normal text-slate-400">(comma separated)</span><input value={form.eligibleCities} onChange={set("eligibleCities")} className={input} /></label>
+              <label className="text-sm font-medium text-slate-700">Eligible states <span className="font-normal text-slate-400">(comma separated)</span><input value={form.eligibleStates} onChange={set("eligibleStates")} className={input} /></label>
+            </div>
+            <div className="mt-6 flex gap-3">
+              <button type="submit" disabled={busy} className="h-11 flex-1 rounded-lg bg-brand text-sm font-semibold text-white disabled:opacity-60">{busy ? "Saving..." : "Save coupon"}</button>
+              <button type="button" onClick={() => setForm(null)} className="h-11 rounded-lg border border-slate-300 px-5 text-sm font-medium text-slate-600">Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+    </AdminShell>
+  );
+}

@@ -9,6 +9,11 @@ export const setQuantity = (id, quantity) =>
 export const removeFromCart = (id) =>
   api.delete(`/user/cart/${id}`).then((r) => r.data.data);
 
+export const quoteCoupons = (codes, addressId) =>
+  api.post("/user/coupons/quote", { codes, addressId }).then((r) => r.data.data);
+export const checkout = (codes, addressId) =>
+  api.post("/user/checkout", { codes, addressId }).then((r) => r.data.data);
+
 export const getWishlist = () =>
   api.get("/user/wishlist").then((r) => r.data.data);
 export const toggleWishlist = (id) =>
