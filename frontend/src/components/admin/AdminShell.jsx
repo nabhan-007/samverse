@@ -33,6 +33,13 @@ const CategoryIcon = () => (
   </svg>
 );
 
+const ProductIcon = () => (
+  <svg {...iconProps}>
+    <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
+    <path d="m4 7.5 8 4.5 8-4.5M12 12v9" />
+  </svg>
+);
+
 const StoreIcon = () => (
   <svg {...iconProps}>
     <path d="M19 12H5" />
@@ -83,6 +90,10 @@ export default function AdminShell({ title, subtitle, children }) {
           <NavLink to="/admin/categories" className={navClass}>
             <CategoryIcon />
             Categories
+          </NavLink>
+          <NavLink to="/admin/products" className={navClass}>
+            <ProductIcon />
+            Products
           </NavLink>
         </nav>
 
