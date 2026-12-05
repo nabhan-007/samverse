@@ -14,11 +14,13 @@ import ProductListing from "./pages/ProductListing";
 import ProductDetail from "./pages/ProductDetail";
 import Cart from "./pages/Cart";
 import Wishlist from "./pages/Wishlist";
+import Coupons from "./pages/Coupons";
 import AdminSignIn from "./pages/admin/AdminSignIn";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminCategories from "./pages/admin/AdminCategories";
 import AdminProducts from "./pages/admin/AdminProducts";
 import AdminReviews from "./pages/admin/AdminReviews";
+import AdminCoupons from "./pages/admin/AdminCoupons";
 import AdminUserDetail from "./pages/admin/AdminUserDetail";
 
 function Storefront() {
@@ -32,6 +34,7 @@ function Storefront() {
           <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/wishlist" element={<Wishlist />} />
+          <Route path="/coupons" element={<Coupons />} />
           <Route path="/signin" element={<SignIn />} />
           <Route path="/signup" element={<SignUp />} />
           <Route path="/verify-otp" element={<VerifyOtp />} />
@@ -56,6 +59,7 @@ function Admin() {
       <Route path="categories" element={<AdminCategories />} />
       <Route path="products" element={<AdminProducts />} />
       <Route path="reviews" element={<AdminReviews />} />
+      <Route path="coupons" element={<AdminCoupons />} />
       <Route path="*" element={<Navigate to="/admin/users" replace />} />
     </Routes>
   );

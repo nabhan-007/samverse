@@ -1,0 +1,281 @@
+const crypto = require("crypto");
+const Coupon = require("../models/couponModel");
+const CouponUse = require("../models/couponUseModel");
+const User = require("../models/userModel");
+const Address = require("../models/addressModel");
+
+const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const fail = (message, status) => {
+  const error = new Error(message);
+  error.status = status;
+  throw error;
+};
+
+const couponView = (coupon) => ({
+  _id: coupon._id,
+  code: coupon.code,
+  description: coupon.description,
+  type: coupon.type,
+  value: coupon.value,
+  maxDiscount: coupon.maxDiscount,
+  minCartValue: coupon.minCartValue,
+  expiresAt: coupon.expiresAt,
+  maxUses: coupon.maxUses,
+  maxUsesPerUser: coupon.maxUsesPerUser,
+  usedCount: coupon.usedCount,
+  scope: coupon.scope,
+  categoryIds: coupon.categoryIds,
+  productIds: coupon.productIds,
+  eligibleCities: coupon.eligibleCities,
+  eligibleStates: coupon.eligibleStates,
+  stackGroup: coupon.stackGroup,
+  isActive: coupon.isActive,
+  createdAt: coupon.createdAt,
+});
+
+const liveCouponView = (coupon) => ({
+  code: coupon.code,
+  description: coupon.description,
+  type: coupon.type,
+  value: coupon.value,
+  maxDiscount: coupon.maxDiscount,
+  minCartValue: coupon.minCartValue,
+  expiresAt: coupon.expiresAt,
+  scope: coupon.scope,
+});
+
+const liveFilter = () => ({
+  isActive: true,
+  $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
+});
+
+const listForAdmin = async ({ search = "", page = 1, limit = 10 } = {}) => {
+  const filter = {};
+  const term = String(search ?? "").trim();
+  if (term) filter.code = new RegExp(escapeRx(term.toUpperCase()), "i");
+  const pageNum = Math.max(Number(page) || 1, 1);
+  const limitNum = Math.min(Math.max(Number(limit) || 10, 1), 50);
+
+  const [coupons, total] = await Promise.all([
+    Coupon.find(filter).sort({ createdAt: -1 }).skip((pageNum - 1) * limitNum).limit(limitNum),
+    Coupon.countDocuments(filter),
+  ]);
+  return {
+    coupons: coupons.map(couponView),
+    pagination: {
+      page: pageNum,
+      limit: limitNum,
+      total,
+      totalPages: Math.ceil(total / limitNum),
+    },
+  };
+};
+
+const listLive = async () => {
+  const coupons = await Coupon.find(liveFilter()).sort({ createdAt: -1 }).limit(50);
+  return { coupons: coupons.map(liveCouponView) };
+};
+
+const toDate = (value) => {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+const normalize = (body) => ({
+  code: String(body.code).trim().toUpperCase(),
+  description: String(body.description ?? "").trim(),
+  type: body.type,
+  value: Number(body.value),
+  maxDiscount: body.maxDiscount === "" || body.maxDiscount === undefined ? null : Number(body.maxDiscount),
+  minCartValue: Number(body.minCartValue) || 0,
+  expiresAt: toDate(body.expiresAt),
+  maxUses: body.maxUses === "" || body.maxUses === undefined ? null : Number(body.maxUses),
+  maxUsesPerUser: body.maxUsesPerUser === "" || body.maxUsesPerUser === undefined ? null : Number(body.maxUsesPerUser),
+  scope: body.scope || "all",
+  categoryIds: Array.isArray(body.categoryIds) ? body.categoryIds : [],
+  productIds: Array.isArray(body.productIds) ? body.productIds : [],
+  eligibleCities: (Array.isArray(body.eligibleCities)
+    ? body.eligibleCities
+    : String(body.eligibleCities || "").split(","))
+    .map((c) => String(c).trim().toLowerCase()).filter(Boolean),
+  eligibleStates: (Array.isArray(body.eligibleStates)
+    ? body.eligibleStates
+    : String(body.eligibleStates || "").split(","))
+    .map((s) => String(s).trim().toLowerCase()).filter(Boolean),
+  stackGroup: body.stackGroup || "catalog",
+  isActive: body.isActive !== false,
+});
+
+const create = async (body, adminId) => {
+  const data = normalize(body);
+  if (await Coupon.exists({ code: data.code })) fail("That code already exists", 409);
+  const coupon = await Coupon.create({ ...data, createdBy: adminId });
+  return couponView(coupon);
+};
+
+const update = async (id, body) => {
+  const coupon = await Coupon.findById(id);
+  if (!coupon) fail("Coupon not found", 404);
+  const data = normalize(body);
+  if (await Coupon.exists({ _id: { $ne: coupon._id }, code: data.code }))
+    fail("That code already exists", 409);
+  Object.assign(coupon, data);
+  await coupon.save();
+  return couponView(coupon);
+};
+
+const toggle = async (id) => {
+  const coupon = await Coupon.findById(id);
+  if (!coupon) fail("Coupon not found", 404);
+  coupon.isActive = !coupon.isActive;
+  await coupon.save();
+  return couponView(coupon);
+};
+
+const cartLines = async (userId) => {
+  const user = await User.findById(userId).populate({
+    path: "cart.product",
+    select: "name images price mrp stock status category",
+  });
+  if (!user) fail("User not found", 404);
+  const lines = user.cart
+    .filter((line) => line.product && line.product.status === "active")
+    .map((line) => ({
+      productId: line.product._id,
+      name: line.product.name,
+      category: line.product.category,
+      price: line.product.price,
+      stock: line.product.stock,
+      quantity: line.quantity,
+      lineTotal: line.product.price * line.quantity,
+    }));
+  if (lines.length === 0) fail("Your cart is empty", 400);
+  const oversold = lines.find((line) => line.quantity > line.stock);
+  if (oversold) fail(`${oversold.name} has only ${oversold.stock} left`, 400);
+  return { user, lines, subtotal: lines.reduce((sum, line) => sum + line.lineTotal, 0) };
+};
+
+const checkCoupon = async (coupon, { subtotal, lines, address, userId, groups }) => {
+  const now = new Date();
+  if (!coupon.isActive) throw new Error(`${coupon.code} is not active`);
+  if (coupon.expiresAt && coupon.expiresAt < now) throw new Error(`${coupon.code} has expired`);
+  if (subtotal < coupon.minCartValue)
+    throw new Error(`${coupon.code} needs a minimum cart of ₹${coupon.minCartValue}`);
+  if (coupon.maxUses !== null && coupon.usedCount >= coupon.maxUses)
+    throw new Error(`${coupon.code} has reached its usage limit`);
+  if (coupon.maxUsesPerUser !== null) {
+    const used = await CouponUse.countDocuments({ coupon: coupon._id, user: userId });
+    if (used >= coupon.maxUsesPerUser)
+      throw new Error(`You have already used ${coupon.code}`);
+  }
+  if (coupon.stackGroup && groups.has(coupon.stackGroup))
+    throw new Error(`Only one ${coupon.stackGroup} coupon can be applied`);
+
+  if (coupon.eligibleCities.length && (!address || !coupon.eligibleCities.includes(String(address.city || "").toLowerCase())))
+    throw new Error(`${coupon.code} is not valid for this delivery city`);
+  if (coupon.eligibleStates.length && (!address || !coupon.eligibleStates.includes(String(address.state || "").toLowerCase())))
+    throw new Error(`${coupon.code} is not valid for this delivery state`);
+
+  let eligible = lines;
+  if (coupon.scope === "category") {
+    eligible = lines.filter((line) => coupon.categoryIds.some((id) => String(id) === String(line.category)));
+  } else if (coupon.scope === "product") {
+    eligible = lines.filter((line) => coupon.productIds.some((id) => String(id) === String(line.productId)));
+  }
+  if (eligible.length === 0) throw new Error(`${coupon.code} does not apply to your cart`);
+
+  const base = eligible.reduce((sum, line) => sum + line.lineTotal, 0);
+  let discount = coupon.type === "percent" ? (base * coupon.value) / 100 : coupon.value;
+  if (coupon.maxDiscount !== null) discount = Math.min(discount, coupon.maxDiscount);
+  discount = Math.min(Math.round(discount), base);
+
+  groups.add(coupon.stackGroup);
+  return {
+    code: coupon.code,
+    description: coupon.description,
+    type: coupon.type,
+    group: coupon.stackGroup,
+    discount,
+    couponId: coupon._id,
+  };
+};
+
+const quote = async (userId, { addressId, codes = [] } = {}) => {
+  const { user, lines, subtotal } = await cartLines(userId);
+  const address = addressId
+    ? await Address.findOne({ _id: addressId, userId })
+    : await Address.findOne({ userId, isDefault: true }) || (await Address.findOne({ userId }).sort({ createdAt: -1 }));
+  if (!address) fail("Add a delivery address before applying coupons", 400);
+
+  const groups = new Set();
+  const applied = [];
+  const rejected = [];
+  for (const raw of [...new Set((codes || []).map((c) => String(c).trim().toUpperCase()).filter(Boolean))]) {
+    const coupon = await Coupon.findOne({ code: raw });
+    if (!coupon) {
+      rejected.push({ code: raw, reason: "Unknown code" });
+      continue;
+    }
+    try {
+      applied.push(await checkCoupon(coupon, { subtotal, lines, address, userId, groups }));
+    } catch (err) {
+      rejected.push({ code: raw, reason: err.message });
+    }
+  }
+
+  const totalDiscount = Math.min(applied.reduce((sum, item) => sum + item.discount, 0), subtotal);
+  return {
+    items: lines,
+    address: {
+      id: address._id,
+      name: address.name,
+      city: address.city,
+      state: address.state,
+      pin: address.pin,
+    },
+    subtotal,
+    discounts: applied,
+    rejected,
+    totalDiscount,
+    total: subtotal - totalDiscount,
+  };
+};
+
+const checkout = async (userId, body) => {
+  const result = await quote(userId, body);
+  if (result.rejected.length) fail(result.rejected[0].reason, 400);
+
+  const orderRef = `SV-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  for (const line of result.items) {
+    const updated = await require("../models/productModel").findByIdAndUpdate(
+      line.productId,
+      { $inc: { stock: -line.quantity } },
+      { new: true },
+    );
+    if (!updated || updated.stock < 0) fail(`${line.name} is out of stock`, 400);
+  }
+  await CouponUse.insertMany(
+    result.discounts.map((discount) => ({
+      coupon: discount.couponId,
+      user: userId,
+      orderRef,
+    })),
+  );
+  for (const discount of result.discounts)
+    await Coupon.findByIdAndUpdate(discount.couponId, { $inc: { usedCount: 1 } });
+
+  await User.findByIdAndUpdate(userId, { cart: [] });
+  return { orderRef, ...result };
+};
+
+module.exports = {
+  listForAdmin,
+  listLive,
+  create,
+  update,
+  toggle,
+  quote,
+  checkout,
+};

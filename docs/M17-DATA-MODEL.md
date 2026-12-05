@@ -94,6 +94,25 @@ capped once globally. That avoids an ordering question between flat and percent.
 Used to enforce `maxUses` and `maxUsesPerUser` without an unbounded array on
 the coupon.
 
+Coupon endpoints:
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/products/coupons` | public | live, unexpired codes for the Coupons button |
+| GET | `/admin/coupons` | admin | all codes, search by code, 10 per page |
+| POST | `/admin/coupons` | admin | create |
+| PATCH | `/admin/coupons/:id` | admin | edit |
+| PATCH | `/admin/coupons/:id/toggle` | admin | enable / disable |
+| POST | `/user/coupons/quote` | user | price the cart against codes and address |
+| POST | `/user/checkout` | user | demo order: stock down, coupon uses, cart cleared |
+
+Every discount is computed on the pre-coupon subtotal of the lines the coupon
+covers, capped by `maxDiscount`, then all discounts are summed and capped at the
+subtotal. Codes in the same `stackGroup` are exclusive; rejected codes are
+returned with a reason instead of failing the whole quote. City/state rules use
+the delivery address passed with the quote, and checkout requires a saved
+address. Product-level MRP cuts are separate and need no code.
+
 ## Reviews
 
 | Field | Type | Notes |
