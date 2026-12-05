@@ -1,0 +1,47 @@
+const productService = require("../services/productService");
+
+const list = async (req, res, next) => {
+  try {
+    res.json({ success: true, ...(await productService.listProducts(req.query)) });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const create = async (req, res, next) => {
+  try {
+    const product = await productService.createProduct(req.body, req.files);
+    res.status(201).json({ success: true, message: "Product created", product });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const update = async (req, res, next) => {
+  try {
+    const product = await productService.updateProduct(req.params.id, req.body, req.files);
+    res.json({ success: true, message: "Product updated", product });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const remove = async (req, res, next) => {
+  try {
+    const product = await productService.deleteProduct(req.params.id);
+    res.json({ success: true, message: "Product deleted", product });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const restore = async (req, res, next) => {
+  try {
+    const product = await productService.restoreProduct(req.params.id);
+    res.json({ success: true, message: "Product restored", product });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { list, create, update, remove, restore };

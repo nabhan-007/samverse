@@ -5,6 +5,8 @@ const validate = require("../middlewares/validateMiddleware");
 const { validateLogin } = require("../validators/authValidator");
 const { validateProfileUpdate } = require("../validators/userValidator");
 const { validateCategory } = require("../validators/categoryValidator");
+const { validateProduct } = require("../validators/productValidator");
+const { productUpload } = require("../middlewares/uploadMiddleware");
 const {
   login,
   listUsers,
@@ -15,6 +17,7 @@ const {
   deleteUser,
 } = require("../controllers/adminController");
 const categoryController = require("../controllers/categoryController");
+const productController = require("../controllers/productController");
 
 const router = express.Router();
 
@@ -53,6 +56,31 @@ router.patch(
   protect,
   adminOnly,
   categoryController.restore,
+);
+
+router.get("/products", protect, adminOnly, productController.list);
+router.post(
+  "/products",
+  protect,
+  adminOnly,
+  productUpload.array("images", 10),
+  validate(validateProduct),
+  productController.create,
+);
+router.patch(
+  "/products/:id",
+  protect,
+  adminOnly,
+  productUpload.array("images", 10),
+  validate(validateProduct),
+  productController.update,
+);
+router.delete("/products/:id", protect, adminOnly, productController.remove);
+router.patch(
+  "/products/:id/restore",
+  protect,
+  adminOnly,
+  productController.restore,
 );
 
 module.exports = router;
