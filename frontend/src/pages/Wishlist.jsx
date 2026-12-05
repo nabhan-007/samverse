@@ -1,0 +1,79 @@
+import { useEffect, useState } from "react";
+import { Link, Navigate } from "react-router-dom";
+import useAuth from "../api/auth";
+import { assetUrl } from "../api/axios";
+import { addToCart, getWishlist, removeFromWishlist } from "../api/cart";
+
+export default function Wishlist() {
+  const user = useAuth();
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    (async () => {
+      try {
+        const data = await getWishlist();
+        if (alive) setItems(data.items);
+      } catch {
+        if (alive) setNotice("Could not load your wishlist");
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
+  if (!user) return <Navigate to="/signin" replace />;
+
+  const moveToCart = async (id, name) => {
+    setNotice("");
+    try {
+      await addToCart(id, 1);
+      setItems((list) => list.filter((item) => item.productId !== id));
+      setNotice(`${name} moved to your cart`);
+    } catch (err) {
+      setNotice(err.response?.data?.message || "Could not add to cart");
+    }
+  };
+
+  const drop = async (id) => {
+    await removeFromWishlist(id).catch(() => {});
+    setItems((list) => list.filter((item) => item.productId !== id));
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-[1000px] px-4 py-8 md:px-8">
+      <h1 className="text-2xl font-bold text-ink md:text-3xl">Your wishlist</h1>
+      {notice && <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">{notice}</p>}
+      {loading ? (
+        <p className="py-20 text-center text-sm text-slate-500">Loading wishlist...</p>
+      ) : items.length === 0 ? (
+        <div className="mt-8 rounded-2xl border border-slate-200 bg-white py-20 text-center">
+          <p className="text-sm text-slate-500">Nothing saved yet</p>
+          <Link to="/products" className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white">Browse products</Link>
+        </div>
+      ) : (
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          {items.map((item) => (
+            <div key={item.productId} className="flex gap-4 rounded-2xl border border-slate-200/80 bg-white p-4">
+              <img src={assetUrl(item.image)} alt={item.name} className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+              <div className="min-w-0 flex-1">
+                <Link to={`/products/${item.productId}`} className="truncate text-sm font-semibold text-ink hover:text-brand">{item.name}</Link>
+                <p className="mt-0.5 text-sm font-bold text-brand">₹{item.price}</p>
+                <div className="mt-2 flex gap-3">
+                  <button onClick={() => moveToCart(item.productId, item.name)} className="text-xs font-semibold text-brand">Add to cart</button>
+                  <button onClick={() => drop(item.productId)} className="text-xs font-semibold text-slate-400">Remove</button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

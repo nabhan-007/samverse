@@ -1,5 +1,8 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import useAuth from "../api/auth";
+import { getCart, getWishlist } from "../api/cart";
+import { guestCartCount } from "../utils/guestCart";
 import Avatar from "./Avatar";
 import Logo from "./Logo";
 
@@ -46,6 +49,27 @@ const CartIcon = () => (
 
 export default function Header() {
   const user = useAuth();
+  const [counts, setCounts] = useState({ cart: 0, wishlist: 0 });
+
+  useEffect(() => {
+    if (!user) {
+      setCounts({ cart: guestCartCount(), wishlist: 0 });
+      return;
+    }
+    Promise.all([
+      getCart().catch(() => ({ count: 0 })),
+      getWishlist().catch(() => ({ count: 0 })),
+    ]).then(([cart, wishlist]) =>
+      setCounts({ cart: cart.count, wishlist: wishlist.count }),
+    );
+  }, [user]);
+
+  const badge = (n) =>
+    n > 0 ? (
+      <span className="absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+        {n}
+      </span>
+    ) : null;
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
@@ -72,14 +96,14 @@ export default function Header() {
           <button className="text-slate-600 md:hidden" aria-label="Search">
             <SearchIcon />
           </button>
-          {/* Wishlist and cart are outside M16 scope - icons stay as decoration
-              so the header matches Figma without linking to a missing page. */}
-          <button type="button" aria-label="Wishlist" title="Outside M16 scope" className="text-brand hover:opacity-70">
+          <Link to="/wishlist" aria-label="Wishlist" title="Wishlist" className="relative text-brand hover:opacity-70">
             <HeartIcon />
-          </button>
-          <button type="button" aria-label="Cart" title="Outside M16 scope" className="text-brand hover:opacity-70">
+            {badge(counts.wishlist)}
+          </Link>
+          <Link to="/cart" aria-label="Cart" title="Cart" className="relative text-brand hover:opacity-70">
             <CartIcon />
-          </button>
+            {badge(counts.cart)}
+          </Link>
           <Link
             to={user ? "/profile" : "/signin"}
             className="flex items-center gap-2 text-[15px] font-medium text-brand hover:underline"

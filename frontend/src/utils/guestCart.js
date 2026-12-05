@@ -19,5 +19,7 @@ export const addGuestItem = (product) => {
   return items;
 };
 
+export const clearGuestCart = () => localStorage.removeItem(KEY);
+
 export const guestCartCount = () =>
   getGuestCart().reduce((sum, item) => sum + item.quantity, 0);
