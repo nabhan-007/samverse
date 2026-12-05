@@ -24,6 +24,17 @@ const userSchema = new mongoose.Schema(
     referralCode: { type: String, unique: true, sparse: true },
     referredBy: { type: String, default: null },
     avatar: { url: String, publicId: String },
+    wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
+    cart: [
+      {
+        product: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Product",
+          required: true,
+        },
+        quantity: { type: Number, min: 1, default: 1 },
+      },
+    ],
     emailVerified: { type: Boolean, default: false },
     pendingEmail: { type: String, default: null },
   },

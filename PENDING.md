@@ -49,10 +49,9 @@ Moved from `AGENTS.md` (added 30 Nov 2026, after the M16 review). Scope widened
   | Cloudinary | 25 credits/month, forever, no card. 1 credit = 1 GB stored, 1 GB delivered, or 1,000 transformations | Transformations, storage and bandwidth share the same 25 credits; not an S3 API |
   | Cloudflare R2 | 10 GB stored, 1M Class A (writes), 10M Class B (reads) per month, free egress, permanent | S3-compatible API, so the same SDK code works |
 
-- [ ] Decision: write the upload layer against the S3 SDK with a `STORAGE_*` env
-      block, point the endpoint at R2 for the free tier, and swap to real S3 only
-      if a deploy needs it. Cloudinary only if server-side image transforms
-      (crop, resize, format) are wanted for free.
+- [x] Decision 4 Dec 2026: the mentor approved Cloudflare R2. Write the upload
+      layer against the S3 SDK with a `STORAGE_*` env block pointed at R2.
+      Crop and resize in the browser before upload; Cloudinary not needed.
 - [ ] Migrate the existing avatar files, reuse `publicId` as the delete key, and
       delete the object when its row is deleted.
 
@@ -76,3 +75,20 @@ deleted from the console, and its credentials rotate through `.env` + reseed.
 
 Done when: two staff accounts can exist, only the super admin can create or
 disable one, and a credential change revokes the old login.
+
+## 5. Address validation and state field
+
+Decided 5 Dec 2026 as a follow-up to the M17 mentoring session.
+
+- [ ] Add `state` to `addressModel.js`. City/state coupon eligibility reads the
+      delivery address selected at checkout, not the profile.
+- [ ] Checkout requires at least one saved address. With none, prompt the user
+      to add one before coupons can be applied.
+- [ ] Research better address-validator APIs than the current India Post PIN
+      check. Free tier first. Record the choice and its limits here.
+- [ ] Make validation a gate: an address form cannot be submitted until the
+      address passes validation. Open: keep the Verify button and require it,
+      or validate automatically on submit?
+
+Done when: a coupon can be checked against a selected address's city/state, and
+an invalid address cannot be saved.
