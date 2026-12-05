@@ -113,6 +113,23 @@ the coupon.
   field stays null until the user re-saves the address.
 - `User.cart: [{ product, quantity }]` — server-side cart for logged-in users.
   Guests keep a localStorage cart that is merged into this array at login.
+  Quantity is capped at `min(stock, 10)`; quantity 0 removes the line. Unlisted
+  and deleted products are rejected on add and shown as unavailable in the cart.
+- `cartService` endpoints (all behind `protect`):
+
+  | Method | Path | Purpose |
+  | --- | --- | --- |
+  | GET | `/user/cart` | items, count, subtotal of available lines |
+  | POST | `/user/cart/merge` | merge the guest cart at login |
+  | POST | `/user/cart/:id` | add or merge a quantity |
+  | PATCH | `/user/cart/:id` | set a quantity (0 removes) |
+  | DELETE | `/user/cart/:id` | remove a line |
+  | GET | `/user/wishlist` | saved products |
+  | POST | `/user/wishlist/:id` | toggle saved state |
+  | DELETE | `/user/wishlist/:id` | remove |
+
+  Adding to the cart clears the same product from the wishlist. Guest items are
+  merged from `frontend/src/api/cart.js` on every successful login path.
 
 ## Open items
 

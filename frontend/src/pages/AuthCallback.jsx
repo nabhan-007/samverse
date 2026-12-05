@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
 import { setAuth } from "../api/auth";
+import { mergeGuestCart } from "../api/cart";
 
 export default function AuthCallback() {
   const [params] = useSearchParams();
@@ -18,8 +19,9 @@ export default function AuthCallback() {
     localStorage.setItem("token", token);
     api
       .get("/user/profile")
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         setAuth(token, data.data);
+        await mergeGuestCart();
         navigate("/", { replace: true });
       })
       .catch(() => {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import { setAuth } from "../api/auth";
+import { mergeGuestCart } from "../api/cart";
 import AuthLayout from "../components/AuthLayout";
 import OtpInput from "../components/OtpInput";
 import useCountdown, { clock } from "../hooks/useCountdown";
@@ -36,6 +37,7 @@ export default function VerifyOtp() {
     try {
       const { data } = await api.post("/user/auth/verifyotp", { email, code });
       setAuth(data.token, data.user);
+      await mergeGuestCart();
       navigate("/");
     } catch (err) {
       setError(err.response?.data?.message || "Verification failed");

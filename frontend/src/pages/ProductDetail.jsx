@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { assetUrl } from "../api/axios";
+import useAuth from "../api/auth";
+import { getWishlist, toggleWishlist, addToCart as addToCartApi } from "../api/cart";
 import { addGuestItem } from "../utils/guestCart";
 
 const Stars = ({ value }) => (
@@ -12,7 +14,10 @@ const Stars = ({ value }) => (
 
 export default function ProductDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const user = useAuth();
   const [data, setData] = useState(null);
+  const [saved, setSaved] = useState(false);
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
@@ -42,6 +47,13 @@ export default function ProductDetail() {
     };
   }, [id]);
 
+  useEffect(() => {
+    if (!user || !data) return;
+    getWishlist()
+      .then((list) => setSaved(list.items.some((item) => item.productId === id)))
+      .catch(() => {});
+  }, [user, data, id]);
+
   if (loading) return <p className="py-24 text-center text-sm text-slate-500">Loading product...</p>;
   if (error || !data) {
     return (
@@ -63,10 +75,30 @@ export default function ProductDetail() {
     setOrigin(`${x}% ${y}%`);
   };
 
-  const addToCart = () => {
+  const addToCart = async () => {
     if (soldOut) return;
-    addGuestItem(product);
+    if (user) {
+      try {
+        await addToCartApi(product._id, 1);
+        setSaved(false);
+      } catch {
+        setNotice("Could not add to your cart");
+        return;
+      }
+    } else {
+      addGuestItem(product);
+    }
     setNotice(`${product.name} added to your cart`);
+  };
+
+  const saveForLater = async () => {
+    if (!user) {
+      navigate(`/signin?next=/products/${product._id}`);
+      return;
+    }
+    const result = await toggleWishlist(product._id);
+    setSaved(result.saved);
+    setNotice(result.saved ? "Saved to your wishlist" : "Removed from your wishlist");
   };
 
   return (
@@ -139,13 +171,22 @@ export default function ProductDetail() {
 
           {notice && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
 
-          <button
-            onClick={addToCart}
-            disabled={soldOut}
-            className="mt-5 h-12 w-full rounded-xl bg-brand text-sm font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-slate-300 md:max-w-xs"
-          >
-            {soldOut ? "Currently unavailable" : "Add to cart"}
-          </button>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button
+              onClick={addToCart}
+              disabled={soldOut}
+              className="h-12 flex-1 rounded-xl bg-brand text-sm font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-slate-300 md:max-w-xs"
+            >
+              {soldOut ? "Currently unavailable" : "Add to cart"}
+            </button>
+            <button
+              onClick={saveForLater}
+              aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+              className={`grid h-12 w-12 place-items-center rounded-xl border text-xl ${saved ? "border-rose-200 bg-rose-50 text-rose-600" : "border-slate-200 text-slate-400 hover:text-brand"}`}
+            >
+              {saved ? "♥" : "♡"}
+            </button>
+          </div>
 
           {product.highlights?.length > 0 && (
             <div className="mt-8">

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
 import { setAuth } from "../api/auth";
+import { mergeGuestCart } from "../api/cart";
 import AuthLayout from "../components/AuthLayout";
 import SsoButtons from "../components/SsoButtons";
 
@@ -9,6 +10,7 @@ export default function SignIn() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const blocked = params.get("blocked") === "1";
+  const next = params.get("next");
   const [form, setForm] = useState({ email: "", password: "" });
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
@@ -23,7 +25,8 @@ export default function SignIn() {
     try {
       const { data } = await api.post("/user/auth/login", form);
       setAuth(data.token, data.user);
-      navigate("/");
+      await mergeGuestCart();
+      navigate(next || "/");
     } catch (err) {
       const errors = err.response?.data?.errors;
       setError(

@@ -9,6 +9,7 @@ const {
   validateEmailChange,
   validateEmailChangeCode,
 } = require("../validators/userValidator");
+const cartController = require("../controllers/cartController");
 const {
   getProfile,
   updateProfile,
@@ -41,6 +42,16 @@ router.post(
 );
 
 router.get("/pincode/:pin", lookupPin);
+
+router.get("/cart", cartController.getCart);
+router.post("/cart/merge", cartController.mergeGuestCart);
+router.post("/cart/:id", cartController.addToCart);
+router.patch("/cart/:id", cartController.setQuantity);
+router.delete("/cart/:id", cartController.removeFromCart);
+
+router.get("/wishlist", cartController.getWishlist);
+router.post("/wishlist/:id", cartController.toggleWishlist);
+router.delete("/wishlist/:id", cartController.removeFromWishlist);
 
 router.get("/addresses", listAddresses);
 router.post("/addresses", validate(validateAddress), createAddress);
