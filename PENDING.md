@@ -92,3 +92,22 @@ Decided 5 Dec 2026 as a follow-up to the M17 mentoring session.
 
 Done when: a coupon can be checked against a selected address's city/state, and
 an invalid address cannot be saved.
+
+## 6. Lazy loading and performance
+
+Raised 5 Dec 2026; this also closes the "React perf" item left over from M15
+(`checklist-M16.md`, topic 8). Do it after the M17 screens exist — there is
+nothing to split until the product, cart and listing pages are built.
+
+- [ ] Route-level code splitting with `React.lazy` + `Suspense`: admin pages and
+      the profile/OTP flows load on demand, not in the first bundle.
+- [ ] Product images use `loading="lazy"` in grids and carousels; the primary
+      product image stays eager.
+- [ ] Measure the bundle before and after (`npm run build` prints sizes). Add
+      `memo` / `useMemo` only where a real render bottleneck is measured — no
+      blanket memoising.
+- [ ] Server-side pagination already limits rows; keep it that way instead of
+      fetching everything and slicing in the browser.
+
+Done when: the initial JS bundle is smaller than today's ~420 kB, images outside
+the viewport are not fetched on load, and a headful pass shows no layout shift.
