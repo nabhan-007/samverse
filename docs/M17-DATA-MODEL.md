@@ -32,7 +32,8 @@ the M17 models, routes and admin screens.
 | `createdAt`, `updatedAt` | Date | automatic |
 
 Deleting a category reassigns its products to Uncategorized instead of
-cascading or blocking. `Uncategorized` is seeded once and is not deletable.
+cascading or blocking. `Uncategorized` is seeded once with
+`npm run seed:categories` (from `backend/`) and is not deletable.
 
 ## Products
 

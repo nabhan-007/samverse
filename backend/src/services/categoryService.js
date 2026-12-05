@@ -1,0 +1,139 @@
+const Category = require("../models/categoryModel");
+const Product = require("../models/productModel");
+
+const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const fail = (message, status) => {
+  const error = new Error(message);
+  error.status = status;
+  throw error;
+};
+
+const categoryView = (category) => ({
+  _id: category._id,
+  name: category.name,
+  slug: category.slug,
+  isSystem: category.isSystem,
+  status: category.status,
+  createdAt: category.createdAt,
+});
+
+const slugify = (name) =>
+  String(name)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+const uncategorized = async () => {
+  let row = await Category.findOne({ slug: "uncategorized" });
+  if (!row)
+    row = await Category.create({
+      name: "Uncategorized",
+      slug: "uncategorized",
+      isSystem: true,
+      status: "active",
+    });
+  return row;
+};
+
+const listCategories = async ({
+  search = "",
+  page = 1,
+  limit = 10,
+  status = "active",
+} = {}) => {
+  const filter = {};
+  if (status === "deleted") filter.status = "deleted";
+  else if (status !== "all") filter.status = "active";
+
+  const term = String(search ?? "").trim();
+  if (term) filter.name = new RegExp(escapeRx(term), "i");
+
+  const pageNum = Math.max(Number(page) || 1, 1);
+  const limitNum = Math.min(Math.max(Number(limit) || 10, 1), 50);
+
+  const [categories, total] = await Promise.all([
+    Category.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum),
+    Category.countDocuments(filter),
+  ]);
+
+  return {
+    categories: categories.map(categoryView),
+    pagination: {
+      page: pageNum,
+      limit: limitNum,
+      total,
+      totalPages: Math.ceil(total / limitNum),
+    },
+  };
+};
+
+const createCategory = async ({ name, slug }) => {
+  const finalSlug = slugify(slug || name);
+  if (await Category.exists({ slug: finalSlug }))
+    fail("That category already exists", 409);
+  if (await Category.exists({ name: String(name).trim() }))
+    fail("That category already exists", 409);
+
+  const category = await Category.create({
+    name: String(name).trim(),
+    slug: finalSlug,
+  });
+  return categoryView(category);
+};
+
+const updateCategory = async (id, { name, slug }) => {
+  const category = await Category.findById(id);
+  if (!category) fail("Category not found", 404);
+  if (category.isSystem) fail("The Uncategorized category cannot be renamed", 403);
+
+  const finalSlug = slugify(slug || name);
+  const clash = await Category.exists({
+    _id: { $ne: category._id },
+    $or: [{ slug: finalSlug }, { name: String(name).trim() }],
+  });
+  if (clash) fail("That category already exists", 409);
+
+  category.name = String(name).trim();
+  category.slug = finalSlug;
+  await category.save();
+  return categoryView(category);
+};
+
+const deleteCategory = async (id) => {
+  const category = await Category.findById(id);
+  if (!category) fail("Category not found", 404);
+  if (category.isSystem) fail("The Uncategorized category cannot be deleted", 403);
+
+  category.status = "deleted";
+  await category.save();
+
+  const fallback = await uncategorized();
+  const moved = await Product.updateMany(
+    { category: category._id },
+    { $set: { category: fallback._id } },
+  );
+
+  return { ...categoryView(category), movedProducts: moved.modifiedCount };
+};
+
+const restoreCategory = async (id) => {
+  const category = await Category.findById(id);
+  if (!category) fail("Category not found", 404);
+  category.status = "active";
+  await category.save();
+  return categoryView(category);
+};
+
+module.exports = {
+  listCategories,
+  createCategory,
+  updateCategory,
+  deleteCategory,
+  restoreCategory,
+  uncategorized,
+};
