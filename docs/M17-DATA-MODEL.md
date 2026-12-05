@@ -105,6 +105,20 @@ the coupon.
 | `status` | enum `pending` / `approved` / `rejected` | admin moderates; only approved reviews count toward `rating` |
 | `createdAt`, `updatedAt` | Date | automatic |
 
+Review endpoints:
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/products/:id/reviews` | public | approved reviews only |
+| POST | `/user/reviews/:id` | user | submit, starts as `pending` |
+| GET | `/admin/reviews?status=` | admin | moderation queue, 10 per page |
+| PATCH | `/admin/reviews/:id/approve` | admin | publish and recalculate rating |
+| PATCH | `/admin/reviews/:id/reject` | admin | hide and recalculate rating |
+
+`rating.average` and `rating.count` on Product come from an aggregate over
+approved reviews, recomputed on every moderation decision. One review per user
+per product is enforced by a unique index on the pair.
+
 ## Changes to existing collections
 
 - `User.wishlist: [ObjectId → Product]` — toggle endpoint plus a page. Adding a

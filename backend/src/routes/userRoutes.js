@@ -10,6 +10,8 @@ const {
   validateEmailChangeCode,
 } = require("../validators/userValidator");
 const cartController = require("../controllers/cartController");
+const reviewController = require("../controllers/reviewController");
+const { validateReview } = require("../validators/reviewValidator");
 const {
   getProfile,
   updateProfile,
@@ -48,6 +50,12 @@ router.post("/cart/merge", cartController.mergeGuestCart);
 router.post("/cart/:id", cartController.addToCart);
 router.patch("/cart/:id", cartController.setQuantity);
 router.delete("/cart/:id", cartController.removeFromCart);
+
+router.post(
+  "/reviews/:id",
+  validate(validateReview),
+  reviewController.create,
+);
 
 router.get("/wishlist", cartController.getWishlist);
 router.post("/wishlist/:id", cartController.toggleWishlist);

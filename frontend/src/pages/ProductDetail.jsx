@@ -4,6 +4,7 @@ import api, { assetUrl } from "../api/axios";
 import useAuth from "../api/auth";
 import { getWishlist, toggleWishlist, addToCart as addToCartApi } from "../api/cart";
 import { addGuestItem } from "../utils/guestCart";
+import Reviews from "../components/Reviews";
 
 const Stars = ({ value }) => (
   <span className="text-amber-500" aria-label={`${value} out of 5`}>
@@ -226,6 +227,8 @@ export default function ProductDetail() {
           </div>
         </section>
       )}
+
+      <Reviews productId={product._id} rating={product.rating} user={user} />
     </div>
   );
 }

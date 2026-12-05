@@ -18,6 +18,7 @@ const {
 } = require("../controllers/adminController");
 const categoryController = require("../controllers/categoryController");
 const productController = require("../controllers/productController");
+const reviewController = require("../controllers/reviewController");
 
 const router = express.Router();
 
@@ -82,5 +83,9 @@ router.patch(
   adminOnly,
   productController.restore,
 );
+
+router.get("/reviews", protect, adminOnly, reviewController.adminList);
+router.patch("/reviews/:id/approve", protect, adminOnly, reviewController.approve);
+router.patch("/reviews/:id/reject", protect, adminOnly, reviewController.reject);
 
 module.exports = router;
