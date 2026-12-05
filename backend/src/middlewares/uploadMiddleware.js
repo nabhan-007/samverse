@@ -29,4 +29,19 @@ const avatarUpload = multer({
   },
 });
 
-module.exports = { avatarUpload };
+// Product images are held in memory, then handed to imageStore, which writes
+// to R2 when credentials exist and to disk otherwise.
+const productUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 2 * 1024 * 1024, files: 10 },
+  fileFilter: (req, file, cb) => {
+    if (!allowed.includes(file.mimetype)) {
+      const err = new Error("Use a JPG, PNG or WebP image");
+      err.status = 400;
+      return cb(err);
+    }
+    cb(null, true);
+  },
+});
+
+module.exports = { avatarUpload, productUpload };
