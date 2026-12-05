@@ -117,3 +117,27 @@ nothing to split until the product, cart and listing pages are built.
 
 Done when: the initial JS bundle is smaller than today's ~420 kB, images outside
 the viewport are not fetched on load, and a headful pass shows no layout shift.
+
+## 7. Seed a catalogue with real product photos
+
+Decided 5 Dec: a seeded catalogue is acceptable for the review, and the mentor's
+"use images, not CSS" feedback applies to these products.
+
+- [ ] Source 8–12 real product photos (Samsung-style phones, watches, buds) with
+      a clear reuse licence; store them under `backend/uploads/products/` or put
+      them straight in R2 once activated.
+- [ ] Write `seedCatalog.js`: upsert categories, then products with 3 images each,
+      MRP, selling price, stock, highlights and descriptions. Make it idempotent
+      and never touch user rows.
+- [ ] Keep the demo images small (resized before seeding) so the repo and the
+      local-upload directory stay light.
+
+Done when: `npm run seed:catalog` produces a browsable catalogue and the listing
+and detail pages work without admin-created test data.
+
+## Cart and wishlist wiring
+
+- [ ] `frontend/src/utils/guestCart.js` currently only writes localStorage.
+      Merge it into `User.cart` on login and clear the guest key afterwards.
+- [ ] Product detail's Add to cart is a guest-only action today; wire it to the
+      server cart once the cart endpoints exist.

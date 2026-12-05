@@ -5,6 +5,7 @@ const authRoutes = require("./routes/authRoutes");
 const errorHandler = require("./middlewares/errorMiddleware");
 const userRoutes = require("./routes/userRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const catalogRoutes = require("./routes/catalogRoutes");
 
 const app = express();
 
@@ -18,6 +19,7 @@ app.get("/health", (req, res) =>
 app.use("/user/auth", authRoutes);
 app.use("/user", userRoutes);
 app.use("/admin", adminRoutes);
+app.use("/products", catalogRoutes);
 app.use(errorHandler);
 
 module.exports = app;
