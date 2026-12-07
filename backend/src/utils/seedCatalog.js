@@ -7,16 +7,6 @@ const Product = require("../models/productModel");
 
 const ASSETS = path.join(__dirname, "../../seed-assets/products");
 const SERVED = path.join(__dirname, "../../uploads/products/seed");
-const CATEGORY_BY_SLUG = {
-  "galaxy-s24-ultra": "phones",
-  "galaxy-s24": "phones",
-  "galaxy-z-fold5": "phones",
-  "galaxy-z-flip5": "phones",
-  "galaxy-s23-ultra": "phones",
-  "galaxy-tab-s9": "tablets",
-  "galaxy-watch6": "watches",
-};
-
 const CATEGORIES = [
   { name: "Phones", slug: "phones" },
   { name: "Tablets", slug: "tablets" },
@@ -41,9 +31,8 @@ const CATEGORIES = [
 
   let count = 0;
   for (const item of manifest) {
-    const categorySlug = CATEGORY_BY_SLUG[item.slug];
-    if (!categorySlug) throw new Error(`No category mapped for ${item.slug}`);
-    const category = await Category.findOne({ slug: categorySlug });
+    const category = await Category.findOne({ slug: item.category });
+    if (!category) throw new Error(`No category for ${item.slug}`);
 
     const images = [];
     for (const image of item.images) {
@@ -73,6 +62,12 @@ const CATEGORIES = [
     );
     count += 1;
   }
+
+  const slugs = manifest.map((item) => item.slug);
+  await Product.updateMany(
+    { slug: { $nin: slugs }, status: { $ne: "deleted" }, "images.publicId": { $regex: /^seed-/ } },
+    { $set: { status: "deleted" } },
+  );
 
   console.log(`${count} products seeded from ${manifest.length} manifest entries`);
   console.log(`images served from /uploads/products/seed/`);

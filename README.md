@@ -54,12 +54,15 @@ npm run seed:catalog
 node src/utils/seedDemoUsers.js
 ```
 
-`seedCatalog.js` loads seven Samsung products from
-`backend/seed-assets/products/manifest.json` and copies their licensed photos
-into `backend/uploads/products/seed/`. It is idempotent: rerunning it updates the
-same rows instead of duplicating them. Image credits are in `ATTRIBUTION.md`
-beside the manifest. While the five `R2_*` keys in `backend/.env` are blank,
-uploads also stay on local disk; filling all five switches new uploads to R2.
+`seedCatalog.js` loads 61 Samsung products (25 phones, 13 tablets, 13 watches,
+10 earbuds) from `backend/seed-assets/products/manifest.json` and copies their
+official studio photos into `backend/uploads/products/seed/`. It is idempotent:
+rerunning it updates the same rows and soft-deletes seeded rows no longer in the
+manifest. Sources are recorded in `ATTRIBUTION.md` beside the manifest; the
+images are Samsung's own press photography and are for this learning demo only
+— replace them before any public or commercial deployment. While the five
+`R2_*` keys in `backend/.env` are blank, uploads also stay on local disk; filling
+all five switches new uploads to R2.
 
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`, password
 `Test@1234`) so the pager has three pages at 10 rows. They are filler accounts,

@@ -3,7 +3,7 @@
 Project backlog. Global agent tasks stay in `~/.config/opencode/AGENTS.md`;
 anything about Samverse lives here.
 
-Updated 2 Dec 2026.
+Updated 7 Dec 2026.
 
 ## 1. Research comparable e-commerce sites
 
@@ -129,11 +129,72 @@ Decided 5 Dec: a seeded catalogue is acceptable for the review, and the mentor's
       transactions, so images stay on local disk for now.
 - [x] 7 Dec: `npm run seed:catalog` upserts 4 categories and 7 products, each with
       3 images, MRP, selling price, stock, highlights and description. Idempotent.
-- [ ] If the demo looks rough, replace the store-shelf photos with cleaner studio
-      shots; the manifest and seed script make that a one-file change.
+- [x] 7 Dec: replaced the Commons set with official Samsung studio renders from
+      Samsung Mobile Press media assets and Samsung India product pages. Captions
+      and source URLs are in `ATTRIBUTION.md`, which marks them demo-only.
+- [x] 7 Dec: widened the catalogue to 61 products — 25 phones, 13 tablets, 13
+      watches and 10 earbuds — using 39 image families so storage, size and
+      colour variants share one clean three-image set.
+- [ ] Before any public deployment, replace the copyrighted Samsung photos with
+      licensed equivalents; the manifest is the single file to edit.
 
-Done: `npm run seed:catalog` produces a browsable catalogue; verified headful at
-1440×900 and 390×844 with no broken images.
+Done: `npm run seed:catalog` produces a browsable 61-product catalogue; verified
+headful at 1440×900 and 390×844 with no broken images or horizontal overflow.
+
+## 8. Product-wise discount (automatic sale price)
+
+The MRP strike-through is already shown, but `Product.price` is a fixed number;
+every promotion today is a coupon applied at checkout. A product cannot go on
+sale by itself.
+
+- [ ] Decide the shape: a `discount: { type, value, startsAt, endsAt }` block on
+      `Product`, or a separate `ProductDiscount` collection for history and
+      scheduling.
+- [ ] Decide stacking: the product discount changes the effective price before
+      coupons; cap the combined discount at the cart value and never go below a
+      floor.
+- [ ] Store the effective price and discount on the order line. The demo order
+      currently keeps no line items, so a later price change rewrites history.
+- [ ] Show savings on listing and detail cards: MRP, effective price, % off and
+      an "offer ends" label when a window is set.
+- [ ] Admin form to set or clear a discount, with validation (percent ≤ 100,
+      effective price ≤ MRP).
+
+Done when: a product can go on sale without a coupon, the storefront reflects it,
+and a coupon still stacks on top without a negative total.
+
+## 9. Separate variants collection in MongoDB
+
+`Product` holds one `price`, `stock` and image set. Real devices come in variants
+(colour, storage, RAM) that each need their own price, stock and photos.
+
+- [ ] Add a `Variant` model: `product`, `sku`, `attributes` (e.g. colour and
+      storage), `mrp`, `price`, `stock`, `images`, `status`.
+- [ ] Keep the first variant as the default so existing products and cart lines
+      keep working; migrate the seven seeded products into one variant each.
+- [ ] Cart line gains `variantId`; stock decrement and coupon product/category
+      scope follow the variant's parent product.
+- [ ] Detail page gets a variant picker that swaps gallery and price; the
+      listing shows the lowest variant price as "From ₹x".
+- [ ] Decide whether `Product.price`, `stock` and `images` stay as denormalised
+      display fields or are derived from variants on read.
+
+Done when: two variants of one product hold different prices and stock, and
+adding either to the cart decrements the right row.
+
+## 10. `couponuses` collection — reviewed 7 Dec, keep it
+
+`CouponUse` already exists at `backend/src/models/couponUseModel.js`; MongoDB
+stores it in `couponuses`. Every checkout inserts a row with `orderRef`, and
+`checkCoupon` counts those rows to enforce `maxUsesPerUser`. `Coupon.usedCount`
+is a separate global counter used for `maxUses`. They are not duplicates: one
+tracks a user's history, the other a cheap global total. Embedding usage in the
+`Coupon` document would grow without bound. No new collection is needed.
+
+Not needed for the review, but hardening later: add a unique index on
+`coupon + user + orderRef`, and wrap the stock decrement, `CouponUse.insertMany`
+and `usedCount` increment in a transaction so a failed checkout cannot
+double-count one of them.
 
 ## Cart and wishlist wiring — done 5 Dec
 
