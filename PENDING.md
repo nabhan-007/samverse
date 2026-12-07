@@ -309,6 +309,22 @@ Still open:
       partial state. Move to a transaction when the MongoDB deployment supports
       one, or add a dedicated atomic claim for `maxUsesPerUser`.
 
+## 16. Storefront listing foundations — done 7 Dec
+
+- [x] All listing state lives in the URL: `search`, `category` slug, `sort`,
+      `page`, price/battery bounds, and facet groups. Links are shareable and
+      survive reload, Back, and Forward.
+- [x] Filter sections are collapsible (Flipkart-style chevrons) and the sidebar
+      is sticky on desktop; it stacks above results on mobile.
+- [x] Default sort is Featured: admin placement first (featured, hero,
+      bestseller), then rating, then newest. Sort uses a custom accessible
+      dropdown instead of the native select.
+- [x] Only the header search remains; it submits to `?search=...`. The duplicate
+      listing-page search was removed.
+- [x] Scroll opens at top on new pages and restores on Back/Forward.
+- [x] Storefront width is fluid up to 1600px; the system Uncategorized category
+      no longer appears as a shopper filter.
+
 ## Cart and wishlist wiring — done 5 Dec
 
 - [x] The server-side guest cart merges into the user's `Cart` document on all

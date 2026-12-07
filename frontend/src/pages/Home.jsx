@@ -166,7 +166,7 @@ export default function Home() {
 
       <section className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
         {categories.map((c) => (
-          <Link key={c._id} to={`/products?category=${c._id}`} className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white py-6 shadow-sm transition hover:border-brand/40 hover:shadow-md">
+          <Link key={c._id} to={`/products?category=${c.slug}`} className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white py-6 shadow-sm transition hover:border-brand/40 hover:shadow-md">
             <span className="grid h-14 w-14 place-items-center rounded-full bg-[#eef2f8] text-brand">{categoryIcon(categoryKind(c.slug))}</span>
             <span className="text-[15px] font-medium text-ink">{c.name}</span>
           </Link>

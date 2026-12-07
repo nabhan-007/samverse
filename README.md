@@ -71,7 +71,9 @@ still runs a safe dry run.
 Each product also carries scraped specs (display, battery, network, RAM/ROM,
 camera, OS, weight, special features) from Samsung Mobile Press. The storefront
 uses them for an Amazon-style left-hand facet sidebar with live counts; every
-product is seeded cash-on-delivery eligible.
+product is seeded cash-on-delivery eligible. Listing state (search, category
+slug, sort, page, price, battery, facets) lives in the URL, filter sections
+collapse, and the default sort is Featured (admin placement, then rating).
 
 The home page is curated, not random: each product's `homePlacement` controls
 whether it appears as the hero, in Featured Products or in Best Sellers. Change

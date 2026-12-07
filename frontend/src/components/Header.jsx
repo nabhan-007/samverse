@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import useAuth from "../api/auth";
 import { getCart, getWishlist } from "../api/cart";
 import { guestCartCount } from "../utils/guestCart";
@@ -47,9 +47,61 @@ const CartIcon = () => (
   </svg>
 );
 
+function SearchField({ initialValue, onSearch, className, autoFocus = false }) {
+  const [term, setTerm] = useState(initialValue);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSearch(term.trim());
+      }}
+      role="search"
+      className={className}
+    >
+      <div className="relative">
+        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+          <SearchIcon />
+        </span>
+        <input
+          autoFocus={autoFocus}
+          type="search"
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+          aria-label="Search products"
+          placeholder="Search Galaxy phones, tablets, watches..."
+          className="h-10 w-full rounded-full border border-slate-300 bg-white pl-12 pr-5 text-sm outline-none placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/15"
+        />
+      </div>
+    </form>
+  );
+}
+
 export default function Header() {
   const user = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const searchParam = params.get("search") || "";
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [counts, setCounts] = useState({ cart: 0, wishlist: 0 });
+  const searchFieldKey = `${location.pathname}:${searchParam}`;
+  const searchInitial = location.pathname === "/products" ? searchParam : "";
+
+  const submitSearch = (q) => {
+    let next;
+    if (location.pathname === "/products") {
+      next = new URLSearchParams(params);
+      next.delete("page");
+      if (q) next.set("search", q);
+      else next.delete("search");
+    } else {
+      next = new URLSearchParams();
+      if (q) next.set("search", q);
+    }
+    const qs = next.toString();
+    navigate(qs ? `/products?${qs}` : "/products");
+    setMobileSearchOpen(false);
+  };
 
   useEffect(() => {
     if (!user) {
@@ -83,19 +135,15 @@ export default function Header() {
           </span>
         </Link>
 
-        <div className="relative mx-auto hidden w-full max-w-[560px] md:block">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
-            <SearchIcon />
-          </span>
-          <input
-            type="search"
-            placeholder="Search Galaxy phones, tablets, watches..."
-            className="h-10 w-full rounded-full border border-slate-300 bg-white pl-12 pr-5 text-sm outline-none placeholder:text-slate-400 focus:border-brand"
-          />
-        </div>
+        <SearchField
+          key={searchFieldKey}
+          initialValue={searchInitial}
+          onSearch={submitSearch}
+          className="relative mx-auto hidden w-full max-w-[560px] md:block"
+        />
 
         <nav className="ml-auto flex shrink-0 items-center gap-4 md:gap-7">
-          <button className="text-slate-600 md:hidden" aria-label="Search">
+          <button type="button" onClick={() => setMobileSearchOpen((v) => !v)} aria-label="Search" aria-expanded={mobileSearchOpen} className="text-slate-600 md:hidden">
             <SearchIcon />
           </button>
           <Link to="/wishlist" aria-label="Wishlist" title="Wishlist" className="relative text-brand hover:opacity-70">
@@ -126,6 +174,15 @@ export default function Header() {
           </Link>
         </nav>
       </div>
+      {mobileSearchOpen && (
+        <SearchField
+          key={searchFieldKey}
+          initialValue={searchInitial}
+          onSearch={submitSearch}
+          autoFocus
+          className="border-t border-slate-100 px-4 py-3 md:hidden"
+        />
+      )}
     </header>
   );
 }

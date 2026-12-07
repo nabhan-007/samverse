@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import api, { assetUrl } from "../api/axios";
+import SortDropdown from "../components/SortDropdown";
 
 const SORTS = [
-  ["latest", "Newest first"],
-  ["price_asc", "Price: low to high"],
-  ["price_desc", "Price: high to low"],
-  ["name_asc", "Name: A to Z"],
-  ["name_desc", "Name: Z to A"],
+  { value: "featured", label: "Featured" },
+  { value: "latest", label: "Newest first" },
+  { value: "price_asc", label: "Price: low to high" },
+  { value: "price_desc", label: "Price: high to low" },
+  { value: "name_asc", label: "Name: A to Z" },
+  { value: "name_desc", label: "Name: Z to A" },
 ];
 
-const EMPTY = {
-  displayType: [], refreshRate: [], ram: [], storage: [], connectivity: [], special: [],
-};
+const GROUPS = ["displayType", "refreshRate", "ram", "storage", "connectivity", "special"];
 
 const SECTIONS = [
   ["connectivity", "Connectivity"],
@@ -29,54 +29,119 @@ const labelOf = (group, value) =>
   : group === "storage" ? `${value >= 1024 ? `${value / 1024} TB` : `${value} GB`}`
   : String(value);
 
+const parseList = (value) => (value ? value.split(",").filter(Boolean) : []);
+
+function Chevron({ open }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`h-4 w-4 text-slate-400 transition ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+function FilterSection({ title, open, onToggle, children }) {
+  return (
+    <div className="border-b border-slate-100 last:border-0">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between py-4 text-left">
+        <span className="text-xs font-bold uppercase tracking-wide text-ink">{title}</span>
+        <Chevron open={open} />
+      </button>
+      {open && <div className="pb-4">{children}</div>}
+    </div>
+  );
+}
+
+function PriceFilter({ minPrice, maxPrice, onApply }) {
+  const [min, setMin] = useState(minPrice);
+  const [max, setMax] = useState(maxPrice);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onApply(min, max);
+      }}
+    >
+      <div className="flex items-center gap-2">
+        <input type="number" min="0" value={min} onChange={(e) => setMin(e.target.value)} placeholder="Min" aria-label="Minimum price" className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
+        <span className="text-slate-400">–</span>
+        <input type="number" min="0" value={max} onChange={(e) => setMax(e.target.value)} placeholder="Max" aria-label="Maximum price" className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
+      </div>
+      <button type="submit" className="mt-2 h-8 w-full rounded-lg bg-brand text-xs font-semibold text-white hover:bg-brand-dark">Apply</button>
+    </form>
+  );
+}
+
+function BatteryFilter({ value, onApply }) {
+  const [draft, setDraft] = useState(value);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onApply(draft);
+      }}
+      className="flex gap-2"
+    >
+      <input type="number" min="0" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="mAh and above" aria-label="Minimum battery capacity" className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
+      <button type="submit" className="h-9 rounded-lg bg-brand px-3 text-xs font-semibold text-white hover:bg-brand-dark">Go</button>
+    </form>
+  );
+}
+
 export default function ProductListing() {
+  const [params, setParams] = useSearchParams();
+  const paramsKey = params.toString();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [facets, setFacets] = useState({});
   const [pagination, setPagination] = useState({ page: 1, limit: 12, total: 0, totalPages: 1 });
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const [params] = useSearchParams();
-  const [category, setCategory] = useState(params.get("category") || "");
-  const [sort, setSort] = useState("latest");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [range, setRange] = useState({ min: "", max: "" });
-  const [batteryMin, setBatteryMin] = useState("");
-  const [activeBattery, setActiveBattery] = useState("");
-  const [selected, setSelected] = useState(EMPTY);
-  const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
+  const [openSections, setOpenSections] = useState({ category: true, price: true, connectivity: true });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const id = setTimeout(() => {
-      setQuery(search.trim());
-      setPage(1);
-    }, 350);
-    return () => clearTimeout(id);
-  }, [search]);
+  const query = params.get("search") || "";
+  const category = params.get("category") || "";
+  const sort = params.get("sort") || "featured";
+  const page = Math.max(Number(params.get("page")) || 1, 1);
+  const minPrice = params.get("minPrice") || "";
+  const maxPrice = params.get("maxPrice") || "";
+  const batteryMin = params.get("batteryMin") || "";
+  const selected = Object.fromEntries(GROUPS.map((group) => [group, parseList(params.get(group))]));
+
+  const updateParams = (updates, resetPage = true) => {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(updates)) {
+      if (value === undefined || value === null || value === "") next.delete(key);
+      else next.set(key, String(value));
+    }
+    if (resetPage && !("page" in updates)) next.delete("page");
+    setParams(next, { preventScrollReset: true });
+  };
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    const run = async () => {
       setLoading(true);
       setError("");
       try {
+        const p = new URLSearchParams(paramsKey);
         const request = {
-          search: query, category, sort,
-          minPrice: range.min, maxPrice: range.max,
-          batteryMin: activeBattery,
-          page, limit: 12,
+          search: p.get("search") || "",
+          category: p.get("category") || "",
+          sort: p.get("sort") || "featured",
+          minPrice: p.get("minPrice") || "",
+          maxPrice: p.get("maxPrice") || "",
+          batteryMin: p.get("batteryMin") || "",
+          page: Math.max(Number(p.get("page")) || 1, 1),
+          limit: 12,
         };
-        for (const [group, values] of Object.entries(selected)) {
-          if (values.length) request[group] = values.join(",");
+        for (const group of GROUPS) {
+          if (p.get(group)) request[group] = p.get(group);
         }
         const { data } = await api.get("/products", { params: request });
         if (!alive) return;
         setProducts(data.products);
-        setCategories(data.categories);
+        setCategories((data.categories || []).filter((c) => c.slug !== "uncategorized"));
         setFacets(data.facets || {});
         setPagination(data.pagination);
       } catch (err) {
@@ -84,76 +149,88 @@ export default function ProductListing() {
       } finally {
         if (alive) setLoading(false);
       }
-    })();
-    return () => { alive = false; };
-  }, [query, category, sort, range, activeBattery, selected, page]);
+    };
+    queueMicrotask(() => {
+      if (alive) run();
+    });
+    return () => {
+      alive = false;
+    };
+  }, [paramsKey]);
 
   const toggle = (group, value) => {
     const val = String(value);
-    setSelected((prev) => ({
-      ...prev,
-      [group]: prev[group].includes(val)
-        ? prev[group].filter((v) => v !== val)
-        : [...prev[group], val],
-    }));
-    setPage(1);
+    const current = selected[group] || [];
+    const next = current.includes(val) ? current.filter((v) => v !== val) : [...current, val];
+    updateParams({ [group]: next.join(",") || undefined });
   };
+
+  const isOpen = (group) => openSections[group] ?? (selected[group]?.length > 0);
+  const toggleSection = (group) =>
+    setOpenSections((prev) => ({ ...prev, [group]: !(prev[group] ?? (selected[group]?.length > 0)) }));
 
   const chips = [
-    ...Object.entries(selected).flatMap(([group, values]) =>
-      values.map((value) => ({ key: `${group}:${value}`, label: labelOf(group, value), clear: () => toggle(group, value) }))),
-    ...(category ? [{ key: "category", label: categories.find((c) => c._id === category)?.name || "Category", clear: () => setCategory("") }] : []),
-    ...(range.min || range.max ? [{ key: "price", label: `₹${range.min || 0}–₹${range.max || "∞"}`, clear: () => { setMinPrice(""); setMaxPrice(""); setRange({ min: "", max: "" }); } }] : []),
-    ...(activeBattery ? [{ key: "battery", label: `${activeBattery}mAh+`, clear: () => { setBatteryMin(""); setActiveBattery(""); } }] : []),
+    ...(query ? [{ key: "search", label: `"${query}"`, clear: () => updateParams({ search: undefined }) }] : []),
+    ...GROUPS.flatMap((group) =>
+      (selected[group] || []).map((value) => ({
+        key: `${group}:${value}`,
+        label: labelOf(group, value),
+        clear: () => toggle(group, value),
+      })),
+    ),
+    ...(category ? [{ key: "category", label: categories.find((c) => c.slug === category)?.name || category, clear: () => updateParams({ category: undefined }) }] : []),
+    ...(minPrice || maxPrice ? [{ key: "price", label: `₹${minPrice || 0}–₹${maxPrice || "∞"}`, clear: () => updateParams({ minPrice: undefined, maxPrice: undefined }) }] : []),
+    ...(batteryMin ? [{ key: "battery", label: `${batteryMin}mAh+`, clear: () => updateParams({ batteryMin: undefined }) }] : []),
   ];
 
-  const clear = () => {
-    setSearch(""); setQuery(""); setCategory(""); setSort("latest");
-    setMinPrice(""); setMaxPrice(""); setRange({ min: "", max: "" });
-    setBatteryMin(""); setActiveBattery(""); setSelected(EMPTY); setPage(1);
-  };
+  const clear = () => setParams({}, { preventScrollReset: true });
 
   const sidebar = (
-    <aside className="w-full shrink-0 lg:w-56">
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-        <div className="mb-3 flex items-center justify-between">
+    <aside className="w-full shrink-0 lg:w-60">
+      <div className="rounded-2xl border border-slate-200/80 bg-white px-4 shadow-sm">
+        <div className="flex items-center justify-between border-b border-slate-100 py-4">
           <h2 className="text-sm font-bold text-ink">Filters</h2>
           {chips.length > 0 && <button onClick={clear} className="text-xs font-semibold text-brand">Clear all</button>}
         </div>
 
-        <fieldset className="border-b border-slate-100 py-4 first:pt-0">
-          <legend className="mb-2 text-xs font-bold uppercase tracking-wide text-ink">Category</legend>
-          <button onClick={() => { setCategory(""); setPage(1); }} className={`mb-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${!category ? "bg-brand/5 font-semibold text-brand" : "text-slate-600 hover:bg-slate-50"}`}>
-            <span className={`h-3.5 w-3.5 rounded-full border ${!category ? "border-brand bg-brand" : "border-slate-300"}`} />
-            All products
-          </button>
-          {categories.map((c) => (
-            <button key={c._id} onClick={() => { setCategory(c._id); setPage(1); }} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${category === c._id ? "bg-brand/5 font-semibold text-brand" : "text-slate-600 hover:bg-slate-50"}`}>
-              <span className={`h-3.5 w-3.5 rounded-full border ${category === c._id ? "border-brand bg-brand" : "border-slate-300"}`} />
-              {c.name}
+        <FilterSection title="Category" open={isOpen("category")} onToggle={() => toggleSection("category")}>
+          <div className="-mt-1 space-y-0.5">
+            <button onClick={() => updateParams({ category: undefined })} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${!category ? "bg-brand/5 font-semibold text-brand" : "text-slate-600 hover:bg-slate-50"}`}>
+              <span className={`h-3.5 w-3.5 rounded-full border ${!category ? "border-brand bg-brand" : "border-slate-300"}`} />
+              All products
             </button>
-          ))}
-        </fieldset>
-
-        <fieldset className="border-b border-slate-100 py-4">
-          <legend className="mb-2 text-xs font-bold uppercase tracking-wide text-ink">Price</legend>
-          <div className="flex items-center gap-2">
-            <input type="number" min="0" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="Min" aria-label="Minimum price" className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
-            <span className="text-slate-400">–</span>
-            <input type="number" min="0" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="Max" aria-label="Maximum price" className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
+            {categories.map((c) => (
+              <button key={c._id} onClick={() => updateParams({ category: c.slug })} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${category === c.slug ? "bg-brand/5 font-semibold text-brand" : "text-slate-600 hover:bg-slate-50"}`}>
+                <span className={`h-3.5 w-3.5 rounded-full border ${category === c.slug ? "border-brand bg-brand" : "border-slate-300"}`} />
+                {c.name}
+              </button>
+            ))}
           </div>
-          <button onClick={() => { setRange({ min: minPrice, max: maxPrice }); setPage(1); }} className="mt-2 h-8 w-full rounded-lg bg-brand text-xs font-semibold text-white hover:bg-brand-dark">Apply</button>
-        </fieldset>
+        </FilterSection>
+
+        <FilterSection title="Price" open={isOpen("price")} onToggle={() => toggleSection("price")}>
+          <PriceFilter
+            key={paramsKey}
+            minPrice={minPrice}
+            maxPrice={maxPrice}
+            onApply={(min, max) => updateParams({ minPrice: min || undefined, maxPrice: max || undefined })}
+          />
+        </FilterSection>
 
         {SECTIONS.map(([group, title]) => {
           const items = facets[group] || [];
           if (!items.length) return null;
+          const activeCount = (selected[group] || []).length;
           return (
-            <fieldset key={group} className="border-b border-slate-100 py-4 last:border-0">
-              <legend className="mb-2 text-xs font-bold uppercase tracking-wide text-ink">{title}</legend>
+            <FilterSection
+              key={group}
+              title={activeCount ? `${title} (${activeCount})` : title}
+              open={isOpen(group)}
+              onToggle={() => toggleSection(group)}
+            >
               <div className="max-h-44 space-y-0.5 overflow-y-auto pr-1">
                 {items.map(({ value, count }) => {
-                  const checked = selected[group].includes(String(value));
+                  const checked = (selected[group] || []).includes(String(value));
                   return (
                     <label key={value} className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-sm text-slate-600 hover:bg-slate-50">
                       <input type="checkbox" checked={checked} onChange={() => toggle(group, value)} className="h-4 w-4 accent-brand" />
@@ -163,23 +240,19 @@ export default function ProductListing() {
                   );
                 })}
               </div>
-            </fieldset>
+            </FilterSection>
           );
         })}
 
-        <fieldset className="py-4">
-          <legend className="mb-2 text-xs font-bold uppercase tracking-wide text-ink">Battery</legend>
-          <div className="flex gap-2">
-            <input type="number" min="0" value={batteryMin} onChange={(e) => setBatteryMin(e.target.value)} placeholder="mAh and above" aria-label="Minimum battery capacity" className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
-            <button onClick={() => { setActiveBattery(batteryMin); setPage(1); }} className="h-9 rounded-lg bg-brand px-3 text-xs font-semibold text-white hover:bg-brand-dark">Go</button>
-          </div>
-        </fieldset>
+        <FilterSection title="Battery" open={isOpen("battery")} onToggle={() => toggleSection("battery")}>
+          <BatteryFilter key={paramsKey} value={batteryMin} onApply={(value) => updateParams({ batteryMin: value || undefined })} />
+        </FilterSection>
       </div>
     </aside>
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-4 py-8 md:px-8">
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-8 md:px-8 xl:px-10">
       <nav className="text-xs text-slate-500" aria-label="Breadcrumb">
         <Link to="/" className="hover:text-brand">Home</Link>
         <span className="mx-2">/</span>
@@ -191,31 +264,16 @@ export default function ProductListing() {
       </p>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[220px] flex-1">
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search Galaxy phones, tablets, watches..."
-            aria-label="Search products"
-            className="h-11 w-full rounded-xl border border-slate-200 pl-4 pr-10 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-          />
-          {search && (
-            <button onClick={() => { setSearch(""); setQuery(""); setPage(1); }} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">✕</button>
-          )}
-        </div>
         <button onClick={() => setShowFilters((v) => !v)} className="h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 lg:hidden">
           {showFilters ? "Hide filters" : "Filters"}
         </button>
-        <label className="flex items-center gap-2 text-sm text-slate-500">
-          Sort by
-          <select value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} aria-label="Sort products" className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand">
-            {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
+        <div className="ml-auto">
+          <SortDropdown value={sort} options={SORTS} onChange={(value) => updateParams({ sort: value === "featured" ? undefined : value })} />
+        </div>
       </div>
 
-      <div className="mt-5 flex gap-6">
-        <div className={`${showFilters ? "block" : "hidden"} lg:block`}>{sidebar}</div>
+      <div className="mt-5 flex flex-col gap-6 lg:flex-row">
+        <div className={`${showFilters ? "block" : "hidden"} w-full lg:block lg:w-auto lg:sticky lg:top-24 lg:self-start`}>{sidebar}</div>
 
         <div className="min-w-0 flex-1">
           {chips.length > 0 && (
@@ -250,14 +308,14 @@ export default function ProductListing() {
                     )}
                   </div>
                   <div className="p-3">
-                    <p className="truncate text-xs text-slate-400">{product.categoryName}</p>
+                    <p className="truncate text-xs text-slate-500">{product.categoryName}</p>
                     <p className="mt-0.5 truncate text-sm font-semibold text-ink">{product.name}</p>
                     {product.rating?.count > 0 && (
                       <p className="mt-1 text-xs text-slate-500">★ {product.rating.average} ({product.rating.count})</p>
                     )}
                     <p className="mt-1.5 text-sm">
                       <span className="font-bold text-brand">₹{product.price}</span>
-                      {product.mrp > product.price && <span className="ml-2 text-xs text-slate-400 line-through">₹{product.mrp}</span>}
+                      {product.mrp > product.price && <span className="ml-2 text-xs text-slate-500 line-through">₹{product.mrp}</span>}
                     </p>
                     {product.codEligible && <p className="mt-1 text-[10px] font-medium text-emerald-700">Cash on delivery</p>}
                   </div>
@@ -268,9 +326,9 @@ export default function ProductListing() {
 
           {!loading && products.length > 0 && (
             <div className="mt-8 flex items-center justify-center gap-4">
-              <button onClick={() => setPage((p) => Math.max(p - 1, 1))} disabled={page <= 1} className="h-10 rounded-lg border border-slate-200 bg-white px-5 text-sm font-medium text-slate-600 disabled:opacity-40">Previous</button>
+              <button onClick={() => updateParams({ page: page - 1 }, false)} disabled={page <= 1} className="h-10 rounded-lg border border-slate-200 bg-white px-5 text-sm font-medium text-slate-600 disabled:opacity-40">Previous</button>
               <span className="text-sm text-slate-500">Page {pagination.page} of {pagination.totalPages}</span>
-              <button onClick={() => setPage((p) => p + 1)} disabled={page >= pagination.totalPages} className="h-10 rounded-lg border border-slate-200 bg-white px-5 text-sm font-medium text-slate-600 disabled:opacity-40">Next</button>
+              <button onClick={() => updateParams({ page: page + 1 }, false)} disabled={page >= pagination.totalPages} className="h-10 rounded-lg border border-slate-200 bg-white px-5 text-sm font-medium text-slate-600 disabled:opacity-40">Next</button>
             </div>
           )}
         </div>

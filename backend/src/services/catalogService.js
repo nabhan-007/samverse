@@ -17,6 +17,7 @@ const productView = (product) => ({
   brand: product.brand,
   category: product.category?._id || product.category,
   categoryName: product.category?.name || "",
+  categorySlug: product.category?.slug || "",
   images: product.images,
   mrp: product.mrp,
   price: product.price,
@@ -25,6 +26,7 @@ const productView = (product) => ({
     : 0,
   stock: product.stock,
   highlights: product.highlights,
+  homePlacement: product.homePlacement || "none",
   rating: product.rating,
   specs: product.specs || {},
   codEligible: product.codEligible !== false,
@@ -32,7 +34,7 @@ const productView = (product) => ({
 });
 
 const listCategories = async () => {
-  const categories = await Category.find({ status: "active" })
+  const categories = await Category.find({ status: "active", isSystem: { $ne: true } })
     .select("name slug")
     .sort({ name: 1 });
   return categories;
@@ -121,7 +123,7 @@ const listProducts = async (query = {}) => {
     search = "",
     page = 1,
     limit = 12,
-    sort = "latest",
+    sort = "featured",
     category = "",
     minPrice,
     maxPrice,
@@ -130,7 +132,15 @@ const listProducts = async (query = {}) => {
   const base = { status: "active" };
   const term = String(search ?? "").trim();
   if (term) base.name = new RegExp(escapeRx(term), "i");
-  if (category && /^[0-9a-fA-F]{24}$/.test(String(category))) base.category = category;
+  if (category) {
+    if (/^[0-9a-fA-F]{24}$/.test(String(category))) {
+      base.category = category;
+    } else {
+      const categoryDoc = await Category.findOne({ slug: String(category).toLowerCase() }).select("_id");
+      if (categoryDoc) base.category = categoryDoc._id;
+      else base._id = { $in: [] };
+    }
+  }
 
   const min = Number(minPrice);
   const max = Number(maxPrice);
@@ -149,15 +159,51 @@ const listProducts = async (query = {}) => {
   const pageNum = Math.max(Number(page) || 1, 1);
   const limitNum = Math.min(Math.max(Number(limit) || 12, 1), 50);
 
-  const [products, total, facets] = await Promise.all([
-    Product.find(filter)
-      .populate("category", "name slug")
-      .sort(sortMap[sort] || sortMap.latest)
-      .skip((pageNum - 1) * limitNum)
-      .limit(limitNum),
-    Product.countDocuments(filter),
-    buildFacets(base, query),
-  ]);
+  let products;
+  let total;
+  if (sort === "featured") {
+    const [facet] = await Product.aggregate([
+      { $match: filter },
+      {
+        $addFields: {
+          _featuredRank: {
+            $switch: {
+              branches: [
+                { case: { $eq: ["$homePlacement", "featured"] }, then: 0 },
+                { case: { $eq: ["$homePlacement", "hero"] }, then: 1 },
+                { case: { $eq: ["$homePlacement", "bestseller"] }, then: 2 },
+              ],
+              default: 3,
+            },
+          },
+        },
+      },
+      { $sort: { _featuredRank: 1, "rating.average": -1, createdAt: -1, _id: -1 } },
+      {
+        $facet: {
+          data: [
+            { $skip: (pageNum - 1) * limitNum },
+            { $limit: limitNum },
+            { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
+            { $unwind: { path: "$category", preserveNullAndEmptyArrays: true } },
+          ],
+          total: [{ $count: "count" }],
+        },
+      },
+    ]);
+    products = facet.data;
+    total = facet.total[0]?.count || 0;
+  } else {
+    [products, total] = await Promise.all([
+      Product.find(filter)
+        .populate("category", "name slug")
+        .sort(sortMap[sort] || sortMap.latest)
+        .skip((pageNum - 1) * limitNum)
+        .limit(limitNum),
+      Product.countDocuments(filter),
+    ]);
+  }
+  const facets = await buildFacets(base, query);
 
   return {
     products: products.map(productView),
