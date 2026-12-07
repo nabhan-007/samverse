@@ -55,14 +55,18 @@ node src/utils/seedDemoUsers.js
 ```
 
 `seedCatalog.js` loads 59 Samsung products (25 phones, 13 tablets, 13 watches,
-8 earbuds) from `backend/seed-assets/products/manifest.json` and copies their
-official studio photos into `backend/uploads/products/seed/`. It is idempotent:
+8 earbuds) from `backend/seed-assets/products/manifest.json`. It is idempotent:
 rerunning it updates the same rows and soft-deletes seeded rows no longer in the
-manifest. Sources are recorded in `ATTRIBUTION.md` beside the manifest; the
-images are Samsung's own press photography and are for this learning demo only
-— replace them before any public or commercial deployment. While the five
-`R2_*` keys in `backend/.env` are blank, uploads also stay on local disk; filling
-all five switches new uploads to R2.
+manifest. When all five `R2_*` keys are set it writes R2 URLs; otherwise it
+copies photos into `backend/uploads/products/seed/`. Sources are recorded in
+`ATTRIBUTION.md` beside the manifest; the images are Samsung's own press
+photography and are for this learning demo only — replace them before any
+public or commercial deployment.
+
+For this demo the five `R2_*` keys are set and `backend` uses Cloudflare R2
+bucket `samverse` through its r2.dev public URL. New uploads go to R2. Existing
+local images were moved by `npm run migrate:r2:apply`; `npm run migrate:r2`
+still runs a safe dry run.
 
 Each product also carries scraped specs (display, battery, network, RAM/ROM,
 camera, OS, weight, special features) from Samsung Mobile Press. The storefront

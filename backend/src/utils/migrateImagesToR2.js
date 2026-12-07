@@ -44,7 +44,10 @@ const uploadOne = async (kind, publicId) => {
 
 (async () => {
   await mongoose.connect(process.env.MONGO_URI);
-  const products = await Product.find({ "images.url": { $regex: "^/uploads/" } });
+  const products = await Product.find({
+    "images.url": { $regex: "^/uploads/" },
+    status: { $ne: "deleted" },
+  });
   const users = await User.find({ "avatar.url": { $regex: "^/uploads/" } });
   const productUpdates = [];
   const userUpdates = [];

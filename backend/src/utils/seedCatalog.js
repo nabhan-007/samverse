@@ -7,6 +7,8 @@ const Product = require("../models/productModel");
 
 const ASSETS = path.join(__dirname, "../../seed-assets/products");
 const SERVED = path.join(__dirname, "../../uploads/products/seed");
+const R2_KEYS = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET", "R2_PUBLIC_URL"];
+const useR2 = R2_KEYS.every((key) => process.env[key]);
 const CATEGORIES = [
   { name: "Phones", slug: "phones" },
   { name: "Tablets", slug: "tablets" },
@@ -36,7 +38,12 @@ const CATEGORIES = [
 
     const images = [];
     for (const image of item.images) {
+      if (useR2) {
+        images.push({ ...image, url: `${process.env.R2_PUBLIC_URL.replace(/\/$/, "")}/${image.publicId}` });
+        continue;
+      }
       const file = path.basename(image.publicId).replace(/^seed-/, "");
+      await fs.mkdir(SERVED, { recursive: true });
       await fs.copyFile(path.join(ASSETS, file), path.join(SERVED, file));
       images.push(image);
     }
