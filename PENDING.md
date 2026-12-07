@@ -123,21 +123,21 @@ the viewport are not fetched on load, and a headful pass shows no layout shift.
 Decided 5 Dec: a seeded catalogue is acceptable for the review, and the mentor's
 "use images, not CSS" feedback applies to these products.
 
-- [ ] Source 8–12 real product photos (Samsung-style phones, watches, buds) with
-      a clear reuse licence; store them under `backend/uploads/products/` or put
-      them straight in R2 once activated.
-- [ ] Write `seedCatalog.js`: upsert categories, then products with 3 images each,
-      MRP, selling price, stock, highlights and descriptions. Make it idempotent
-      and never touch user rows.
-- [ ] Keep the demo images small (resized before seeding) so the repo and the
-      local-upload directory stay light.
+- [x] 7 Dec: sourced 21 real Samsung product photos from Wikimedia Commons under
+      CC BY / CC BY-SA, stored in `backend/seed-assets/products/` with credits in
+      `ATTRIBUTION.md`. R2 activation was blocked by SBI declining international
+      transactions, so images stay on local disk for now.
+- [x] 7 Dec: `npm run seed:catalog` upserts 4 categories and 7 products, each with
+      3 images, MRP, selling price, stock, highlights and description. Idempotent.
+- [ ] If the demo looks rough, replace the store-shelf photos with cleaner studio
+      shots; the manifest and seed script make that a one-file change.
 
-Done when: `npm run seed:catalog` produces a browsable catalogue and the listing
-and detail pages work without admin-created test data.
+Done: `npm run seed:catalog` produces a browsable catalogue; verified headful at
+1440×900 and 390×844 with no broken images.
 
-## Cart and wishlist wiring
+## Cart and wishlist wiring — done 5 Dec
 
-- [ ] `frontend/src/utils/guestCart.js` currently only writes localStorage.
-      Merge it into `User.cart` on login and clear the guest key afterwards.
-- [ ] Product detail's Add to cart is a guest-only action today; wire it to the
-      server cart once the cart endpoints exist.
+- [x] Guest cart in localStorage merges into `User.cart` on all four login paths
+      and the guest key is cleared afterwards.
+- [x] Product detail uses the server cart for signed-in users and the guest cart
+      otherwise; wishlist toggle and move-to-cart are wired.
