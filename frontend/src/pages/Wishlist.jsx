@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import useAuth from "../api/auth";
 import { assetUrl } from "../api/axios";
-import { addToCart, getWishlist, removeFromWishlist } from "../api/cart";
+import { getWishlist, removeFromWishlist } from "../api/cart";
+import { useShop } from "../context/ShopContext";
 
 export default function Wishlist() {
   const user = useAuth();
+  const { addToCart, refreshWishlist } = useShop();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
@@ -33,7 +35,7 @@ export default function Wishlist() {
   const moveToCart = async (id, name) => {
     setNotice("");
     try {
-      await addToCart(id, 1);
+      await addToCart({ _id: id }, 1);
       setItems((list) => list.filter((item) => item.productId !== id));
       setNotice(`${name} moved to your cart`);
     } catch (err) {
@@ -44,10 +46,11 @@ export default function Wishlist() {
   const drop = async (id) => {
     await removeFromWishlist(id).catch(() => {});
     setItems((list) => list.filter((item) => item.productId !== id));
+    await refreshWishlist();
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1000px] px-4 py-8 md:px-8">
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-8 md:px-8 xl:px-10">
       <h1 className="text-2xl font-bold text-ink md:text-3xl">Your wishlist</h1>
       {notice && <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">{notice}</p>}
       {loading ? (
@@ -58,7 +61,7 @@ export default function Wishlist() {
           <Link to="/products" className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white">Browse products</Link>
         </div>
       ) : (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((item) => (
             <div key={item.productId} className="flex gap-4 rounded-2xl border border-slate-200/80 bg-white p-4">
               <img src={assetUrl(item.image)} alt={item.name} className="h-24 w-24 shrink-0 rounded-xl border border-slate-100 bg-white object-contain p-1" />

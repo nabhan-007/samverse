@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import useAuth from "../api/auth";
 import api, { assetUrl } from "../api/axios";
-import { getCart, removeFromCart, setQuantity, quoteCoupons, checkout } from "../api/cart";
-import { getGuestCart } from "../utils/guestCart";
+import { getCart, removeFromCart, setQuantity, quoteCoupons, checkout, listApplicableCoupons } from "../api/cart";
+import { getGuestCart, setGuestQuantity, removeGuestItem } from "../utils/guestCart";
+import { useShop } from "../context/ShopContext";
 
 export default function Cart() {
   const user = useAuth();
@@ -19,54 +20,74 @@ export default function Cart() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showCoupons, setShowCoupons] = useState(false);
+  const [couponData, setCouponData] = useState(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState("");
+  const { refreshCart } = useShop();
+
+  const load = useCallback(async (isAlive) => {
+    const alive = () => !isAlive || isAlive();
+    setLoading(true);
+    setError("");
+    try {
+      if (user) {
+        const [cart, addr] = await Promise.all([
+          getCart(),
+          api.get("/user/addresses").then((r) => r.data.data),
+        ]);
+        if (!alive()) return;
+        setItems(cart.items);
+        setAddresses(addr.addresses || addr || []);
+        const def = (addr.addresses || addr || []).find((a) => a.isDefault);
+        setAddressId((current) => current || def?._id || (addr.addresses || addr || [])[0]?._id || "");
+      } else {
+        const stored = await getGuestCart();
+        const details = await Promise.all(
+          stored.map(async (item) => {
+            try {
+              const { data } = await api.get(`/products/${item.product}`);
+              return { ...data.product, quantity: item.quantity, available: data.product.stock > 0 };
+            } catch {
+              return null;
+            }
+          }),
+        );
+        if (alive()) setGuest(details.filter(Boolean));
+      }
+    } catch (err) {
+      if (alive()) setError(err.response?.data?.message || "Could not load your cart");
+    } finally {
+      if (alive()) setLoading(false);
+    }
+  }, [user]);
 
   useEffect(() => {
     let alive = true;
-    const run = async () => {
-      setLoading(true);
-      setError("");
-      try {
-        if (user) {
-          const [cart, addr] = await Promise.all([
-            getCart(),
-            api.get("/user/addresses").then((r) => r.data.data),
-          ]);
-          if (!alive) return;
-          setItems(cart.items);
-          setAddresses(addr.addresses || addr || []);
-          const def = (addr.addresses || addr || []).find((a) => a.isDefault);
-          setAddressId((current) => current || def?._id || (addr.addresses || addr || [])[0]?._id || "");
-        } else {
-          const stored = await getGuestCart();
-          const details = await Promise.all(
-            stored.map(async (item) => {
-              try {
-                const { data } = await api.get(`/products/${item.product}`);
-                return { ...data.product, quantity: item.quantity, available: data.product.stock > 0 };
-              } catch {
-                return null;
-              }
-            }),
-          );
-          if (alive) setGuest(details.filter(Boolean));
-        }
-      } catch (err) {
-        if (alive) setError(err.response?.data?.message || "Could not load your cart");
-      } finally {
-        if (alive) setLoading(false);
-      }
+    queueMicrotask(() => {
+      if (alive) load(() => alive);
+    });
+    return () => {
+      alive = false;
     };
-    queueMicrotask(() => { if (alive) run(); });
-    return () => { alive = false; };
-  }, [user]);
+  }, [load]);
 
   const changeQty = async (id, delta) => {
-    const item = items.find((x) => x.productId === id);
+    const list = user ? items : guest;
+    const item = list.find((x) => (x.productId || x._id) === id);
     if (!item) return;
     try {
-      const data = await setQuantity(id, item.quantity + delta);
-      setItems(data.items);
+      if (user) {
+        const data = await setQuantity(id, item.quantity + delta);
+        setItems(data.items);
+      } else {
+        const next = item.quantity + delta;
+        if (next <= 0) await removeGuestItem(id);
+        else await setGuestQuantity(id, next);
+        await load();
+      }
       setQuote(null);
+      await refreshCart();
     } catch (err) {
       setNotice(err.response?.data?.message || "Could not update quantity");
     }
@@ -74,30 +95,62 @@ export default function Cart() {
 
   const drop = async (id) => {
     try {
-      const data = await removeFromCart(id);
-      setItems(data.items);
+      if (user) {
+        const data = await removeFromCart(id);
+        setItems(data.items);
+      } else {
+        await removeGuestItem(id);
+        await load();
+      }
       setQuote(null);
+      await refreshCart();
     } catch (err) {
       setNotice(err.response?.data?.message || "Could not remove item");
+    }
+  };
+
+  const applyCodes = async (next) => {
+    setBusy(true);
+    setNotice("");
+    try {
+      const result = await quoteCoupons(next, addressId);
+      setCodes(next);
+      setQuote(result);
+      return true;
+    } catch (err) {
+      setNotice(err.response?.data?.message || "Could not apply that code");
+      return false;
+    } finally {
+      setBusy(false);
     }
   };
 
   const applyCoupon = async (e) => {
     e.preventDefault();
     if (!code.trim()) return;
-    setBusy(true);
-    setNotice("");
-    try {
-      const next = [...codes, code.trim().toUpperCase()];
-      const result = await quoteCoupons(next, addressId);
-      setCodes(next);
-      setQuote(result);
-      setCode("");
-    } catch (err) {
-      setNotice(err.response?.data?.message || "Could not apply that code");
-    } finally {
-      setBusy(false);
+    if (await applyCodes([...codes, code.trim().toUpperCase()])) setCode("");
+  };
+
+  const openCoupons = async () => {
+    setShowCoupons(true);
+    setCouponError("");
+    if (!addressId) {
+      setCouponError("Choose a delivery address first so we can check which coupons apply.");
+      return;
     }
+    setCouponLoading(true);
+    try {
+      setCouponData(await listApplicableCoupons(addressId));
+    } catch (err) {
+      setCouponError(err.response?.data?.message || "Could not load coupons");
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const toggleCoupon = async (value) => {
+    const next = codes.includes(value) ? codes.filter((c) => c !== value) : [...codes, value];
+    await applyCodes(next);
   };
 
   const removeCoupon = async (value) => {
@@ -120,6 +173,7 @@ export default function Cart() {
       setItems([]);
       setQuote(null);
       setCodes([]);
+      await refreshCart();
     } catch (err) {
       setNotice(err.response?.data?.message || "Checkout failed");
     } finally {
@@ -155,7 +209,7 @@ export default function Cart() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1000px] px-4 py-8 md:px-8">
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-8 md:px-8 xl:px-10">
       <h1 className="text-2xl font-bold text-ink md:text-3xl">Your cart</h1>
       <p className="mt-1 text-sm text-slate-500">{user ? "Saved to your account" : "Guest cart — sign in to check out"}</p>
       <p className="mt-2 text-sm"><Link to="/coupons" className="font-semibold text-brand hover:underline">See live coupons →</Link></p>
@@ -176,7 +230,7 @@ export default function Cart() {
           <Link to="/products" className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white">Browse products</Link>
         </div>
       ) : (
-        <div className="mt-6 grid gap-6 md:grid-cols-[1fr_300px]">
+        <div className="mt-6 grid gap-6 md:grid-cols-[1fr_340px]">
           <div className="space-y-3">
             {shown.map((item) => (
               <div key={item.productId || item._id} className="flex gap-4 rounded-2xl border border-slate-200/80 bg-white p-4">
@@ -187,14 +241,12 @@ export default function Cart() {
                   {item.available === false && <p className="mt-1 text-xs font-semibold text-red-600">Unavailable — cannot be purchased</p>}
                 </div>
                 <div className="flex flex-col items-end justify-between gap-2">
-                  {user ? (
-                    <div className="flex items-center gap-2">
-                      <button onClick={() => changeQty(item.productId, -1)} aria-label="Decrease quantity" className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200">−</button>
-                      <span className="w-6 text-center text-sm font-semibold">{item.quantity}</span>
-                      <button onClick={() => changeQty(item.productId, 1)} aria-label="Increase quantity" className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200">+</button>
-                    </div>
-                  ) : <span className="text-sm text-slate-500">Qty {item.quantity}</span>}
-                  {user && <button onClick={() => drop(item.productId)} className="text-xs font-semibold text-red-600">Remove</button>}
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => changeQty(item.productId || item._id, -1)} aria-label="Decrease quantity" className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200">−</button>
+                    <span className="w-6 text-center text-sm font-semibold">{item.quantity}</span>
+                    <button onClick={() => changeQty(item.productId || item._id, 1)} aria-label="Increase quantity" className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200">+</button>
+                  </div>
+                  <button onClick={() => drop(item.productId || item._id)} className="text-xs font-semibold text-red-600">Remove</button>
                 </div>
               </div>
             ))}
@@ -220,6 +272,7 @@ export default function Cart() {
                     </div>
                   </label>
                 </form>
+                <button type="button" onClick={openCoupons} className="mt-2 text-xs font-semibold text-brand hover:underline">View applicable coupons</button>
 
                 {quote && (
                   <div className="mt-3 space-y-1">
@@ -254,6 +307,70 @@ export default function Cart() {
             </button>
             <p className="mt-2 text-center text-xs text-slate-400">No payment is taken in this demo.</p>
           </aside>
+        </div>
+      )}
+
+      {showCoupons && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label="Applicable coupons">
+          <div className="mx-auto w-full max-w-[640px] rounded-2xl bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-ink">Coupons for this cart</h2>
+                <p className="mt-1 text-sm text-slate-500">Applicable coupons first. Applying one re-checks stacking rules.</p>
+              </div>
+              <button type="button" onClick={() => setShowCoupons(false)} aria-label="Close coupons" className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:text-ink">✕</button>
+            </div>
+
+            {couponError && <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{couponError}</p>}
+
+            {couponLoading ? (
+              <p className="py-10 text-center text-sm text-slate-500">Loading coupons...</p>
+            ) : couponData && (
+              <>
+                <h3 className="mt-6 text-xs font-bold uppercase tracking-wide text-emerald-700">Can apply now</h3>
+                {couponData.applicable.length === 0 ? (
+                  <p className="mt-2 text-sm text-slate-500">No live coupon applies to this cart right now.</p>
+                ) : (
+                  <div className="mt-3 space-y-3">
+                    {couponData.applicable.map((coupon) => {
+                      const applied = codes.includes(coupon.code);
+                      return (
+                        <div key={coupon.code} className="flex items-center justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                          <div className="min-w-0">
+                            <p className="font-bold text-brand">{coupon.code}</p>
+                            <p className="mt-0.5 text-sm text-slate-600">{coupon.description || "Save on your order"}</p>
+                            <p className="mt-1 text-xs text-emerald-700">Saves ₹{coupon.discount} on this cart</p>
+                          </div>
+                          <button type="button" disabled={busy} onClick={() => toggleCoupon(coupon.code)} className={`h-9 shrink-0 rounded-lg px-4 text-xs font-semibold ${applied ? "border border-emerald-300 bg-white text-emerald-700" : "bg-brand text-white hover:bg-brand-dark"} disabled:opacity-50`}>
+                            {applied ? "Applied" : "Apply"}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {couponData.ineligible.length > 0 && (
+                  <>
+                    <h3 className="mt-6 text-xs font-bold uppercase tracking-wide text-slate-400">Not applicable right now</h3>
+                    <div className="mt-3 space-y-2">
+                      {couponData.ineligible.map((coupon) => (
+                        <div key={coupon.code} className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 p-3 opacity-70">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-slate-600">{coupon.code}</p>
+                            <p className="text-xs text-slate-400">{coupon.reason}</p>
+                          </div>
+                          <span className="shrink-0 text-xs text-slate-400">{coupon.type === "flat" ? `₹${coupon.value} off` : `${coupon.value}% off`}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </>
+            )}
+
+            <button type="button" onClick={() => setShowCoupons(false)} className="mt-6 h-11 w-full rounded-lg border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-50">Done</button>
+          </div>
         </div>
       )}
     </div>

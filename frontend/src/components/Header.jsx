@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import useAuth from "../api/auth";
-import { getCart, getWishlist } from "../api/cart";
-import { guestCartCount } from "../utils/guestCart";
+import { useShop } from "../context/ShopContext";
 import Avatar from "./Avatar";
 import Logo from "./Logo";
 
@@ -83,7 +82,8 @@ export default function Header() {
   const [params] = useSearchParams();
   const searchParam = params.get("search") || "";
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [counts, setCounts] = useState({ cart: 0, wishlist: 0 });
+  const { cartCount, wishlistCount } = useShop();
+  const counts = { cart: cartCount, wishlist: wishlistCount };
   const searchFieldKey = `${location.pathname}:${searchParam}`;
   const searchInitial = location.pathname === "/products" ? searchParam : "";
 
@@ -102,21 +102,6 @@ export default function Header() {
     navigate(qs ? `/products?${qs}` : "/products");
     setMobileSearchOpen(false);
   };
-
-  useEffect(() => {
-    if (!user) {
-      guestCartCount()
-        .then((cart) => setCounts({ cart, wishlist: 0 }))
-        .catch(() => setCounts({ cart: 0, wishlist: 0 }));
-      return;
-    }
-    Promise.all([
-      getCart().catch(() => ({ count: 0 })),
-      getWishlist().catch(() => ({ count: 0 })),
-    ]).then(([cart, wishlist]) =>
-      setCounts({ cart: cart.count, wishlist: wishlist.count }),
-    );
-  }, [user]);
 
   const badge = (n) =>
     n > 0 ? (

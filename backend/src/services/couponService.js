@@ -311,6 +311,31 @@ const checkout = async (userId, body) => {
   }
 };
 
+const listApplicable = async (userId, { addressId } = {}) => {
+  const coupons = await Coupon.find(liveFilter()).sort({ createdAt: -1 }).limit(50);
+  const applicable = [];
+  const ineligible = [];
+  for (const coupon of coupons) {
+    const entry = {
+      code: coupon.code,
+      description: coupon.description,
+      type: coupon.type,
+      value: coupon.value,
+      maxDiscount: coupon.maxDiscount,
+      minCartValue: coupon.minCartValue,
+      expiresAt: coupon.expiresAt,
+      scope: coupon.scope,
+      stackGroup: coupon.stackGroup,
+    };
+    const result = await quote(userId, { addressId, codes: [coupon.code] });
+    const applied = result.discounts.find((d) => d.code === coupon.code);
+    if (applied) applicable.push({ ...entry, discount: applied.discount });
+    else ineligible.push({ ...entry, reason: result.rejected.find((r) => r.code === coupon.code)?.reason || "Not applicable" });
+  }
+  applicable.sort((a, b) => b.discount - a.discount);
+  return { applicable, ineligible };
+};
+
 module.exports = {
   listForAdmin,
   listLive,
@@ -319,4 +344,5 @@ module.exports = {
   toggle,
   quote,
   checkout,
+  listApplicable,
 };

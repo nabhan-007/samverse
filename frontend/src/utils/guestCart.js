@@ -33,6 +33,16 @@ export const addGuestItem = async (product) => {
   return data.data.items || [];
 };
 
+export const setGuestQuantity = async (productId, quantity) => {
+  const { data } = await api.patch(`/cart/${productId}`, { quantity }, config());
+  return data.data.items || [];
+};
+
+export const removeGuestItem = async (productId) => {
+  const { data } = await api.delete(`/cart/${productId}`, config());
+  return data.data.items || [];
+};
+
 export const clearGuestCart = () => localStorage.removeItem(KEY);
 
 export const guestCartCount = async () =>
