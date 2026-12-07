@@ -137,8 +137,8 @@ export default function ProductListing() {
         <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {products.map((product) => (
             <Link key={product._id} to={`/products/${product._id}`} className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-              <div className="relative aspect-square overflow-hidden bg-slate-50">
-                <img src={assetUrl(product.images[0]?.url)} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+              <div className="relative aspect-square overflow-hidden bg-slate-50 p-4">
+                <img src={assetUrl(product.images[0]?.url)} alt={product.name} loading="lazy" className="h-full w-full object-contain transition duration-300 group-hover:scale-105" />
                 {product.discountPercent > 0 && (
                   <span className="absolute left-2 top-2 rounded-full bg-[#c1121f] px-2 py-0.5 text-[10px] font-bold text-white">{product.discountPercent}% off</span>
                 )}
@@ -149,6 +149,9 @@ export default function ProductListing() {
               <div className="p-3">
                 <p className="truncate text-xs text-slate-400">{product.categoryName}</p>
                 <p className="mt-0.5 truncate text-sm font-semibold text-ink">{product.name}</p>
+                {product.rating?.count > 0 && (
+                  <p className="mt-1 text-xs text-slate-500">★ {product.rating.average} ({product.rating.count})</p>
+                )}
                 <p className="mt-1.5 text-sm">
                   <span className="font-bold text-brand">₹{product.price}</span>
                   {product.mrp > product.price && <span className="ml-2 text-xs text-slate-400 line-through">₹{product.mrp}</span>}

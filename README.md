@@ -54,8 +54,8 @@ npm run seed:catalog
 node src/utils/seedDemoUsers.js
 ```
 
-`seedCatalog.js` loads 61 Samsung products (25 phones, 13 tablets, 13 watches,
-10 earbuds) from `backend/seed-assets/products/manifest.json` and copies their
+`seedCatalog.js` loads 59 Samsung products (25 phones, 13 tablets, 13 watches,
+8 earbuds) from `backend/seed-assets/products/manifest.json` and copies their
 official studio photos into `backend/uploads/products/seed/`. It is idempotent:
 rerunning it updates the same rows and soft-deletes seeded rows no longer in the
 manifest. Sources are recorded in `ATTRIBUTION.md` beside the manifest; the

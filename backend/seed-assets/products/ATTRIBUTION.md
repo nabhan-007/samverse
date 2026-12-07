@@ -5,8 +5,9 @@ downloaded from Samsung Mobile Press media assets and Samsung India product page
 Samsung Electronics owns the copyright. Do not reuse them in a public or
 commercial deployment; replace them with licensed images before launch.
 
-The catalogue contains 61 products across four categories. Several products
-share the same family image set (storage, size and colour variants).
+The catalogue contains 59 products across four categories. Products that
+differ only by colour are not separate rows; storage and size variants with
+different prices share one family image set.
 
 ## Galaxy S25 Ultra 256GB
 
@@ -314,62 +315,50 @@ share the same family image set (storage, size and colour variants).
 - `watch-fe-2.jpg` — 002-galaxy-watch-fe-black-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch-fe
 - `watch-fe-3.jpg` — 003-galaxy-watch-fe-black-r-perspective.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch-fe
 
-## Galaxy Buds3 Pro Silver
+## Galaxy Buds4 Pro
+
+- `buds4-pro-1.jpg` — 001-galaxy-buds4pro-white-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds4-pro
+- `buds4-pro-2.jpg` — 002-galaxy-buds4pro-white-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds4-pro
+- `buds4-pro-3.jpg` — 003-galaxy-buds4pro-white-side.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds4-pro
+
+## Galaxy Buds4
+
+- `buds4-1.jpg` — 001-galaxy-buds4-white-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds4
+- `buds4-2.jpg` — 002-galaxy-buds4-white-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds4
+- `buds4-3.jpg` — 003-galaxy-buds4-white-side.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds4
+
+## Galaxy Buds3 Pro
 
 - `buds3-pro-1.jpg` — 001-galaxy-buds3pro-silver-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro
 - `buds3-pro-2.jpg` — 001-product-galaxy-buds3pro-silver.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro
 - `buds3-pro-3.jpg` — 002-galaxy-buds3pro-silver-front-lighting.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro
 
-## Galaxy Buds3 Pro White
-
-- `buds3-pro-1.jpg` — 001-galaxy-buds3pro-silver-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro
-- `buds3-pro-2.jpg` — 001-product-galaxy-buds3pro-silver.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro
-- `buds3-pro-3.jpg` — 002-galaxy-buds3pro-silver-front-lighting.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro
-
-## Galaxy Buds3 Silver
+## Galaxy Buds3
 
 - `buds3-1.jpg` — 001-galaxy-buds3-silver-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3
 - `buds3-2.jpg` — 001-product-galaxy-buds3-white.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3
 - `buds3-3.jpg` — 002-galaxy-buds3-silver-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3
 
-## Galaxy Buds3 White
-
-- `buds3-1.jpg` — 001-galaxy-buds3-silver-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3
-- `buds3-2.jpg` — 001-product-galaxy-buds3-white.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3
-- `buds3-3.jpg` — 002-galaxy-buds3-silver-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3
-
-## Galaxy Buds3 FE Black
+## Galaxy Buds3 FE
 
 - `buds3-fe-1.jpg` — 001-galaxy-buds3-FE-black-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe
 - `buds3-fe-2.jpg` — 002-galaxy-buds3-FE-black-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe
 - `buds3-fe-3.jpg` — 003-galaxy-buds3-FE-black-side.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe
 
-## Galaxy Buds3 FE White
-
-- `buds3-fe-1.jpg` — 001-galaxy-buds3-FE-black-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe
-- `buds3-fe-2.jpg` — 002-galaxy-buds3-FE-black-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe
-- `buds3-fe-3.jpg` — 003-galaxy-buds3-FE-black-side.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe
-
-## Galaxy Buds2 Pro Graphite
+## Galaxy Buds2 Pro
 
 - `buds2-pro-1.jpg` — 001_product_galaxy_buds2pro_borapurple_front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro
 - `buds2-pro-2.jpg` — 001_product_galaxy_buds2pro_borapurple_graphite_white.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro
 - `buds2-pro-3.jpg` — 002_product_galaxy_buds2pro_borapurple_back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro
 
-## Galaxy Buds2 Pro White
-
-- `buds2-pro-1.jpg` — 001_product_galaxy_buds2pro_borapurple_front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro
-- `buds2-pro-2.jpg` — 001_product_galaxy_buds2pro_borapurple_graphite_white.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro
-- `buds2-pro-3.jpg` — 002_product_galaxy_buds2pro_borapurple_back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro
-
-## Galaxy Buds FE Graphite
+## Galaxy Buds FE
 
 - `buds-fe-1.jpg` — 001-galaxy-buds-fe-graphite-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe
 - `buds-fe-2.jpg` — 002-galaxy-buds-fe-graphite-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe
 - `buds-fe-3.jpg` — 003-galaxy-buds-fe-graphite-side.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe
 
-## Galaxy Buds FE White
+## Gear IconX
 
-- `buds-fe-1.jpg` — 001-galaxy-buds-fe-graphite-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe
-- `buds-fe-2.jpg` — 002-galaxy-buds-fe-graphite-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe
-- `buds-fe-3.jpg` — 003-galaxy-buds-fe-graphite-side.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe
+- `gear-iconx-1.jpg` — 01-13.jpg — https://www.samsungmobilepress.com/media-assets/gear-iconx
+- `gear-iconx-2.jpg` — 01-14.jpg — https://www.samsungmobilepress.com/media-assets/gear-iconx
+- `gear-iconx-3.jpg` — 01-17.jpg — https://www.samsungmobilepress.com/media-assets/gear-iconx
