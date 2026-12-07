@@ -5,7 +5,7 @@ import useAuth from "../api/auth";
 import { addToCart as addToCartApi } from "../api/cart";
 import { addGuestItem } from "../utils/guestCart";
 import useCountdown from "../hooks/useCountdown";
-import { rupees } from "../data/products";
+import { rupees } from "../utils/money";
 
 const RECENT_KEY = "samverse_recently_viewed";
 

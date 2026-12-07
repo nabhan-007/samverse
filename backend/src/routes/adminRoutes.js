@@ -6,7 +6,7 @@ const { validateLogin } = require("../validators/authValidator");
 const { validateProfileUpdate } = require("../validators/userValidator");
 const { validateCategory } = require("../validators/categoryValidator");
 const { validateProduct } = require("../validators/productValidator");
-const { productUpload } = require("../middlewares/uploadMiddleware");
+const { imageUpload } = require("../middlewares/uploadMiddleware");
 const {
   login,
   listUsers,
@@ -66,7 +66,7 @@ router.post(
   "/products",
   protect,
   adminOnly,
-  productUpload.array("images", 10),
+  imageUpload.array("images", 10),
   validate(validateProduct),
   productController.create,
 );
@@ -74,7 +74,7 @@ router.patch(
   "/products/:id",
   protect,
   adminOnly,
-  productUpload.array("images", 10),
+  imageUpload.array("images", 10),
   validate(validateProduct),
   productController.update,
 );

@@ -1,7 +1,7 @@
 const express = require("express");
 const protect = require("../middlewares/authMiddleware");
 const validate = require("../middlewares/validateMiddleware");
-const { avatarUpload } = require("../middlewares/uploadMiddleware");
+const { imageUpload } = require("../middlewares/uploadMiddleware");
 const {
   validateProfileUpdate,
   validateAddress,
@@ -33,7 +33,7 @@ router.use(protect);
 
 router.get("/profile", getProfile);
 router.put("/profile", validate(validateProfileUpdate), updateProfile);
-router.post("/profile/avatar", avatarUpload.single("avatar"), updateAvatar);
+router.post("/profile/avatar", imageUpload.single("avatar"), updateAvatar);
 
 router.put("/change-password", validate(validateChangePassword), changePassword);
 

@@ -20,42 +20,44 @@ export default function Cart() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      if (user) {
-        const [cart, addr] = await Promise.all([
-          getCart(),
-          api.get("/user/addresses").then((r) => r.data.data),
-        ]);
-        setItems(cart.items);
-        setAddresses(addr.addresses || addr || []);
-        const def = (addr.addresses || addr || []).find((a) => a.isDefault);
-        setAddressId((current) => current || def?._id || (addr.addresses || addr || [])[0]?._id || "");
-      } else {
-        const stored = await getGuestCart();
-        const details = await Promise.all(
-          stored.map(async (item) => {
-            try {
-              const { data } = await api.get(`/products/${item.product}`);
-              return { ...data.product, quantity: item.quantity, available: data.product.stock > 0 };
-            } catch {
-              return null;
-            }
-          }),
-        );
-        setGuest(details.filter(Boolean));
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || "Could not load your cart");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    load();
+    let alive = true;
+    const run = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        if (user) {
+          const [cart, addr] = await Promise.all([
+            getCart(),
+            api.get("/user/addresses").then((r) => r.data.data),
+          ]);
+          if (!alive) return;
+          setItems(cart.items);
+          setAddresses(addr.addresses || addr || []);
+          const def = (addr.addresses || addr || []).find((a) => a.isDefault);
+          setAddressId((current) => current || def?._id || (addr.addresses || addr || [])[0]?._id || "");
+        } else {
+          const stored = await getGuestCart();
+          const details = await Promise.all(
+            stored.map(async (item) => {
+              try {
+                const { data } = await api.get(`/products/${item.product}`);
+                return { ...data.product, quantity: item.quantity, available: data.product.stock > 0 };
+              } catch {
+                return null;
+              }
+            }),
+          );
+          if (alive) setGuest(details.filter(Boolean));
+        }
+      } catch (err) {
+        if (alive) setError(err.response?.data?.message || "Could not load your cart");
+      } finally {
+        if (alive) setLoading(false);
+      }
+    };
+    queueMicrotask(() => { if (alive) run(); });
+    return () => { alive = false; };
   }, [user]);
 
   const changeQty = async (id, delta) => {

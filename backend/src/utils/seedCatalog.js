@@ -80,7 +80,7 @@ const CATEGORIES = [
   );
 
   console.log(`${count} products seeded from ${manifest.length} manifest entries`);
-  console.log(`images served from /uploads/products/seed/`);
+  console.log(`images served from ${useR2 ? process.env.R2_PUBLIC_URL : "/uploads/products/seed/"}`);
   console.log(`attribution: backend/seed-assets/products/ATTRIBUTION.md`);
   await mongoose.disconnect();
 })().catch(async (err) => {

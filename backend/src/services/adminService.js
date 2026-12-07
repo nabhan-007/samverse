@@ -1,8 +1,7 @@
-const fs = require("fs");
-const path = require("path");
 const User = require("../models/userModel");
 const Address = require("../models/addressModel");
 const { normalizePhone } = require("../utils/phone");
+const imageStore = require("../utils/imageStore");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -117,10 +116,7 @@ const deleteUser = async (id) => {
   // the account is gone, so its addresses and uploaded photo must go too
   await Address.deleteMany({ userId: user._id });
   const file = user.avatar?.publicId;
-  if (file) {
-    const target = path.join(__dirname, "../../uploads/avatars", file);
-    fs.promises.unlink(target).catch(() => {});
-  }
+  if (file) await imageStore.remove(file).catch(() => {});
 
   return { id: user._id };
 };

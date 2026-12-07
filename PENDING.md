@@ -70,8 +70,9 @@ Moved from `AGENTS.md` (added 30 Nov 2026, after the M16 review). Scope widened
       zero broken images; a public object returns HTTP 200.
 - [x] 7 Dec: `seedCatalog.js` now writes R2 URLs when all five keys are present,
       so rerunning `npm run seed:catalog` no longer reverts them to local paths.
-- [ ] Switch `userService.updateAvatar` to `imageStore` too — today it still
-      writes new avatars straight to local disk, bypassing the switch.
+- [x] 7 Dec: `userService.updateAvatar` and `adminService.deleteUser` now use
+      `imageStore`; avatar uploads go to R2 and old objects are removed on change
+      or user deletion. The two multer configs merged into one memory upload.
 
 Done when: uploads survive a redeploy with the local disk wiped, deleting a row
 deletes the object, and the chosen provider's free limit is written in `docs/`.
@@ -117,18 +118,17 @@ Raised 5 Dec 2026; this also closes the "React perf" item left over from M15
 (`checklist-M16.md`, topic 8). Do it after the M17 screens exist — there is
 nothing to split until the product, cart and listing pages are built.
 
-- [ ] Route-level code splitting with `React.lazy` + `Suspense`: admin pages and
-      the profile/OTP flows load on demand, not in the first bundle.
-- [ ] Product images use `loading="lazy"` in grids and carousels; the primary
-      product image stays eager.
-- [ ] Measure the bundle before and after (`npm run build` prints sizes). Add
-      `memo` / `useMemo` only where a real render bottleneck is measured — no
-      blanket memoising.
-- [ ] Server-side pagination already limits rows; keep it that way instead of
-      fetching everything and slicing in the browser.
+- [x] 7 Dec: all routes except Home are `React.lazy` with one `Suspense`
+      fallback. Initial JS fell from 512.19 kB to 341.97 kB and the Vite
+      >500 kB warning is gone. Headful pass on home, products, cart and admin
+      login loaded each route correctly.
+- [x] Product images use `loading="lazy"` in grids, thumbnails and related
+      strips; the primary product image stays eager.
+- [x] No blanket `memo` / `useMemo` — none was added without a measured need.
+- [x] Server-side pagination stays (12 per page, max 50).
 
-Done when: the initial JS bundle is smaller than today's ~420 kB, images outside
-the viewport are not fetched on load, and a headful pass shows no layout shift.
+Done: initial JS 341.97 kB (was 512.19 kB), no Vite size warning, no layout
+shift observed in the headful pass.
 
 ## 7. Seed a catalogue with real product photos
 
@@ -278,6 +278,28 @@ ranked improvement is built or rejected with a reason.
       quote and demo checkout (cart empty afterwards, coupon use recorded).
 - [ ] Not yet used: `expiresAt`, abandoned-cart analysis, and variant ids inside
       `items[]` — those arrive with the variants work in #9.
+
+## 15. Audit pass — 7 Dec
+
+Checked: public API health, build, lint, git state, R2 objects, cart/coupon/
+checkout flows, avatar upload, home/products/detail/cart/admin screens.
+
+Fixed in the same pass:
+- `AdminUsers.jsx` called a non-existent `setTick` after deleting a user not on
+  the last page — that crashed the action. It now removes the row locally.
+- Avatar upload and deletion bypassed R2; both use `imageStore` now.
+- `npm run lint` had one error and two hook warnings; it is clean now.
+- Route splitting removed the >500 kB bundle warning.
+- `data/products.js` held an unused static catalogue; only the `rupees` helper
+  survived, moved to `utils/money.js`.
+- Seed log no longer claims local images while R2 is active.
+
+Still open:
+- [ ] No automated tests exist. Add a small `node:test` suite for coupon quote,
+      checkout and the guest-cart merge before calling the project done.
+- [ ] Checkout is not atomic: stock decrement, coupon-use insert, `usedCount`
+      increment and cart clear can partially succeed. Needs a transaction or
+      compensating rollback on a replica-set database.
 
 ## Cart and wishlist wiring — done 5 Dec
 

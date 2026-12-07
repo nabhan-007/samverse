@@ -1,27 +1,31 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
-import SignIn from "./pages/SignIn";
-import SignUp from "./pages/SignUp";
-import VerifyOtp from "./pages/VerifyOtp";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import Profile from "./pages/Profile";
-import EditProfile from "./pages/EditProfile";
-import AuthCallback from "./pages/AuthCallback";
-import ProductListing from "./pages/ProductListing";
-import ProductDetail from "./pages/ProductDetail";
-import Cart from "./pages/Cart";
-import Wishlist from "./pages/Wishlist";
-import Coupons from "./pages/Coupons";
-import AdminSignIn from "./pages/admin/AdminSignIn";
-import AdminUsers from "./pages/admin/AdminUsers";
-import AdminCategories from "./pages/admin/AdminCategories";
-import AdminProducts from "./pages/admin/AdminProducts";
-import AdminReviews from "./pages/admin/AdminReviews";
-import AdminCoupons from "./pages/admin/AdminCoupons";
-import AdminUserDetail from "./pages/admin/AdminUserDetail";
+
+const SignIn = lazy(() => import("./pages/SignIn"));
+const SignUp = lazy(() => import("./pages/SignUp"));
+const VerifyOtp = lazy(() => import("./pages/VerifyOtp"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Profile = lazy(() => import("./pages/Profile"));
+const EditProfile = lazy(() => import("./pages/EditProfile"));
+const AuthCallback = lazy(() => import("./pages/AuthCallback"));
+const ProductListing = lazy(() => import("./pages/ProductListing"));
+const ProductDetail = lazy(() => import("./pages/ProductDetail"));
+const Cart = lazy(() => import("./pages/Cart"));
+const Wishlist = lazy(() => import("./pages/Wishlist"));
+const Coupons = lazy(() => import("./pages/Coupons"));
+const AdminSignIn = lazy(() => import("./pages/admin/AdminSignIn"));
+const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
+const AdminCategories = lazy(() => import("./pages/admin/AdminCategories"));
+const AdminProducts = lazy(() => import("./pages/admin/AdminProducts"));
+const AdminReviews = lazy(() => import("./pages/admin/AdminReviews"));
+const AdminCoupons = lazy(() => import("./pages/admin/AdminCoupons"));
+const AdminUserDetail = lazy(() => import("./pages/admin/AdminUserDetail"));
+
+const Loading = () => <p className="py-24 text-center text-sm text-slate-500">Loading page…</p>;
 
 function Storefront() {
   return (
@@ -68,10 +72,12 @@ function Admin() {
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/admin/*" element={<Admin />} />
-        <Route path="*" element={<Storefront />} />
-      </Routes>
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          <Route path="/admin/*" element={<Admin />} />
+          <Route path="*" element={<Storefront />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }
