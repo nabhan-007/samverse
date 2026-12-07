@@ -9,14 +9,11 @@ export default function Reviews({ productId, rating, user }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = () =>
+  useEffect(() => {
     api
       .get(`/products/${productId}/reviews`)
       .then(({ data }) => setReviews(data.data.reviews))
       .catch(() => {});
-
-  useEffect(() => {
-    load();
   }, [productId]);
 
   const submit = async (event) => {

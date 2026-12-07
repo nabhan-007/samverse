@@ -162,7 +162,7 @@ export default function AdminUsers() {
         setTarget(null);
         // deleting the only row on a page would leave it empty
         if (users.length === 1 && page > 1) setPage(page - 1);
-        else setTick((t) => t + 1);
+        else setUsers((list) => list.filter((u) => u._id !== user._id));
         return;
       }
 

@@ -1,9 +1,8 @@
-const fs = require("fs");
-const path = require("path");
 const bcrypt = require("bcryptjs");
 const User = require("../models/userModel");
 const Address = require("../models/addressModel");
 const otpService = require("./otpService");
+const imageStore = require("../utils/imageStore");
 const { normalizePhone } = require("../utils/phone");
 
 const fail = (message, status) => {
@@ -48,16 +47,10 @@ const updateAvatar = async (userId, file) => {
   if (!user) fail("User not found", 404);
 
   const previous = user.avatar?.publicId;
-  user.avatar = {
-    url: `/uploads/avatars/${file.filename}`,
-    publicId: file.filename,
-  };
+  user.avatar = await imageStore.save({ buffer: file.buffer, mimetype: file.mimetype });
   await user.save();
 
-  if (previous) {
-    const old = path.join(__dirname, "../../uploads/avatars", previous);
-    fs.promises.unlink(old).catch(() => {});
-  }
+  if (previous) await imageStore.remove(previous).catch(() => {});
 
   return publicUser(user);
 };
