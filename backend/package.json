@@ -7,7 +7,9 @@
     "dev": "node --watch src/server.js",
     "seed:admin": "node src/utils/seedAdmin.js",
     "seed:categories": "node src/utils/seedCategories.js",
-    "seed:catalog": "node src/utils/seedCatalog.js"
+    "seed:catalog": "node src/utils/seedCatalog.js",
+    "migrate:r2": "node src/utils/migrateImagesToR2.js",
+    "migrate:r2:apply": "node src/utils/migrateImagesToR2.js --apply"
   },
   "keywords": [],
   "author": "",
