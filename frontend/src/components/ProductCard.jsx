@@ -1,0 +1,88 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { assetUrl } from "../api/axios";
+import { useShop } from "../context/ShopContext";
+import { rupees } from "../utils/money";
+
+export default function ProductCard({ product }) {
+  const navigate = useNavigate();
+  const { user, cartQtyById, wishlistIds, addToCart, changeQuantity, toggleWishlist } = useShop();
+  const [busy, setBusy] = useState(false);
+  const qty = cartQtyById[String(product._id)] || 0;
+  const saved = wishlistIds.includes(String(product._id));
+  const soldOut = product.stock === 0;
+
+  const run = async (event, action) => {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
+      await action();
+    } catch {
+      /* the section notice surfaces failures where available */
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onWish = (event) =>
+    run(event, async () => {
+      if (!user) {
+        navigate(`/signin?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        return;
+      }
+      await toggleWishlist(product._id);
+    });
+
+  return (
+    <Link to={`/products/${product._id}`} className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      <div className="relative rounded-xl bg-white p-2">
+        <img src={assetUrl(product.images?.[0]?.url)} alt={product.name} loading="lazy" className="mx-auto aspect-square w-full object-contain" />
+        {product.discountPercent > 0 && (
+          <span className="absolute left-2 top-2 rounded-full bg-[#c1121f] px-2 py-0.5 text-[10px] font-bold text-white">{product.discountPercent}% off</span>
+        )}
+        <button
+          type="button"
+          onClick={onWish}
+          disabled={busy}
+          aria-label={saved ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+          aria-pressed={saved}
+          className={`absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white/90 shadow-sm transition ${saved ? "text-rose-600" : "text-slate-400 hover:text-brand"}`}
+        >
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8">
+            <path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z" />
+          </svg>
+        </button>
+      </div>
+      <div className="flex flex-1 flex-col px-1 pt-3">
+        <p className="truncate text-xs text-slate-500">{product.categoryName}</p>
+        <h3 className="mt-0.5 truncate text-[15px] font-semibold leading-snug text-ink">{product.name}</h3>
+        {product.rating?.count > 0 && (
+          <p className="mt-1 text-xs text-slate-500">★ {product.rating.average} ({product.rating.count})</p>
+        )}
+        <p className="mt-1.5 text-sm">
+          <span className="font-bold text-brand">{rupees(product.price)}</span>
+          {product.mrp > product.price && <span className="ml-2 text-xs text-slate-500 line-through">{rupees(product.mrp)}</span>}
+        </p>
+        {product.codEligible && <p className="mt-1 text-[10px] font-medium text-emerald-700">Cash on delivery</p>}
+        <div className="mt-auto pt-3">
+          {soldOut ? (
+            <button type="button" disabled className="h-9 w-full cursor-not-allowed rounded-lg bg-slate-200 text-xs font-semibold text-slate-500">
+              Out of stock
+            </button>
+          ) : qty > 0 ? (
+            <div className="flex h-9 items-center justify-between rounded-lg border border-brand/40 bg-brand/5 px-1">
+              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty - 1))} aria-label={`Decrease quantity of ${product.name}`} className="grid h-7 w-8 place-items-center rounded-md text-base font-bold text-brand disabled:opacity-40">−</button>
+              <span className="text-sm font-bold text-ink" aria-label={`${qty} in cart`}>{qty} in cart</span>
+              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty + 1))} aria-label={`Increase quantity of ${product.name}`} className="grid h-7 w-8 place-items-center rounded-md text-base font-bold text-brand disabled:opacity-40">+</button>
+            </div>
+          ) : (
+            <button type="button" disabled={busy} onClick={(e) => run(e, () => addToCart(product, 1))} className="h-9 w-full rounded-lg bg-brand text-xs font-semibold text-white transition hover:bg-brand-dark disabled:opacity-50">
+              Add to cart
+            </button>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+}

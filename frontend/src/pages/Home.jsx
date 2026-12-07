@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { assetUrl } from "../api/axios";
-import useAuth from "../api/auth";
-import { addToCart as addToCartApi } from "../api/cart";
-import { addGuestItem } from "../utils/guestCart";
+import ProductCard from "../components/ProductCard";
 import useCountdown from "../hooks/useCountdown";
 import { rupees } from "../utils/money";
 
@@ -28,59 +26,12 @@ const categoryIcon = (kind) => {
   return <svg viewBox="0 0 24 24" {...common}><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M10.5 18.5h3" /></svg>;
 };
 
-const CartIcon = () => (
-  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="9" cy="20.5" r="1.2" /><circle cx="19" cy="20.5" r="1.2" />
-    <path d="M1.5 2.5h3l2.5 12.4a2 2 0 0 0 2 1.6h9a2 2 0 0 0 2-1.6L22 6H5.5" />
-  </svg>
-);
-
 const SectionHead = ({ title, to }) => (
   <div className="mb-6 flex items-end justify-between">
     <h2 className="text-2xl font-semibold tracking-tight text-ink md:text-[28px]">{title}</h2>
     {to && <Link to={to} className="text-sm font-medium text-brand hover:underline">View All →</Link>}
   </div>
 );
-
-function ProductCard({ product, user }) {
-  const add = async (event) => {
-    event.preventDefault();
-    if (product.stock === 0) return;
-    if (user) {
-      try { await addToCartApi(product._id, 1); } catch { return; }
-    } else {
-      await addGuestItem(product);
-    }
-  };
-  return (
-    <Link to={`/products/${product._id}`} className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <div className="relative rounded-xl bg-white p-2">
-        <img src={assetUrl(product.images[0]?.url)} alt={product.name} loading="lazy" className="mx-auto h-40 w-full object-contain" />
-        {product.discountPercent > 0 && (
-          <span className="absolute left-2 top-2 rounded-full bg-[#c1121f] px-2 py-0.5 text-[10px] font-bold text-white">{product.discountPercent}% off</span>
-        )}
-      </div>
-      <div className="flex flex-1 flex-col px-1 pt-4">
-        <p className="text-xs text-slate-400">{product.categoryName}</p>
-        <h3 className="mt-0.5 truncate text-[15px] font-semibold leading-snug text-ink">{product.name}</h3>
-        {product.rating?.count > 0 && (
-          <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
-            <span className="text-amber-500">★</span>
-            <span className="font-medium text-slate-700">{product.rating.average}</span>
-            <span>({product.rating.count})</span>
-          </div>
-        )}
-        <div className="mt-auto flex items-center justify-between pt-3">
-          <span className="text-lg font-bold text-ink">{rupees(product.price)}</span>
-          {product.mrp > product.price && <span className="text-xs text-slate-400 line-through">{rupees(product.mrp)}</span>}
-          <button type="button" onClick={add} aria-label={`Add ${product.name} to cart`} className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 hover:border-brand hover:text-brand">
-            <CartIcon />
-          </button>
-        </div>
-      </div>
-    </Link>
-  );
-}
 
 const secondsToMidnight = () => {
   const now = new Date();
@@ -91,7 +42,6 @@ const secondsToMidnight = () => {
 const pad = (n) => String(n).padStart(2, "0");
 
 export default function Home() {
-  const user = useAuth();
   const [data, setData] = useState({ hero: null, featured: [], bestsellers: [], categories: [] });
   const [recent, setRecent] = useState(readRecent);
   const [loading, setLoading] = useState(true);
@@ -177,7 +127,7 @@ export default function Home() {
         <SectionHead title="Featured Products" to="/products" />
         {featured.length ? (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">
-            {featured.map((p) => <ProductCard key={p._id} product={p} user={user} />)}
+            {featured.map((p) => <ProductCard key={p._id} product={p} />)}
           </div>
         ) : <p className="rounded-2xl bg-white p-8 text-center text-sm text-slate-500">No products are featured yet.</p>}
       </section>
@@ -215,7 +165,7 @@ export default function Home() {
         <SectionHead title="Best Sellers" to="/products" />
         {bestsellers.length ? (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">
-            {bestsellers.map((p) => <ProductCard key={p._id} product={p} user={user} />)}
+            {bestsellers.map((p) => <ProductCard key={p._id} product={p} />)}
           </div>
         ) : <p className="rounded-2xl bg-white p-8 text-center text-sm text-slate-500">No best sellers are set yet.</p>}
       </section>

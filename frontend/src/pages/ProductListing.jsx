@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import api, { assetUrl } from "../api/axios";
+import api from "../api/axios";
+import ProductCard from "../components/ProductCard";
 import SortDropdown from "../components/SortDropdown";
 
 const SORTS = [
@@ -297,29 +298,7 @@ export default function ProductListing() {
           ) : (
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
               {products.map((product) => (
-                <Link key={product._id} to={`/products/${product._id}`} className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                  <div className="relative aspect-square overflow-hidden bg-white p-3">
-                    <img src={assetUrl(product.images[0]?.url)} alt={product.name} loading="lazy" className="h-full w-full object-contain transition duration-300 group-hover:scale-105" />
-                    {product.discountPercent > 0 && (
-                      <span className="absolute left-2 top-2 rounded-full bg-[#c1121f] px-2 py-0.5 text-[10px] font-bold text-white">{product.discountPercent}% off</span>
-                    )}
-                    {product.stock === 0 && (
-                      <span className="absolute bottom-2 left-2 rounded-full bg-slate-900/75 px-2 py-0.5 text-[10px] font-semibold text-white">Out of stock</span>
-                    )}
-                  </div>
-                  <div className="p-3">
-                    <p className="truncate text-xs text-slate-500">{product.categoryName}</p>
-                    <p className="mt-0.5 truncate text-sm font-semibold text-ink">{product.name}</p>
-                    {product.rating?.count > 0 && (
-                      <p className="mt-1 text-xs text-slate-500">★ {product.rating.average} ({product.rating.count})</p>
-                    )}
-                    <p className="mt-1.5 text-sm">
-                      <span className="font-bold text-brand">₹{product.price}</span>
-                      {product.mrp > product.price && <span className="ml-2 text-xs text-slate-500 line-through">₹{product.mrp}</span>}
-                    </p>
-                    {product.codEligible && <p className="mt-1 text-[10px] font-medium text-emerald-700">Cash on delivery</p>}
-                  </div>
-                </Link>
+                <ProductCard key={product._id} product={product} />
               ))}
             </div>
           )}

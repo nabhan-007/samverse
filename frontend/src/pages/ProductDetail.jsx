@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { assetUrl } from "../api/axios";
 import useAuth from "../api/auth";
-import { getWishlist, toggleWishlist, addToCart as addToCartApi } from "../api/cart";
-import { addGuestItem } from "../utils/guestCart";
+import { useShop } from "../context/ShopContext";
+import ProductCard from "../components/ProductCard";
 import Reviews from "../components/Reviews";
 
 const Stars = ({ value }) => (
@@ -17,8 +17,8 @@ export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const user = useAuth();
+  const { cartQtyById, wishlistIds, addToCart: shopAddToCart, changeQuantity, toggleWishlist } = useShop();
   const [data, setData] = useState(null);
-  const [saved, setSaved] = useState(false);
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
@@ -64,13 +64,6 @@ export default function ProductDetail() {
     } catch { /* storage is optional */ }
   }, [data, id]);
 
-  useEffect(() => {
-    if (!user || !data) return;
-    getWishlist()
-      .then((list) => setSaved(list.items.some((item) => item.productId === id)))
-      .catch(() => {});
-  }, [user, data, id]);
-
   if (loading) return <p className="py-24 text-center text-sm text-slate-500">Loading product...</p>;
   if (error || !data) {
     return (
@@ -92,20 +85,26 @@ export default function ProductDetail() {
     setOrigin(`${x}% ${y}%`);
   };
 
+  const qty = cartQtyById[String(product._id)] || 0;
+  const saved = wishlistIds.includes(String(product._id));
+
   const addToCart = async () => {
     if (soldOut) return;
-    if (user) {
-      try {
-        await addToCartApi(product._id, 1);
-        setSaved(false);
-      } catch {
-        setNotice("Could not add to your cart");
-        return;
-      }
-    } else {
-      await addGuestItem(product);
+    try {
+      await shopAddToCart(product, 1);
+    } catch {
+      setNotice("Could not add to your cart");
+      return;
     }
     setNotice(`${product.name} added to your cart`);
+  };
+
+  const changeQty = async (next) => {
+    try {
+      await changeQuantity(product._id, next);
+    } catch {
+      setNotice("Could not update quantity");
+    }
   };
 
   const saveForLater = async () => {
@@ -113,13 +112,66 @@ export default function ProductDetail() {
       navigate(`/signin?next=/products/${product._id}`);
       return;
     }
-    const result = await toggleWishlist(product._id);
-    setSaved(result.saved);
-    setNotice(result.saved ? "Saved to your wishlist" : "Removed from your wishlist");
+    try {
+      const nowSaved = await toggleWishlist(product._id);
+      setNotice(nowSaved ? "Saved to your wishlist" : "Removed from your wishlist");
+    } catch {
+      setNotice("Could not update your wishlist");
+    }
   };
 
+  const specs = product.specs || {};
+  const specGroups = [
+    {
+      title: "Display",
+      rows: [
+        ["Size", specs.displaySize ? `${specs.displaySize} inch` : null],
+        ["Type", specs.displayType],
+        ["Refresh rate", specs.refreshRate ? `${specs.refreshRate}Hz` : null],
+        ["Resolution", specs.resolution],
+      ],
+    },
+    {
+      title: "Performance",
+      rows: [
+        ["Chipset", specs.chipset],
+        ["RAM", specs.ramGB?.length ? specs.ramGB.map((v) => `${v} GB`).join(" / ") : null],
+        ["Storage", specs.storageGB?.length ? specs.storageGB.map((v) => (v >= 1024 ? `${v / 1024} TB` : `${v} GB`)).join(" / ") : null],
+        ["Operating system", specs.os],
+      ],
+    },
+    {
+      title: "Camera",
+      rows: [["Camera", specs.cameraMP?.length ? specs.cameraMP.map((v) => `${v}MP`).join(" + ") : null]],
+    },
+    {
+      title: "Battery",
+      rows: [["Capacity", specs.batteryMah ? `${specs.batteryMah} mAh` : null]],
+    },
+    {
+      title: "Connectivity",
+      rows: [
+        ["Network", [specs.network5g && "5G", specs.network4g && "4G"].filter(Boolean).join(" / ") || null],
+        ["Wi-Fi", specs.wifi],
+        ["Bluetooth", specs.bluetooth ? `v${specs.bluetooth}` : null],
+        ["NFC", specs.nfc === true ? "Yes" : null],
+        ["Dual SIM", specs.dualSim === true ? "Yes" : null],
+      ],
+    },
+    {
+      title: "Body & features",
+      rows: [
+        ["Weight", specs.weightGrams ? `${specs.weightGrams} g` : null],
+        ["Water resistance", specs.waterResistance],
+        ["Fingerprint", specs.fingerprint === true ? "Yes" : null],
+        ["Special features", specs.specialFeatures?.length ? specs.specialFeatures.join(", ") : null],
+        ["Cash on delivery", product.codEligible ? "Available" : null],
+      ],
+    },
+  ].map((group) => ({ ...group, rows: group.rows.filter(([, value]) => value) })).filter((group) => group.rows.length > 0);
+
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-4 py-8 md:px-8">
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-8 md:px-8 xl:px-10">
       <nav className="text-xs text-slate-500" aria-label="Breadcrumb">
         <Link to="/" className="hover:text-brand">Home</Link>
         <span className="mx-2">/</span>
@@ -188,20 +240,34 @@ export default function ProductDetail() {
 
           {notice && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
 
-          <div className="mt-5 flex flex-wrap gap-3">
-            <button
-              onClick={addToCart}
-              disabled={soldOut}
-              className="h-12 flex-1 rounded-xl bg-brand text-sm font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-slate-300 md:max-w-xs"
-            >
-              {soldOut ? "Currently unavailable" : "Add to cart"}
-            </button>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            {soldOut ? (
+              <button disabled className="h-12 flex-1 cursor-not-allowed rounded-xl bg-slate-300 text-sm font-semibold text-white md:max-w-xs">
+                Currently unavailable
+              </button>
+            ) : qty > 0 ? (
+              <div className="flex h-12 flex-1 items-center justify-between rounded-xl border border-brand/40 bg-brand/5 px-1 md:max-w-xs">
+                <button type="button" onClick={() => changeQty(qty - 1)} aria-label="Decrease quantity" className="grid h-10 w-12 place-items-center rounded-lg text-xl font-bold text-brand">−</button>
+                <span className="text-sm font-bold text-ink" aria-label={`${qty} in cart`}>{qty} in cart</span>
+                <button type="button" onClick={() => changeQty(qty + 1)} aria-label="Increase quantity" className="grid h-10 w-12 place-items-center rounded-lg text-xl font-bold text-brand">+</button>
+              </div>
+            ) : (
+              <button
+                onClick={addToCart}
+                className="h-12 flex-1 rounded-xl bg-brand text-sm font-semibold text-white transition hover:bg-brand-dark md:max-w-xs"
+              >
+                Add to cart
+              </button>
+            )}
             <button
               onClick={saveForLater}
               aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
-              className={`grid h-12 w-12 place-items-center rounded-xl border text-xl ${saved ? "border-rose-200 bg-rose-50 text-rose-600" : "border-slate-200 text-slate-400 hover:text-brand"}`}
+              aria-pressed={saved}
+              className={`grid h-12 w-12 place-items-center rounded-xl border ${saved ? "border-rose-200 bg-rose-50 text-rose-600" : "border-slate-200 text-slate-400 hover:text-brand"}`}
             >
-              {saved ? "♥" : "♡"}
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8">
+                <path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z" />
+              </svg>
             </button>
           </div>
 
@@ -227,18 +293,33 @@ export default function ProductDetail() {
         </div>
       </div>
 
+      {specGroups.length > 0 && (
+        <section className="mt-14">
+          <h2 className="text-lg font-bold text-ink">Product details</h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {specGroups.map((group) => (
+              <div key={group.title} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+                <h3 className="text-sm font-bold text-ink">{group.title}</h3>
+                <dl className="mt-3">
+                  {group.rows.map(([label, value]) => (
+                    <div key={label} className="flex items-baseline justify-between gap-4 border-b border-slate-100 py-2 last:border-0">
+                      <dt className="shrink-0 text-xs font-medium text-slate-500">{label}</dt>
+                      <dd className="text-right text-sm font-medium text-ink">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {data.related?.length > 0 && (
         <section className="mt-14">
           <h2 className="text-lg font-bold text-ink">You may also like</h2>
           <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
             {data.related.map((item) => (
-              <Link key={item._id} to={`/products/${item._id}`} className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:shadow-md">
-                <img src={assetUrl(item.images[0]?.url)} alt={item.name} loading="lazy" className="aspect-square w-full bg-white object-contain p-2" />
-                <div className="p-3">
-                  <p className="truncate text-sm font-semibold text-ink">{item.name}</p>
-                  <p className="mt-1 text-sm font-bold text-brand">₹{item.price}</p>
-                </div>
-              </Link>
+              <ProductCard key={item._id} product={item} />
             ))}
           </div>
         </section>

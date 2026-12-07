@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import ScrollRestoration from "./components/ScrollRestoration";
+import { ShopProvider } from "./context/ShopContext";
 import Home from "./pages/Home";
 
 const SignIn = lazy(() => import("./pages/SignIn"));
@@ -74,12 +75,14 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollRestoration />
-      <Suspense fallback={<Loading />}>
-        <Routes>
-          <Route path="/admin/*" element={<Admin />} />
-          <Route path="*" element={<Storefront />} />
-        </Routes>
-      </Suspense>
+      <ShopProvider>
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route path="/admin/*" element={<Admin />} />
+            <Route path="*" element={<Storefront />} />
+          </Routes>
+        </Suspense>
+      </ShopProvider>
     </BrowserRouter>
   );
 }

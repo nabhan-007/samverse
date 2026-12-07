@@ -282,6 +282,13 @@ ranked improvement is built or rejected with a reason.
       `Cart` document instead of `User.cart`.
 - [x] Verified: guest add/patch/remove, login merge, user add/set/remove, coupon
       quote and demo checkout (cart empty afterwards, coupon use recorded).
+- [x] 7 Dec: shared shop state (`ShopContext`) drives header badges and every
+      Add/stepper surface, so counts update immediately without reload. Guests
+      can change quantity and remove items on the cart page.
+- [x] 7 Dec: `POST /user/coupons/applicable` evaluates every live coupon
+      against the current cart/address; the cart modal lists applicable coupons
+      first (with computed saving and one-tap apply), then ineligible ones with
+      reasons.
 - [ ] Not yet used: `expiresAt`, abandoned-cart analysis, and variant ids inside
       `items[]` — those arrive with the variants work in #9.
 
