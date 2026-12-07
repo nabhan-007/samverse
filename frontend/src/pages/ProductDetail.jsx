@@ -103,7 +103,7 @@ export default function ProductDetail() {
         return;
       }
     } else {
-      addGuestItem(product);
+      await addGuestItem(product);
     }
     setNotice(`${product.name} added to your cart`);
   };

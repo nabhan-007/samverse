@@ -6,6 +6,7 @@ const errorHandler = require("./middlewares/errorMiddleware");
 const userRoutes = require("./routes/userRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const catalogRoutes = require("./routes/catalogRoutes");
+const guestCartRoutes = require("./routes/guestCartRoutes");
 
 const app = express();
 
@@ -20,6 +21,7 @@ app.use("/user/auth", authRoutes);
 app.use("/user", userRoutes);
 app.use("/admin", adminRoutes);
 app.use("/products", catalogRoutes);
+app.use("/cart", guestCartRoutes);
 app.use(errorHandler);
 
 module.exports = app;

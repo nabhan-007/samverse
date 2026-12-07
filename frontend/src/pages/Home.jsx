@@ -49,7 +49,7 @@ function ProductCard({ product, user }) {
     if (user) {
       try { await addToCartApi(product._id, 1); } catch { return; }
     } else {
-      addGuestItem(product);
+      await addGuestItem(product);
     }
   };
   return (
