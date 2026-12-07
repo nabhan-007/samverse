@@ -294,12 +294,20 @@ Fixed in the same pass:
   survived, moved to `utils/money.js`.
 - Seed log no longer claims local images while R2 is active.
 
+Done after the audit:
+- [x] 7 Dec: `backend/tests/money-path.test.js` now covers the server guest
+      cart, login merge, coupon quote rules, successful checkout side effects,
+      simulated coupon-write failure, and insufficient-stock checkout. Run it
+      with `cd backend && npm test`; fixtures are disposable and cleaned up.
+- [x] 7 Dec: checkout now reserves stock with a conditional `stock >= quantity`
+      update, increments `usedCount` only while below `maxUses`, and rolls back
+      coupon-use rows, usage counters and reserved stock if a later write fails.
+
 Still open:
-- [ ] No automated tests exist. Add a small `node:test` suite for coupon quote,
-      checkout and the guest-cart merge before calling the project done.
-- [ ] Checkout is not atomic: stock decrement, coupon-use insert, `usedCount`
-      increment and cart clear can partially succeed. Needs a transaction or
-      compensating rollback on a replica-set database.
+- [ ] Checkout is compensating-rollback safe, not a true transaction. A process
+      crash between writes or a concurrent per-user coupon claim can still leave
+      partial state. Move to a transaction when the MongoDB deployment supports
+      one, or add a dedicated atomic claim for `maxUsesPerUser`.
 
 ## Cart and wishlist wiring — done 5 Dec
 
