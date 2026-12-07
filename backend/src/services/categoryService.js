@@ -9,12 +9,13 @@ const fail = (message, status) => {
   throw error;
 };
 
-const categoryView = (category) => ({
+const categoryView = (category, productCount) => ({
   _id: category._id,
   name: category.name,
   slug: category.slug,
   isSystem: category.isSystem,
   status: category.status,
+  productCount: productCount ?? category.productCount ?? 0,
   createdAt: category.createdAt,
 });
 
@@ -61,8 +62,14 @@ const listCategories = async ({
     Category.countDocuments(filter),
   ]);
 
+  const counts = await Product.aggregate([
+    { $match: { category: { $in: categories.map((c) => c._id) }, status: "active" } },
+    { $group: { _id: "$category", count: { $sum: 1 } } },
+  ]);
+  const countById = new Map(counts.map((row) => [String(row._id), row.count]));
+
   return {
-    categories: categories.map(categoryView),
+    categories: categories.map((category) => categoryView(category, countById.get(String(category._id)) || 0)),
     pagination: {
       page: pageNum,
       limit: limitNum,

@@ -46,7 +46,7 @@ if (
     {
       name,
       email,
-      phone: "+919800000000",
+      phone: null,
       passwordHash,
       role: "admin",
     },

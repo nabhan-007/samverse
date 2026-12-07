@@ -14,26 +14,67 @@ const joined = (value) => value ? new Date(value).toLocaleDateString("en-IN") : 
 export default function AdminCoupons() {
   const [coupons, setCoupons] = useState([]);
   const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [form, setForm] = useState(null);
+  const [formError, setFormError] = useState("");
+  const [categories, setCategories] = useState([]);
+  const [productOptions, setProductOptions] = useState([]);
+  const [productSearch, setProductSearch] = useState("");
+  const [productQuery, setProductQuery] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
-    const id = setTimeout(() => setPage(1), 350);
+    const id = setTimeout(() => {
+      setQuery(search.trim());
+      setPage(1);
+    }, 350);
     return () => clearTimeout(id);
   }, [search]);
+
+  useEffect(() => {
+    const id = setTimeout(() => setProductQuery(productSearch.trim()), 350);
+    return () => clearTimeout(id);
+  }, [productSearch]);
+
+  useEffect(() => {
+    let alive = true;
+    adminApi
+      .get("/admin/categories", { params: { limit: 50, status: "all" } })
+      .then(({ data }) => {
+        if (alive) setCategories(data.categories || []);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (form?.scope !== "product") return undefined;
+    let alive = true;
+    adminApi
+      .get("/admin/products", { params: { search: productQuery, page: 1, limit: 20, status: "active" } })
+      .then(({ data }) => {
+        if (alive) setProductOptions(data.products || []);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [form?.scope, productQuery]);
 
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
         const { data } = await adminApi.get("/admin/coupons", {
-          params: { search: search.trim(), page, limit: 10 },
+          params: { search: query, page, limit: 10 },
         });
         if (!alive) return;
         setCoupons(data.data.coupons);
@@ -44,9 +85,14 @@ export default function AdminCoupons() {
       }
     })();
     return () => { alive = false; };
-  }, [search, page, refresh]);
+  }, [query, page, refresh]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const toggleScopeId = (key, id) =>
+    setForm((f) => ({
+      ...f,
+      [key]: f[key].includes(id) ? f[key].filter((v) => v !== id) : [...f[key], id],
+    }));
   const reload = () => setRefresh((n) => n + 1);
 
   const save = async (e) => {
@@ -62,7 +108,7 @@ export default function AdminCoupons() {
       reload();
     } catch (err) {
       const errors = err.response?.data?.errors;
-      setError(errors ? Object.values(errors).join(" ") : err.response?.data?.message || "Could not save");
+      setFormError(errors ? Object.values(errors).join(" ") : err.response?.data?.message || "Could not save");
     } finally {
       setBusy(false);
     }
@@ -87,8 +133,8 @@ export default function AdminCoupons() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 p-4 md:p-5">
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search codes" aria-label="Search codes" className="h-10 w-full max-w-xs rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand" />
           <div className="flex items-center gap-3">
-            <p className="text-sm text-slate-500">{total} coupons</p>
-            <button onClick={() => setForm({ ...empty })} className="h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark">Add coupon</button>
+            <p className="text-sm text-slate-500">{total} {total === 1 ? "coupon" : "coupons"}</p>
+            <button onClick={() => { setFormError(""); setForm({ ...empty }); }} className="h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark">Add coupon</button>
           </div>
         </div>
 
@@ -98,7 +144,7 @@ export default function AdminCoupons() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50/80 text-[11px] uppercase tracking-wide text-slate-400">
-                <tr><th className="px-4 py-3">Code</th><th className="px-4 py-3">Discount</th><th className="px-4 py-3">Group</th><th className="px-4 py-3">Used</th><th className="px-4 py-3">Expires</th><th className="px-4 py-3 text-right">Action</th></tr>
+                <tr><th className="px-4 py-3">Code</th><th className="px-4 py-3">Discount</th><th className="px-4 py-3">Scope</th><th className="px-4 py-3">Min cart</th><th className="px-4 py-3">Group</th><th className="px-4 py-3">Used</th><th className="px-4 py-3">Expires</th><th className="px-4 py-3 text-right">Action</th></tr>
               </thead>
               <tbody>
                 {coupons.map((coupon) => (
@@ -111,12 +157,14 @@ export default function AdminCoupons() {
                       <p className="text-xs text-slate-400">{coupon.description}</p>
                     </td>
                     <td className="px-4 py-3">{coupon.type === "flat" ? `₹${coupon.value} off` : `${coupon.value}% off`}{coupon.maxDiscount ? ` · cap ₹${coupon.maxDiscount}` : ""}</td>
+                    <td className="px-4 py-3 capitalize">{coupon.scope === "all" ? "All products" : coupon.scope}</td>
+                    <td className="px-4 py-3">{coupon.minCartValue ? `₹${coupon.minCartValue}` : "—"}</td>
                     <td className="px-4 py-3 capitalize">{coupon.stackGroup}</td>
                     <td className="px-4 py-3">{coupon.usedCount}{coupon.maxUses ? ` / ${coupon.maxUses}` : ""}</td>
                     <td className="px-4 py-3">{joined(coupon.expiresAt)}</td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
-                        <button onClick={() => setForm(coupon)} className="text-xs font-semibold text-brand">Edit</button>
+                        <button onClick={() => { setFormError(""); setForm(coupon); }} className="text-xs font-semibold text-brand">Edit</button>
                         <button onClick={() => toggle(coupon)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600">
                           {coupon.isActive ? "Disable" : "Enable"}
                         </button>
@@ -152,9 +200,40 @@ export default function AdminCoupons() {
               <label className="text-sm font-medium text-slate-700">Max uses per user<input type="number" min="1" value={form.maxUsesPerUser} onChange={set("maxUsesPerUser")} className={input} /></label>
               <label className="text-sm font-medium text-slate-700">Stack group<select value={form.stackGroup} onChange={set("stackGroup")} className={input}><option value="catalog">Catalog</option><option value="payment">Payment</option><option value="category">Category</option></select></label>
               <label className="text-sm font-medium text-slate-700">Scope<select value={form.scope} onChange={set("scope")} className={input}><option value="all">All products</option><option value="category">Category</option><option value="product">Product</option></select></label>
+              {form.scope === "category" && (
+                <div className="rounded-xl border border-slate-200 p-3 sm:col-span-2">
+                  <p className="text-xs font-semibold text-slate-600">Categories this coupon applies to</p>
+                  <div className="mt-2 max-h-36 space-y-1 overflow-y-auto">
+                    {categories.map((category) => (
+                      <label key={category._id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+                        <input type="checkbox" checked={form.categoryIds.includes(category._id)} onChange={() => toggleScopeId("categoryIds", category._id)} className="h-4 w-4 accent-brand" />
+                        {category.name}
+                      </label>
+                    ))}
+                    {categories.length === 0 && <p className="px-2 py-1 text-sm text-slate-400">No categories loaded</p>}
+                  </div>
+                </div>
+              )}
+              {form.scope === "product" && (
+                <div className="rounded-xl border border-slate-200 p-3 sm:col-span-2">
+                  <p className="text-xs font-semibold text-slate-600">Products this coupon applies to</p>
+                  <input value={productSearch} onChange={(e) => setProductSearch(e.target.value)} placeholder="Search products" aria-label="Search products for coupon scope" className="mt-2 h-9 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand" />
+                  <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
+                    {productOptions.map((product) => (
+                      <label key={product._id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+                        <input type="checkbox" checked={form.productIds.includes(product._id)} onChange={() => toggleScopeId("productIds", product._id)} className="h-4 w-4 accent-brand" />
+                        {product.name}
+                      </label>
+                    ))}
+                    {productOptions.length === 0 && <p className="px-2 py-1 text-sm text-slate-400">No products found</p>}
+                  </div>
+                  <p className="mt-2 text-xs text-slate-400">{form.productIds.length} selected</p>
+                </div>
+              )}
               <label className="text-sm font-medium text-slate-700">Eligible cities <span className="font-normal text-slate-400">(comma separated)</span><input value={form.eligibleCities} onChange={set("eligibleCities")} className={input} /></label>
               <label className="text-sm font-medium text-slate-700">Eligible states <span className="font-normal text-slate-400">(comma separated)</span><input value={form.eligibleStates} onChange={set("eligibleStates")} className={input} /></label>
             </div>
+            {formError && <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{formError}</p>}
             <div className="mt-6 flex gap-3">
               <button type="submit" disabled={busy} className="h-11 flex-1 rounded-lg bg-brand text-sm font-semibold text-white disabled:opacity-60">{busy ? "Saving..." : "Save coupon"}</button>
               <button type="button" onClick={() => setForm(null)} className="h-11 rounded-lg border border-slate-300 px-5 text-sm font-medium text-slate-600">Cancel</button>

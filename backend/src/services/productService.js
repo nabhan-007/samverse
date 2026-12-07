@@ -129,6 +129,7 @@ const createProduct = async (body, files) => {
     price: Number(body.price),
     stock: Number(body.stock),
     highlights: parseHighlights(body.highlights),
+    codEligible: body.codEligible === true || body.codEligible === "true",
     homePlacement: ["hero", "featured", "bestseller"].includes(body.homePlacement)
       ? body.homePlacement
       : "none",
@@ -169,6 +170,7 @@ const updateProduct = async (id, body, files) => {
   product.price = Number(body.price);
   product.stock = Number(body.stock);
   product.highlights = parseHighlights(body.highlights);
+  product.codEligible = body.codEligible === true || body.codEligible === "true";
   product.homePlacement = ["hero", "featured", "bestseller"].includes(body.homePlacement)
     ? body.homePlacement
     : "none";

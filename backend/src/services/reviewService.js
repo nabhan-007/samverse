@@ -1,5 +1,8 @@
 const Review = require("../models/reviewModel");
 const Product = require("../models/productModel");
+const User = require("../models/userModel");
+
+const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const fail = (message, status) => {
   const error = new Error(message);
@@ -60,13 +63,29 @@ const create = async (userId, { productId, rating, title, body }) => {
     rating: Number(rating),
     title: String(title || "").trim(),
     body: String(body).trim(),
+    status: "approved",
   });
+  await recalcRating(product._id);
   return reviewView(review);
 };
 
-const listForAdmin = async ({ status = "pending", page = 1, limit = 10 } = {}) => {
+const listForAdmin = async ({ status = "approved", page = 1, limit = 10, search = "" } = {}) => {
   const filter = {};
   if (status !== "all") filter.status = status;
+  const term = String(search ?? "").trim();
+  if (term) {
+    const rx = new RegExp(escapeRx(term), "i");
+    const [users, products] = await Promise.all([
+      User.find({ name: rx }).select("_id"),
+      Product.find({ name: rx }).select("_id"),
+    ]);
+    filter.$or = [
+      { title: rx },
+      { body: rx },
+      { user: { $in: users.map((u) => u._id) } },
+      { product: { $in: products.map((p) => p._id) } },
+    ];
+  }
 
   const pageNum = Math.max(Number(page) || 1, 1);
   const limitNum = Math.min(Math.max(Number(limit) || 10, 1), 50);
@@ -101,4 +120,4 @@ const moderate = async (id, status) => {
   return reviewView(await Review.findById(id).populate("product", "name").populate("user", "name avatar"));
 };
 
-module.exports = { listForProduct, create, listForAdmin, moderate };
+module.exports = { listForProduct, create, listForAdmin, moderate, recalcRating };

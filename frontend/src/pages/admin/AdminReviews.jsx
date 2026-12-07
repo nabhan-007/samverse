@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
 
-const STATUSES = ["pending", "approved", "rejected", "all"];
+const STATUSES = ["approved", "pending", "rejected", "all"];
 const joined = (value) =>
   new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 
 export default function AdminReviews() {
   const [reviews, setReviews] = useState([]);
-  const [status, setStatus] = useState("pending");
+  const [status, setStatus] = useState("approved");
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -17,12 +19,20 @@ export default function AdminReviews() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const id = setTimeout(() => {
+      setQuery(search.trim());
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(id);
+  }, [search]);
+
+  useEffect(() => {
     let alive = true;
     (async () => {
       setError("");
       try {
         const { data } = await adminApi.get("/admin/reviews", {
-          params: { status, page, limit: 10 },
+          params: { status, page, limit: 10, search: query },
         });
         if (!alive) return;
         setReviews(data.data.reviews);
@@ -35,7 +45,7 @@ export default function AdminReviews() {
     return () => {
       alive = false;
     };
-  }, [status, page, notice]);
+  }, [status, page, query, notice]);
 
   const moderate = async (id, action) => {
     setBusy(id + action);
@@ -51,7 +61,7 @@ export default function AdminReviews() {
   };
 
   return (
-    <AdminShell title="Review moderation" subtitle="Approve what shoppers see on product pages">
+    <AdminShell title="Reviews" subtitle="New reviews publish instantly — reject below-par or abusive ones here">
       {(notice || error) && (
         <p className={`mb-4 rounded-lg px-4 py-2.5 text-sm ${error ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-700"}`}>
           {error || notice}
@@ -71,7 +81,10 @@ export default function AdminReviews() {
               </button>
             ))}
           </div>
-          <p className="text-sm text-slate-500">{total} reviews</p>
+          <div className="flex items-center gap-3">
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search reviews, shoppers or products" aria-label="Search reviews" className="h-9 w-64 rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand" />
+            <p className="text-sm text-slate-500">{total} reviews</p>
+          </div>
         </div>
 
         {reviews.length === 0 ? (
@@ -122,7 +135,7 @@ export default function AdminReviews() {
 
         <div className="flex justify-end gap-2 border-t border-slate-200/80 px-4 py-3 md:px-5">
           <button onClick={() => setPage((p) => Math.max(p - 1, 1))} disabled={page <= 1} className="h-9 rounded-lg border border-slate-200 px-4 text-sm text-slate-600 disabled:opacity-40">Previous</button>
-          <span className="self-center text-sm text-slate-500">Page {page} of {totalPages}</span>
+          <span className="self-center text-sm text-slate-500">Page {page} of {Math.max(1, totalPages)}</span>
           <button onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages} className="h-9 rounded-lg border border-slate-200 px-4 text-sm text-slate-600 disabled:opacity-40">Next</button>
         </div>
       </div>
