@@ -49,7 +49,42 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25-ultra"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.9,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "QHD+",
+      "batteryMah": 5000,
+      "os": "Android 15",
+      "weightGrams": 218,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 7",
+      "bluetooth": "5.4",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [
+        12
+      ],
+      "storageGB": [
+        256,
+        512,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s25-ultra-512gb",
@@ -101,7 +136,42 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25-ultra"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.9,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "QHD+",
+      "batteryMah": 5000,
+      "os": "Android 15",
+      "weightGrams": 218,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 7",
+      "bluetooth": "5.4",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [
+        12
+      ],
+      "storageGB": [
+        256,
+        512,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s25-plus-256gb",
@@ -153,7 +223,41 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25-plus"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.7,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "QHD+",
+      "batteryMah": 4900,
+      "os": "Android 15",
+      "weightGrams": 190,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 7",
+      "bluetooth": "5.4",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [
+        12
+      ],
+      "storageGB": [
+        256,
+        512
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s25-256gb",
@@ -205,7 +309,42 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.2,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "FHD+",
+      "batteryMah": 4000,
+      "os": "Android 15",
+      "weightGrams": 162,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 7",
+      "bluetooth": "5.4",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [
+        12
+      ],
+      "storageGB": [
+        128,
+        256,
+        512
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s25-128gb",
@@ -257,7 +396,42 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.2,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "FHD+",
+      "batteryMah": 4000,
+      "os": "Android 15",
+      "weightGrams": 162,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 7",
+      "bluetooth": "5.4",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [
+        12
+      ],
+      "storageGB": [
+        128,
+        256,
+        512
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s24-ultra-256gb",
@@ -309,7 +483,42 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsung.com/in/"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.8,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "QHD+",
+      "batteryMah": 5000,
+      "os": "Android 14",
+      "weightGrams": 233,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 7",
+      "bluetooth": "5.3",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [
+        12
+      ],
+      "storageGB": [
+        256,
+        512,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s24-ultra-512gb",
@@ -361,7 +570,42 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsung.com/in/"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.8,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "QHD+",
+      "batteryMah": 5000,
+      "os": "Android 14",
+      "weightGrams": 233,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 7",
+      "bluetooth": "5.3",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [
+        12
+      ],
+      "storageGB": [
+        256,
+        512,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s24-plus-256gb",
@@ -413,7 +657,41 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsung.com/in/"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.7,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "QHD+",
+      "batteryMah": 4900,
+      "os": "Android 14",
+      "weightGrams": 197,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": "5.3",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [
+        12
+      ],
+      "storageGB": [
+        256,
+        512
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s24-256gb",
@@ -465,7 +743,42 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsung.com/in/"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.2,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "FHD+",
+      "batteryMah": 4000,
+      "os": "Android 14",
+      "weightGrams": 168,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": "5.3",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [
+        8
+      ],
+      "storageGB": [
+        128,
+        256,
+        512
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s24-128gb",
@@ -517,7 +830,42 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsung.com/in/"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.2,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "FHD+",
+      "batteryMah": 4000,
+      "os": "Android 14",
+      "weightGrams": 168,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": "5.3",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [
+        8
+      ],
+      "storageGB": [
+        128,
+        256,
+        512
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s23-ultra-256gb",
@@ -569,7 +917,43 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23-ultra"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.8,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "QHD+",
+      "batteryMah": 5000,
+      "os": "Android 13",
+      "weightGrams": 234,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": "5.3",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "snapdragon",
+      "ramGB": [
+        8,
+        12
+      ],
+      "storageGB": [
+        256,
+        512,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s23-ultra-512gb",
@@ -621,7 +1005,43 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23-ultra"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.8,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "QHD+",
+      "batteryMah": 5000,
+      "os": "Android 13",
+      "weightGrams": 234,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": "5.3",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "snapdragon",
+      "ramGB": [
+        8,
+        12
+      ],
+      "storageGB": [
+        256,
+        512,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s23-plus-256gb",
@@ -673,7 +1093,41 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23-plus"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.6,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "FHD+",
+      "batteryMah": 4700,
+      "os": "Android 13",
+      "weightGrams": 196,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": "5.3",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "snapdragon",
+      "ramGB": [
+        8
+      ],
+      "storageGB": [
+        256,
+        512
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s23-256gb",
@@ -725,7 +1179,42 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.1,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "FHD+",
+      "batteryMah": 3900,
+      "os": "Android 13",
+      "weightGrams": 168,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "snapdragon",
+      "ramGB": [
+        8
+      ],
+      "storageGB": [
+        128,
+        256,
+        512
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s22-ultra-256gb",
@@ -777,7 +1266,44 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s22-ultra"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.8,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "QHD+",
+      "batteryMah": 5000,
+      "os": null,
+      "weightGrams": 229,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": "5.2",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": null,
+      "ramGB": [
+        8,
+        12
+      ],
+      "storageGB": [
+        128,
+        256,
+        512,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s21-ultra-256gb",
@@ -829,7 +1355,39 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s21-ultra"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.8,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "QHD+",
+      "batteryMah": 5000,
+      "os": "Android 11",
+      "weightGrams": null,
+      "network5g": true,
+      "network4g": false,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": null,
+      "nfc": true,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [
+        128,
+        256,
+        512
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-z-fold6-256gb",
@@ -881,7 +1439,39 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold6"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 7.6,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": null,
+      "batteryMah": 4400,
+      "os": "Android 14",
+      "weightGrams": null,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": "5.3",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": "snapdragon",
+      "ramGB": [],
+      "storageGB": [
+        256,
+        512,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP48",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP48"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-z-fold6-512gb",
@@ -933,7 +1523,39 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold6"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 7.6,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": null,
+      "batteryMah": 4400,
+      "os": "Android 14",
+      "weightGrams": null,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": "5.3",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": "snapdragon",
+      "ramGB": [],
+      "storageGB": [
+        256,
+        512,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP48",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP48"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-z-flip6-256gb",
@@ -985,7 +1607,38 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip6"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.7,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "FHD+",
+      "batteryMah": 4000,
+      "os": "Android 14",
+      "weightGrams": null,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": "5.3",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": "snapdragon",
+      "ramGB": [],
+      "storageGB": [
+        256,
+        512
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP48",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP48"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-z-flip6-512gb",
@@ -1037,7 +1690,38 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip6"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.7,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "FHD+",
+      "batteryMah": 4000,
+      "os": "Android 14",
+      "weightGrams": null,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": "5.3",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": "snapdragon",
+      "ramGB": [],
+      "storageGB": [
+        256,
+        512
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP48",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP48"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-z-fold5-256gb",
@@ -1089,7 +1773,39 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold5"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 7.6,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": null,
+      "batteryMah": 4400,
+      "os": "Android 13",
+      "weightGrams": null,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": "5.3",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": "snapdragon",
+      "ramGB": [],
+      "storageGB": [
+        256,
+        512,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": "IPX8",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IPX8"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-z-flip5-256gb",
@@ -1141,7 +1857,38 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip5"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.7,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "FHD+",
+      "batteryMah": 3700,
+      "os": "Android 13",
+      "weightGrams": null,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": "5.3",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": "snapdragon",
+      "ramGB": [],
+      "storageGB": [
+        256,
+        512
+      ],
+      "cameraMP": [],
+      "waterResistance": "IPX8",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IPX8"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-z-fold4-256gb",
@@ -1193,7 +1940,39 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold4"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 7.6,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": null,
+      "batteryMah": 4400,
+      "os": "Android 12",
+      "weightGrams": null,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6",
+      "bluetooth": "5.2",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [
+        256,
+        512,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": "IPX8",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IPX8"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-z-flip4-256gb",
@@ -1245,7 +2024,39 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip4"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.7,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "FHD+",
+      "batteryMah": 3700,
+      "os": "Android 12",
+      "weightGrams": null,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 8",
+      "bluetooth": "5.2",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [
+        128,
+        256,
+        512
+      ],
+      "cameraMP": [],
+      "waterResistance": "IPX8",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IPX8"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-s23-fe-256gb",
@@ -1297,7 +2108,42 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 6.1,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "FHD+",
+      "batteryMah": 3900,
+      "os": "Android 13",
+      "weightGrams": 168,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "snapdragon",
+      "ramGB": [
+        8
+      ],
+      "storageGB": [
+        128,
+        256,
+        512
+      ],
+      "cameraMP": [],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "Wireless PowerShare",
+        "Wireless charging",
+        "IP68",
+        "Vision booster"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-tab-s10-ultra-512gb",
@@ -1349,7 +2195,46 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsung.com/in/"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 14.6,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": "Android 14.0",
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": "dimensity",
+      "ramGB": [
+        12,
+        16
+      ],
+      "storageGB": [
+        256,
+        512,
+        1024,
+        1536
+      ],
+      "cameraMP": [
+        13,
+        8,
+        13,
+        8
+      ],
+      "waterResistance": null,
+      "specialFeatures": [
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-tab-s10-ultra-256gb",
@@ -1401,7 +2286,46 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsung.com/in/"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 14.6,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": "Android 14.0",
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": "dimensity",
+      "ramGB": [
+        12,
+        16
+      ],
+      "storageGB": [
+        256,
+        512,
+        1024,
+        1536
+      ],
+      "cameraMP": [
+        13,
+        8,
+        13,
+        8
+      ],
+      "waterResistance": null,
+      "specialFeatures": [
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-tab-s10-256gb",
@@ -1453,7 +2377,31 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsung.com/in/"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-tab-s10-128gb",
@@ -1505,7 +2453,31 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsung.com/in/"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-tab-s9-ultra-512gb",
@@ -1557,7 +2529,38 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9-ultra"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 14.6,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": null,
+      "batteryMah": null,
+      "os": "Android 13.0",
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": "snapdragon",
+      "ramGB": [
+        12,
+        16
+      ],
+      "storageGB": [
+        256,
+        512,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-tab-s9-ultra-256gb",
@@ -1609,7 +2612,38 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9-ultra"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 14.6,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": null,
+      "batteryMah": null,
+      "os": "Android 13.0",
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": "snapdragon",
+      "ramGB": [
+        12,
+        16
+      ],
+      "storageGB": [
+        256,
+        512,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-tab-s9-256gb",
@@ -1661,7 +2695,38 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 11,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": null,
+      "batteryMah": 8400,
+      "os": "Android 13.0",
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": "snapdragon",
+      "ramGB": [
+        8,
+        12
+      ],
+      "storageGB": [
+        128,
+        256,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-tab-s9-128gb",
@@ -1713,7 +2778,38 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 11,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": null,
+      "batteryMah": 8400,
+      "os": "Android 13.0",
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": "snapdragon",
+      "ramGB": [
+        8,
+        12
+      ],
+      "storageGB": [
+        128,
+        256,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-tab-s8-plus-256gb",
@@ -1765,7 +2861,34 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s8-plus"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 12.4,
+      "displayType": "Super AMOLED",
+      "refreshRate": 120,
+      "resolution": null,
+      "batteryMah": null,
+      "os": "Android 12.0",
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [
+        256,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-tab-s8-256gb",
@@ -1817,7 +2940,34 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s8"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 11,
+      "displayType": "LCD",
+      "refreshRate": 120,
+      "resolution": null,
+      "batteryMah": 8000,
+      "os": "Android 12.0",
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": true,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [
+        256,
+        1024
+      ],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-tab-a9-plus-128gb",
@@ -1869,7 +3019,31 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9-plus"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-tab-a9-plus-64gb",
@@ -1921,7 +3095,31 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9-plus"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-tab-a9-128gb",
@@ -1973,7 +3171,31 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-watch8-40mm",
@@ -2025,7 +3247,34 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch8"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 1.47,
+      "displayType": "Super AMOLED",
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 435,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": true,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "exynos",
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [
+        "Wireless charging",
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-watch8-44mm",
@@ -2077,7 +3326,34 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch8"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 1.47,
+      "displayType": "Super AMOLED",
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 435,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": true,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "exynos",
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [
+        "Wireless charging",
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-watch8-classic-46mm",
@@ -2129,7 +3405,36 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch8-classic"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 1.34,
+      "displayType": "Super AMOLED",
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 445,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": true,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "exynos",
+      "ramGB": [],
+      "storageGB": [
+        64
+      ],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [
+        "Wireless charging",
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-watch7-40mm",
@@ -2181,7 +3486,34 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch7"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 1.5,
+      "displayType": "Super AMOLED",
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 425,
+      "os": null,
+      "weightGrams": 33.8,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": true,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "exynos",
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [
+        "Wireless charging",
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-watch7-44mm",
@@ -2233,7 +3565,34 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch7"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 1.5,
+      "displayType": "Super AMOLED",
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 425,
+      "os": null,
+      "weightGrams": 33.8,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": true,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "exynos",
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [
+        "Wireless charging",
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-watch6-40mm",
@@ -2285,7 +3644,34 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 1.5,
+      "displayType": "Super AMOLED",
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 425,
+      "os": null,
+      "weightGrams": 33.3,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": true,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "exynos",
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [
+        "Wireless charging",
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-watch6-44mm",
@@ -2337,7 +3723,34 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 1.5,
+      "displayType": "Super AMOLED",
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 425,
+      "os": null,
+      "weightGrams": 33.3,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": true,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "exynos",
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [
+        "Wireless charging",
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-watch6-classic-43mm",
@@ -2389,7 +3802,34 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6-classic"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 1.5,
+      "displayType": "Super AMOLED",
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 425,
+      "os": null,
+      "weightGrams": 59,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": true,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "exynos",
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [
+        "Wireless charging",
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-watch6-classic-47mm",
@@ -2441,7 +3881,34 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6-classic"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 1.5,
+      "displayType": "Super AMOLED",
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 425,
+      "os": null,
+      "weightGrams": 59,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": true,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "exynos",
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [
+        "Wireless charging",
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-watch5-pro-45mm",
@@ -2493,7 +3960,34 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch5-pro"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": "Super AMOLED",
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 590,
+      "os": null,
+      "weightGrams": 46.5,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": true,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "exynos",
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [
+        "Wireless charging",
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-watch5-40mm",
@@ -2545,7 +4039,34 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch5"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": "Super AMOLED",
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 410,
+      "os": null,
+      "weightGrams": 33.5,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": true,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "exynos",
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [
+        "Wireless charging",
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-watch4-classic-46mm",
@@ -2597,7 +4118,34 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch4-classic"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": "Super AMOLED",
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 361,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": true,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "exynos",
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [
+        "Wireless charging",
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-watch-fe-40mm",
@@ -2649,7 +4197,34 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch-fe"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": 1.2,
+      "displayType": "Super AMOLED",
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 247,
+      "os": null,
+      "weightGrams": 26.6,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": true,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "exynos",
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [
+        "Wireless charging",
+        "IP68"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-buds4-pro",
@@ -2701,7 +4276,33 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds4-pro"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": "IP57",
+      "specialFeatures": [
+        "IP57"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-buds4",
@@ -2753,7 +4354,33 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds4"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": "IP54",
+      "specialFeatures": [
+        "IP54"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-buds3-pro",
@@ -2805,7 +4432,33 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": "IP57",
+      "specialFeatures": [
+        "IP57"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-buds3",
@@ -2857,7 +4510,33 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": "IP57",
+      "specialFeatures": [
+        "IP57"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-buds3-fe",
@@ -2909,7 +4588,33 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": "IP54",
+      "specialFeatures": [
+        "IP54"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-buds2-pro",
@@ -2961,7 +4666,33 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": null,
+      "weightGrams": 5.5,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": "IPX7",
+      "specialFeatures": [
+        "IPX7"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "galaxy-buds-fe",
@@ -3013,7 +4744,31 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [],
+      "codEligible": true
+    },
+    "codEligible": true
   },
   {
     "slug": "gear-iconx",
@@ -3065,6 +4820,30 @@
         "licence": "Samsung official imagery",
         "source": "https://www.samsungmobilepress.com/media-assets/gear-iconx"
       }
-    ]
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": null,
+      "os": null,
+      "weightGrams": null,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": null,
+      "specialFeatures": [],
+      "codEligible": true
+    },
+    "codEligible": true
   }
 ]

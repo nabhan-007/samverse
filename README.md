@@ -64,6 +64,11 @@ images are Samsung's own press photography and are for this learning demo only
 `R2_*` keys in `backend/.env` are blank, uploads also stay on local disk; filling
 all five switches new uploads to R2.
 
+Each product also carries scraped specs (display, battery, network, RAM/ROM,
+camera, OS, weight, special features) from Samsung Mobile Press. The storefront
+uses them for an Amazon-style left-hand facet sidebar with live counts; every
+product is seeded cash-on-delivery eligible.
+
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`, password
 `Test@1234`) so the pager has three pages at 10 rows. They are filler accounts,
 not demo logins. With the four existing accounts the table totals 25.

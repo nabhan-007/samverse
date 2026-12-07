@@ -135,22 +135,24 @@ Decided 5 Dec: a seeded catalogue is acceptable for the review, and the mentor's
 - [x] 7 Dec: widened the catalogue to 59 products — 25 phones, 13 tablets, 13
       watches and 8 earbuds — using 42 image families so storage and size
       variants share one clean three-image set.
-- [x] 7 Dec: no product exists only to show a colour. Colour variants were
-      collapsed into one row; a separate product is only justified when the
-      price changes (storage and size). Earbuds stop at 8 distinct models —
-      Samsung has no more models with usable official press images, so the
-      earlier 10-per-category target is not met there on purpose.
+- [x] 7 Dec: colour-only rows were collapsed. Final rule (7 Dec, after review):
+      one product per model with a variant picker — colour swatches do not
+      change price, RAM/ROM options do, and a special-edition colour with a
+      real price change gets its own product. Earbuds stop at 8 distinct models
+      — Samsung has no more with usable official press images, so the earlier
+      10-per-category target is not met there on purpose.
 - [x] 7 Dec: product images use `object-contain` on a light panel in the grid,
       detail gallery, thumbnails and related strip, so the whole device is
       visible instead of being cropped. Rating appears only once reviews exist.
-      Design direction: borrow Samsung's light image panel, centred product and
-      restrained typography; skip colour swatches and Compare, which would make
-      the storefront feel less like Amazon or Flipkart. Keep their familiar
-      search, filters, discount badge, strike-through MRP and price.
+      Design direction: borrow Samsung's light image panel and centred product,
+      but keep Samverse lively — no grey, lifeless clone. Amazon is the model
+      for the left-side facet sidebar, the product detail layout, search, price
+      presentation and discount badges. Skip Samsung's colour swatches and
+      Compare control, which would make the storefront feel unlike Amazon.
 - [ ] Before any public deployment, replace the copyrighted Samsung photos with
       licensed equivalents; the manifest is the single file to edit.
 
-Done: `npm run seed:catalog` produces a browsable 61-product catalogue; verified
+Done: `npm run seed:catalog` produces a browsable 59-product catalogue; verified
 headful at 1440×900 and 390×844 with no broken images or horizontal overflow.
 
 ## 8. Product-wise discount (automatic sale price)
@@ -180,10 +182,16 @@ and a coupon still stacks on top without a negative total.
 `Product` holds one `price`, `stock` and image set. Real devices come in variants
 (colour, storage, RAM) that each need their own price, stock and photos.
 
+Decision 7 Dec: this is the answer to "don't deceive the buyer". One product per
+model with a variant picker. Colour swatches change the photo but not the price;
+RAM/ROM options change the price and are expected to. A colour that is a special
+edition with a real price change is the only case that gets its own product row.
+
 - [ ] Add a `Variant` model: `product`, `sku`, `attributes` (e.g. colour and
       storage), `mrp`, `price`, `stock`, `images`, `status`.
 - [ ] Keep the first variant as the default so existing products and cart lines
-      keep working; migrate the seven seeded products into one variant each.
+      keep working; migrate the 59 seeded products into one variant each, then
+      merge the storage/size rows into their parent model.
 - [ ] Cart line gains `variantId`; stock decrement and coupon product/category
       scope follow the variant's parent product.
 - [ ] Detail page gets a variant picker that swaps gallery and price; the
@@ -207,6 +215,26 @@ Not needed for the review, but hardening later: add a unique index on
 `coupon + user + orderRef`, and wrap the stock decrement, `CouponUse.insertMany`
 and `usedCount` increment in a transaction so a failed checkout cannot
 double-count one of them.
+
+## 11. Settings page — Flipkart pass, 7 Dec
+
+- [ ] Study Flipkart's account/settings screens (profile, addresses, payments,
+      notifications, privacy, order preferences) and note what Samverse lacks.
+- [ ] Borrow the information architecture and save/cancel behaviour, not the
+      visual skin. Keep the existing Samverse identity and React patterns.
+- [ ] Record the ranked shortlist here before building; at most five changes in
+      the first pass.
+
+Done when: the settings page has been compared against Flipkart and at least one
+ranked improvement is built or rejected with a reason.
+
+## 12. Cash-on-delivery control in admin settings
+
+- [x] 7 Dec: `Product.codEligible` exists, seeded `true` for every product as the
+      user asked. The listing card shows "Cash on delivery".
+- [ ] Add a toggle in admin product edit (and optionally a bulk setting) so the
+      flag can be changed without touching the manifest or database directly.
+- [ ] Decide later whether it belongs per product, per category or globally.
 
 ## Cart and wishlist wiring — done 5 Dec
 
