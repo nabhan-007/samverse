@@ -74,7 +74,13 @@
         512,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        50,
+        200,
+        50,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -162,7 +168,13 @@
         512,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        50,
+        200,
+        50,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -249,7 +261,12 @@
         256,
         512
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        12,
+        50,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -337,7 +354,12 @@
         256,
         512
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        12,
+        50,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -425,7 +447,12 @@
         256,
         512
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        12,
+        50,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -513,7 +540,13 @@
         512,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        12,
+        200,
+        50,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -602,7 +635,13 @@
         512,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        12,
+        200,
+        50,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -689,7 +728,12 @@
         256,
         512
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        12,
+        50,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -777,7 +821,12 @@
         256,
         512
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        12,
+        50,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -865,7 +914,12 @@
         256,
         512
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        12,
+        50,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -954,7 +1008,13 @@
         512,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        12,
+        200,
+        10,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -1043,7 +1103,13 @@
         512,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        12,
+        200,
+        10,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -1130,7 +1196,12 @@
         256,
         512
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        12,
+        50,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -1218,7 +1289,12 @@
         256,
         512
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        12,
+        50,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -1308,7 +1384,13 @@
         512,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        12,
+        108,
+        10,
+        10,
+        40
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -1394,7 +1476,13 @@
         256,
         512
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        40,
+        12,
+        108,
+        10,
+        10
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -1479,7 +1567,12 @@
         512,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        10,
+        4,
+        12,
+        50
+      ],
       "waterResistance": "IP48",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -1564,7 +1657,12 @@
         512,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        10,
+        4,
+        12,
+        50
+      ],
       "waterResistance": "IP48",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -1648,7 +1746,11 @@
         256,
         512
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        10,
+        12,
+        50
+      ],
       "waterResistance": "IP48",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -1732,7 +1834,11 @@
         256,
         512
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        10,
+        12,
+        50
+      ],
       "waterResistance": "IP48",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -1817,7 +1923,12 @@
         512,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        10,
+        4,
+        12,
+        50
+      ],
       "waterResistance": "IPX8",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -1901,7 +2012,10 @@
         256,
         512
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        10,
+        12
+      ],
       "waterResistance": "IPX8",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -1986,7 +2100,12 @@
         512,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        10,
+        4,
+        12,
+        50
+      ],
       "waterResistance": "IPX8",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -2071,7 +2190,10 @@
         256,
         512
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        10,
+        12
+      ],
       "waterResistance": "IPX8",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -2158,7 +2280,12 @@
         256,
         512
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        12,
+        50,
+        10,
+        12
+      ],
       "waterResistance": "IP68",
       "specialFeatures": [
         "Wireless PowerShare",
@@ -2585,7 +2712,10 @@
         512,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        13,
+        8
+      ],
       "waterResistance": null,
       "specialFeatures": [],
       "codEligible": true
@@ -2669,7 +2799,10 @@
         512,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        13,
+        8
+      ],
       "waterResistance": null,
       "specialFeatures": [],
       "codEligible": true
@@ -2753,7 +2886,9 @@
         256,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        13
+      ],
       "waterResistance": null,
       "specialFeatures": [],
       "codEligible": true
@@ -2837,7 +2972,9 @@
         256,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        13
+      ],
       "waterResistance": null,
       "specialFeatures": [],
       "codEligible": true
@@ -2917,7 +3054,10 @@
         256,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        13,
+        6
+      ],
       "waterResistance": null,
       "specialFeatures": [],
       "codEligible": true
@@ -2997,7 +3137,10 @@
         256,
         1024
       ],
-      "cameraMP": [],
+      "cameraMP": [
+        13,
+        6
+      ],
       "waterResistance": null,
       "specialFeatures": [],
       "codEligible": true
