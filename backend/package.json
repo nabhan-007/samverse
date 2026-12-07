@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "node --watch src/server.js",
+    "test": "node --test tests/money-path.test.js",
     "seed:admin": "node src/utils/seedAdmin.js",
     "seed:categories": "node src/utils/seedCategories.js",
     "seed:catalog": "node src/utils/seedCatalog.js",

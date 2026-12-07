@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const Coupon = require("../models/couponModel");
 const CouponUse = require("../models/couponUseModel");
 const Cart = require("../models/cartModel");
+const Product = require("../models/productModel");
 const Address = require("../models/addressModel");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -247,35 +248,67 @@ const checkout = async (userId, body) => {
   if (result.rejected.length) fail(result.rejected[0].reason, 400);
 
   const orderRef = `SV-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
-  for (const line of result.items) {
-    const updated = await require("../models/productModel").findByIdAndUpdate(
-      line.productId,
-      { $inc: { stock: -line.quantity } },
-      { new: true },
-    );
-    if (!updated || updated.stock < 0) fail(`${line.name} is out of stock`, 400);
-  }
-  await CouponUse.insertMany(
-    result.discounts.map((discount) => ({
-      coupon: discount.couponId,
-      user: userId,
-      orderRef,
-    })),
-  );
-  for (const discount of result.discounts)
-    await Coupon.findByIdAndUpdate(discount.couponId, { $inc: { usedCount: 1 } });
+  const reservedLines = [];
+  const incrementedCouponIds = [];
 
-  await Cart.findOneAndUpdate(
-    { user: userId },
-    {
-      $set: {
-        items: [],
-        couponCodes: (body.codes || []).map((code) => String(code).trim().toUpperCase()),
-        addressId: body.addressId || null,
+  try {
+    for (const line of result.items) {
+      const updated = await Product.findOneAndUpdate(
+        { _id: line.productId, stock: { $gte: line.quantity } },
+        { $inc: { stock: -line.quantity } },
+        { returnDocument: "after" },
+      );
+      if (!updated) fail(`${line.name} is out of stock`, 400);
+      reservedLines.push(line);
+    }
+
+    if (result.discounts.length) {
+      await CouponUse.insertMany(
+        result.discounts.map((discount) => ({
+          coupon: discount.couponId,
+          user: userId,
+          orderRef,
+        })),
+      );
+    }
+
+    for (const discount of result.discounts) {
+      const coupon = await Coupon.findById(discount.couponId).select("maxUses");
+      if (!coupon) fail(`${discount.code} is no longer available`, 400);
+      const filter = { _id: discount.couponId };
+      if (coupon.maxUses !== null && coupon.maxUses !== undefined)
+        filter.usedCount = { $lt: coupon.maxUses };
+      const updated = await Coupon.findOneAndUpdate(filter, { $inc: { usedCount: 1 } }, { returnDocument: "after" });
+      if (!updated) fail(`${discount.code} has reached its usage limit`, 400);
+      incrementedCouponIds.push(discount.couponId);
+    }
+
+    const clearedCart = await Cart.findOneAndUpdate(
+      { user: userId },
+      {
+        $set: {
+          items: [],
+          couponCodes: (body.codes || []).map((code) => String(code).trim().toUpperCase()),
+          addressId: body.addressId || null,
+        },
       },
-    },
-  );
-  return { orderRef, ...result };
+      { returnDocument: "after" },
+    );
+    if (!clearedCart) fail("Your cart is empty", 400);
+
+    return { orderRef, ...result };
+  } catch (error) {
+    if (result.discounts.length) {
+      await CouponUse.deleteMany({ orderRef }).catch(() => {});
+    }
+    for (const couponId of [...incrementedCouponIds].reverse()) {
+      await Coupon.findByIdAndUpdate(couponId, { $inc: { usedCount: -1 } }).catch(() => {});
+    }
+    for (const line of [...reservedLines].reverse()) {
+      await Product.findByIdAndUpdate(line.productId, { $inc: { stock: line.quantity } }).catch(() => {});
+    }
+    throw error;
+  }
 };
 
 module.exports = {

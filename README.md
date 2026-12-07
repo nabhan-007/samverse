@@ -80,7 +80,16 @@ it in the admin product editor; `GET /products/home` feeds the page.
 Carts live in their own `carts` collection, not on the User document. Signed-in
 users get one cart by user id; guests get a server cart keyed by an
 `x-cart-session` header, merged on login. `src/utils/migrateCarts.js` is a
-one-off for old `User.cart` rows and is safe to rerun.
+one-off for old `User.cart` rows and is safe to rerun. Checkout reserves stock
+conditionally and rolls back stock/coupon writes if a later write fails.
+
+Backend money-path tests use Node's built-in test runner against MongoDB and
+clean up their disposable fixtures:
+
+```powershell
+cd backend
+npm test
+```
 
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`, password
 `Test@1234`) so the pager has three pages at 10 rows. They are filler accounts,
