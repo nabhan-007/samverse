@@ -65,6 +65,7 @@ const CATEGORIES = [
           specs: item.specs || {},
           codEligible: item.codEligible !== false,
           homePlacement: item.homePlacement || "none",
+          dealEndsAt: item.dealEndsAt ? new Date(item.dealEndsAt) : null,
           status: "active",
         },
       },

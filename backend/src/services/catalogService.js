@@ -27,6 +27,7 @@ const productView = (product) => ({
   stock: product.stock,
   highlights: product.highlights,
   homePlacement: product.homePlacement || "none",
+  dealEndsAt: product.dealEndsAt || null,
   rating: product.rating,
   specs: product.specs || {},
   codEligible: product.codEligible !== false,
@@ -169,11 +170,12 @@ const listProducts = async (query = {}) => {
           _featuredRank: {
             $switch: {
               branches: [
-                { case: { $eq: ["$homePlacement", "featured"] }, then: 0 },
-                { case: { $eq: ["$homePlacement", "hero"] }, then: 1 },
-                { case: { $eq: ["$homePlacement", "bestseller"] }, then: 2 },
+                { case: { $eq: ["$homePlacement", "deal"] }, then: 0 },
+                { case: { $eq: ["$homePlacement", "featured"] }, then: 1 },
+                { case: { $eq: ["$homePlacement", "hero"] }, then: 2 },
+                { case: { $eq: ["$homePlacement", "bestseller"] }, then: 3 },
               ],
-              default: 3,
+              default: 4,
             },
           },
         },
@@ -245,10 +247,23 @@ const listHome = async () => {
       .limit(limit);
     return docs.map(productView);
   };
+  const now = new Date();
+  const dealDocs = await Product.find({
+    status: "active",
+    homePlacement: "deal",
+    $or: [{ dealEndsAt: null }, { dealEndsAt: { $gt: now } }],
+  }).populate("category", "name slug");
+  dealDocs.sort((a, b) => {
+    if (!a.dealEndsAt && !b.dealEndsAt) return b.createdAt - a.createdAt;
+    if (!a.dealEndsAt) return 1;
+    if (!b.dealEndsAt) return -1;
+    return new Date(a.dealEndsAt) - new Date(b.dealEndsAt) || b.createdAt - a.createdAt;
+  });
+
   const [hero, featured, bestsellers, categories] = await Promise.all([
     pick("hero", 1), pick("featured", 4), pick("bestseller", 4), listCategories(),
   ]);
-  return { hero: hero[0] || null, featured, bestsellers, categories };
+  return { hero: hero[0] || null, featured, bestsellers, deal: dealDocs[0] ? productView(dealDocs[0]) : null, categories };
 };
 
 module.exports = { listProducts, listCategories, getProduct, listHome };

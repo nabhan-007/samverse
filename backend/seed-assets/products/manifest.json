@@ -524,7 +524,8 @@
       "codEligible": true
     },
     "codEligible": true,
-    "homePlacement": "bestseller"
+    "homePlacement": "deal",
+    "dealEndsAt": "2026-12-25T23:59:59+05:30"
   },
   {
     "slug": "galaxy-s24-ultra-512gb",
@@ -2168,7 +2169,7 @@
       "codEligible": true
     },
     "codEligible": true,
-    "homePlacement": "none"
+    "homePlacement": "bestseller"
   },
   {
     "slug": "galaxy-tab-s10-ultra-512gb",

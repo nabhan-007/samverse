@@ -34,6 +34,7 @@ const productView = (product) => ({
   status: product.status,
   codEligible: product.codEligible !== false,
   homePlacement: product.homePlacement || "none",
+  dealEndsAt: product.dealEndsAt || null,
   createdAt: product.createdAt,
 });
 
@@ -63,6 +64,15 @@ const parseHighlights = (raw) => {
     .map((s) => s.trim())
     .filter(Boolean)
     .slice(0, 10);
+};
+
+const PLACEMENTS = ["hero", "featured", "bestseller", "deal"];
+
+const parseDealEndsAt = (raw) => {
+  if (!raw) return null;
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) fail("Deal end date is invalid", 400);
+  return date;
 };
 
 const saveFiles = (files = []) =>
@@ -130,9 +140,8 @@ const createProduct = async (body, files) => {
     stock: Number(body.stock),
     highlights: parseHighlights(body.highlights),
     codEligible: body.codEligible === true || body.codEligible === "true",
-    homePlacement: ["hero", "featured", "bestseller"].includes(body.homePlacement)
-      ? body.homePlacement
-      : "none",
+    homePlacement: PLACEMENTS.includes(body.homePlacement) ? body.homePlacement : "none",
+    dealEndsAt: PLACEMENTS.includes(body.homePlacement) && body.homePlacement === "deal" ? parseDealEndsAt(body.dealEndsAt) : null,
   });
   return productView(product);
 };
@@ -171,9 +180,8 @@ const updateProduct = async (id, body, files) => {
   product.stock = Number(body.stock);
   product.highlights = parseHighlights(body.highlights);
   product.codEligible = body.codEligible === true || body.codEligible === "true";
-  product.homePlacement = ["hero", "featured", "bestseller"].includes(body.homePlacement)
-    ? body.homePlacement
-    : "none";
+  product.homePlacement = PLACEMENTS.includes(body.homePlacement) ? body.homePlacement : "none";
+  product.dealEndsAt = product.homePlacement === "deal" ? parseDealEndsAt(body.dealEndsAt) : null;
   await product.save();
 
   await Promise.all(removed.map((publicId) => imageStore.remove(publicId).catch(() => {})));
