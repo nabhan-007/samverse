@@ -150,11 +150,13 @@ export default function ResetPassword() {
         {verified && (
           <div className="mt-6 space-y-4">
             <div>
-              <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
+              <label htmlFor="reset-password" className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
                 New password
               </label>
               <div className="relative">
                 <input
+                  id="reset-password"
+                  autoComplete="new-password"
                   type={show ? "text" : "password"}
                   value={password}
                   onChange={(e) => {
@@ -182,10 +184,12 @@ export default function ResetPassword() {
             </div>
 
             <div>
-              <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
+              <label htmlFor="reset-confirm" className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
                 Confirm password
               </label>
               <input
+                id="reset-confirm"
+                autoComplete="new-password"
                 type={show ? "text" : "password"}
                 value={confirmPassword}
                 onChange={(e) => {

@@ -298,7 +298,7 @@ export default function ProductListing() {
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
               {products.map((product) => (
                 <Link key={product._id} to={`/products/${product._id}`} className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                  <div className="relative aspect-square overflow-hidden bg-slate-50 p-4">
+                  <div className="relative aspect-square overflow-hidden bg-white p-3">
                     <img src={assetUrl(product.images[0]?.url)} alt={product.name} loading="lazy" className="h-full w-full object-contain transition duration-300 group-hover:scale-105" />
                     {product.discountPercent > 0 && (
                       <span className="absolute left-2 top-2 rounded-full bg-[#c1121f] px-2 py-0.5 text-[10px] font-bold text-white">{product.discountPercent}% off</span>

@@ -43,14 +43,16 @@ const inputClass = (error) =>
       : "border-slate-300 focus:border-brand focus:ring-brand/15"
   }`;
 
-function Field({ label, name, type = "text", placeholder, value, error, onChange, onBlur, right }) {
+function Field({ label, name, type = "text", placeholder, value, error, onChange, onBlur, right, autoComplete }) {
   return (
     <div>
-      <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
+      <label htmlFor={name} className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
         {label}
       </label>
       <div className="relative">
         <input
+          id={name}
+          autoComplete={autoComplete}
           name={name}
           type={type}
           value={value}
@@ -129,6 +131,7 @@ export default function SignUp() {
           <Field
             label="Full name"
             name="name"
+            autoComplete="name"
             placeholder="Rahul Sharma"
             value={form.name}
             error={errors.name}
@@ -139,6 +142,7 @@ export default function SignUp() {
           <Field
             label="Phone number"
             name="phone"
+            autoComplete="tel"
             type="tel"
             placeholder="98765 43210"
             value={form.phone}
@@ -151,6 +155,7 @@ export default function SignUp() {
             <Field
               label="Email address"
               name="email"
+              autoComplete="email"
               type="email"
               placeholder="name@example.com"
               value={form.email}
@@ -163,6 +168,7 @@ export default function SignUp() {
           <Field
             label="Password"
             name="password"
+            autoComplete="new-password"
             type={show ? "text" : "password"}
             placeholder="At least 8 characters"
             value={form.password}
@@ -183,6 +189,7 @@ export default function SignUp() {
           <Field
             label="Confirm password"
             name="confirmPassword"
+            autoComplete="new-password"
             type={show ? "text" : "password"}
             placeholder="Repeat your password"
             value={form.confirmPassword}

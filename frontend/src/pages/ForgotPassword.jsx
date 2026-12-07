@@ -44,10 +44,12 @@ export default function ForgotPassword() {
         )}
 
         <div>
-          <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
+          <label htmlFor="forgot-email" className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
             Email address
           </label>
           <input
+            id="forgot-email"
+            autoComplete="email"
             type="email"
             name="email"
             value={email}
