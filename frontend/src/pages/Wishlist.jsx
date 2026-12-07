@@ -61,7 +61,7 @@ export default function Wishlist() {
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {items.map((item) => (
             <div key={item.productId} className="flex gap-4 rounded-2xl border border-slate-200/80 bg-white p-4">
-              <img src={assetUrl(item.image)} alt={item.name} className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+              <img src={assetUrl(item.image)} alt={item.name} className="h-24 w-24 shrink-0 rounded-xl border border-slate-100 bg-white object-contain p-1" />
               <div className="min-w-0 flex-1">
                 <Link to={`/products/${item.productId}`} className="truncate text-sm font-semibold text-ink hover:text-brand">{item.name}</Link>
                 <p className="mt-0.5 text-sm font-bold text-brand">₹{item.price}</p>

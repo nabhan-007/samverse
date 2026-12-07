@@ -185,7 +185,7 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
           <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-5">
             {slots.map((slot, index) => (
               <div key={slot.publicId || slot.url} className="relative overflow-hidden rounded-lg border border-slate-200">
-                <img src={slot.url} alt={`Image ${index + 1}`} className="h-20 w-full object-cover" />
+                <img src={slot.url} alt={`Image ${index + 1}`} className="h-20 w-full bg-white object-contain p-1" />
                 <span className="absolute left-1 top-1 rounded bg-black/60 px-1.5 text-[10px] text-white">{index === 0 ? "1 · Primary" : index + 1}</span>
                 <div className="flex justify-between bg-slate-50 p-1">
                   <button type="button" onClick={() => move(index, -1)} aria-label="Move left" className="px-1 text-slate-500">←</button>
@@ -386,7 +386,7 @@ export default function AdminProducts() {
                   <tr key={product._id} className="border-t border-slate-100 hover:bg-slate-50/70">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        {product.images[0] && <img src={product.images[0].url} alt="" className="h-10 w-10 rounded-lg object-cover" />}
+                        {product.images[0] && <img src={product.images[0].url} alt="" className="h-10 w-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5" />}
                         <div><p className="font-medium text-slate-900">{product.name}</p><p className="text-xs text-slate-400">{product.images.length} images · {joined(product.createdAt)}</p></div>
                       </div>
                     </td>

@@ -156,6 +156,12 @@ Decided 5 Dec: a seeded catalogue is acceptable for the review, and the mentor's
 - [x] 7 Dec: product images use `object-contain` on a light panel in the grid,
       detail gallery, thumbnails and related strip, so the whole device is
       visible instead of being cropped. Rating appears only once reviews exist.
+- [x] 7 Dec: white studio margins auto-trimmed from 98 of 126 seed images
+      (content-bbox crop with padding); trimmed copies replaced the seed assets
+      and were re-uploaded to the same R2 keys. Media panels are now pure white
+      with tighter padding, so products render larger in the same card size.
+      Auth pages gained a product-showcase panel, associated labels, and
+      correct `autocomplete` values.
       Design direction: borrow Samsung's light image panel and centred product,
       but keep Samverse lively — no grey, lifeless clone. Amazon is the model
       for the left-side facet sidebar, the product detail layout, search, price

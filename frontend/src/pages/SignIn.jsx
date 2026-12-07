@@ -62,10 +62,12 @@ export default function SignIn() {
         )}
 
         <div>
-          <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
+          <label htmlFor="signin-email" className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
             Email address
           </label>
           <input
+            id="signin-email"
+            autoComplete="email"
             name="email"
             type="email"
             value={form.email}
@@ -76,11 +78,13 @@ export default function SignIn() {
         </div>
 
         <div>
-          <label className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
+          <label htmlFor="signin-password" className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
             Password
           </label>
           <div className="relative">
             <input
+              id="signin-password"
+              autoComplete="current-password"
               name="password"
               type={show ? "text" : "password"}
               value={form.password}

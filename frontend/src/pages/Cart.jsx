@@ -180,7 +180,7 @@ export default function Cart() {
           <div className="space-y-3">
             {shown.map((item) => (
               <div key={item.productId || item._id} className="flex gap-4 rounded-2xl border border-slate-200/80 bg-white p-4">
-                <img src={assetUrl(item.image || item.images?.[0]?.url)} alt={item.name} className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+                <img src={assetUrl(item.image || item.images?.[0]?.url)} alt={item.name} className="h-24 w-24 shrink-0 rounded-xl border border-slate-100 bg-white object-contain p-1" />
                 <div className="min-w-0 flex-1">
                   <Link to={`/products/${item.productId || item._id}`} className="truncate text-sm font-semibold text-ink hover:text-brand">{item.name}</Link>
                   <p className="mt-0.5 text-sm font-bold text-brand">₹{item.price}</p>

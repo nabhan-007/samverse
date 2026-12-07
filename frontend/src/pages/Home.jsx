@@ -54,7 +54,7 @@ function ProductCard({ product, user }) {
   };
   return (
     <Link to={`/products/${product._id}`} className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <div className="relative rounded-xl bg-[#f5f7fa] p-3">
+      <div className="relative rounded-xl bg-white p-2">
         <img src={assetUrl(product.images[0]?.url)} alt={product.name} loading="lazy" className="mx-auto h-40 w-full object-contain" />
         {product.discountPercent > 0 && (
           <span className="absolute left-2 top-2 rounded-full bg-[#c1121f] px-2 py-0.5 text-[10px] font-bold text-white">{product.discountPercent}% off</span>
@@ -157,7 +157,7 @@ export default function Home() {
         <div className="relative flex justify-center md:justify-end">
           <div className="absolute inset-x-6 bottom-2 h-24 rounded-full bg-brand/10 blur-2xl" />
           {hero?.images?.[0] ? (
-            <img src={assetUrl(hero.images[0].url)} alt={hero.name} className="relative h-64 w-auto object-contain md:h-[340px]" />
+            <img src={assetUrl(hero.images[0].url)} alt={hero.name} className="relative h-64 w-auto max-w-full rounded-3xl bg-white object-contain p-4 shadow-xl md:h-[340px]" />
           ) : (
             <div className="relative h-64 w-64 rounded-3xl bg-white/60 md:h-[340px]" />
           )}
@@ -166,9 +166,9 @@ export default function Home() {
 
       <section className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
         {categories.map((c) => (
-          <Link key={c._id} to={`/products?category=${c.slug}`} className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white py-6 shadow-sm transition hover:border-brand/40 hover:shadow-md">
-            <span className="grid h-14 w-14 place-items-center rounded-full bg-[#eef2f8] text-brand">{categoryIcon(categoryKind(c.slug))}</span>
-            <span className="text-[15px] font-medium text-ink">{c.name}</span>
+          <Link key={c._id} to={`/products?category=${c.slug}`} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm transition hover:border-brand/40 hover:shadow-md">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#eef2f8] text-brand">{categoryIcon(categoryKind(c.slug))}</span>
+            <span className="text-[15px] font-semibold text-ink">{c.name}</span>
           </Link>
         ))}
       </section>
@@ -203,7 +203,9 @@ export default function Home() {
           </div>
           <div className="hidden justify-center md:flex">
             {bestsellers[0]?.images?.[0] && (
-              <img src={assetUrl(bestsellers[0].images[0].url)} alt={bestsellers[0].name} loading="lazy" className="h-56 w-auto object-contain" />
+              <div className="rounded-2xl bg-white p-3 shadow-xl">
+                <img src={assetUrl(bestsellers[0].images[0].url)} alt={bestsellers[0].name} loading="lazy" className="h-56 w-auto object-contain" />
+              </div>
             )}
           </div>
         </div>
@@ -223,7 +225,7 @@ export default function Home() {
           <h2 className="mb-6 text-2xl font-semibold tracking-tight text-ink md:text-[28px]">Recently Viewed</h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
             {recent.map((p) => (
-              <Link key={p._id} to={`/products/${p._id}`} className="rounded-2xl bg-[#f5f7fa] p-3 transition hover:shadow-sm">
+              <Link key={p._id} to={`/products/${p._id}`} className="rounded-2xl bg-white p-3 transition hover:shadow-sm">
                 <img src={assetUrl(p.image)} alt={p.name} loading="lazy" className="mx-auto h-24 w-full object-contain" />
                 <h3 className="mt-3 truncate text-[13px] font-medium text-ink">{p.name}</h3>
                 <p className="text-xs font-semibold text-slate-600">{rupees(p.price)}</p>
