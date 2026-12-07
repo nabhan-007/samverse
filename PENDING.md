@@ -53,11 +53,19 @@ Moved from `AGENTS.md` (added 30 Nov 2026, after the M16 review). Scope widened
       the browser before upload; Cloudinary not needed.
 - [x] 5 Dec: `backend/src/utils/imageStore.js` uses R2 when all five `R2_*` keys
       are set, local disk otherwise. No code change is needed at activation.
-- [ ] Migration script for already-uploaded files: refuse to run unless all R2
-      keys exist; upload each local file using its existing `publicId` as the R2
-      key; rewrite `Product.images[].url` and `User.avatar.url` from `/uploads/…`
-      to `R2_PUBLIC_URL/<publicId>`; delete local files only after the DB write
-      succeeds (opt-in flag). Dry-run by default.
+- [x] 7 Dec: migration script written at `src/utils/migrateImagesToR2.js` with
+      `npm run migrate:r2` (dry run) and `npm run migrate:r2:apply`. It refuses to
+      run without all five keys, uploads with `publicId` as the R2 key, rewrites
+      product and avatar URLs, and removes local files only after the DB write.
+- [x] 7 Dec: bucket `samverse` created in Cloudflare; account id and bucket name
+      are in `backend/.env` (account id read from the dashboard URL in the user's
+      screenshot).
+- [ ] Waiting on the user: an R2 API token (`R2_ACCESS_KEY_ID` /
+      `R2_SECRET_ACCESS_KEY`) and a public URL (`R2_PUBLIC_URL`). The bucket
+      currently has Public Access Disabled, so an r2.dev subdomain or a custom
+      domain must be enabled and its URL copied into `.env`.
+- [ ] Run the dry run, then the apply run, and confirm the storefront images load
+      from R2 with local uploads removed.
 - [ ] Switch `userService.updateAvatar` to `imageStore` too — today it still
       writes new avatars straight to local disk, bypassing the switch.
 
