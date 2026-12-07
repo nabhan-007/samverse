@@ -53,7 +53,9 @@ export default function Header() {
 
   useEffect(() => {
     if (!user) {
-      setCounts({ cart: guestCartCount(), wishlist: 0 });
+      guestCartCount()
+        .then((cart) => setCounts({ cart, wishlist: 0 }))
+        .catch(() => setCounts({ cart: 0, wishlist: 0 }));
       return;
     }
     Promise.all([

@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const Coupon = require("../models/couponModel");
 const CouponUse = require("../models/couponUseModel");
-const User = require("../models/userModel");
+const Cart = require("../models/cartModel");
 const Address = require("../models/addressModel");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -135,12 +135,11 @@ const toggle = async (id) => {
 };
 
 const cartLines = async (userId) => {
-  const user = await User.findById(userId).populate({
-    path: "cart.product",
+  const cart = await Cart.findOne({ user: userId }).populate({
+    path: "items.product",
     select: "name images price mrp stock status category",
   });
-  if (!user) fail("User not found", 404);
-  const lines = user.cart
+  const lines = (cart?.items || [])
     .filter((line) => line.product && line.product.status === "active")
     .map((line) => ({
       productId: line.product._id,
@@ -154,7 +153,7 @@ const cartLines = async (userId) => {
   if (lines.length === 0) fail("Your cart is empty", 400);
   const oversold = lines.find((line) => line.quantity > line.stock);
   if (oversold) fail(`${oversold.name} has only ${oversold.stock} left`, 400);
-  return { user, lines, subtotal: lines.reduce((sum, line) => sum + line.lineTotal, 0) };
+  return { cart, lines, subtotal: lines.reduce((sum, line) => sum + line.lineTotal, 0) };
 };
 
 const checkCoupon = async (coupon, { subtotal, lines, address, userId, groups }) => {
@@ -203,7 +202,7 @@ const checkCoupon = async (coupon, { subtotal, lines, address, userId, groups })
 };
 
 const quote = async (userId, { addressId, codes = [] } = {}) => {
-  const { user, lines, subtotal } = await cartLines(userId);
+  const { lines, subtotal } = await cartLines(userId);
   const address = addressId
     ? await Address.findOne({ _id: addressId, userId })
     : await Address.findOne({ userId, isDefault: true }) || (await Address.findOne({ userId }).sort({ createdAt: -1 }));
@@ -266,7 +265,16 @@ const checkout = async (userId, body) => {
   for (const discount of result.discounts)
     await Coupon.findByIdAndUpdate(discount.couponId, { $inc: { usedCount: 1 } });
 
-  await User.findByIdAndUpdate(userId, { cart: [] });
+  await Cart.findOneAndUpdate(
+    { user: userId },
+    {
+      $set: {
+        items: [],
+        couponCodes: (body.codes || []).map((code) => String(code).trim().toUpperCase()),
+        addressId: body.addressId || null,
+      },
+    },
+  );
   return { orderRef, ...result };
 };
 

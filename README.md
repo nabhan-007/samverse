@@ -73,6 +73,11 @@ The home page is curated, not random: each product's `homePlacement` controls
 whether it appears as the hero, in Featured Products or in Best Sellers. Change
 it in the admin product editor; `GET /products/home` feeds the page.
 
+Carts live in their own `carts` collection, not on the User document. Signed-in
+users get one cart by user id; guests get a server cart keyed by an
+`x-cart-session` header, merged on login. `src/utils/migrateCarts.js` is a
+one-off for old `User.cart` rows and is safe to rerun.
+
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`, password
 `Test@1234`) so the pager has three pages at 10 rows. They are filler accounts,
 not demo logins. With the four existing accounts the table totals 25.

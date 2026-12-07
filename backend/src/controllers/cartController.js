@@ -21,7 +21,7 @@ module.exports = {
     cartService.removeFromCart(req.user.id, req.params.id),
   ),
   mergeGuestCart: send((req) =>
-    cartService.mergeGuestCart(req.user.id, req.body.items),
+    cartService.mergeGuestCart(req.user.id, req.body.items, req.body.sessionId),
   ),
   getWishlist: send((req) => cartService.getWishlist(req.user.id)),
   toggleWishlist: send((req) =>

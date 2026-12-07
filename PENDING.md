@@ -250,9 +250,26 @@ ranked improvement is built or rejected with a reason.
 - [ ] Optional later: a dedicated admin "Home" screen to reorder picks and set
       section limits without editing each product one by one.
 
+## 14. Separate `Cart` collection — done 7 Dec
+
+- [x] `Cart` is its own collection: sparse unique `user` and `sessionId`,
+      `items[]` (product + quantity), `couponCodes`, `addressId`, `expiresAt`.
+      `User.cart` was removed from the schema and its rows were migrated by
+      `src/utils/migrateCarts.js`.
+- [x] Guests get a server cart at `GET/POST/PATCH/DELETE /cart`, keyed by an
+      `x-cart-session` id kept in localStorage. The old localStorage item array
+      is gone; `guestCart.js` now calls the API.
+- [x] Login merges the server guest cart into the user cart and deletes the
+      guest cart on all four login paths. `couponService` reads and clears the
+      `Cart` document instead of `User.cart`.
+- [x] Verified: guest add/patch/remove, login merge, user add/set/remove, coupon
+      quote and demo checkout (cart empty afterwards, coupon use recorded).
+- [ ] Not yet used: `expiresAt`, abandoned-cart analysis, and variant ids inside
+      `items[]` — those arrive with the variants work in #9.
+
 ## Cart and wishlist wiring — done 5 Dec
 
-- [x] Guest cart in localStorage merges into `User.cart` on all four login paths
-      and the guest key is cleared afterwards.
+- [x] The server-side guest cart merges into the user's `Cart` document on all
+      four login paths and the guest row is deleted afterwards (7 Dec).
 - [x] Product detail uses the server cart for signed-in users and the guest cart
       otherwise; wishlist toggle and move-to-cart are wired.

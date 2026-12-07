@@ -1,5 +1,5 @@
 import api from "./axios";
-import { clearGuestCart, getGuestCart } from "../utils/guestCart";
+import { clearGuestCart, getGuestCart, getSessionId } from "../utils/guestCart";
 
 export const getCart = () => api.get("/user/cart").then((r) => r.data.data);
 export const addToCart = (id, quantity = 1) =>
@@ -21,16 +21,17 @@ export const toggleWishlist = (id) =>
 export const removeFromWishlist = (id) =>
   api.delete(`/user/wishlist/${id}`).then((r) => r.data.data);
 
-// Called after a successful login. The guest cart is a plain array of
-// { product, quantity }, which is the same shape the server stores.
-export const mergeGuestCart = () => {
-  const items = getGuestCart();
-  if (items.length === 0) return Promise.resolve(null);
-  return api
-    .post("/user/cart/merge", { items })
-    .then((r) => {
-      clearGuestCart();
-      return r.data.data;
-    })
-    .catch(() => null);
+// Called after a successful login: copy the server-side guest cart into the
+// user's cart, then drop the guest session.
+export const mergeGuestCart = async () => {
+  const sessionId = getSessionId();
+  const items = await getGuestCart();
+  if (items.length === 0) return null;
+  try {
+    const { data } = await api.post("/user/cart/merge", { items, sessionId });
+    clearGuestCart();
+    return data.data;
+  } catch {
+    return null;
+  }
 };

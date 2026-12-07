@@ -34,7 +34,7 @@ export default function Cart() {
         const def = (addr.addresses || addr || []).find((a) => a.isDefault);
         setAddressId((current) => current || def?._id || (addr.addresses || addr || [])[0]?._id || "");
       } else {
-        const stored = getGuestCart();
+        const stored = await getGuestCart();
         const details = await Promise.all(
           stored.map(async (item) => {
             try {
