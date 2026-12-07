@@ -125,7 +125,7 @@ export default function ProductDetail() {
         <span className="mx-2">/</span>
         <Link to="/products" className="hover:text-brand">Products</Link>
         <span className="mx-2">/</span>
-        <Link to={`/products?category=${product.category}`} className="hover:text-brand">{product.categoryName}</Link>
+        <Link to={`/products?category=${product.categorySlug || product.category}`} className="hover:text-brand">{product.categoryName}</Link>
         <span className="mx-2">/</span>
         <span className="text-slate-700">{product.name}</span>
       </nav>
