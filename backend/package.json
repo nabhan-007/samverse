@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "seed:admin": "node src/utils/seedAdmin.js",
-    "seed:categories": "node src/utils/seedCategories.js"
+    "seed:categories": "node src/utils/seedCategories.js",
+    "seed:catalog": "node src/utils/seedCatalog.js"
   },
   "keywords": [],
   "author": "",

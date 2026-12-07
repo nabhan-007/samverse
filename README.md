@@ -43,13 +43,23 @@ npm run dev            # http://localhost:5173
 ```
 
 First run only — set `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` in
-`backend/.env`, then create the staff account and some rows to page through:
+`backend/.env`, then seed the staff account, the shopper catalogue and some rows
+to page through:
 
 ```powershell
 cd backend
 npm run seed:admin
+npm run seed:categories
+npm run seed:catalog
 node src/utils/seedDemoUsers.js
 ```
+
+`seedCatalog.js` loads seven Samsung products from
+`backend/seed-assets/products/manifest.json` and copies their licensed photos
+into `backend/uploads/products/seed/`. It is idempotent: rerunning it updates the
+same rows instead of duplicating them. Image credits are in `ATTRIBUTION.md`
+beside the manifest. While the five `R2_*` keys in `backend/.env` are blank,
+uploads also stay on local disk; filling all five switches new uploads to R2.
 
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`, password
 `Test@1234`) so the pager has three pages at 10 rows. They are filler accounts,
