@@ -132,9 +132,21 @@ Decided 5 Dec: a seeded catalogue is acceptable for the review, and the mentor's
 - [x] 7 Dec: replaced the Commons set with official Samsung studio renders from
       Samsung Mobile Press media assets and Samsung India product pages. Captions
       and source URLs are in `ATTRIBUTION.md`, which marks them demo-only.
-- [x] 7 Dec: widened the catalogue to 61 products — 25 phones, 13 tablets, 13
-      watches and 10 earbuds — using 39 image families so storage, size and
-      colour variants share one clean three-image set.
+- [x] 7 Dec: widened the catalogue to 59 products — 25 phones, 13 tablets, 13
+      watches and 8 earbuds — using 42 image families so storage and size
+      variants share one clean three-image set.
+- [x] 7 Dec: no product exists only to show a colour. Colour variants were
+      collapsed into one row; a separate product is only justified when the
+      price changes (storage and size). Earbuds stop at 8 distinct models —
+      Samsung has no more models with usable official press images, so the
+      earlier 10-per-category target is not met there on purpose.
+- [x] 7 Dec: product images use `object-contain` on a light panel in the grid,
+      detail gallery, thumbnails and related strip, so the whole device is
+      visible instead of being cropped. Rating appears only once reviews exist.
+      Design direction: borrow Samsung's light image panel, centred product and
+      restrained typography; skip colour swatches and Compare, which would make
+      the storefront feel less like Amazon or Flipkart. Keep their familiar
+      search, filters, discount badge, strike-through MRP and price.
 - [ ] Before any public deployment, replace the copyrighted Samsung photos with
       licensed equivalents; the manifest is the single file to edit.
 

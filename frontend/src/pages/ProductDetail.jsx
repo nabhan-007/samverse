@@ -117,7 +117,7 @@ export default function ProductDetail() {
       <div className="mt-6 grid gap-8 lg:grid-cols-2">
         <div>
           <div
-            className="relative aspect-square overflow-hidden rounded-2xl border border-slate-200/80 bg-white"
+            className="relative aspect-square overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50 p-6"
             onMouseEnter={() => setZoom(true)}
             onMouseLeave={() => setZoom(false)}
             onMouseMove={onMove}
@@ -126,7 +126,7 @@ export default function ProductDetail() {
               src={imageUrl}
               alt={product.name}
               className="h-full w-full"
-              style={{ objectFit: "cover", transform: zoom ? "scale(1.8)" : "scale(1)", transformOrigin: origin, transition: zoom ? "transform 120ms ease-out" : "transform 200ms ease-out" }}
+              style={{ objectFit: "contain", transform: zoom ? "scale(1.8)" : "scale(1)", transformOrigin: origin, transition: zoom ? "transform 120ms ease-out" : "transform 200ms ease-out" }}
             />
             {product.discountPercent > 0 && (
               <span className="absolute left-4 top-4 rounded-full bg-[#c1121f] px-3 py-1 text-xs font-bold text-white">{product.discountPercent}% off</span>
@@ -139,9 +139,9 @@ export default function ProductDetail() {
                 key={image.publicId}
                 onClick={() => setActive(index)}
                 aria-label={`View image ${index + 1}`}
-                className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${index === active ? "border-brand" : "border-slate-200"}`}
+                className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-slate-50 p-1 ${index === active ? "border-brand" : "border-slate-200"}`}
               >
-                <img src={assetUrl(image.url)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <img src={assetUrl(image.url)} alt="" loading="lazy" className="h-full w-full object-contain" />
               </button>
             ))}
           </div>
@@ -217,7 +217,7 @@ export default function ProductDetail() {
           <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
             {data.related.map((item) => (
               <Link key={item._id} to={`/products/${item._id}`} className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:shadow-md">
-                <img src={assetUrl(item.images[0]?.url)} alt={item.name} loading="lazy" className="aspect-square w-full object-cover" />
+                <img src={assetUrl(item.images[0]?.url)} alt={item.name} loading="lazy" className="aspect-square w-full bg-slate-50 object-contain p-3" />
                 <div className="p-3">
                   <p className="truncate text-sm font-semibold text-ink">{item.name}</p>
                   <p className="mt-1 text-sm font-bold text-brand">₹{item.price}</p>

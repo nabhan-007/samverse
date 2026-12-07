@@ -2652,8 +2652,112 @@
     ]
   },
   {
-    "slug": "galaxy-buds3-pro-silver",
-    "name": "Galaxy Buds3 Pro Silver",
+    "slug": "galaxy-buds4-pro",
+    "name": "Galaxy Buds4 Pro",
+    "category": "earbuds",
+    "brand": "Samsung",
+    "mrp": 21999,
+    "price": 18999,
+    "stock": 14,
+    "highlights": [
+      "Noise cancellation",
+      "Wireless charging",
+      "Long battery life"
+    ],
+    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/buds4-pro-1.jpg",
+        "publicId": "seed-buds4-pro-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds4-pro-2.jpg",
+        "publicId": "seed-buds4-pro-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds4-pro-3.jpg",
+        "publicId": "seed-buds4-pro-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "buds4-pro-1.jpg",
+        "title": "001-galaxy-buds4pro-white-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds4-pro"
+      },
+      {
+        "file": "buds4-pro-2.jpg",
+        "title": "002-galaxy-buds4pro-white-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds4-pro"
+      },
+      {
+        "file": "buds4-pro-3.jpg",
+        "title": "003-galaxy-buds4pro-white-side.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds4-pro"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-buds4",
+    "name": "Galaxy Buds4",
+    "category": "earbuds",
+    "brand": "Samsung",
+    "mrp": 15999,
+    "price": 12999,
+    "stock": 18,
+    "highlights": [
+      "Noise cancellation",
+      "Wireless charging",
+      "Long battery life"
+    ],
+    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/buds4-1.jpg",
+        "publicId": "seed-buds4-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds4-2.jpg",
+        "publicId": "seed-buds4-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds4-3.jpg",
+        "publicId": "seed-buds4-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "buds4-1.jpg",
+        "title": "001-galaxy-buds4-white-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds4"
+      },
+      {
+        "file": "buds4-2.jpg",
+        "title": "002-galaxy-buds4-white-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds4"
+      },
+      {
+        "file": "buds4-3.jpg",
+        "title": "003-galaxy-buds4-white-side.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds4"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-buds3-pro",
+    "name": "Galaxy Buds3 Pro",
     "category": "earbuds",
     "brand": "Samsung",
     "mrp": 19999,
@@ -2704,60 +2808,8 @@
     ]
   },
   {
-    "slug": "galaxy-buds3-pro-white",
-    "name": "Galaxy Buds3 Pro White",
-    "category": "earbuds",
-    "brand": "Samsung",
-    "mrp": 19999,
-    "price": 16999,
-    "stock": 14,
-    "highlights": [
-      "Noise cancellation",
-      "Wireless charging",
-      "Long battery life"
-    ],
-    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
-    "images": [
-      {
-        "url": "/uploads/products/seed/buds3-pro-1.jpg",
-        "publicId": "seed-buds3-pro-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds3-pro-2.jpg",
-        "publicId": "seed-buds3-pro-2.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds3-pro-3.jpg",
-        "publicId": "seed-buds3-pro-3.jpg"
-      }
-    ],
-    "attribution": [
-      {
-        "file": "buds3-pro-1.jpg",
-        "title": "001-galaxy-buds3pro-silver-front.jpg",
-        "author": "Samsung Electronics",
-        "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro"
-      },
-      {
-        "file": "buds3-pro-2.jpg",
-        "title": "001-product-galaxy-buds3pro-silver.jpg",
-        "author": "Samsung Electronics",
-        "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro"
-      },
-      {
-        "file": "buds3-pro-3.jpg",
-        "title": "002-galaxy-buds3pro-silver-front-lighting.jpg",
-        "author": "Samsung Electronics",
-        "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro"
-      }
-    ]
-  },
-  {
-    "slug": "galaxy-buds3-silver",
-    "name": "Galaxy Buds3 Silver",
+    "slug": "galaxy-buds3",
+    "name": "Galaxy Buds3",
     "category": "earbuds",
     "brand": "Samsung",
     "mrp": 13999,
@@ -2808,60 +2860,8 @@
     ]
   },
   {
-    "slug": "galaxy-buds3-white",
-    "name": "Galaxy Buds3 White",
-    "category": "earbuds",
-    "brand": "Samsung",
-    "mrp": 13999,
-    "price": 10999,
-    "stock": 17,
-    "highlights": [
-      "Noise cancellation",
-      "Wireless charging",
-      "Long battery life"
-    ],
-    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
-    "images": [
-      {
-        "url": "/uploads/products/seed/buds3-1.jpg",
-        "publicId": "seed-buds3-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds3-2.jpg",
-        "publicId": "seed-buds3-2.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds3-3.jpg",
-        "publicId": "seed-buds3-3.jpg"
-      }
-    ],
-    "attribution": [
-      {
-        "file": "buds3-1.jpg",
-        "title": "001-galaxy-buds3-silver-front.jpg",
-        "author": "Samsung Electronics",
-        "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3"
-      },
-      {
-        "file": "buds3-2.jpg",
-        "title": "001-product-galaxy-buds3-white.jpg",
-        "author": "Samsung Electronics",
-        "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3"
-      },
-      {
-        "file": "buds3-3.jpg",
-        "title": "002-galaxy-buds3-silver-back.jpg",
-        "author": "Samsung Electronics",
-        "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3"
-      }
-    ]
-  },
-  {
-    "slug": "galaxy-buds3-fe-black",
-    "name": "Galaxy Buds3 FE Black",
+    "slug": "galaxy-buds3-fe",
+    "name": "Galaxy Buds3 FE",
     "category": "earbuds",
     "brand": "Samsung",
     "mrp": 10999,
@@ -2912,60 +2912,8 @@
     ]
   },
   {
-    "slug": "galaxy-buds3-fe-white",
-    "name": "Galaxy Buds3 FE White",
-    "category": "earbuds",
-    "brand": "Samsung",
-    "mrp": 10999,
-    "price": 8999,
-    "stock": 15,
-    "highlights": [
-      "Noise cancellation",
-      "Wireless charging",
-      "Long battery life"
-    ],
-    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
-    "images": [
-      {
-        "url": "/uploads/products/seed/buds3-fe-1.jpg",
-        "publicId": "seed-buds3-fe-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds3-fe-2.jpg",
-        "publicId": "seed-buds3-fe-2.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds3-fe-3.jpg",
-        "publicId": "seed-buds3-fe-3.jpg"
-      }
-    ],
-    "attribution": [
-      {
-        "file": "buds3-fe-1.jpg",
-        "title": "001-galaxy-buds3-FE-black-front.jpg",
-        "author": "Samsung Electronics",
-        "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe"
-      },
-      {
-        "file": "buds3-fe-2.jpg",
-        "title": "002-galaxy-buds3-FE-black-back.jpg",
-        "author": "Samsung Electronics",
-        "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe"
-      },
-      {
-        "file": "buds3-fe-3.jpg",
-        "title": "003-galaxy-buds3-FE-black-side.jpg",
-        "author": "Samsung Electronics",
-        "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe"
-      }
-    ]
-  },
-  {
-    "slug": "galaxy-buds2-pro-graphite",
-    "name": "Galaxy Buds2 Pro Graphite",
+    "slug": "galaxy-buds2-pro",
+    "name": "Galaxy Buds2 Pro",
     "category": "earbuds",
     "brand": "Samsung",
     "mrp": 16999,
@@ -3016,60 +2964,8 @@
     ]
   },
   {
-    "slug": "galaxy-buds2-pro-white",
-    "name": "Galaxy Buds2 Pro White",
-    "category": "earbuds",
-    "brand": "Samsung",
-    "mrp": 16999,
-    "price": 12999,
-    "stock": 11,
-    "highlights": [
-      "Noise cancellation",
-      "Wireless charging",
-      "Long battery life"
-    ],
-    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
-    "images": [
-      {
-        "url": "/uploads/products/seed/buds2-pro-1.jpg",
-        "publicId": "seed-buds2-pro-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds2-pro-2.jpg",
-        "publicId": "seed-buds2-pro-2.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds2-pro-3.jpg",
-        "publicId": "seed-buds2-pro-3.jpg"
-      }
-    ],
-    "attribution": [
-      {
-        "file": "buds2-pro-1.jpg",
-        "title": "001_product_galaxy_buds2pro_borapurple_front.jpg",
-        "author": "Samsung Electronics",
-        "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro"
-      },
-      {
-        "file": "buds2-pro-2.jpg",
-        "title": "001_product_galaxy_buds2pro_borapurple_graphite_white.jpg",
-        "author": "Samsung Electronics",
-        "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro"
-      },
-      {
-        "file": "buds2-pro-3.jpg",
-        "title": "002_product_galaxy_buds2pro_borapurple_back.jpg",
-        "author": "Samsung Electronics",
-        "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro"
-      }
-    ]
-  },
-  {
-    "slug": "galaxy-buds-fe-graphite",
-    "name": "Galaxy Buds FE Graphite",
+    "slug": "galaxy-buds-fe",
+    "name": "Galaxy Buds FE",
     "category": "earbuds",
     "brand": "Samsung",
     "mrp": 9999,
@@ -3120,13 +3016,13 @@
     ]
   },
   {
-    "slug": "galaxy-buds-fe-white",
-    "name": "Galaxy Buds FE White",
+    "slug": "gear-iconx",
+    "name": "Gear IconX",
     "category": "earbuds",
     "brand": "Samsung",
-    "mrp": 9999,
-    "price": 7499,
-    "stock": 19,
+    "mrp": 11999,
+    "price": 6999,
+    "stock": 8,
     "highlights": [
       "Noise cancellation",
       "Wireless charging",
@@ -3135,39 +3031,39 @@
     "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
     "images": [
       {
-        "url": "/uploads/products/seed/buds-fe-1.jpg",
-        "publicId": "seed-buds-fe-1.jpg"
+        "url": "/uploads/products/seed/gear-iconx-1.jpg",
+        "publicId": "seed-gear-iconx-1.jpg"
       },
       {
-        "url": "/uploads/products/seed/buds-fe-2.jpg",
-        "publicId": "seed-buds-fe-2.jpg"
+        "url": "/uploads/products/seed/gear-iconx-2.jpg",
+        "publicId": "seed-gear-iconx-2.jpg"
       },
       {
-        "url": "/uploads/products/seed/buds-fe-3.jpg",
-        "publicId": "seed-buds-fe-3.jpg"
+        "url": "/uploads/products/seed/gear-iconx-3.jpg",
+        "publicId": "seed-gear-iconx-3.jpg"
       }
     ],
     "attribution": [
       {
-        "file": "buds-fe-1.jpg",
-        "title": "001-galaxy-buds-fe-graphite-front.jpg",
+        "file": "gear-iconx-1.jpg",
+        "title": "01-13.jpg",
         "author": "Samsung Electronics",
         "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe"
+        "source": "https://www.samsungmobilepress.com/media-assets/gear-iconx"
       },
       {
-        "file": "buds-fe-2.jpg",
-        "title": "002-galaxy-buds-fe-graphite-back.jpg",
+        "file": "gear-iconx-2.jpg",
+        "title": "01-14.jpg",
         "author": "Samsung Electronics",
         "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe"
+        "source": "https://www.samsungmobilepress.com/media-assets/gear-iconx"
       },
       {
-        "file": "buds-fe-3.jpg",
-        "title": "003-galaxy-buds-fe-graphite-side.jpg",
+        "file": "gear-iconx-3.jpg",
+        "title": "01-17.jpg",
         "author": "Samsung Electronics",
         "licence": "Samsung official imagery",
-        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe"
+        "source": "https://www.samsungmobilepress.com/media-assets/gear-iconx"
       }
     ]
   }
