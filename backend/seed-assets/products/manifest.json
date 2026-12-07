@@ -1,370 +1,3173 @@
 [
   {
-    "slug": "galaxy-s24-ultra",
-    "name": "Galaxy S24 Ultra",
-    "category": "Samsung Galaxy S24 Ultra",
+    "slug": "galaxy-s25-ultra-256gb",
+    "name": "Galaxy S25 Ultra 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 129999,
+    "price": 114999,
+    "stock": 10,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/s25-ultra-1.jpg",
+        "publicId": "seed-s25-ultra-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s25-ultra-2.jpg",
+        "publicId": "seed-s25-ultra-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s25-ultra-3.jpg",
+        "publicId": "seed-s25-ultra-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "s25-ultra-1.jpg",
+        "title": "001-galaxy-s25ultra-titaniumsilverblue-device-spen-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25-ultra"
+      },
+      {
+        "file": "s25-ultra-2.jpg",
+        "title": "001-product-galaxy-s25ultra-titaniumsilverblue.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25-ultra"
+      },
+      {
+        "file": "s25-ultra-3.jpg",
+        "title": "002-galaxy-s25ultra-titaniumsilverblue-device-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25-ultra"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-s25-ultra-512gb",
+    "name": "Galaxy S25 Ultra 512GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 145999,
+    "price": 129999,
+    "stock": 6,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/s25-ultra-1.jpg",
+        "publicId": "seed-s25-ultra-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s25-ultra-2.jpg",
+        "publicId": "seed-s25-ultra-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s25-ultra-3.jpg",
+        "publicId": "seed-s25-ultra-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "s25-ultra-1.jpg",
+        "title": "001-galaxy-s25ultra-titaniumsilverblue-device-spen-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25-ultra"
+      },
+      {
+        "file": "s25-ultra-2.jpg",
+        "title": "001-product-galaxy-s25ultra-titaniumsilverblue.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25-ultra"
+      },
+      {
+        "file": "s25-ultra-3.jpg",
+        "title": "002-galaxy-s25ultra-titaniumsilverblue-device-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25-ultra"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-s25-plus-256gb",
+    "name": "Galaxy S25 Plus 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 109999,
+    "price": 94999,
+    "stock": 9,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/s25-plus-1.jpg",
+        "publicId": "seed-s25-plus-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s25-plus-2.jpg",
+        "publicId": "seed-s25-plus-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s25-plus-3.jpg",
+        "publicId": "seed-s25-plus-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "s25-plus-1.jpg",
+        "title": "001-galaxy-s25plus-navy-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25-plus"
+      },
+      {
+        "file": "s25-plus-2.jpg",
+        "title": "001-product-galaxy-s25plus-navy.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25-plus"
+      },
+      {
+        "file": "s25-plus-3.jpg",
+        "title": "002-galaxy-s25plus-navy-front2.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25-plus"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-s25-256gb",
+    "name": "Galaxy S25 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 89999,
+    "price": 79999,
+    "stock": 12,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/s25-1.jpg",
+        "publicId": "seed-s25-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s25-2.jpg",
+        "publicId": "seed-s25-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s25-3.jpg",
+        "publicId": "seed-s25-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "s25-1.jpg",
+        "title": "006-product-galaxy-s25-icyblue-navy-silvershadow-mint.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25"
+      },
+      {
+        "file": "s25-2.jpg",
+        "title": "001-galaxy-s25-icyblue-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25"
+      },
+      {
+        "file": "s25-3.jpg",
+        "title": "001-product-galaxy-s25-icyblue.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-s25-128gb",
+    "name": "Galaxy S25 128GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 80999,
+    "price": 69999,
+    "stock": 14,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/s25-1.jpg",
+        "publicId": "seed-s25-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s25-2.jpg",
+        "publicId": "seed-s25-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s25-3.jpg",
+        "publicId": "seed-s25-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "s25-1.jpg",
+        "title": "006-product-galaxy-s25-icyblue-navy-silvershadow-mint.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25"
+      },
+      {
+        "file": "s25-2.jpg",
+        "title": "001-galaxy-s25-icyblue-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25"
+      },
+      {
+        "file": "s25-3.jpg",
+        "title": "001-product-galaxy-s25-icyblue.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s25"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-s24-ultra-256gb",
+    "name": "Galaxy S24 Ultra 256GB",
+    "category": "phones",
     "brand": "Samsung",
     "mrp": 129999,
     "price": 109999,
     "stock": 12,
     "highlights": [
-      "200MP camera",
-      "7.6-inch QHD+ display",
-      "Built-in S Pen"
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
     ],
-    "description": "The flagship Galaxy experience with a built-in S Pen, a 200MP camera and a bright QHD+ display.",
-    "pick": {},
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
     "images": [
       {
-        "url": "/uploads/products/seed/galaxy-s24-ultra-1.jpg",
-        "publicId": "seed-galaxy-s24-ultra-1.jpg"
+        "url": "/uploads/products/seed/s24-ultra-1.jpg",
+        "publicId": "seed-s24-ultra-1.jpg"
       },
       {
-        "url": "/uploads/products/seed/galaxy-s24-ultra-2.jpg",
-        "publicId": "seed-galaxy-s24-ultra-2.jpg"
+        "url": "/uploads/products/seed/s24-ultra-2.jpg",
+        "publicId": "seed-s24-ultra-2.jpg"
       },
       {
-        "url": "/uploads/products/seed/galaxy-s24-ultra-3.jpg",
-        "publicId": "seed-galaxy-s24-ultra-3.jpg"
+        "url": "/uploads/products/seed/s24-ultra-3.jpg",
+        "publicId": "seed-s24-ultra-3.jpg"
       }
     ],
     "attribution": [
       {
-        "file": "galaxy-s24-ultra-1.jpg",
-        "title": "Samsung Galaxy S24 Ultra - by-RaBoe 001.jpg",
-        "author": "Raboe001",
-        "licence": "CC BY-SA 3.0 de",
-        "source": "https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_S24_Ultra_-_by-RaBoe_001.jpg"
+        "file": "s24-ultra-1.jpg",
+        "title": "S24 Ultra Yellow",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
       },
       {
-        "file": "galaxy-s24-ultra-2.jpg",
-        "title": "Samsung Galaxy S24 Ultra (1).jpg",
-        "author": "Captainmorlypogi1959",
-        "licence": "CC BY-SA 4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_S24_Ultra_(1).jpg"
+        "file": "s24-ultra-2.jpg",
+        "title": "S24 Ultra",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
       },
       {
-        "file": "galaxy-s24-ultra-3.jpg",
-        "title": "SAMSUNG Galaxy S24 Ultra (2).jpg",
-        "author": "Dinkun Chen",
-        "licence": "CC BY-SA 4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:SAMSUNG_Galaxy_S24_Ultra_(2).jpg"
+        "file": "s24-ultra-3.jpg",
+        "title": "Three Samsung Galaxy S24 Ultra devices seen from the rear. Each showcases a different colour: Titanium Blue, Titanium Green and Titanium Orange. S Pen is in front of the Galaxy S24 Ultra in Titanium Orange.",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
       }
     ]
   },
   {
-    "slug": "galaxy-s24",
-    "name": "Galaxy S24",
-    "category": "Samsung Galaxy S24",
+    "slug": "galaxy-s24-ultra-512gb",
+    "name": "Galaxy S24 Ultra 512GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 145999,
+    "price": 124999,
+    "stock": 5,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/s24-ultra-1.jpg",
+        "publicId": "seed-s24-ultra-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s24-ultra-2.jpg",
+        "publicId": "seed-s24-ultra-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s24-ultra-3.jpg",
+        "publicId": "seed-s24-ultra-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "s24-ultra-1.jpg",
+        "title": "S24 Ultra Yellow",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      },
+      {
+        "file": "s24-ultra-2.jpg",
+        "title": "S24 Ultra",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      },
+      {
+        "file": "s24-ultra-3.jpg",
+        "title": "Three Samsung Galaxy S24 Ultra devices seen from the rear. Each showcases a different colour: Titanium Blue, Titanium Green and Titanium Orange. S Pen is in front of the Galaxy S24 Ultra in Titanium Orange.",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-s24-plus-256gb",
+    "name": "Galaxy S24 Plus 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 99999,
+    "price": 84999,
+    "stock": 7,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/s24-plus-1.jpg",
+        "publicId": "seed-s24-plus-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s24-plus-2.jpg",
+        "publicId": "seed-s24-plus-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s24-plus-3.jpg",
+        "publicId": "seed-s24-plus-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "s24-plus-1.jpg",
+        "title": "Three Samsung Galaxy S24 devices seen from the rear. Each showcases a different colour: Jade Green, Sapphire Blue and Sandstone Orange.",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      },
+      {
+        "file": "s24-plus-2.jpg",
+        "title": "Four Samsung Galaxy S24 series devices seen from the rear. Each showcases a different colour: Onyx Black, Amber Yellow, Cobalt Violet and Marble Gray.",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      },
+      {
+        "file": "s24-plus-3.jpg",
+        "title": "Three Galaxy S24 series devices. One Galaxy S24 Plus in Cobalt Violet seen from the rear, one Galaxy S24 Ultra in Titanium Grey seen from the rear with the built-in S Pen and one Galaxy S24 in Amber yellow seen from the front. Galaxy S24 Series. Galaxy AI is here.",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-s24-256gb",
+    "name": "Galaxy S24 256GB",
+    "category": "phones",
     "brand": "Samsung",
     "mrp": 79999,
     "price": 64999,
     "stock": 15,
     "highlights": [
       "Galaxy AI",
-      "50MP camera",
-      "Compact flagship"
-    ],
-    "description": "A compact flagship with Galaxy AI features and a versatile triple camera.",
-    "pick": {},
-    "images": [
-      {
-        "url": "/uploads/products/seed/galaxy-s24-1.png",
-        "publicId": "seed-galaxy-s24-1.png"
-      },
-      {
-        "url": "/uploads/products/seed/galaxy-s24-2.png",
-        "publicId": "seed-galaxy-s24-2.png"
-      },
-      {
-        "url": "/uploads/products/seed/galaxy-s24-3.png",
-        "publicId": "seed-galaxy-s24-3.png"
-      }
-    ],
-    "attribution": [
-      {
-        "file": "galaxy-s24-1.png",
-        "title": "Samsung Galaxy S24 (webtekno) 001.png",
-        "author": "webtekno",
-        "licence": "CC BY 3.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_S24_(webtekno)_001.png"
-      },
-      {
-        "file": "galaxy-s24-2.png",
-        "title": "Samsung Galaxy S24 (webtekno) 002.png",
-        "author": "webtekno",
-        "licence": "CC BY 3.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_S24_(webtekno)_002.png"
-      },
-      {
-        "file": "galaxy-s24-3.png",
-        "title": "Samsung Galaxy S24 (webtekno) 003.png",
-        "author": "webtekno",
-        "licence": "CC BY 3.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_S24_(webtekno)_003.png"
-      }
-    ]
-  },
-  {
-    "slug": "galaxy-z-fold5",
-    "name": "Galaxy Z Fold5",
-    "category": "Samsung Galaxy Z Fold 5",
-    "brand": "Samsung",
-    "mrp": 154999,
-    "price": 129999,
-    "stock": 6,
-    "highlights": [
-      "Foldable 7.6-inch display",
-      "Flex mode",
-      "Multitasking"
-    ],
-    "description": "A phone that unfolds into a tablet, with Flex mode for hands-free use.",
-    "pick": {},
-    "images": [
-      {
-        "url": "/uploads/products/seed/galaxy-z-fold5-1.jpg",
-        "publicId": "seed-galaxy-z-fold5-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/galaxy-z-fold5-2.jpg",
-        "publicId": "seed-galaxy-z-fold5-2.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/galaxy-z-fold5-3.jpg",
-        "publicId": "seed-galaxy-z-fold5-3.jpg"
-      }
-    ],
-    "attribution": [
-      {
-        "file": "galaxy-z-fold5-1.jpg",
-        "title": "Samsung Galaxy Z Fold 5 in Chongqing 20240220-124537.jpg",
-        "author": "メイド理世",
-        "licence": "CC BY-SA 4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_Z_Fold_5_in_Chongqing_20240220-124537.jpg"
-      },
-      {
-        "file": "galaxy-z-fold5-2.jpg",
-        "title": "Samsung-Galaxy-Z-Fold-5 predny-displej.jpg",
-        "author": "Vosveteit",
-        "licence": "CC BY 3.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Samsung-Galaxy-Z-Fold-5_predny-displej.jpg"
-      },
-      {
-        "file": "galaxy-z-fold5-3.jpg",
-        "title": "Samsung-Galaxy-Z-Fold-5 vnutorny-displej.jpg",
-        "author": "Vosveteit",
-        "licence": "CC BY 3.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Samsung-Galaxy-Z-Fold-5_vnutorny-displej.jpg"
-      }
-    ]
-  },
-  {
-    "slug": "galaxy-z-flip5",
-    "name": "Galaxy Z Flip5",
-    "category": "Samsung Galaxy Z Flip 5",
-    "brand": "Samsung",
-    "mrp": 99999,
-    "price": 84999,
-    "stock": 9,
-    "highlights": [
-      "Pocket-sized fold",
-      "Cover screen",
-      "FlexCam"
-    ],
-    "description": "A pocketable flip phone with a large cover screen and FlexCam selfies.",
-    "pick": {},
-    "images": [
-      {
-        "url": "/uploads/products/seed/galaxy-z-flip5-3.jpg",
-        "publicId": "seed-galaxy-z-flip5-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/galaxy-z-flip5-2.jpg",
-        "publicId": "seed-galaxy-z-flip5-2.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/galaxy-z-flip5-1.jpg",
-        "publicId": "seed-galaxy-z-flip5-1.jpg"
-      }
-    ],
-    "attribution": [
-      {
-        "file": "galaxy-z-flip5-3.jpg",
-        "title": "Samsung-Galaxy-Z-Flip-5 kamera-telefonu.jpg",
-        "author": "Vosveteit",
-        "licence": "CC BY 3.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Samsung-Galaxy-Z-Flip-5_kamera-telefonu.jpg"
-      },
-      {
-        "file": "galaxy-z-flip5-2.jpg",
-        "title": "Samsung Galaxy Z Flip 5 in Chongqing 20240220-124529.jpg",
-        "author": "メイド理世",
-        "licence": "CC BY-SA 4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_Z_Flip_5_in_Chongqing_20240220-124529.jpg"
-      },
-      {
-        "file": "galaxy-z-flip5-1.jpg",
-        "title": "SAMSUNG Galaxy Z Flip 5 & SAMSUNG Galaxy Z Fold 5.jpg",
-        "author": "Dinkun Chen",
-        "licence": "CC BY-SA 4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:SAMSUNG_Galaxy_Z_Flip_5_%26_SAMSUNG_Galaxy_Z_Fold_5.jpg"
-      }
-    ]
-  },
-  {
-    "slug": "galaxy-watch6",
-    "name": "Galaxy Watch6",
-    "category": "Samsung Galaxy Watch 6",
-    "brand": "Samsung",
-    "mrp": 32999,
-    "price": 25999,
-    "stock": 20,
-    "highlights": [
-      "Health tracking",
       "AMOLED display",
-      "Sleep coaching"
+      "Fast charging"
     ],
-    "description": "A smartwatch for health tracking, sleep coaching and daily notifications.",
-    "pick": {},
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
     "images": [
       {
-        "url": "/uploads/products/seed/galaxy-watch6-1.jpg",
-        "publicId": "seed-galaxy-watch6-1.jpg"
+        "url": "/uploads/products/seed/s24-1.jpg",
+        "publicId": "seed-s24-1.jpg"
       },
       {
-        "url": "/uploads/products/seed/galaxy-watch6-2.jpg",
-        "publicId": "seed-galaxy-watch6-2.jpg"
+        "url": "/uploads/products/seed/s24-2.jpg",
+        "publicId": "seed-s24-2.jpg"
       },
       {
-        "url": "/uploads/products/seed/galaxy-watch6-3.jpg",
-        "publicId": "seed-galaxy-watch6-3.jpg"
+        "url": "/uploads/products/seed/s24-3.jpg",
+        "publicId": "seed-s24-3.jpg"
       }
     ],
     "attribution": [
       {
-        "file": "galaxy-watch6-1.jpg",
-        "title": "Samsung Galaxy Watch 6 2.jpg",
-        "author": "Ganesh Mohan T",
-        "licence": "CC BY-SA 4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_Watch_6_2.jpg"
+        "file": "s24-1.jpg",
+        "title": "Three Samsung Galaxy S24 devices seen from the rear. Each showcases a different colour: Jade Green, Sapphire Blue and Sandstone Orange.",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
       },
       {
-        "file": "galaxy-watch6-2.jpg",
-        "title": "Samsung Galaxy Watch 6 3.jpg",
-        "author": "Ganesh Mohan T",
-        "licence": "CC BY-SA 4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_Watch_6_3.jpg"
+        "file": "s24-2.jpg",
+        "title": "Four Samsung Galaxy S24 series devices seen from the rear. Each showcases a different colour: Onyx Black, Amber Yellow, Cobalt Violet and Marble Gray.",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
       },
       {
-        "file": "galaxy-watch6-3.jpg",
-        "title": "Samsung Galaxy Watch 6 Classic 01 2.jpg",
-        "author": "Ganesh Mohan T",
-        "licence": "CC BY-SA 4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_Watch_6_Classic_01_2.jpg"
+        "file": "s24-3.jpg",
+        "title": "Three Galaxy S24 series devices. One Galaxy S24 Plus in Cobalt Violet seen from the rear, one Galaxy S24 Ultra in Titanium Grey seen from the rear with the built-in S Pen and one Galaxy S24 in Amber yellow seen from the front. Galaxy S24 Series. Galaxy AI is here.",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
       }
     ]
   },
   {
-    "slug": "galaxy-tab-s9",
-    "name": "Galaxy Tab S9",
-    "category": "Samsung Galaxy Tab S9",
+    "slug": "galaxy-s24-128gb",
+    "name": "Galaxy S24 128GB",
+    "category": "phones",
     "brand": "Samsung",
-    "mrp": 84999,
-    "price": 72999,
-    "stock": 7,
+    "mrp": 69999,
+    "price": 57999,
+    "stock": 18,
     "highlights": [
-      "11-inch AMOLED",
-      "S Pen included",
-      "Water resistant"
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
     ],
-    "description": "A slim tablet with an AMOLED display and an included S Pen.",
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
     "images": [
       {
-        "url": "/uploads/products/seed/galaxy-tab-s9-1.png",
-        "publicId": "seed-galaxy-tab-s9-1.png"
+        "url": "/uploads/products/seed/s24-1.jpg",
+        "publicId": "seed-s24-1.jpg"
       },
       {
-        "url": "/uploads/products/seed/galaxy-tab-s9-2.jpg",
-        "publicId": "seed-galaxy-tab-s9-2.jpg"
+        "url": "/uploads/products/seed/s24-2.jpg",
+        "publicId": "seed-s24-2.jpg"
       },
       {
-        "url": "/uploads/products/seed/galaxy-tab-s9-3.jpg",
-        "publicId": "seed-galaxy-tab-s9-3.jpg"
+        "url": "/uploads/products/seed/s24-3.jpg",
+        "publicId": "seed-s24-3.jpg"
       }
     ],
     "attribution": [
       {
-        "file": "galaxy-tab-s9-1.png",
-        "title": "Samsung Galaxy Tab S9.png",
-        "author": "AnVuong1222004 (11)",
-        "licence": "CC BY-SA 4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_Tab_S9.png"
+        "file": "s24-1.jpg",
+        "title": "Three Samsung Galaxy S24 devices seen from the rear. Each showcases a different colour: Jade Green, Sapphire Blue and Sandstone Orange.",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
       },
       {
-        "file": "galaxy-tab-s9-2.jpg",
-        "title": "20230729 삼성 갤럭시 탭 S9.jpg",
-        "author": "Striker9498",
-        "licence": "CC BY-SA 3.0",
-        "source": "https://commons.wikimedia.org/wiki/File:20230729_%EC%82%BC%EC%84%B1_%EA%B0%A4%EB%9F%AD%EC%8B%9C_%ED%83%AD_S9.jpg"
+        "file": "s24-2.jpg",
+        "title": "Four Samsung Galaxy S24 series devices seen from the rear. Each showcases a different colour: Onyx Black, Amber Yellow, Cobalt Violet and Marble Gray.",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
       },
       {
-        "file": "galaxy-tab-s9-3.jpg",
-        "title": "SAMSUNG Galaxy Tab S9, SAMSUNG W24, (FROM SAMSUNG Galaxy Z Fold 5), SAMSUNG W24 FLIP (FROM SAMSUNG Galaxy Z Flip 5) & SAMSUNG Galaxy Watch 6 Classic.jpg",
-        "author": "Dinkun Chen",
-        "licence": "CC BY-SA 4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:SAMSUNG_Galaxy_Tab_S9,_SAMSUNG_W24,_(FROM_SAMSUNG_Galaxy_Z_Fold_5),_SAMSUNG_W24_FLIP_(FROM_SAMSUNG_Galaxy_Z_Flip_5)_%26_SAMSUNG_Galaxy_Watch_6_Classic.jpg"
+        "file": "s24-3.jpg",
+        "title": "Three Galaxy S24 series devices. One Galaxy S24 Plus in Cobalt Violet seen from the rear, one Galaxy S24 Ultra in Titanium Grey seen from the rear with the built-in S Pen and one Galaxy S24 in Amber yellow seen from the front. Galaxy S24 Series. Galaxy AI is here.",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
       }
     ]
   },
   {
-    "slug": "galaxy-s23-ultra",
-    "name": "Galaxy S23 Ultra",
-    "category": "Samsung Galaxy S23 Ultra",
+    "slug": "galaxy-s23-ultra-256gb",
+    "name": "Galaxy S23 Ultra 256GB",
+    "category": "phones",
     "brand": "Samsung",
     "mrp": 124999,
     "price": 94999,
     "stock": 10,
     "highlights": [
-      "200MP camera",
-      "S Pen",
-      "Long battery life"
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
     ],
-    "description": "The previous flagship, still packed with a 200MP camera and S Pen.",
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
     "images": [
       {
-        "url": "/uploads/products/seed/galaxy-s23-ultra-1.jpg",
-        "publicId": "seed-galaxy-s23-ultra-1.jpg"
+        "url": "/uploads/products/seed/s23-ultra-1.jpg",
+        "publicId": "seed-s23-ultra-1.jpg"
       },
       {
-        "url": "/uploads/products/seed/galaxy-s23-ultra-2.jpg",
-        "publicId": "seed-galaxy-s23-ultra-2.jpg"
+        "url": "/uploads/products/seed/s23-ultra-2.jpg",
+        "publicId": "seed-s23-ultra-2.jpg"
       },
       {
-        "url": "/uploads/products/seed/galaxy-s23-ultra-3.png",
-        "publicId": "seed-galaxy-s23-ultra-3.png"
+        "url": "/uploads/products/seed/s23-ultra-3.jpg",
+        "publicId": "seed-s23-ultra-3.jpg"
       }
     ],
     "attribution": [
       {
-        "file": "galaxy-s23-ultra-1.jpg",
-        "title": "Back view of Samsung Galaxy S23 Ultra Green.jpg",
-        "author": "メイド理世",
-        "licence": "CC BY-SA 4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Back_view_of_Samsung_Galaxy_S23_Ultra_Green.jpg"
+        "file": "s23-ultra-1.jpg",
+        "title": "001_galaxy_s23ultra_front_green.jpg.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23-ultra"
       },
       {
-        "file": "galaxy-s23-ultra-2.jpg",
-        "title": "Galaxy s23 ultra.jpg",
-        "author": "Questions and",
-        "licence": "CC BY-SA 4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Galaxy_s23_ultra.jpg"
+        "file": "s23-ultra-2.jpg",
+        "title": "001_kv_product_galaxy_s23ultra_1p.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23-ultra"
       },
       {
-        "file": "galaxy-s23-ultra-3.png",
-        "title": "Galaxy S23 Ultra.png",
-        "author": "Hajoon0102",
-        "licence": "CC BY-SA 4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Galaxy_S23_Ultra.png"
+        "file": "s23-ultra-3.jpg",
+        "title": "001_product_galaxy_s23ultra_green.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23-ultra"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-s23-ultra-512gb",
+    "name": "Galaxy S23 Ultra 512GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 139999,
+    "price": 109999,
+    "stock": 4,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/s23-ultra-1.jpg",
+        "publicId": "seed-s23-ultra-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s23-ultra-2.jpg",
+        "publicId": "seed-s23-ultra-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s23-ultra-3.jpg",
+        "publicId": "seed-s23-ultra-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "s23-ultra-1.jpg",
+        "title": "001_galaxy_s23ultra_front_green.jpg.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23-ultra"
+      },
+      {
+        "file": "s23-ultra-2.jpg",
+        "title": "001_kv_product_galaxy_s23ultra_1p.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23-ultra"
+      },
+      {
+        "file": "s23-ultra-3.jpg",
+        "title": "001_product_galaxy_s23ultra_green.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23-ultra"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-s23-plus-256gb",
+    "name": "Galaxy S23 Plus 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 99999,
+    "price": 79999,
+    "stock": 8,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/s23-plus-1.jpg",
+        "publicId": "seed-s23-plus-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s23-plus-2.jpg",
+        "publicId": "seed-s23-plus-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s23-plus-3.jpg",
+        "publicId": "seed-s23-plus-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "s23-plus-1.jpg",
+        "title": "001_galaxy_s23plus_front_lavender.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23-plus"
+      },
+      {
+        "file": "s23-plus-2.jpg",
+        "title": "001_kv_product_galaxy_s23plus_s23_1p.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23-plus"
+      },
+      {
+        "file": "s23-plus-3.jpg",
+        "title": "001_product_galaxy_s23plus_lavender.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23-plus"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-s23-256gb",
+    "name": "Galaxy S23 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 79999,
+    "price": 62999,
+    "stock": 11,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/s23-1.jpg",
+        "publicId": "seed-s23-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s23-2.jpg",
+        "publicId": "seed-s23-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s23-3.jpg",
+        "publicId": "seed-s23-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "s23-1.jpg",
+        "title": "001_galaxy_s23_front_cream.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23"
+      },
+      {
+        "file": "s23-2.jpg",
+        "title": "001_kv_product_galaxy_s23plus_s23_1p.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23"
+      },
+      {
+        "file": "s23-3.jpg",
+        "title": "001_product_galaxy_s23_cream.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-s22-ultra-256gb",
+    "name": "Galaxy S22 Ultra 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 109999,
+    "price": 79999,
+    "stock": 7,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/s22-ultra-1.jpg",
+        "publicId": "seed-s22-ultra-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s22-ultra-2.jpg",
+        "publicId": "seed-s22-ultra-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s22-ultra-3.jpg",
+        "publicId": "seed-s22-ultra-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "s22-ultra-1.jpg",
+        "title": "073_galaxys22ultra_front_graphite.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s22-ultra"
+      },
+      {
+        "file": "s22-ultra-2.jpg",
+        "title": "074_galaxys22ultra_device_front_-graphite.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s22-ultra"
+      },
+      {
+        "file": "s22-ultra-3.jpg",
+        "title": "075_galaxys22ultra_device_pen_front_-graphite.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s22-ultra"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-s21-ultra-256gb",
+    "name": "Galaxy S21 Ultra 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 94999,
+    "price": 69999,
+    "stock": 6,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/s21-ultra-1.jpg",
+        "publicId": "seed-s21-ultra-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s21-ultra-2.jpg",
+        "publicId": "seed-s21-ultra-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s21-ultra-3.jpg",
+        "publicId": "seed-s21-ultra-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "s21-ultra-1.jpg",
+        "title": "001_galaxys21_ultra_phantom_black_front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s21-ultra"
+      },
+      {
+        "file": "s21-ultra-2.jpg",
+        "title": "001_galaxys21_ultra_phantom_brown_front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s21-ultra"
+      },
+      {
+        "file": "s21-ultra-3.jpg",
+        "title": "001_galaxys21_ultra_phantom_navy_front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s21-ultra"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-z-fold6-256gb",
+    "name": "Galaxy Z Fold6 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 169999,
+    "price": 149999,
+    "stock": 5,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/z-fold6-1.jpg",
+        "publicId": "seed-z-fold6-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-fold6-2.jpg",
+        "publicId": "seed-z-fold6-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-fold6-3.jpg",
+        "publicId": "seed-z-fold6-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "z-fold6-1.jpg",
+        "title": "001-galaxy-zfold6-silvershadow-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold6"
+      },
+      {
+        "file": "z-fold6-2.jpg",
+        "title": "001-product-galaxy-zfold6-silvershadow.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold6"
+      },
+      {
+        "file": "z-fold6-3.jpg",
+        "title": "002-galaxy-zfold6-silvershadow-openback115.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold6"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-z-fold6-512gb",
+    "name": "Galaxy Z Fold6 512GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 184999,
+    "price": 164999,
+    "stock": 3,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/z-fold6-1.jpg",
+        "publicId": "seed-z-fold6-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-fold6-2.jpg",
+        "publicId": "seed-z-fold6-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-fold6-3.jpg",
+        "publicId": "seed-z-fold6-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "z-fold6-1.jpg",
+        "title": "001-galaxy-zfold6-silvershadow-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold6"
+      },
+      {
+        "file": "z-fold6-2.jpg",
+        "title": "001-product-galaxy-zfold6-silvershadow.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold6"
+      },
+      {
+        "file": "z-fold6-3.jpg",
+        "title": "002-galaxy-zfold6-silvershadow-openback115.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold6"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-z-flip6-256gb",
+    "name": "Galaxy Z Flip6 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 109999,
+    "price": 94999,
+    "stock": 8,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/z-flip6-1.jpg",
+        "publicId": "seed-z-flip6-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-flip6-2.jpg",
+        "publicId": "seed-z-flip6-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-flip6-3.jpg",
+        "publicId": "seed-z-flip6-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "z-flip6-1.jpg",
+        "title": "001-galaxy-zflip6-blue-tabletopl30back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip6"
+      },
+      {
+        "file": "z-flip6-2.jpg",
+        "title": "001-product-galaxy-zflip6-blue.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip6"
+      },
+      {
+        "file": "z-flip6-3.jpg",
+        "title": "002-galaxy-zflip6-blue-closedback.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip6"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-z-flip6-512gb",
+    "name": "Galaxy Z Flip6 512GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 124999,
+    "price": 109999,
+    "stock": 4,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/z-flip6-1.jpg",
+        "publicId": "seed-z-flip6-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-flip6-2.jpg",
+        "publicId": "seed-z-flip6-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-flip6-3.jpg",
+        "publicId": "seed-z-flip6-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "z-flip6-1.jpg",
+        "title": "001-galaxy-zflip6-blue-tabletopl30back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip6"
+      },
+      {
+        "file": "z-flip6-2.jpg",
+        "title": "001-product-galaxy-zflip6-blue.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip6"
+      },
+      {
+        "file": "z-flip6-3.jpg",
+        "title": "002-galaxy-zflip6-blue-closedback.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip6"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-z-fold5-256gb",
+    "name": "Galaxy Z Fold5 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 154999,
+    "price": 129999,
+    "stock": 6,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/z-fold5-1.jpg",
+        "publicId": "seed-z-fold5-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-fold5-2.jpg",
+        "publicId": "seed-z-fold5-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-fold5-3.jpg",
+        "publicId": "seed-z-fold5-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "z-fold5-1.jpg",
+        "title": "001-galaxy-zfold5-icyblue-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold5"
+      },
+      {
+        "file": "z-fold5-2.jpg",
+        "title": "001-product-galaxy-zfold5-icyblue.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold5"
+      },
+      {
+        "file": "z-fold5-3.jpg",
+        "title": "002-galaxy-zfold5-icyblue-openback115.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold5"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-z-flip5-256gb",
+    "name": "Galaxy Z Flip5 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 99999,
+    "price": 84999,
+    "stock": 9,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/z-flip5-1.jpg",
+        "publicId": "seed-z-flip5-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-flip5-2.jpg",
+        "publicId": "seed-z-flip5-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-flip5-3.jpg",
+        "publicId": "seed-z-flip5-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "z-flip5-1.jpg",
+        "title": "001-galaxy-zflip5-mint-tabletopl30back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip5"
+      },
+      {
+        "file": "z-flip5-2.jpg",
+        "title": "001-product-galaxy-zflip5-mint.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip5"
+      },
+      {
+        "file": "z-flip5-3.jpg",
+        "title": "002-galaxy-zflip5-mint-closedback.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip5"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-z-fold4-256gb",
+    "name": "Galaxy Z Fold4 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 149999,
+    "price": 99999,
+    "stock": 4,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/z-fold4-1.jpg",
+        "publicId": "seed-z-fold4-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-fold4-2.jpg",
+        "publicId": "seed-z-fold4-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-fold4-3.jpg",
+        "publicId": "seed-z-fold4-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "z-fold4-1.jpg",
+        "title": "001_product_galaxy_zfold4_graygreen_back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold4"
+      },
+      {
+        "file": "z-fold4-2.jpg",
+        "title": "001_product_galaxy_zfold4_graygreen_beige.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold4"
+      },
+      {
+        "file": "z-fold4-3.jpg",
+        "title": "002_product_galaxy_zfold4_graygreen_back115.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-fold4"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-z-flip4-256gb",
+    "name": "Galaxy Z Flip4 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 89999,
+    "price": 64999,
+    "stock": 5,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/z-flip4-1.jpg",
+        "publicId": "seed-z-flip4-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-flip4-2.jpg",
+        "publicId": "seed-z-flip4-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-flip4-3.jpg",
+        "publicId": "seed-z-flip4-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "z-flip4-1.jpg",
+        "title": "001_product_galaxy_zflip4_borapurple_folded_back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip4"
+      },
+      {
+        "file": "z-flip4-2.jpg",
+        "title": "001_product_galaxy_zflip4_borapurple.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip4"
+      },
+      {
+        "file": "z-flip4-3.jpg",
+        "title": "002_product_galaxy_zflip4_borapurple_blue_pinkgold_graphite.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-z-flip4"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-s23-fe-256gb",
+    "name": "Galaxy S23 FE 256GB",
+    "category": "phones",
+    "brand": "Samsung",
+    "mrp": 69999,
+    "price": 54999,
+    "stock": 10,
+    "highlights": [
+      "Galaxy AI",
+      "AMOLED display",
+      "Fast charging"
+    ],
+    "description": "A Samsung Galaxy smartphone with a bright AMOLED display, a versatile camera and fast charging.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/s23-1.jpg",
+        "publicId": "seed-s23-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s23-2.jpg",
+        "publicId": "seed-s23-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s23-3.jpg",
+        "publicId": "seed-s23-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "s23-1.jpg",
+        "title": "001_galaxy_s23_front_cream.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23"
+      },
+      {
+        "file": "s23-2.jpg",
+        "title": "001_kv_product_galaxy_s23plus_s23_1p.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23"
+      },
+      {
+        "file": "s23-3.jpg",
+        "title": "001_product_galaxy_s23_cream.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-s23"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-tab-s10-ultra-512gb",
+    "name": "Galaxy Tab S10 Ultra 512GB",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 119999,
+    "price": 104999,
+    "stock": 5,
+    "highlights": [
+      "AMOLED display",
+      "S Pen support",
+      "Long battery life"
+    ],
+    "description": "A Samsung Galaxy tablet built for reading, note-taking and media, with S Pen support on select models.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-s10-ultra-1.jpg",
+        "publicId": "seed-tab-s10-ultra-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s10-ultra-2.jpg",
+        "publicId": "seed-tab-s10-ultra-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s10-ultra-3.jpg",
+        "publicId": "seed-tab-s10-ultra-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-s10-ultra-1.jpg",
+        "title": "kv",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      },
+      {
+        "file": "tab-s10-ultra-2.jpg",
+        "title": "kv2",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      },
+      {
+        "file": "tab-s10-ultra-3.jpg",
+        "title": "kv3",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-tab-s10-ultra-256gb",
+    "name": "Galaxy Tab S10 Ultra 256GB",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 109999,
+    "price": 94999,
+    "stock": 6,
+    "highlights": [
+      "AMOLED display",
+      "S Pen support",
+      "Long battery life"
+    ],
+    "description": "A Samsung Galaxy tablet built for reading, note-taking and media, with S Pen support on select models.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-s10-ultra-1.jpg",
+        "publicId": "seed-tab-s10-ultra-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s10-ultra-2.jpg",
+        "publicId": "seed-tab-s10-ultra-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s10-ultra-3.jpg",
+        "publicId": "seed-tab-s10-ultra-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-s10-ultra-1.jpg",
+        "title": "kv",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      },
+      {
+        "file": "tab-s10-ultra-2.jpg",
+        "title": "kv2",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      },
+      {
+        "file": "tab-s10-ultra-3.jpg",
+        "title": "kv3",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-tab-s10-256gb",
+    "name": "Galaxy Tab S10 256GB",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 69999,
+    "price": 59999,
+    "stock": 8,
+    "highlights": [
+      "AMOLED display",
+      "S Pen support",
+      "Long battery life"
+    ],
+    "description": "A Samsung Galaxy tablet built for reading, note-taking and media, with S Pen support on select models.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-s10-1.jpg",
+        "publicId": "seed-tab-s10-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s10-2.jpg",
+        "publicId": "seed-tab-s10-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s10-3.jpg",
+        "publicId": "seed-tab-s10-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-s10-1.jpg",
+        "title": "kv",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      },
+      {
+        "file": "tab-s10-2.jpg",
+        "title": "kv2",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      },
+      {
+        "file": "tab-s10-3.jpg",
+        "title": "kv3",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-tab-s10-128gb",
+    "name": "Galaxy Tab S10 128GB",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 59999,
+    "price": 49999,
+    "stock": 10,
+    "highlights": [
+      "AMOLED display",
+      "S Pen support",
+      "Long battery life"
+    ],
+    "description": "A Samsung Galaxy tablet built for reading, note-taking and media, with S Pen support on select models.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-s10-1.jpg",
+        "publicId": "seed-tab-s10-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s10-2.jpg",
+        "publicId": "seed-tab-s10-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s10-3.jpg",
+        "publicId": "seed-tab-s10-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-s10-1.jpg",
+        "title": "kv",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      },
+      {
+        "file": "tab-s10-2.jpg",
+        "title": "kv2",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      },
+      {
+        "file": "tab-s10-3.jpg",
+        "title": "kv3",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-tab-s9-ultra-512gb",
+    "name": "Galaxy Tab S9 Ultra 512GB",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 129999,
+    "price": 109999,
+    "stock": 4,
+    "highlights": [
+      "AMOLED display",
+      "S Pen support",
+      "Long battery life"
+    ],
+    "description": "A Samsung Galaxy tablet built for reading, note-taking and media, with S Pen support on select models.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-s9-ultra-1.jpg",
+        "publicId": "seed-tab-s9-ultra-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s9-ultra-2.jpg",
+        "publicId": "seed-tab-s9-ultra-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s9-ultra-3.jpg",
+        "publicId": "seed-tab-s9-ultra-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-s9-ultra-1.jpg",
+        "title": "001-galaxy-tabs9ultra-graphite-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9-ultra"
+      },
+      {
+        "file": "tab-s9-ultra-2.jpg",
+        "title": "001-product-galaxy-tabs9ultra-beige-spen.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9-ultra"
+      },
+      {
+        "file": "tab-s9-ultra-3.jpg",
+        "title": "002-galaxy-tabs9ultra-graphite-front-spen.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9-ultra"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-tab-s9-ultra-256gb",
+    "name": "Galaxy Tab S9 Ultra 256GB",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 119999,
+    "price": 99999,
+    "stock": 5,
+    "highlights": [
+      "AMOLED display",
+      "S Pen support",
+      "Long battery life"
+    ],
+    "description": "A Samsung Galaxy tablet built for reading, note-taking and media, with S Pen support on select models.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-s9-ultra-1.jpg",
+        "publicId": "seed-tab-s9-ultra-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s9-ultra-2.jpg",
+        "publicId": "seed-tab-s9-ultra-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s9-ultra-3.jpg",
+        "publicId": "seed-tab-s9-ultra-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-s9-ultra-1.jpg",
+        "title": "001-galaxy-tabs9ultra-graphite-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9-ultra"
+      },
+      {
+        "file": "tab-s9-ultra-2.jpg",
+        "title": "001-product-galaxy-tabs9ultra-beige-spen.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9-ultra"
+      },
+      {
+        "file": "tab-s9-ultra-3.jpg",
+        "title": "002-galaxy-tabs9ultra-graphite-front-spen.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9-ultra"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-tab-s9-256gb",
+    "name": "Galaxy Tab S9 256GB",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 72999,
+    "price": 64999,
+    "stock": 7,
+    "highlights": [
+      "AMOLED display",
+      "S Pen support",
+      "Long battery life"
+    ],
+    "description": "A Samsung Galaxy tablet built for reading, note-taking and media, with S Pen support on select models.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-s9-1.jpg",
+        "publicId": "seed-tab-s9-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s9-2.jpg",
+        "publicId": "seed-tab-s9-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s9-3.jpg",
+        "publicId": "seed-tab-s9-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-s9-1.jpg",
+        "title": "001-galaxy-tabs9-graphite-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9"
+      },
+      {
+        "file": "tab-s9-2.jpg",
+        "title": "001-product-galaxy-tabs9-beige-spen.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9"
+      },
+      {
+        "file": "tab-s9-3.jpg",
+        "title": "002-galaxy-tabs9-graphite-front-spen.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-tab-s9-128gb",
+    "name": "Galaxy Tab S9 128GB",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 64999,
+    "price": 56999,
+    "stock": 9,
+    "highlights": [
+      "AMOLED display",
+      "S Pen support",
+      "Long battery life"
+    ],
+    "description": "A Samsung Galaxy tablet built for reading, note-taking and media, with S Pen support on select models.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-s9-1.jpg",
+        "publicId": "seed-tab-s9-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s9-2.jpg",
+        "publicId": "seed-tab-s9-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s9-3.jpg",
+        "publicId": "seed-tab-s9-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-s9-1.jpg",
+        "title": "001-galaxy-tabs9-graphite-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9"
+      },
+      {
+        "file": "tab-s9-2.jpg",
+        "title": "001-product-galaxy-tabs9-beige-spen.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9"
+      },
+      {
+        "file": "tab-s9-3.jpg",
+        "title": "002-galaxy-tabs9-graphite-front-spen.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-tab-s8-plus-256gb",
+    "name": "Galaxy Tab S8 Plus 256GB",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 84999,
+    "price": 69999,
+    "stock": 5,
+    "highlights": [
+      "AMOLED display",
+      "S Pen support",
+      "Long battery life"
+    ],
+    "description": "A Samsung Galaxy tablet built for reading, note-taking and media, with S Pen support on select models.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-s8-plus-1.jpg",
+        "publicId": "seed-tab-s8-plus-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s8-plus-2.jpg",
+        "publicId": "seed-tab-s8-plus-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s8-plus-3.jpg",
+        "publicId": "seed-tab-s8-plus-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-s8-plus-1.jpg",
+        "title": "002_galaxytabs8plus_pinkgold_front_pen.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s8-plus"
+      },
+      {
+        "file": "tab-s8-plus-2.jpg",
+        "title": "001_galaxytabs8plus_pinkgold_front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s8-plus"
+      },
+      {
+        "file": "tab-s8-plus-3.jpg",
+        "title": "003_galaxytabs8plus_pinkgold_back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s8-plus"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-tab-s8-256gb",
+    "name": "Galaxy Tab S8 256GB",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 69999,
+    "price": 54999,
+    "stock": 6,
+    "highlights": [
+      "AMOLED display",
+      "S Pen support",
+      "Long battery life"
+    ],
+    "description": "A Samsung Galaxy tablet built for reading, note-taking and media, with S Pen support on select models.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-s8-1.jpg",
+        "publicId": "seed-tab-s8-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s8-2.jpg",
+        "publicId": "seed-tab-s8-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s8-3.jpg",
+        "publicId": "seed-tab-s8-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-s8-1.jpg",
+        "title": "001_galaxytabs8_silver_front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s8"
+      },
+      {
+        "file": "tab-s8-2.jpg",
+        "title": "002_galaxytabs8_pen_front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s8"
+      },
+      {
+        "file": "tab-s8-3.jpg",
+        "title": "004_galaxytabs8_pen_back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s8"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-tab-a9-plus-128gb",
+    "name": "Galaxy Tab A9 Plus 128GB",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 24999,
+    "price": 19999,
+    "stock": 15,
+    "highlights": [
+      "AMOLED display",
+      "S Pen support",
+      "Long battery life"
+    ],
+    "description": "A Samsung Galaxy tablet built for reading, note-taking and media, with S Pen support on select models.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-a9-plus-1.jpg",
+        "publicId": "seed-tab-a9-plus-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-a9-plus-2.jpg",
+        "publicId": "seed-tab-a9-plus-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-a9-plus-3.jpg",
+        "publicId": "seed-tab-a9-plus-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-a9-plus-1.jpg",
+        "title": "001-galaxy-tab-a9-plus-graphite-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9-plus"
+      },
+      {
+        "file": "tab-a9-plus-2.jpg",
+        "title": "002-galaxy-tab-a9-plus-graphite-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9-plus"
+      },
+      {
+        "file": "tab-a9-plus-3.jpg",
+        "title": "003-galaxy-tab-a9-plus-graphite-front-l30.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9-plus"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-tab-a9-plus-64gb",
+    "name": "Galaxy Tab A9 Plus 64GB",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 19999,
+    "price": 15999,
+    "stock": 17,
+    "highlights": [
+      "AMOLED display",
+      "S Pen support",
+      "Long battery life"
+    ],
+    "description": "A Samsung Galaxy tablet built for reading, note-taking and media, with S Pen support on select models.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-a9-plus-1.jpg",
+        "publicId": "seed-tab-a9-plus-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-a9-plus-2.jpg",
+        "publicId": "seed-tab-a9-plus-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-a9-plus-3.jpg",
+        "publicId": "seed-tab-a9-plus-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-a9-plus-1.jpg",
+        "title": "001-galaxy-tab-a9-plus-graphite-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9-plus"
+      },
+      {
+        "file": "tab-a9-plus-2.jpg",
+        "title": "002-galaxy-tab-a9-plus-graphite-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9-plus"
+      },
+      {
+        "file": "tab-a9-plus-3.jpg",
+        "title": "003-galaxy-tab-a9-plus-graphite-front-l30.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9-plus"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-tab-a9-128gb",
+    "name": "Galaxy Tab A9 128GB",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 17999,
+    "price": 13999,
+    "stock": 18,
+    "highlights": [
+      "AMOLED display",
+      "S Pen support",
+      "Long battery life"
+    ],
+    "description": "A Samsung Galaxy tablet built for reading, note-taking and media, with S Pen support on select models.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-a9-1.jpg",
+        "publicId": "seed-tab-a9-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-a9-2.jpg",
+        "publicId": "seed-tab-a9-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-a9-3.jpg",
+        "publicId": "seed-tab-a9-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-a9-1.jpg",
+        "title": "001-galaxy-tab-a9-graphite-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9"
+      },
+      {
+        "file": "tab-a9-2.jpg",
+        "title": "002-galaxy-tab-a9-graphite-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9"
+      },
+      {
+        "file": "tab-a9-3.jpg",
+        "title": "003-galaxy-tab-a9-graphite-front-l30.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-watch8-40mm",
+    "name": "Galaxy Watch8 40mm",
+    "category": "watches",
+    "brand": "Samsung",
+    "mrp": 32999,
+    "price": 27999,
+    "stock": 12,
+    "highlights": [
+      "Health tracking",
+      "AMOLED display",
+      "Water resistant"
+    ],
+    "description": "A Samsung Galaxy watch for health tracking, notifications and daily workouts.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/watch8-1.jpg",
+        "publicId": "seed-watch8-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch8-2.jpg",
+        "publicId": "seed-watch8-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch8-3.jpg",
+        "publicId": "seed-watch8-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "watch8-1.jpg",
+        "title": "001-galaxy-watch8-silver-40mm-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch8"
+      },
+      {
+        "file": "watch8-2.jpg",
+        "title": "002-galaxy-watch8-silver-40mm-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch8"
+      },
+      {
+        "file": "watch8-3.jpg",
+        "title": "003-galaxy-watch8-silver-40mm-r-perspective.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch8"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-watch8-44mm",
+    "name": "Galaxy Watch8 44mm",
+    "category": "watches",
+    "brand": "Samsung",
+    "mrp": 34999,
+    "price": 29999,
+    "stock": 10,
+    "highlights": [
+      "Health tracking",
+      "AMOLED display",
+      "Water resistant"
+    ],
+    "description": "A Samsung Galaxy watch for health tracking, notifications and daily workouts.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/watch8-1.jpg",
+        "publicId": "seed-watch8-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch8-2.jpg",
+        "publicId": "seed-watch8-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch8-3.jpg",
+        "publicId": "seed-watch8-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "watch8-1.jpg",
+        "title": "001-galaxy-watch8-silver-40mm-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch8"
+      },
+      {
+        "file": "watch8-2.jpg",
+        "title": "002-galaxy-watch8-silver-40mm-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch8"
+      },
+      {
+        "file": "watch8-3.jpg",
+        "title": "003-galaxy-watch8-silver-40mm-r-perspective.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch8"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-watch8-classic-46mm",
+    "name": "Galaxy Watch8 Classic 46mm",
+    "category": "watches",
+    "brand": "Samsung",
+    "mrp": 42999,
+    "price": 37999,
+    "stock": 6,
+    "highlights": [
+      "Health tracking",
+      "AMOLED display",
+      "Water resistant"
+    ],
+    "description": "A Samsung Galaxy watch for health tracking, notifications and daily workouts.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/watch8-classic-1.jpg",
+        "publicId": "seed-watch8-classic-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch8-classic-2.jpg",
+        "publicId": "seed-watch8-classic-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch8-classic-3.jpg",
+        "publicId": "seed-watch8-classic-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "watch8-classic-1.jpg",
+        "title": "001-galaxy-watch8-classic-black-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch8-classic"
+      },
+      {
+        "file": "watch8-classic-2.jpg",
+        "title": "002-galaxy-watch8-classic-black-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch8-classic"
+      },
+      {
+        "file": "watch8-classic-3.jpg",
+        "title": "002-product-design-galaxywatch8-classic-watch8-classic-black-1p.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch8-classic"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-watch7-40mm",
+    "name": "Galaxy Watch7 40mm",
+    "category": "watches",
+    "brand": "Samsung",
+    "mrp": 27999,
+    "price": 22999,
+    "stock": 12,
+    "highlights": [
+      "Health tracking",
+      "AMOLED display",
+      "Water resistant"
+    ],
+    "description": "A Samsung Galaxy watch for health tracking, notifications and daily workouts.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/watch7-1.jpg",
+        "publicId": "seed-watch7-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch7-2.jpg",
+        "publicId": "seed-watch7-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch7-3.jpg",
+        "publicId": "seed-watch7-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "watch7-1.jpg",
+        "title": "001-galaxy-watch7-green-40mm-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch7"
+      },
+      {
+        "file": "watch7-2.jpg",
+        "title": "001-product-galaxy-watch7-green.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch7"
+      },
+      {
+        "file": "watch7-3.jpg",
+        "title": "002-galaxy-watch7-green-40mm-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch7"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-watch7-44mm",
+    "name": "Galaxy Watch7 44mm",
+    "category": "watches",
+    "brand": "Samsung",
+    "mrp": 29999,
+    "price": 24999,
+    "stock": 10,
+    "highlights": [
+      "Health tracking",
+      "AMOLED display",
+      "Water resistant"
+    ],
+    "description": "A Samsung Galaxy watch for health tracking, notifications and daily workouts.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/watch7-1.jpg",
+        "publicId": "seed-watch7-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch7-2.jpg",
+        "publicId": "seed-watch7-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch7-3.jpg",
+        "publicId": "seed-watch7-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "watch7-1.jpg",
+        "title": "001-galaxy-watch7-green-40mm-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch7"
+      },
+      {
+        "file": "watch7-2.jpg",
+        "title": "001-product-galaxy-watch7-green.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch7"
+      },
+      {
+        "file": "watch7-3.jpg",
+        "title": "002-galaxy-watch7-green-40mm-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch7"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-watch6-40mm",
+    "name": "Galaxy Watch6 40mm",
+    "category": "watches",
+    "brand": "Samsung",
+    "mrp": 25999,
+    "price": 19999,
+    "stock": 14,
+    "highlights": [
+      "Health tracking",
+      "AMOLED display",
+      "Water resistant"
+    ],
+    "description": "A Samsung Galaxy watch for health tracking, notifications and daily workouts.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/watch6-1.jpg",
+        "publicId": "seed-watch6-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch6-2.jpg",
+        "publicId": "seed-watch6-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch6-3.jpg",
+        "publicId": "seed-watch6-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "watch6-1.jpg",
+        "title": "001-galaxy-watch6-graphite-40mm-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6"
+      },
+      {
+        "file": "watch6-2.jpg",
+        "title": "001-product-galaxy-watch6-40mm-gold.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6"
+      },
+      {
+        "file": "watch6-3.jpg",
+        "title": "002-galaxy-watch6-graphite-40mm-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-watch6-44mm",
+    "name": "Galaxy Watch6 44mm",
+    "category": "watches",
+    "brand": "Samsung",
+    "mrp": 27999,
+    "price": 21999,
+    "stock": 12,
+    "highlights": [
+      "Health tracking",
+      "AMOLED display",
+      "Water resistant"
+    ],
+    "description": "A Samsung Galaxy watch for health tracking, notifications and daily workouts.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/watch6-1.jpg",
+        "publicId": "seed-watch6-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch6-2.jpg",
+        "publicId": "seed-watch6-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch6-3.jpg",
+        "publicId": "seed-watch6-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "watch6-1.jpg",
+        "title": "001-galaxy-watch6-graphite-40mm-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6"
+      },
+      {
+        "file": "watch6-2.jpg",
+        "title": "001-product-galaxy-watch6-40mm-gold.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6"
+      },
+      {
+        "file": "watch6-3.jpg",
+        "title": "002-galaxy-watch6-graphite-40mm-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-watch6-classic-43mm",
+    "name": "Galaxy Watch6 Classic 43mm",
+    "category": "watches",
+    "brand": "Samsung",
+    "mrp": 32999,
+    "price": 26999,
+    "stock": 8,
+    "highlights": [
+      "Health tracking",
+      "AMOLED display",
+      "Water resistant"
+    ],
+    "description": "A Samsung Galaxy watch for health tracking, notifications and daily workouts.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/watch6-classic-1.jpg",
+        "publicId": "seed-watch6-classic-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch6-classic-2.jpg",
+        "publicId": "seed-watch6-classic-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch6-classic-3.jpg",
+        "publicId": "seed-watch6-classic-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "watch6-classic-1.jpg",
+        "title": "001-galaxy-watch6-classic-black-43mm-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6-classic"
+      },
+      {
+        "file": "watch6-classic-2.jpg",
+        "title": "001-product-galaxy-watch6-classic-43mm-silver.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6-classic"
+      },
+      {
+        "file": "watch6-classic-3.jpg",
+        "title": "002-galaxy-watch6-classic-black-43mm-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6-classic"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-watch6-classic-47mm",
+    "name": "Galaxy Watch6 Classic 47mm",
+    "category": "watches",
+    "brand": "Samsung",
+    "mrp": 34999,
+    "price": 28999,
+    "stock": 7,
+    "highlights": [
+      "Health tracking",
+      "AMOLED display",
+      "Water resistant"
+    ],
+    "description": "A Samsung Galaxy watch for health tracking, notifications and daily workouts.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/watch6-classic-1.jpg",
+        "publicId": "seed-watch6-classic-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch6-classic-2.jpg",
+        "publicId": "seed-watch6-classic-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch6-classic-3.jpg",
+        "publicId": "seed-watch6-classic-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "watch6-classic-1.jpg",
+        "title": "001-galaxy-watch6-classic-black-43mm-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6-classic"
+      },
+      {
+        "file": "watch6-classic-2.jpg",
+        "title": "001-product-galaxy-watch6-classic-43mm-silver.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6-classic"
+      },
+      {
+        "file": "watch6-classic-3.jpg",
+        "title": "002-galaxy-watch6-classic-black-43mm-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch6-classic"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-watch5-pro-45mm",
+    "name": "Galaxy Watch5 Pro 45mm",
+    "category": "watches",
+    "brand": "Samsung",
+    "mrp": 37999,
+    "price": 29999,
+    "stock": 4,
+    "highlights": [
+      "Health tracking",
+      "AMOLED display",
+      "Water resistant"
+    ],
+    "description": "A Samsung Galaxy watch for health tracking, notifications and daily workouts.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/watch5-pro-1.jpg",
+        "publicId": "seed-watch5-pro-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch5-pro-2.jpg",
+        "publicId": "seed-watch5-pro-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch5-pro-3.jpg",
+        "publicId": "seed-watch5-pro-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "watch5-pro-1.jpg",
+        "title": "001_product_galaxy_watch5pro_blacktitanium_front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch5-pro"
+      },
+      {
+        "file": "watch5-pro-2.jpg",
+        "title": "001_product_galaxy_watch5pro_graytitanium.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch5-pro"
+      },
+      {
+        "file": "watch5-pro-3.jpg",
+        "title": "002_product_galaxy_watch5pro_blacktitanium_back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch5-pro"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-watch5-40mm",
+    "name": "Galaxy Watch5 40mm",
+    "category": "watches",
+    "brand": "Samsung",
+    "mrp": 22999,
+    "price": 17999,
+    "stock": 13,
+    "highlights": [
+      "Health tracking",
+      "AMOLED display",
+      "Water resistant"
+    ],
+    "description": "A Samsung Galaxy watch for health tracking, notifications and daily workouts.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/watch5-1.jpg",
+        "publicId": "seed-watch5-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch5-2.jpg",
+        "publicId": "seed-watch5-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch5-3.jpg",
+        "publicId": "seed-watch5-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "watch5-1.jpg",
+        "title": "001_product_galaxy_watch5_graphite_40mm_front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch5"
+      },
+      {
+        "file": "watch5-2.jpg",
+        "title": "001_product_galaxy_watch5_silver.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch5"
+      },
+      {
+        "file": "watch5-3.jpg",
+        "title": "002_product_galaxy_watch5_graphite_40mm_back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch5"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-watch4-classic-46mm",
+    "name": "Galaxy Watch4 Classic 46mm",
+    "category": "watches",
+    "brand": "Samsung",
+    "mrp": 27999,
+    "price": 19999,
+    "stock": 6,
+    "highlights": [
+      "Health tracking",
+      "AMOLED display",
+      "Water resistant"
+    ],
+    "description": "A Samsung Galaxy watch for health tracking, notifications and daily workouts.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/watch4-classic-1.jpg",
+        "publicId": "seed-watch4-classic-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch4-classic-2.jpg",
+        "publicId": "seed-watch4-classic-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch4-classic-3.jpg",
+        "publicId": "seed-watch4-classic-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "watch4-classic-1.jpg",
+        "title": "001_galaxywatch4classic_black_front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch4-classic"
+      },
+      {
+        "file": "watch4-classic-2.jpg",
+        "title": "002_galaxywatch4classic_black_back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch4-classic"
+      },
+      {
+        "file": "watch4-classic-3.jpg",
+        "title": "003_galaxywatch4classic_black_r_perspective.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch4-classic"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-watch-fe-40mm",
+    "name": "Galaxy Watch FE 40mm",
+    "category": "watches",
+    "brand": "Samsung",
+    "mrp": 19999,
+    "price": 14999,
+    "stock": 15,
+    "highlights": [
+      "Health tracking",
+      "AMOLED display",
+      "Water resistant"
+    ],
+    "description": "A Samsung Galaxy watch for health tracking, notifications and daily workouts.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/watch-fe-1.jpg",
+        "publicId": "seed-watch-fe-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch-fe-2.jpg",
+        "publicId": "seed-watch-fe-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch-fe-3.jpg",
+        "publicId": "seed-watch-fe-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "watch-fe-1.jpg",
+        "title": "001-galaxy-watch-fe-black-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch-fe"
+      },
+      {
+        "file": "watch-fe-2.jpg",
+        "title": "002-galaxy-watch-fe-black-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch-fe"
+      },
+      {
+        "file": "watch-fe-3.jpg",
+        "title": "003-galaxy-watch-fe-black-r-perspective.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-watch-fe"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-buds3-pro-silver",
+    "name": "Galaxy Buds3 Pro Silver",
+    "category": "earbuds",
+    "brand": "Samsung",
+    "mrp": 19999,
+    "price": 16999,
+    "stock": 15,
+    "highlights": [
+      "Noise cancellation",
+      "Wireless charging",
+      "Long battery life"
+    ],
+    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/buds3-pro-1.jpg",
+        "publicId": "seed-buds3-pro-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-pro-2.jpg",
+        "publicId": "seed-buds3-pro-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-pro-3.jpg",
+        "publicId": "seed-buds3-pro-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "buds3-pro-1.jpg",
+        "title": "001-galaxy-buds3pro-silver-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro"
+      },
+      {
+        "file": "buds3-pro-2.jpg",
+        "title": "001-product-galaxy-buds3pro-silver.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro"
+      },
+      {
+        "file": "buds3-pro-3.jpg",
+        "title": "002-galaxy-buds3pro-silver-front-lighting.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-buds3-pro-white",
+    "name": "Galaxy Buds3 Pro White",
+    "category": "earbuds",
+    "brand": "Samsung",
+    "mrp": 19999,
+    "price": 16999,
+    "stock": 14,
+    "highlights": [
+      "Noise cancellation",
+      "Wireless charging",
+      "Long battery life"
+    ],
+    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/buds3-pro-1.jpg",
+        "publicId": "seed-buds3-pro-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-pro-2.jpg",
+        "publicId": "seed-buds3-pro-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-pro-3.jpg",
+        "publicId": "seed-buds3-pro-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "buds3-pro-1.jpg",
+        "title": "001-galaxy-buds3pro-silver-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro"
+      },
+      {
+        "file": "buds3-pro-2.jpg",
+        "title": "001-product-galaxy-buds3pro-silver.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro"
+      },
+      {
+        "file": "buds3-pro-3.jpg",
+        "title": "002-galaxy-buds3pro-silver-front-lighting.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-buds3-silver",
+    "name": "Galaxy Buds3 Silver",
+    "category": "earbuds",
+    "brand": "Samsung",
+    "mrp": 13999,
+    "price": 10999,
+    "stock": 18,
+    "highlights": [
+      "Noise cancellation",
+      "Wireless charging",
+      "Long battery life"
+    ],
+    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/buds3-1.jpg",
+        "publicId": "seed-buds3-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-2.jpg",
+        "publicId": "seed-buds3-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-3.jpg",
+        "publicId": "seed-buds3-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "buds3-1.jpg",
+        "title": "001-galaxy-buds3-silver-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3"
+      },
+      {
+        "file": "buds3-2.jpg",
+        "title": "001-product-galaxy-buds3-white.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3"
+      },
+      {
+        "file": "buds3-3.jpg",
+        "title": "002-galaxy-buds3-silver-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-buds3-white",
+    "name": "Galaxy Buds3 White",
+    "category": "earbuds",
+    "brand": "Samsung",
+    "mrp": 13999,
+    "price": 10999,
+    "stock": 17,
+    "highlights": [
+      "Noise cancellation",
+      "Wireless charging",
+      "Long battery life"
+    ],
+    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/buds3-1.jpg",
+        "publicId": "seed-buds3-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-2.jpg",
+        "publicId": "seed-buds3-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-3.jpg",
+        "publicId": "seed-buds3-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "buds3-1.jpg",
+        "title": "001-galaxy-buds3-silver-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3"
+      },
+      {
+        "file": "buds3-2.jpg",
+        "title": "001-product-galaxy-buds3-white.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3"
+      },
+      {
+        "file": "buds3-3.jpg",
+        "title": "002-galaxy-buds3-silver-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-buds3-fe-black",
+    "name": "Galaxy Buds3 FE Black",
+    "category": "earbuds",
+    "brand": "Samsung",
+    "mrp": 10999,
+    "price": 8999,
+    "stock": 16,
+    "highlights": [
+      "Noise cancellation",
+      "Wireless charging",
+      "Long battery life"
+    ],
+    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/buds3-fe-1.jpg",
+        "publicId": "seed-buds3-fe-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-fe-2.jpg",
+        "publicId": "seed-buds3-fe-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-fe-3.jpg",
+        "publicId": "seed-buds3-fe-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "buds3-fe-1.jpg",
+        "title": "001-galaxy-buds3-FE-black-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe"
+      },
+      {
+        "file": "buds3-fe-2.jpg",
+        "title": "002-galaxy-buds3-FE-black-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe"
+      },
+      {
+        "file": "buds3-fe-3.jpg",
+        "title": "003-galaxy-buds3-FE-black-side.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-buds3-fe-white",
+    "name": "Galaxy Buds3 FE White",
+    "category": "earbuds",
+    "brand": "Samsung",
+    "mrp": 10999,
+    "price": 8999,
+    "stock": 15,
+    "highlights": [
+      "Noise cancellation",
+      "Wireless charging",
+      "Long battery life"
+    ],
+    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/buds3-fe-1.jpg",
+        "publicId": "seed-buds3-fe-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-fe-2.jpg",
+        "publicId": "seed-buds3-fe-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-fe-3.jpg",
+        "publicId": "seed-buds3-fe-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "buds3-fe-1.jpg",
+        "title": "001-galaxy-buds3-FE-black-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe"
+      },
+      {
+        "file": "buds3-fe-2.jpg",
+        "title": "002-galaxy-buds3-FE-black-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe"
+      },
+      {
+        "file": "buds3-fe-3.jpg",
+        "title": "003-galaxy-buds3-FE-black-side.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-buds2-pro-graphite",
+    "name": "Galaxy Buds2 Pro Graphite",
+    "category": "earbuds",
+    "brand": "Samsung",
+    "mrp": 16999,
+    "price": 12999,
+    "stock": 12,
+    "highlights": [
+      "Noise cancellation",
+      "Wireless charging",
+      "Long battery life"
+    ],
+    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/buds2-pro-1.jpg",
+        "publicId": "seed-buds2-pro-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds2-pro-2.jpg",
+        "publicId": "seed-buds2-pro-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds2-pro-3.jpg",
+        "publicId": "seed-buds2-pro-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "buds2-pro-1.jpg",
+        "title": "001_product_galaxy_buds2pro_borapurple_front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro"
+      },
+      {
+        "file": "buds2-pro-2.jpg",
+        "title": "001_product_galaxy_buds2pro_borapurple_graphite_white.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro"
+      },
+      {
+        "file": "buds2-pro-3.jpg",
+        "title": "002_product_galaxy_buds2pro_borapurple_back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-buds2-pro-white",
+    "name": "Galaxy Buds2 Pro White",
+    "category": "earbuds",
+    "brand": "Samsung",
+    "mrp": 16999,
+    "price": 12999,
+    "stock": 11,
+    "highlights": [
+      "Noise cancellation",
+      "Wireless charging",
+      "Long battery life"
+    ],
+    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/buds2-pro-1.jpg",
+        "publicId": "seed-buds2-pro-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds2-pro-2.jpg",
+        "publicId": "seed-buds2-pro-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds2-pro-3.jpg",
+        "publicId": "seed-buds2-pro-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "buds2-pro-1.jpg",
+        "title": "001_product_galaxy_buds2pro_borapurple_front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro"
+      },
+      {
+        "file": "buds2-pro-2.jpg",
+        "title": "001_product_galaxy_buds2pro_borapurple_graphite_white.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro"
+      },
+      {
+        "file": "buds2-pro-3.jpg",
+        "title": "002_product_galaxy_buds2pro_borapurple_back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-buds-fe-graphite",
+    "name": "Galaxy Buds FE Graphite",
+    "category": "earbuds",
+    "brand": "Samsung",
+    "mrp": 9999,
+    "price": 7499,
+    "stock": 20,
+    "highlights": [
+      "Noise cancellation",
+      "Wireless charging",
+      "Long battery life"
+    ],
+    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/buds-fe-1.jpg",
+        "publicId": "seed-buds-fe-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds-fe-2.jpg",
+        "publicId": "seed-buds-fe-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds-fe-3.jpg",
+        "publicId": "seed-buds-fe-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "buds-fe-1.jpg",
+        "title": "001-galaxy-buds-fe-graphite-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe"
+      },
+      {
+        "file": "buds-fe-2.jpg",
+        "title": "002-galaxy-buds-fe-graphite-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe"
+      },
+      {
+        "file": "buds-fe-3.jpg",
+        "title": "003-galaxy-buds-fe-graphite-side.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe"
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-buds-fe-white",
+    "name": "Galaxy Buds FE White",
+    "category": "earbuds",
+    "brand": "Samsung",
+    "mrp": 9999,
+    "price": 7499,
+    "stock": 19,
+    "highlights": [
+      "Noise cancellation",
+      "Wireless charging",
+      "Long battery life"
+    ],
+    "description": "Samsung Galaxy earbuds with rich sound, noise cancellation and a compact charging case.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/buds-fe-1.jpg",
+        "publicId": "seed-buds-fe-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds-fe-2.jpg",
+        "publicId": "seed-buds-fe-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds-fe-3.jpg",
+        "publicId": "seed-buds-fe-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "buds-fe-1.jpg",
+        "title": "001-galaxy-buds-fe-graphite-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe"
+      },
+      {
+        "file": "buds-fe-2.jpg",
+        "title": "002-galaxy-buds-fe-graphite-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe"
+      },
+      {
+        "file": "buds-fe-3.jpg",
+        "title": "003-galaxy-buds-fe-graphite-side.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe"
       }
     ]
   }

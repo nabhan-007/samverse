@@ -1,46 +1,375 @@
 # Seed image attribution
 
-Product photos come from Wikimedia Commons. Each image is credited below with
-its author, licence and source file page. The original files are kept unchanged.
+**Demo and learning use only.** These are official Samsung product photographs
+downloaded from Samsung Mobile Press media assets and Samsung India product pages.
+Samsung Electronics owns the copyright. Do not reuse them in a public or
+commercial deployment; replace them with licensed images before launch.
 
-## Galaxy S24 Ultra
+The catalogue contains 61 products across four categories. Several products
+share the same family image set (storage, size and colour variants).
 
-- `galaxy-s24-ultra-1.jpg` — Samsung Galaxy S24 Ultra - by-RaBoe 001.jpg by Raboe001, CC BY-SA 3.0 de — https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_S24_Ultra_-_by-RaBoe_001.jpg
-- `galaxy-s24-ultra-2.jpg` — Samsung Galaxy S24 Ultra (1).jpg by Captainmorlypogi1959, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_S24_Ultra_(1).jpg
-- `galaxy-s24-ultra-3.jpg` — SAMSUNG Galaxy S24 Ultra (2).jpg by Dinkun Chen, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:SAMSUNG_Galaxy_S24_Ultra_(2).jpg
+## Galaxy S25 Ultra 256GB
 
-## Galaxy S24
+- `s25-ultra-1.jpg` — 001-galaxy-s25ultra-titaniumsilverblue-device-spen-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25-ultra
+- `s25-ultra-2.jpg` — 001-product-galaxy-s25ultra-titaniumsilverblue.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25-ultra
+- `s25-ultra-3.jpg` — 002-galaxy-s25ultra-titaniumsilverblue-device-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25-ultra
 
-- `galaxy-s24-1.png` — Samsung Galaxy S24 (webtekno) 001.png by webtekno, CC BY 3.0 — https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_S24_(webtekno)_001.png
-- `galaxy-s24-2.png` — Samsung Galaxy S24 (webtekno) 002.png by webtekno, CC BY 3.0 — https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_S24_(webtekno)_002.png
-- `galaxy-s24-3.png` — Samsung Galaxy S24 (webtekno) 003.png by webtekno, CC BY 3.0 — https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_S24_(webtekno)_003.png
+## Galaxy S25 Ultra 512GB
 
-## Galaxy Z Fold5
+- `s25-ultra-1.jpg` — 001-galaxy-s25ultra-titaniumsilverblue-device-spen-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25-ultra
+- `s25-ultra-2.jpg` — 001-product-galaxy-s25ultra-titaniumsilverblue.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25-ultra
+- `s25-ultra-3.jpg` — 002-galaxy-s25ultra-titaniumsilverblue-device-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25-ultra
 
-- `galaxy-z-fold5-1.jpg` — Samsung Galaxy Z Fold 5 in Chongqing 20240220-124537.jpg by メイド理世, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_Z_Fold_5_in_Chongqing_20240220-124537.jpg
-- `galaxy-z-fold5-2.jpg` — Samsung-Galaxy-Z-Fold-5 predny-displej.jpg by Vosveteit, CC BY 3.0 — https://commons.wikimedia.org/wiki/File:Samsung-Galaxy-Z-Fold-5_predny-displej.jpg
-- `galaxy-z-fold5-3.jpg` — Samsung-Galaxy-Z-Fold-5 vnutorny-displej.jpg by Vosveteit, CC BY 3.0 — https://commons.wikimedia.org/wiki/File:Samsung-Galaxy-Z-Fold-5_vnutorny-displej.jpg
+## Galaxy S25 Plus 256GB
 
-## Galaxy Z Flip5
+- `s25-plus-1.jpg` — 001-galaxy-s25plus-navy-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25-plus
+- `s25-plus-2.jpg` — 001-product-galaxy-s25plus-navy.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25-plus
+- `s25-plus-3.jpg` — 002-galaxy-s25plus-navy-front2.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25-plus
 
-- `galaxy-z-flip5-1.jpg` — SAMSUNG Galaxy Z Flip 5 & SAMSUNG Galaxy Z Fold 5.jpg by Dinkun Chen, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:SAMSUNG_Galaxy_Z_Flip_5_%26_SAMSUNG_Galaxy_Z_Fold_5.jpg
-- `galaxy-z-flip5-2.jpg` — Samsung Galaxy Z Flip 5 in Chongqing 20240220-124529.jpg by メイド理世, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_Z_Flip_5_in_Chongqing_20240220-124529.jpg
-- `galaxy-z-flip5-3.jpg` — Samsung-Galaxy-Z-Flip-5 kamera-telefonu.jpg by Vosveteit, CC BY 3.0 — https://commons.wikimedia.org/wiki/File:Samsung-Galaxy-Z-Flip-5_kamera-telefonu.jpg
+## Galaxy S25 256GB
 
-## Galaxy Watch6
+- `s25-1.jpg` — 006-product-galaxy-s25-icyblue-navy-silvershadow-mint.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25
+- `s25-2.jpg` — 001-galaxy-s25-icyblue-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25
+- `s25-3.jpg` — 001-product-galaxy-s25-icyblue.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25
 
-- `galaxy-watch6-1.jpg` — Samsung Galaxy Watch 6 2.jpg by Ganesh Mohan T, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_Watch_6_2.jpg
-- `galaxy-watch6-2.jpg` — Samsung Galaxy Watch 6 3.jpg by Ganesh Mohan T, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_Watch_6_3.jpg
-- `galaxy-watch6-3.jpg` — Samsung Galaxy Watch 6 Classic 01 2.jpg by Ganesh Mohan T, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_Watch_6_Classic_01_2.jpg
+## Galaxy S25 128GB
 
-## Galaxy Tab S9
+- `s25-1.jpg` — 006-product-galaxy-s25-icyblue-navy-silvershadow-mint.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25
+- `s25-2.jpg` — 001-galaxy-s25-icyblue-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25
+- `s25-3.jpg` — 001-product-galaxy-s25-icyblue.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s25
 
-- `galaxy-tab-s9-1.png` — Samsung Galaxy Tab S9.png by AnVuong1222004 (11), CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_Tab_S9.png
-- `galaxy-tab-s9-2.jpg` — 20230729 삼성 갤럭시 탭 S9.jpg by Striker9498, CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:20230729_%EC%82%BC%EC%84%B1_%EA%B0%A4%EB%9F%AD%EC%8B%9C_%ED%83%AD_S9.jpg
-- `galaxy-tab-s9-3.jpg` — SAMSUNG Galaxy Tab S9, SAMSUNG W24, (FROM SAMSUNG Galaxy Z Fold 5), SAMSUNG W24 FLIP (FROM SAMSUNG Galaxy Z Flip 5) & SAMSUNG Galaxy Watch 6 Classic.jpg by Dinkun Chen, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:SAMSUNG_Galaxy_Tab_S9,_SAMSUNG_W24,_(FROM_SAMSUNG_Galaxy_Z_Fold_5),_SAMSUNG_W24_FLIP_(FROM_SAMSUNG_Galaxy_Z_Flip_5)_%26_SAMSUNG_Galaxy_Watch_6_Classic.jpg
+## Galaxy S24 Ultra 256GB
 
-## Galaxy S23 Ultra
+- `s24-ultra-1.jpg` — S24 Ultra Yellow — https://www.samsung.com/in/
+- `s24-ultra-2.jpg` — S24 Ultra — https://www.samsung.com/in/
+- `s24-ultra-3.jpg` — Three Samsung Galaxy S24 Ultra devices seen from the rear. Each showcases a different colour: Titanium Blue, Titanium Green and Titanium Orange. S Pen is in front of the Galaxy S24 Ultra in Titanium Orange. — https://www.samsung.com/in/
 
-- `galaxy-s23-ultra-1.jpg` — Back view of Samsung Galaxy S23 Ultra Green.jpg by メイド理世, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Back_view_of_Samsung_Galaxy_S23_Ultra_Green.jpg
-- `galaxy-s23-ultra-2.jpg` — Galaxy s23 ultra.jpg by Questions and, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Galaxy_s23_ultra.jpg
-- `galaxy-s23-ultra-3.png` — Galaxy S23 Ultra.png by Hajoon0102, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Galaxy_S23_Ultra.png
+## Galaxy S24 Ultra 512GB
+
+- `s24-ultra-1.jpg` — S24 Ultra Yellow — https://www.samsung.com/in/
+- `s24-ultra-2.jpg` — S24 Ultra — https://www.samsung.com/in/
+- `s24-ultra-3.jpg` — Three Samsung Galaxy S24 Ultra devices seen from the rear. Each showcases a different colour: Titanium Blue, Titanium Green and Titanium Orange. S Pen is in front of the Galaxy S24 Ultra in Titanium Orange. — https://www.samsung.com/in/
+
+## Galaxy S24 Plus 256GB
+
+- `s24-plus-1.jpg` — Three Samsung Galaxy S24 devices seen from the rear. Each showcases a different colour: Jade Green, Sapphire Blue and Sandstone Orange. — https://www.samsung.com/in/
+- `s24-plus-2.jpg` — Four Samsung Galaxy S24 series devices seen from the rear. Each showcases a different colour: Onyx Black, Amber Yellow, Cobalt Violet and Marble Gray. — https://www.samsung.com/in/
+- `s24-plus-3.jpg` — Three Galaxy S24 series devices. One Galaxy S24 Plus in Cobalt Violet seen from the rear, one Galaxy S24 Ultra in Titanium Grey seen from the rear with the built-in S Pen and one Galaxy S24 in Amber yellow seen from the front. Galaxy S24 Series. Galaxy AI is here. — https://www.samsung.com/in/
+
+## Galaxy S24 256GB
+
+- `s24-1.jpg` — Three Samsung Galaxy S24 devices seen from the rear. Each showcases a different colour: Jade Green, Sapphire Blue and Sandstone Orange. — https://www.samsung.com/in/
+- `s24-2.jpg` — Four Samsung Galaxy S24 series devices seen from the rear. Each showcases a different colour: Onyx Black, Amber Yellow, Cobalt Violet and Marble Gray. — https://www.samsung.com/in/
+- `s24-3.jpg` — Three Galaxy S24 series devices. One Galaxy S24 Plus in Cobalt Violet seen from the rear, one Galaxy S24 Ultra in Titanium Grey seen from the rear with the built-in S Pen and one Galaxy S24 in Amber yellow seen from the front. Galaxy S24 Series. Galaxy AI is here. — https://www.samsung.com/in/
+
+## Galaxy S24 128GB
+
+- `s24-1.jpg` — Three Samsung Galaxy S24 devices seen from the rear. Each showcases a different colour: Jade Green, Sapphire Blue and Sandstone Orange. — https://www.samsung.com/in/
+- `s24-2.jpg` — Four Samsung Galaxy S24 series devices seen from the rear. Each showcases a different colour: Onyx Black, Amber Yellow, Cobalt Violet and Marble Gray. — https://www.samsung.com/in/
+- `s24-3.jpg` — Three Galaxy S24 series devices. One Galaxy S24 Plus in Cobalt Violet seen from the rear, one Galaxy S24 Ultra in Titanium Grey seen from the rear with the built-in S Pen and one Galaxy S24 in Amber yellow seen from the front. Galaxy S24 Series. Galaxy AI is here. — https://www.samsung.com/in/
+
+## Galaxy S23 Ultra 256GB
+
+- `s23-ultra-1.jpg` — 001_galaxy_s23ultra_front_green.jpg.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23-ultra
+- `s23-ultra-2.jpg` — 001_kv_product_galaxy_s23ultra_1p.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23-ultra
+- `s23-ultra-3.jpg` — 001_product_galaxy_s23ultra_green.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23-ultra
+
+## Galaxy S23 Ultra 512GB
+
+- `s23-ultra-1.jpg` — 001_galaxy_s23ultra_front_green.jpg.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23-ultra
+- `s23-ultra-2.jpg` — 001_kv_product_galaxy_s23ultra_1p.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23-ultra
+- `s23-ultra-3.jpg` — 001_product_galaxy_s23ultra_green.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23-ultra
+
+## Galaxy S23 Plus 256GB
+
+- `s23-plus-1.jpg` — 001_galaxy_s23plus_front_lavender.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23-plus
+- `s23-plus-2.jpg` — 001_kv_product_galaxy_s23plus_s23_1p.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23-plus
+- `s23-plus-3.jpg` — 001_product_galaxy_s23plus_lavender.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23-plus
+
+## Galaxy S23 256GB
+
+- `s23-1.jpg` — 001_galaxy_s23_front_cream.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23
+- `s23-2.jpg` — 001_kv_product_galaxy_s23plus_s23_1p.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23
+- `s23-3.jpg` — 001_product_galaxy_s23_cream.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23
+
+## Galaxy S22 Ultra 256GB
+
+- `s22-ultra-1.jpg` — 073_galaxys22ultra_front_graphite.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s22-ultra
+- `s22-ultra-2.jpg` — 074_galaxys22ultra_device_front_-graphite.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s22-ultra
+- `s22-ultra-3.jpg` — 075_galaxys22ultra_device_pen_front_-graphite.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s22-ultra
+
+## Galaxy S21 Ultra 256GB
+
+- `s21-ultra-1.jpg` — 001_galaxys21_ultra_phantom_black_front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s21-ultra
+- `s21-ultra-2.jpg` — 001_galaxys21_ultra_phantom_brown_front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s21-ultra
+- `s21-ultra-3.jpg` — 001_galaxys21_ultra_phantom_navy_front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s21-ultra
+
+## Galaxy Z Fold6 256GB
+
+- `z-fold6-1.jpg` — 001-galaxy-zfold6-silvershadow-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-fold6
+- `z-fold6-2.jpg` — 001-product-galaxy-zfold6-silvershadow.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-fold6
+- `z-fold6-3.jpg` — 002-galaxy-zfold6-silvershadow-openback115.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-fold6
+
+## Galaxy Z Fold6 512GB
+
+- `z-fold6-1.jpg` — 001-galaxy-zfold6-silvershadow-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-fold6
+- `z-fold6-2.jpg` — 001-product-galaxy-zfold6-silvershadow.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-fold6
+- `z-fold6-3.jpg` — 002-galaxy-zfold6-silvershadow-openback115.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-fold6
+
+## Galaxy Z Flip6 256GB
+
+- `z-flip6-1.jpg` — 001-galaxy-zflip6-blue-tabletopl30back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-flip6
+- `z-flip6-2.jpg` — 001-product-galaxy-zflip6-blue.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-flip6
+- `z-flip6-3.jpg` — 002-galaxy-zflip6-blue-closedback.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-flip6
+
+## Galaxy Z Flip6 512GB
+
+- `z-flip6-1.jpg` — 001-galaxy-zflip6-blue-tabletopl30back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-flip6
+- `z-flip6-2.jpg` — 001-product-galaxy-zflip6-blue.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-flip6
+- `z-flip6-3.jpg` — 002-galaxy-zflip6-blue-closedback.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-flip6
+
+## Galaxy Z Fold5 256GB
+
+- `z-fold5-1.jpg` — 001-galaxy-zfold5-icyblue-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-fold5
+- `z-fold5-2.jpg` — 001-product-galaxy-zfold5-icyblue.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-fold5
+- `z-fold5-3.jpg` — 002-galaxy-zfold5-icyblue-openback115.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-fold5
+
+## Galaxy Z Flip5 256GB
+
+- `z-flip5-1.jpg` — 001-galaxy-zflip5-mint-tabletopl30back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-flip5
+- `z-flip5-2.jpg` — 001-product-galaxy-zflip5-mint.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-flip5
+- `z-flip5-3.jpg` — 002-galaxy-zflip5-mint-closedback.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-flip5
+
+## Galaxy Z Fold4 256GB
+
+- `z-fold4-1.jpg` — 001_product_galaxy_zfold4_graygreen_back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-fold4
+- `z-fold4-2.jpg` — 001_product_galaxy_zfold4_graygreen_beige.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-fold4
+- `z-fold4-3.jpg` — 002_product_galaxy_zfold4_graygreen_back115.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-fold4
+
+## Galaxy Z Flip4 256GB
+
+- `z-flip4-1.jpg` — 001_product_galaxy_zflip4_borapurple_folded_back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-flip4
+- `z-flip4-2.jpg` — 001_product_galaxy_zflip4_borapurple.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-flip4
+- `z-flip4-3.jpg` — 002_product_galaxy_zflip4_borapurple_blue_pinkgold_graphite.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-z-flip4
+
+## Galaxy S23 FE 256GB
+
+- `s23-1.jpg` — 001_galaxy_s23_front_cream.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23
+- `s23-2.jpg` — 001_kv_product_galaxy_s23plus_s23_1p.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23
+- `s23-3.jpg` — 001_product_galaxy_s23_cream.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-s23
+
+## Galaxy Tab S10 Ultra 512GB
+
+- `tab-s10-ultra-1.jpg` — kv — https://www.samsung.com/in/
+- `tab-s10-ultra-2.jpg` — kv2 — https://www.samsung.com/in/
+- `tab-s10-ultra-3.jpg` — kv3 — https://www.samsung.com/in/
+
+## Galaxy Tab S10 Ultra 256GB
+
+- `tab-s10-ultra-1.jpg` — kv — https://www.samsung.com/in/
+- `tab-s10-ultra-2.jpg` — kv2 — https://www.samsung.com/in/
+- `tab-s10-ultra-3.jpg` — kv3 — https://www.samsung.com/in/
+
+## Galaxy Tab S10 256GB
+
+- `tab-s10-1.jpg` — kv — https://www.samsung.com/in/
+- `tab-s10-2.jpg` — kv2 — https://www.samsung.com/in/
+- `tab-s10-3.jpg` — kv3 — https://www.samsung.com/in/
+
+## Galaxy Tab S10 128GB
+
+- `tab-s10-1.jpg` — kv — https://www.samsung.com/in/
+- `tab-s10-2.jpg` — kv2 — https://www.samsung.com/in/
+- `tab-s10-3.jpg` — kv3 — https://www.samsung.com/in/
+
+## Galaxy Tab S9 Ultra 512GB
+
+- `tab-s9-ultra-1.jpg` — 001-galaxy-tabs9ultra-graphite-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9-ultra
+- `tab-s9-ultra-2.jpg` — 001-product-galaxy-tabs9ultra-beige-spen.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9-ultra
+- `tab-s9-ultra-3.jpg` — 002-galaxy-tabs9ultra-graphite-front-spen.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9-ultra
+
+## Galaxy Tab S9 Ultra 256GB
+
+- `tab-s9-ultra-1.jpg` — 001-galaxy-tabs9ultra-graphite-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9-ultra
+- `tab-s9-ultra-2.jpg` — 001-product-galaxy-tabs9ultra-beige-spen.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9-ultra
+- `tab-s9-ultra-3.jpg` — 002-galaxy-tabs9ultra-graphite-front-spen.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9-ultra
+
+## Galaxy Tab S9 256GB
+
+- `tab-s9-1.jpg` — 001-galaxy-tabs9-graphite-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9
+- `tab-s9-2.jpg` — 001-product-galaxy-tabs9-beige-spen.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9
+- `tab-s9-3.jpg` — 002-galaxy-tabs9-graphite-front-spen.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9
+
+## Galaxy Tab S9 128GB
+
+- `tab-s9-1.jpg` — 001-galaxy-tabs9-graphite-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9
+- `tab-s9-2.jpg` — 001-product-galaxy-tabs9-beige-spen.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9
+- `tab-s9-3.jpg` — 002-galaxy-tabs9-graphite-front-spen.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s9
+
+## Galaxy Tab S8 Plus 256GB
+
+- `tab-s8-plus-1.jpg` — 002_galaxytabs8plus_pinkgold_front_pen.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s8-plus
+- `tab-s8-plus-2.jpg` — 001_galaxytabs8plus_pinkgold_front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s8-plus
+- `tab-s8-plus-3.jpg` — 003_galaxytabs8plus_pinkgold_back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s8-plus
+
+## Galaxy Tab S8 256GB
+
+- `tab-s8-1.jpg` — 001_galaxytabs8_silver_front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s8
+- `tab-s8-2.jpg` — 002_galaxytabs8_pen_front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s8
+- `tab-s8-3.jpg` — 004_galaxytabs8_pen_back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-s8
+
+## Galaxy Tab A9 Plus 128GB
+
+- `tab-a9-plus-1.jpg` — 001-galaxy-tab-a9-plus-graphite-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9-plus
+- `tab-a9-plus-2.jpg` — 002-galaxy-tab-a9-plus-graphite-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9-plus
+- `tab-a9-plus-3.jpg` — 003-galaxy-tab-a9-plus-graphite-front-l30.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9-plus
+
+## Galaxy Tab A9 Plus 64GB
+
+- `tab-a9-plus-1.jpg` — 001-galaxy-tab-a9-plus-graphite-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9-plus
+- `tab-a9-plus-2.jpg` — 002-galaxy-tab-a9-plus-graphite-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9-plus
+- `tab-a9-plus-3.jpg` — 003-galaxy-tab-a9-plus-graphite-front-l30.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9-plus
+
+## Galaxy Tab A9 128GB
+
+- `tab-a9-1.jpg` — 001-galaxy-tab-a9-graphite-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9
+- `tab-a9-2.jpg` — 002-galaxy-tab-a9-graphite-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9
+- `tab-a9-3.jpg` — 003-galaxy-tab-a9-graphite-front-l30.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-tab-a9
+
+## Galaxy Watch8 40mm
+
+- `watch8-1.jpg` — 001-galaxy-watch8-silver-40mm-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch8
+- `watch8-2.jpg` — 002-galaxy-watch8-silver-40mm-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch8
+- `watch8-3.jpg` — 003-galaxy-watch8-silver-40mm-r-perspective.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch8
+
+## Galaxy Watch8 44mm
+
+- `watch8-1.jpg` — 001-galaxy-watch8-silver-40mm-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch8
+- `watch8-2.jpg` — 002-galaxy-watch8-silver-40mm-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch8
+- `watch8-3.jpg` — 003-galaxy-watch8-silver-40mm-r-perspective.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch8
+
+## Galaxy Watch8 Classic 46mm
+
+- `watch8-classic-1.jpg` — 001-galaxy-watch8-classic-black-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch8-classic
+- `watch8-classic-2.jpg` — 002-galaxy-watch8-classic-black-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch8-classic
+- `watch8-classic-3.jpg` — 002-product-design-galaxywatch8-classic-watch8-classic-black-1p.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch8-classic
+
+## Galaxy Watch7 40mm
+
+- `watch7-1.jpg` — 001-galaxy-watch7-green-40mm-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch7
+- `watch7-2.jpg` — 001-product-galaxy-watch7-green.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch7
+- `watch7-3.jpg` — 002-galaxy-watch7-green-40mm-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch7
+
+## Galaxy Watch7 44mm
+
+- `watch7-1.jpg` — 001-galaxy-watch7-green-40mm-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch7
+- `watch7-2.jpg` — 001-product-galaxy-watch7-green.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch7
+- `watch7-3.jpg` — 002-galaxy-watch7-green-40mm-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch7
+
+## Galaxy Watch6 40mm
+
+- `watch6-1.jpg` — 001-galaxy-watch6-graphite-40mm-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch6
+- `watch6-2.jpg` — 001-product-galaxy-watch6-40mm-gold.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch6
+- `watch6-3.jpg` — 002-galaxy-watch6-graphite-40mm-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch6
+
+## Galaxy Watch6 44mm
+
+- `watch6-1.jpg` — 001-galaxy-watch6-graphite-40mm-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch6
+- `watch6-2.jpg` — 001-product-galaxy-watch6-40mm-gold.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch6
+- `watch6-3.jpg` — 002-galaxy-watch6-graphite-40mm-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch6
+
+## Galaxy Watch6 Classic 43mm
+
+- `watch6-classic-1.jpg` — 001-galaxy-watch6-classic-black-43mm-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch6-classic
+- `watch6-classic-2.jpg` — 001-product-galaxy-watch6-classic-43mm-silver.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch6-classic
+- `watch6-classic-3.jpg` — 002-galaxy-watch6-classic-black-43mm-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch6-classic
+
+## Galaxy Watch6 Classic 47mm
+
+- `watch6-classic-1.jpg` — 001-galaxy-watch6-classic-black-43mm-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch6-classic
+- `watch6-classic-2.jpg` — 001-product-galaxy-watch6-classic-43mm-silver.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch6-classic
+- `watch6-classic-3.jpg` — 002-galaxy-watch6-classic-black-43mm-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch6-classic
+
+## Galaxy Watch5 Pro 45mm
+
+- `watch5-pro-1.jpg` — 001_product_galaxy_watch5pro_blacktitanium_front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch5-pro
+- `watch5-pro-2.jpg` — 001_product_galaxy_watch5pro_graytitanium.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch5-pro
+- `watch5-pro-3.jpg` — 002_product_galaxy_watch5pro_blacktitanium_back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch5-pro
+
+## Galaxy Watch5 40mm
+
+- `watch5-1.jpg` — 001_product_galaxy_watch5_graphite_40mm_front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch5
+- `watch5-2.jpg` — 001_product_galaxy_watch5_silver.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch5
+- `watch5-3.jpg` — 002_product_galaxy_watch5_graphite_40mm_back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch5
+
+## Galaxy Watch4 Classic 46mm
+
+- `watch4-classic-1.jpg` — 001_galaxywatch4classic_black_front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch4-classic
+- `watch4-classic-2.jpg` — 002_galaxywatch4classic_black_back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch4-classic
+- `watch4-classic-3.jpg` — 003_galaxywatch4classic_black_r_perspective.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch4-classic
+
+## Galaxy Watch FE 40mm
+
+- `watch-fe-1.jpg` — 001-galaxy-watch-fe-black-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch-fe
+- `watch-fe-2.jpg` — 002-galaxy-watch-fe-black-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch-fe
+- `watch-fe-3.jpg` — 003-galaxy-watch-fe-black-r-perspective.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-watch-fe
+
+## Galaxy Buds3 Pro Silver
+
+- `buds3-pro-1.jpg` — 001-galaxy-buds3pro-silver-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro
+- `buds3-pro-2.jpg` — 001-product-galaxy-buds3pro-silver.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro
+- `buds3-pro-3.jpg` — 002-galaxy-buds3pro-silver-front-lighting.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro
+
+## Galaxy Buds3 Pro White
+
+- `buds3-pro-1.jpg` — 001-galaxy-buds3pro-silver-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro
+- `buds3-pro-2.jpg` — 001-product-galaxy-buds3pro-silver.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro
+- `buds3-pro-3.jpg` — 002-galaxy-buds3pro-silver-front-lighting.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-pro
+
+## Galaxy Buds3 Silver
+
+- `buds3-1.jpg` — 001-galaxy-buds3-silver-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3
+- `buds3-2.jpg` — 001-product-galaxy-buds3-white.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3
+- `buds3-3.jpg` — 002-galaxy-buds3-silver-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3
+
+## Galaxy Buds3 White
+
+- `buds3-1.jpg` — 001-galaxy-buds3-silver-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3
+- `buds3-2.jpg` — 001-product-galaxy-buds3-white.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3
+- `buds3-3.jpg` — 002-galaxy-buds3-silver-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3
+
+## Galaxy Buds3 FE Black
+
+- `buds3-fe-1.jpg` — 001-galaxy-buds3-FE-black-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe
+- `buds3-fe-2.jpg` — 002-galaxy-buds3-FE-black-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe
+- `buds3-fe-3.jpg` — 003-galaxy-buds3-FE-black-side.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe
+
+## Galaxy Buds3 FE White
+
+- `buds3-fe-1.jpg` — 001-galaxy-buds3-FE-black-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe
+- `buds3-fe-2.jpg` — 002-galaxy-buds3-FE-black-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe
+- `buds3-fe-3.jpg` — 003-galaxy-buds3-FE-black-side.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds3-fe
+
+## Galaxy Buds2 Pro Graphite
+
+- `buds2-pro-1.jpg` — 001_product_galaxy_buds2pro_borapurple_front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro
+- `buds2-pro-2.jpg` — 001_product_galaxy_buds2pro_borapurple_graphite_white.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro
+- `buds2-pro-3.jpg` — 002_product_galaxy_buds2pro_borapurple_back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro
+
+## Galaxy Buds2 Pro White
+
+- `buds2-pro-1.jpg` — 001_product_galaxy_buds2pro_borapurple_front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro
+- `buds2-pro-2.jpg` — 001_product_galaxy_buds2pro_borapurple_graphite_white.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro
+- `buds2-pro-3.jpg` — 002_product_galaxy_buds2pro_borapurple_back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds2-pro
+
+## Galaxy Buds FE Graphite
+
+- `buds-fe-1.jpg` — 001-galaxy-buds-fe-graphite-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe
+- `buds-fe-2.jpg` — 002-galaxy-buds-fe-graphite-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe
+- `buds-fe-3.jpg` — 003-galaxy-buds-fe-graphite-side.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe
+
+## Galaxy Buds FE White
+
+- `buds-fe-1.jpg` — 001-galaxy-buds-fe-graphite-front.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe
+- `buds-fe-2.jpg` — 002-galaxy-buds-fe-graphite-back.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe
+- `buds-fe-3.jpg` — 003-galaxy-buds-fe-graphite-side.jpg — https://www.samsungmobilepress.com/media-assets/galaxy-buds-fe
