@@ -236,6 +236,20 @@ ranked improvement is built or rejected with a reason.
       flag can be changed without touching the manifest or database directly.
 - [ ] Decide later whether it belongs per product, per category or globally.
 
+## 13. Home page is curated, not random — done 7 Dec
+
+- [x] Home no longer renders the static `data/products.js` catalogue. Every
+      product on it is chosen explicitly with `Product.homePlacement`:
+      `hero`, `featured`, `bestseller` or `none`.
+- [x] `GET /products/home` serves the three sections from MongoDB; the admin
+      product editor has a placement select, so changing the home page is an
+      admin action, not a code change.
+- [x] Category tiles come from the API, exclude the system Uncategorized row and
+      follow phones → tablets → watches → earbuds. "Recently Viewed" reads real
+      browsing history from localStorage and hides itself when empty.
+- [ ] Optional later: a dedicated admin "Home" screen to reorder picks and set
+      section limits without editing each product one by one.
+
 ## Cart and wishlist wiring — done 5 Dec
 
 - [x] Guest cart in localStorage merges into `User.cart` on all four login paths

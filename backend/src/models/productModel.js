@@ -71,6 +71,12 @@ const productSchema = new mongoose.Schema(
       specialFeatures: [String],
     },
     codEligible: { type: Boolean, default: true },
+    homePlacement: {
+      type: String,
+      enum: ["none", "hero", "featured", "bestseller"],
+      default: "none",
+      index: true,
+    },
   },
   { timestamps: true },
 );

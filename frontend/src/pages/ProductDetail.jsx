@@ -49,6 +49,22 @@ export default function ProductDetail() {
   }, [id]);
 
   useEffect(() => {
+    if (!data?.product) return;
+    try {
+      const key = "samverse_recently_viewed";
+      const list = JSON.parse(localStorage.getItem(key) || "[]")
+        .filter((item) => item._id !== data.product._id);
+      list.unshift({
+        _id: data.product._id,
+        name: data.product.name,
+        price: data.product.price,
+        image: data.product.images[0]?.url,
+      });
+      localStorage.setItem(key, JSON.stringify(list.slice(0, 8)));
+    } catch { /* storage is optional */ }
+  }, [data, id]);
+
+  useEffect(() => {
     if (!user || !data) return;
     getWishlist()
       .then((list) => setSaved(list.items.some((item) => item.productId === id)))

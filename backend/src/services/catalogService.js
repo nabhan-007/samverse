@@ -191,4 +191,18 @@ const getProduct = async (id) => {
   return { product: productView(product), related: related.map(productView) };
 };
 
-module.exports = { listProducts, listCategories, getProduct };
+const listHome = async () => {
+  const pick = async (placement, limit) => {
+    const docs = await Product.find({ status: "active", homePlacement: placement })
+      .populate("category", "name slug")
+      .sort({ createdAt: -1 })
+      .limit(limit);
+    return docs.map(productView);
+  };
+  const [hero, featured, bestsellers, categories] = await Promise.all([
+    pick("hero", 1), pick("featured", 4), pick("bestseller", 4), listCategories(),
+  ]);
+  return { hero: hero[0] || null, featured, bestsellers, categories };
+};
+
+module.exports = { listProducts, listCategories, getProduct, listHome };

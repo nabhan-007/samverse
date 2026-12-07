@@ -69,6 +69,10 @@ camera, OS, weight, special features) from Samsung Mobile Press. The storefront
 uses them for an Amazon-style left-hand facet sidebar with live counts; every
 product is seeded cash-on-delivery eligible.
 
+The home page is curated, not random: each product's `homePlacement` controls
+whether it appears as the hero, in Featured Products or in Best Sellers. Change
+it in the admin product editor; `GET /products/home` feeds the page.
+
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`, password
 `Test@1234`) so the pager has three pages at 10 rows. They are filler accounts,
 not demo logins. With the four existing accounts the table totals 25.
