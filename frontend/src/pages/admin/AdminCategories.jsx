@@ -347,6 +347,7 @@ export default function AdminCategories() {
                 <tr>
                   <th className="px-4 py-3 font-semibold">Name</th>
                   <th className="px-4 py-3 font-semibold">Slug</th>
+                  <th className="px-4 py-3 font-semibold">Products</th>
                   <th className="px-4 py-3 font-semibold">Created</th>
                   <th className="px-4 py-3 text-right font-semibold">Action</th>
                 </tr>
@@ -366,6 +367,7 @@ export default function AdminCategories() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-slate-600">{category.slug}</td>
+                    <td className="px-4 py-3 text-slate-600">{category.productCount ?? 0}</td>
                     <td className="px-4 py-3 text-slate-600">{joined(category.createdAt)}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-2">

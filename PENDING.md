@@ -250,9 +250,9 @@ ranked improvement is built or rejected with a reason.
 
 - [x] 7 Dec: `Product.codEligible` exists, seeded `true` for every product as the
       user asked. The listing card shows "Cash on delivery".
-- [ ] Add a toggle in admin product edit (and optionally a bulk setting) so the
-      flag can be changed without touching the manifest or database directly.
-- [ ] Decide later whether it belongs per product, per category or globally.
+- [x] 7 Dec: admin product editor has a per-product COD toggle, persisted via
+      `productService`. Kept per product; bulk/global settings are not needed
+      for the demo.
 
 ## 13. Home page is curated, not random — done 7 Dec
 
@@ -337,6 +337,22 @@ Still open:
 - [x] Scroll opens at top on new pages and restores on Back/Forward.
 - [x] Storefront width is fluid up to 1600px; the system Uncategorized category
       no longer appears as a shopper filter.
+
+## 17. Admin pass, reviews, and offers — done 7 Dec
+
+- [x] Reviews publish instantly on submit with rating recalculation; existing
+      pending reviews were approved. Admin Reviews defaults to Approved and
+      supports debounced search across title/body/shopper/product.
+- [x] `npm run seed:coupons` seeds WELCOME100 plus Christmas/New Year offers
+      (CHRISTMAS10, XMAS300, FESTIVE5, NEWYEAR15) expiring 26 Dec 2026 /
+      2 Jan 2027. Reruns preserve `usedCount`.
+- [x] Admin Coupons search is truly debounced; Category/Product scopes now have
+      target pickers, errors render inside the modal, and the table shows scope
+      and minimum-cart columns.
+- [x] Product editor: draggable image tiles (arrow buttons retained), COD
+      toggle backed by `Product.codEligible`, placement/COD shown in the table.
+- [x] Categories list shows active product counts. Seeded admin phone is now
+      `null` instead of a placeholder number.
 
 ## Cart and wishlist wiring — done 5 Dec
 

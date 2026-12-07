@@ -56,11 +56,24 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
     highlights: (initial.highlights || []).join(", "),
     category: initial.category || categories[0]?._id || "",
     homePlacement: initial.homePlacement || "none",
+    codEligible: initial.codEligible !== false,
   });
   const [slots, setSlots] = useState(() =>
     (initial.images || []).map((image) => ({ ...image, kind: "kept" })),
   );
   const [queue, setQueue] = useState([]);
+  const [dragIndex, setDragIndex] = useState(null);
+  const [hoverIndex, setHoverIndex] = useState(null);
+
+  const moveSlotTo = (from, to) => {
+    if (from === null || from === to) return;
+    setSlots((prev) => {
+      const next = [...prev];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
+  };
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [area, setArea] = useState(null);
@@ -134,7 +147,7 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
     if (!form.category) return setError("Choose a category");
 
     const data = new FormData();
-    ["name", "slug", "brand", "description", "mrp", "price", "stock", "highlights", "category", "homePlacement"].forEach((key) =>
+    ["name", "slug", "brand", "description", "mrp", "price", "stock", "highlights", "category", "homePlacement", "codEligible"].forEach((key) =>
       data.append(key, form[key]),
     );
     data.append(
@@ -171,6 +184,10 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
             <option value="featured">Featured products</option>
             <option value="bestseller">Best sellers</option>
           </select></label>
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-700 sm:col-span-2">
+            <input type="checkbox" checked={!!form.codEligible} onChange={(e) => setForm((f) => ({ ...f, codEligible: e.target.checked }))} className="h-4 w-4 accent-brand" />
+            Cash on delivery eligible
+          </label>
         </div>
         <label className="mt-4 block text-sm font-medium text-slate-700">Description<textarea value={form.description} onChange={set("description")} rows={3} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand" /></label>
 
@@ -184,7 +201,30 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
           </div>
           <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-5">
             {slots.map((slot, index) => (
-              <div key={slot.publicId || slot.url} className="relative overflow-hidden rounded-lg border border-slate-200">
+              <div
+                key={slot.publicId || slot.url}
+                draggable
+                onDragStart={(e) => {
+                  setDragIndex(index);
+                  e.dataTransfer.effectAllowed = "move";
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setHoverIndex(index);
+                }}
+                onDragLeave={() => setHoverIndex(null)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  moveSlotTo(dragIndex, index);
+                  setDragIndex(null);
+                  setHoverIndex(null);
+                }}
+                onDragEnd={() => {
+                  setDragIndex(null);
+                  setHoverIndex(null);
+                }}
+                className={`relative cursor-grab overflow-hidden rounded-lg border border-slate-200 active:cursor-grabbing ${hoverIndex === index && dragIndex !== index ? "ring-2 ring-brand" : ""} ${dragIndex === index ? "opacity-50" : ""}`}
+              >
                 <img src={slot.url} alt={`Image ${index + 1}`} className="h-20 w-full bg-white object-contain p-1" />
                 <span className="absolute left-1 top-1 rounded bg-black/60 px-1.5 text-[10px] text-white">{index === 0 ? "1 · Primary" : index + 1}</span>
                 <div className="flex justify-between bg-slate-50 p-1">
@@ -195,7 +235,7 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
               </div>
             ))}
           </div>
-          <p className="mt-2 text-xs text-slate-400">Minimum 3 images. First image is the primary. Crop and resize happen in your browser.</p>
+          <p className="mt-2 text-xs text-slate-400">Minimum 3 images. Drag tiles to reorder — first image is the primary. Crop and resize happen in your browser.</p>
         </div>
 
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
@@ -387,7 +427,7 @@ export default function AdminProducts() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         {product.images[0] && <img src={product.images[0].url} alt="" className="h-10 w-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5" />}
-                        <div><p className="font-medium text-slate-900">{product.name}</p><p className="text-xs text-slate-400">{product.images.length} images · {joined(product.createdAt)}</p></div>
+                        <div><p className="font-medium text-slate-900">{product.name}</p><p className="text-xs text-slate-400">{product.images.length} images · {joined(product.createdAt)}{product.homePlacement && product.homePlacement !== "none" ? ` · ${product.homePlacement}` : ""}{product.codEligible ? " · COD" : ""}</p></div>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-slate-600">{categoryName(product.category)}</td>
@@ -416,7 +456,7 @@ export default function AdminProducts() {
           {products.map((product) => (
             <div key={product._id} className="flex items-center justify-between gap-3 p-4">
               <div className="flex min-w-0 items-center gap-3">
-                {product.images[0] && <img src={product.images[0].url} alt="" className="h-10 w-10 rounded-lg object-cover" />}
+                {product.images[0] && <img src={product.images[0].url} alt="" className="h-10 w-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5" />}
                 <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{product.name}</p><p className="text-xs text-slate-500">₹{product.price} · {product.stock} in stock</p></div>
               </div>
               <div className="flex shrink-0 gap-2">
