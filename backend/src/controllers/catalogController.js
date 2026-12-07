@@ -12,6 +12,14 @@ const list = async (req, res, next) => {
   }
 };
 
+const home = async (req, res, next) => {
+  try {
+    res.json({ success: true, ...(await catalogService.listHome()) });
+  } catch (err) {
+    next(err);
+  }
+};
+
 const detail = async (req, res, next) => {
   try {
     res.json({ success: true, ...(await catalogService.getProduct(req.params.id)) });
@@ -20,4 +28,4 @@ const detail = async (req, res, next) => {
   }
 };
 
-module.exports = { list, detail };
+module.exports = { list, detail, home };

@@ -84,7 +84,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "hero"
   },
   {
     "slug": "galaxy-s25-ultra-512gb",
@@ -171,7 +172,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-s25-plus-256gb",
@@ -257,7 +259,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-s25-256gb",
@@ -344,7 +347,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-s25-128gb",
@@ -431,7 +435,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-s24-ultra-256gb",
@@ -518,7 +523,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "bestseller"
   },
   {
     "slug": "galaxy-s24-ultra-512gb",
@@ -605,7 +611,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-s24-plus-256gb",
@@ -691,7 +698,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-s24-256gb",
@@ -778,7 +786,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "bestseller"
   },
   {
     "slug": "galaxy-s24-128gb",
@@ -865,7 +874,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-s23-ultra-256gb",
@@ -953,7 +963,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-s23-ultra-512gb",
@@ -1041,7 +1052,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-s23-plus-256gb",
@@ -1127,7 +1139,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-s23-256gb",
@@ -1214,7 +1227,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-s22-ultra-256gb",
@@ -1303,7 +1317,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-s21-ultra-256gb",
@@ -1387,7 +1402,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-z-fold6-256gb",
@@ -1471,7 +1487,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "featured"
   },
   {
     "slug": "galaxy-z-fold6-512gb",
@@ -1555,7 +1572,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-z-flip6-256gb",
@@ -1638,7 +1656,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-z-flip6-512gb",
@@ -1721,7 +1740,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-z-fold5-256gb",
@@ -1805,7 +1825,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-z-flip5-256gb",
@@ -1888,7 +1909,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-z-fold4-256gb",
@@ -1972,7 +1994,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-z-flip4-256gb",
@@ -2056,7 +2079,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-s23-fe-256gb",
@@ -2143,7 +2167,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-tab-s10-ultra-512gb",
@@ -2234,7 +2259,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-tab-s10-ultra-256gb",
@@ -2325,7 +2351,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-tab-s10-256gb",
@@ -2401,7 +2428,8 @@
       "specialFeatures": [],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-tab-s10-128gb",
@@ -2477,7 +2505,8 @@
       "specialFeatures": [],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-tab-s9-ultra-512gb",
@@ -2560,7 +2589,8 @@
       "specialFeatures": [],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-tab-s9-ultra-256gb",
@@ -2643,7 +2673,8 @@
       "specialFeatures": [],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "featured"
   },
   {
     "slug": "galaxy-tab-s9-256gb",
@@ -2726,7 +2757,8 @@
       "specialFeatures": [],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-tab-s9-128gb",
@@ -2809,7 +2841,8 @@
       "specialFeatures": [],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-tab-s8-plus-256gb",
@@ -2888,7 +2921,8 @@
       "specialFeatures": [],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-tab-s8-256gb",
@@ -2967,7 +3001,8 @@
       "specialFeatures": [],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-tab-a9-plus-128gb",
@@ -3043,7 +3078,8 @@
       "specialFeatures": [],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-tab-a9-plus-64gb",
@@ -3119,7 +3155,8 @@
       "specialFeatures": [],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-tab-a9-128gb",
@@ -3195,7 +3232,8 @@
       "specialFeatures": [],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-watch8-40mm",
@@ -3274,7 +3312,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "featured"
   },
   {
     "slug": "galaxy-watch8-44mm",
@@ -3353,7 +3392,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-watch8-classic-46mm",
@@ -3434,7 +3474,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-watch7-40mm",
@@ -3513,7 +3554,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-watch7-44mm",
@@ -3592,7 +3634,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-watch6-40mm",
@@ -3671,7 +3714,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "bestseller"
   },
   {
     "slug": "galaxy-watch6-44mm",
@@ -3750,7 +3794,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-watch6-classic-43mm",
@@ -3829,7 +3874,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-watch6-classic-47mm",
@@ -3908,7 +3954,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-watch5-pro-45mm",
@@ -3987,7 +4034,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-watch5-40mm",
@@ -4066,7 +4114,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-watch4-classic-46mm",
@@ -4145,7 +4194,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-watch-fe-40mm",
@@ -4224,7 +4274,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-buds4-pro",
@@ -4302,7 +4353,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "featured"
   },
   {
     "slug": "galaxy-buds4",
@@ -4380,7 +4432,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-buds3-pro",
@@ -4458,7 +4511,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-buds3",
@@ -4536,7 +4590,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-buds3-fe",
@@ -4614,7 +4669,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-buds2-pro",
@@ -4692,7 +4748,8 @@
       ],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   },
   {
     "slug": "galaxy-buds-fe",
@@ -4768,7 +4825,8 @@
       "specialFeatures": [],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "bestseller"
   },
   {
     "slug": "gear-iconx",
@@ -4844,6 +4902,7 @@
       "specialFeatures": [],
       "codEligible": true
     },
-    "codEligible": true
+    "codEligible": true,
+    "homePlacement": "none"
   }
 ]

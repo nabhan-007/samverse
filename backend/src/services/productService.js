@@ -32,6 +32,8 @@ const productView = (product) => ({
   highlights: product.highlights,
   rating: product.rating,
   status: product.status,
+  codEligible: product.codEligible !== false,
+  homePlacement: product.homePlacement || "none",
   createdAt: product.createdAt,
 });
 
@@ -127,6 +129,9 @@ const createProduct = async (body, files) => {
     price: Number(body.price),
     stock: Number(body.stock),
     highlights: parseHighlights(body.highlights),
+    homePlacement: ["hero", "featured", "bestseller"].includes(body.homePlacement)
+      ? body.homePlacement
+      : "none",
   });
   return productView(product);
 };
@@ -164,6 +169,9 @@ const updateProduct = async (id, body, files) => {
   product.price = Number(body.price);
   product.stock = Number(body.stock);
   product.highlights = parseHighlights(body.highlights);
+  product.homePlacement = ["hero", "featured", "bestseller"].includes(body.homePlacement)
+    ? body.homePlacement
+    : "none";
   await product.save();
 
   await Promise.all(removed.map((publicId) => imageStore.remove(publicId).catch(() => {})));

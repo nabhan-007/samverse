@@ -55,6 +55,7 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
     stock: initial.stock ?? "",
     highlights: (initial.highlights || []).join(", "),
     category: initial.category || categories[0]?._id || "",
+    homePlacement: initial.homePlacement || "none",
   });
   const [slots, setSlots] = useState(() =>
     (initial.images || []).map((image) => ({ ...image, kind: "kept" })),
@@ -133,7 +134,7 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
     if (!form.category) return setError("Choose a category");
 
     const data = new FormData();
-    ["name", "slug", "brand", "description", "mrp", "price", "stock", "highlights", "category"].forEach((key) =>
+    ["name", "slug", "brand", "description", "mrp", "price", "stock", "highlights", "category", "homePlacement"].forEach((key) =>
       data.append(key, form[key]),
     );
     data.append(
@@ -164,6 +165,12 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
           <label className="text-sm font-medium text-slate-700">Selling price<input type="number" min="0" value={form.price} onChange={set("price")} className={input} /></label>
           <label className="text-sm font-medium text-slate-700">Stock<input type="number" min="0" value={form.stock} onChange={set("stock")} className={input} /></label>
           <label className="text-sm font-medium text-slate-700">Highlights <span className="font-normal text-slate-400">(comma separated)</span><input value={form.highlights} onChange={set("highlights")} className={input} /></label>
+          <label className="text-sm font-medium text-slate-700 sm:col-span-2">Home page placement <span className="font-normal text-slate-400">(controls which section shows this product)</span><select value={form.homePlacement} onChange={set("homePlacement")} className={input}>
+            <option value="none">Not on home page</option>
+            <option value="hero">Hero banner</option>
+            <option value="featured">Featured products</option>
+            <option value="bestseller">Best sellers</option>
+          </select></label>
         </div>
         <label className="mt-4 block text-sm font-medium text-slate-700">Description<textarea value={form.description} onChange={set("description")} rows={3} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand" /></label>
 

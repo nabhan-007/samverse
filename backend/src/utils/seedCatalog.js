@@ -57,6 +57,7 @@ const CATEGORIES = [
           highlights: item.highlights,
           specs: item.specs || {},
           codEligible: item.codEligible !== false,
+          homePlacement: item.homePlacement || "none",
           status: "active",
         },
       },
