@@ -60,12 +60,16 @@ Moved from `AGENTS.md` (added 30 Nov 2026, after the M16 review). Scope widened
 - [x] 7 Dec: bucket `samverse` created in Cloudflare; account id and bucket name
       are in `backend/.env` (account id read from the dashboard URL in the user's
       screenshot).
-- [ ] Waiting on the user: an R2 API token (`R2_ACCESS_KEY_ID` /
-      `R2_SECRET_ACCESS_KEY`) and a public URL (`R2_PUBLIC_URL`). The bucket
-      currently has Public Access Disabled, so an r2.dev subdomain or a custom
-      domain must be enabled and its URL copied into `.env`.
-- [ ] Run the dry run, then the apply run, and confirm the storefront images load
-      from R2 with local uploads removed.
+- [x] 7 Dec: user created `samverse-dev` (Object Read & Write, bucket `samverse`)
+      and enabled the r2.dev public development URL. All five `R2_*` keys are now
+      in `backend/.env`; `imageStore.backend()` returns `r2`.
+- [x] 7 Dec: dry run reported 59 active products; apply uploaded 117 unique
+      objects, rewrote their URLs and removed 126 local files. Six old test
+      uploads remain on disk, unreferenced by active rows.
+- [x] 7 Dec: verified headful — 12 of 12 cards load images from `r2.dev` with
+      zero broken images; a public object returns HTTP 200.
+- [x] 7 Dec: `seedCatalog.js` now writes R2 URLs when all five keys are present,
+      so rerunning `npm run seed:catalog` no longer reverts them to local paths.
 - [ ] Switch `userService.updateAvatar` to `imageStore` too — today it still
       writes new avatars straight to local disk, bypassing the switch.
 
