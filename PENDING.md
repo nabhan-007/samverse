@@ -265,6 +265,9 @@ ranked improvement is built or rejected with a reason.
 - [x] Category tiles come from the API, exclude the system Uncategorized row and
       follow phones → tablets → watches → earbuds. "Recently Viewed" reads real
       browsing history from localStorage and hides itself when empty.
+- [x] 7 Dec: dedicated Deal of the Day is a product placement (`deal`) with an
+      optional admin-set `dealEndsAt`; the home section shows one hero deal
+      with a live countdown and hides itself when no active deal exists.
 - [ ] Optional later: a dedicated admin "Home" screen to reorder picks and set
       section limits without editing each product one by one.
 
@@ -353,6 +356,14 @@ Still open:
       toggle backed by `Product.codEligible`, placement/COD shown in the table.
 - [x] Categories list shows active product counts. Seeded admin phone is now
       `null` instead of a placeholder number.
+
+## 18. Animated logo loader — idea, not scheduled
+
+- [ ] Explore turning the Samverse logo mark into a loading animation (SVG
+      path draw / pulse) for the route `Suspense` fallback and busy buttons.
+- [ ] Keep it light: respect `prefers-reduced-motion`, keep text fallback for
+      screen readers, and avoid delaying perceived load. Revisit after the
+      8 Dec review; estimated half a day including polish.
 
 ## Cart and wishlist wiring — done 5 Dec
 

@@ -57,6 +57,7 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
     category: initial.category || categories[0]?._id || "",
     homePlacement: initial.homePlacement || "none",
     codEligible: initial.codEligible !== false,
+    dealEndsAt: initial.dealEndsAt ? new Date(new Date(initial.dealEndsAt).getTime() - new Date(initial.dealEndsAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "",
   });
   const [slots, setSlots] = useState(() =>
     (initial.images || []).map((image) => ({ ...image, kind: "kept" })),
@@ -147,7 +148,7 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
     if (!form.category) return setError("Choose a category");
 
     const data = new FormData();
-    ["name", "slug", "brand", "description", "mrp", "price", "stock", "highlights", "category", "homePlacement", "codEligible"].forEach((key) =>
+    ["name", "slug", "brand", "description", "mrp", "price", "stock", "highlights", "category", "homePlacement", "codEligible", "dealEndsAt"].forEach((key) =>
       data.append(key, form[key]),
     );
     data.append(
@@ -183,7 +184,11 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
             <option value="hero">Hero banner</option>
             <option value="featured">Featured products</option>
             <option value="bestseller">Best sellers</option>
+            <option value="deal">Deal of the Day</option>
           </select></label>
+          {form.homePlacement === "deal" && (
+            <label className="text-sm font-medium text-slate-700 sm:col-span-2">Deal ends at <span className="font-normal text-slate-400">(leave empty for no expiry)</span><input type="datetime-local" value={form.dealEndsAt || ""} onChange={set("dealEndsAt")} className={input} /></label>
+          )}
           <label className="flex items-center gap-2 text-sm font-medium text-slate-700 sm:col-span-2">
             <input type="checkbox" checked={!!form.codEligible} onChange={(e) => setForm((f) => ({ ...f, codEligible: e.target.checked }))} className="h-4 w-4 accent-brand" />
             Cash on delivery eligible

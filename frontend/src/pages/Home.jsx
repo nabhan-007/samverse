@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { assetUrl } from "../api/axios";
 import ProductCard from "../components/ProductCard";
-import useCountdown from "../hooks/useCountdown";
+import { useShop } from "../context/ShopContext";
 import { rupees } from "../utils/money";
 
 const RECENT_KEY = "samverse_recently_viewed";
@@ -33,22 +33,27 @@ const SectionHead = ({ title, to }) => (
   </div>
 );
 
-const secondsToMidnight = () => {
-  const now = new Date();
-  const end = new Date(now);
-  end.setHours(24, 0, 0, 0);
-  return Math.floor((end - now) / 1000);
-};
 const pad = (n) => String(n).padStart(2, "0");
 
 export default function Home() {
-  const [data, setData] = useState({ hero: null, featured: [], bestsellers: [], categories: [] });
+  const [data, setData] = useState({ hero: null, featured: [], bestsellers: [], deal: null, categories: [] });
   const [recent, setRecent] = useState(readRecent);
   const [loading, setLoading] = useState(true);
-  const [left] = useCountdown(secondsToMidnight());
-  const hours = Math.floor(left / 3600);
-  const minutes = Math.floor((left % 3600) / 60);
-  const seconds = left % 60;
+  const [nowTick, setNowTick] = useState(null);
+  const [dealBusy, setDealBusy] = useState(false);
+  const { addToCart } = useShop();
+
+  useEffect(() => {
+    let alive = true;
+    queueMicrotask(() => {
+      if (alive) setNowTick(Date.now());
+    });
+    const id = window.setInterval(() => setNowTick(Date.now()), 1000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -57,7 +62,7 @@ export default function Home() {
         const { data: result } = await api.get("/products/home");
         if (alive) setData(result);
       } catch {
-        if (alive) setData({ hero: null, featured: [], bestsellers: [], categories: [] });
+        if (alive) setData({ hero: null, featured: [], bestsellers: [], deal: null, categories: [] });
       } finally {
         if (alive) setLoading(false);
       }
@@ -72,7 +77,32 @@ export default function Home() {
     return () => { window.removeEventListener("storage", sync); window.removeEventListener("focus", sync); };
   }, []);
 
-  const { hero, featured, bestsellers, categories: rawCategories } = data;
+  const { hero, featured, bestsellers, deal, categories: rawCategories } = data;
+  const dealEndMs = deal?.dealEndsAt
+    ? new Date(deal.dealEndsAt).getTime()
+    : (() => {
+        const end = new Date(nowTick);
+        end.setHours(24, 0, 0, 0);
+        return end.getTime();
+      })();
+  const dealActive = !!deal && dealEndMs > nowTick;
+  const remaining = Math.max(0, Math.floor((dealEndMs - nowTick) / 1000));
+  const dealDays = Math.floor(remaining / 86400);
+  const dealHours = Math.floor((remaining % 86400) / 3600);
+  const dealMinutes = Math.floor((remaining % 3600) / 60);
+  const dealSeconds = remaining % 60;
+
+  const addDealToCart = async () => {
+    if (!deal || dealBusy || deal.stock === 0) return;
+    setDealBusy(true);
+    try {
+      await addToCart(deal, 1);
+    } catch {
+      /* shop state surfaces failures on the detail/cart pages */
+    } finally {
+      setDealBusy(false);
+    }
+  };
   const order = ["phones", "tablets", "watches", "earbuds"];
   const categories = rawCategories
     .filter((c) => c.slug !== "uncategorized")
@@ -132,34 +162,52 @@ export default function Home() {
         ) : <p className="rounded-2xl bg-white p-8 text-center text-sm text-slate-500">No products are featured yet.</p>}
       </section>
 
-      <section className="mt-14 overflow-hidden rounded-3xl bg-gradient-to-r from-brand via-[#2258ea] to-[#3f7bff] text-white">
-        <div className="grid items-center gap-6 p-8 md:grid-cols-[1.4fr_1fr] md:p-10">
-          <div>
-            <h2 className="text-2xl font-semibold md:text-3xl">⚡ Deals of the Day</h2>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-white/85">
-              Fresh offers on Galaxy devices. Check today's price before it ends.
-            </p>
-            <div className="mt-6 flex items-center gap-3">
-              {[
-                { v: pad(hours), l: "HRS" }, { v: pad(minutes), l: "MIN" }, { v: pad(seconds), l: "SEC" },
-              ].map((b) => (
-                <div key={b.l} className="w-14 rounded-lg bg-white/15 py-2 text-center backdrop-blur">
-                  <div className="text-xl font-bold tabular-nums">{b.v}</div>
-                  <div className="text-[10px] tracking-widest text-white/70">{b.l}</div>
-                </div>
-              ))}
-            </div>
-            <Link to="/products" className="mt-7 inline-flex h-11 items-center rounded-lg bg-white px-7 text-sm font-semibold text-brand hover:bg-slate-100">See all deals</Link>
-          </div>
-          <div className="hidden justify-center md:flex">
-            {bestsellers[0]?.images?.[0] && (
-              <div className="rounded-2xl bg-white p-3 shadow-xl">
-                <img src={assetUrl(bestsellers[0].images[0].url)} alt={bestsellers[0].name} loading="lazy" className="h-56 w-auto object-contain" />
+      {dealActive && (
+        <section className="mt-14 overflow-hidden rounded-3xl bg-gradient-to-r from-brand via-[#2258ea] to-[#3f7bff] text-white">
+          <div className="grid items-center gap-6 p-8 md:grid-cols-[1.15fr_1fr] md:p-10">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/80">Deal of the Day</p>
+              <h2 className="mt-2 text-2xl font-semibold md:text-3xl">{deal.name}</h2>
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-white/85">
+                {deal.description || "Today's featured Galaxy offer. Check the price before it ends."}
+              </p>
+              <div className="mt-4 flex flex-wrap items-baseline gap-3">
+                <span className="text-2xl font-bold">{rupees(deal.price)}</span>
+                {deal.mrp > deal.price && (
+                  <>
+                    <span className="text-white/70 line-through">{rupees(deal.mrp)}</span>
+                    <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold">Save {rupees(deal.mrp - deal.price)}</span>
+                  </>
+                )}
               </div>
-            )}
+              <div className="mt-6 flex items-center gap-3" aria-label={`Deal ends in ${dealDays} days ${pad(dealHours)} hours ${pad(dealMinutes)} minutes`}>
+                {[
+                  ...(dealDays > 0 ? [{ v: pad(dealDays), l: "DAYS" }] : []),
+                  { v: pad(dealHours), l: "HRS" }, { v: pad(dealMinutes), l: "MIN" }, { v: pad(dealSeconds), l: "SEC" },
+                ].map((b) => (
+                  <div key={b.l} className="w-14 rounded-lg bg-white/15 py-2 text-center backdrop-blur">
+                    <div className="text-xl font-bold tabular-nums">{b.v}</div>
+                    <div className="text-[10px] tracking-widest text-white/70">{b.l}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link to={`/products/${deal._id}`} className="inline-flex h-11 items-center rounded-lg bg-white px-7 text-sm font-semibold text-brand hover:bg-slate-100">Shop deal</Link>
+                <button type="button" onClick={addDealToCart} disabled={dealBusy || deal.stock === 0} className="inline-flex h-11 items-center rounded-lg border border-white/60 px-7 text-sm font-semibold text-white transition hover:bg-white/10 disabled:opacity-50">
+                  {deal.stock === 0 ? "Out of stock" : dealBusy ? "Adding..." : "Add to cart"}
+                </button>
+              </div>
+            </div>
+            <div className="hidden justify-center md:flex">
+              {deal.images?.[0] && (
+                <Link to={`/products/${deal._id}`} className="rounded-2xl bg-white p-3 shadow-xl transition hover:shadow-2xl">
+                  <img src={assetUrl(deal.images[0].url)} alt={deal.name} loading="lazy" className="h-56 w-auto object-contain" />
+                </Link>
+              )}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="mt-14">
         <SectionHead title="Best Sellers" to="/products" />
