@@ -26,6 +26,8 @@ const productView = (product) => ({
   stock: product.stock,
   highlights: product.highlights,
   rating: product.rating,
+  specs: product.specs || {},
+  codEligible: product.codEligible !== false,
   createdAt: product.createdAt,
 });
 
@@ -36,29 +38,107 @@ const listCategories = async () => {
   return categories;
 };
 
-const listProducts = async ({
-  search = "",
-  page = 1,
-  limit = 12,
-  sort = "latest",
-  category = "",
-  minPrice,
-  maxPrice,
-} = {}) => {
-  const filter = { status: "active" };
+const listValues = (value) =>
+  Array.isArray(value) ? value : String(value ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 
+const connectivityMatch = {
+  "5G": { "specs.network5g": true },
+  "4G": { "specs.network4g": true },
+  NFC: { "specs.nfc": true },
+  "Dual SIM": { "specs.dualSim": true },
+  Fingerprint: { "specs.fingerprint": true },
+};
+
+const facetFilter = (q, skip = "") => {
+  const filter = {};
+  const displayTypes = listValues(q.displayType);
+  const refreshRates = listValues(q.refreshRate);
+  const ram = listValues(q.ram);
+  const storage = listValues(q.storage);
+  const connectivity = listValues(q.connectivity);
+  const special = listValues(q.special);
+  const batteryMin = Number(q.batteryMin);
+
+  if (skip !== "displayType" && displayTypes.length)
+    filter["specs.displayType"] = { $in: displayTypes };
+  if (skip !== "refreshRate" && refreshRates.length)
+    filter["specs.refreshRate"] = { $in: refreshRates.map(Number) };
+  if (skip !== "ram" && ram.length)
+    filter["specs.ramGB"] = { $in: ram.map(Number) };
+  if (skip !== "storage" && storage.length)
+    filter["specs.storageGB"] = { $in: storage.map(Number) };
+  if (skip !== "connectivity" && connectivity.length) {
+    const clauses = connectivity.map((c) => connectivityMatch[c]).filter(Boolean);
+    if (clauses.length) filter.$or = clauses;
+  }
+  if (skip !== "special" && special.length)
+    filter["specs.specialFeatures"] = { $in: special };
+  if (skip !== "battery" && Number.isFinite(batteryMin) && batteryMin > 0)
+    filter["specs.batteryMah"] = { $gte: batteryMin };
+  if (skip !== "cod" && String(q.cod) === "true") filter.codEligible = true;
+  return filter;
+};
+
+const tally = (docs, pick) => {
+  const counts = new Map();
+  for (const doc of docs) {
+    const raw = pick(doc);
+    const values = Array.isArray(raw) ? raw : [raw];
+    for (const value of values) {
+      if (value === null || value === undefined || value === "") continue;
+      counts.set(value, (counts.get(value) || 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => (typeof a.value === "number" ? a.value - b.value : String(a.value).localeCompare(String(b.value))));
+};
+
+const buildFacets = async (base, q) => {
+  const keys = ["displayType", "refreshRate", "ram", "storage", "connectivity", "special"];
+  const entries = await Promise.all(keys.map(async (key) => {
+    const docs = await Product.find({ ...base, ...facetFilter(q, key) }).select("specs");
+    if (key === "connectivity") return [key, Object.keys(connectivityMatch).map((value) => ({
+      value,
+      count: docs.filter((d) => {
+        const field = connectivityMatch[value];
+        const name = Object.keys(field)[0];
+        return d.specs?.[name.split(".")[1]] === true;
+      }).length,
+    })).filter((x) => x.count > 0)];
+    if (key === "special") {
+      const all = tally(docs, (d) => d.specs?.specialFeatures || []);
+      return [key, all.slice(0, 12)];
+    }
+    const field = { displayType: "displayType", refreshRate: "refreshRate", ram: "ramGB", storage: "storageGB" }[key];
+    return [key, tally(docs, (d) => d.specs?.[field] || [])];
+  }));
+  return Object.fromEntries(entries);
+};
+
+const listProducts = async (query = {}) => {
+  const {
+    search = "",
+    page = 1,
+    limit = 12,
+    sort = "latest",
+    category = "",
+    minPrice,
+    maxPrice,
+  } = query;
+
+  const base = { status: "active" };
   const term = String(search ?? "").trim();
-  if (term) filter.name = new RegExp(escapeRx(term), "i");
-
-  if (category && /^[0-9a-fA-F]{24}$/.test(String(category)))
-    filter.category = category;
+  if (term) base.name = new RegExp(escapeRx(term), "i");
+  if (category && /^[0-9a-fA-F]{24}$/.test(String(category))) base.category = category;
 
   const min = Number(minPrice);
   const max = Number(maxPrice);
-  if (Number.isFinite(min) && min > 0) filter.price = { $gte: min };
+  if (Number.isFinite(min) && min > 0) base.price = { $gte: min };
   if (Number.isFinite(max) && max > 0)
-    filter.price = { ...(filter.price || {}), $lte: max };
+    base.price = { ...(base.price || {}), $lte: max };
 
+  const filter = { ...base, ...facetFilter(query) };
   const sortMap = {
     latest: { createdAt: -1 },
     price_asc: { price: 1 },
@@ -66,21 +146,23 @@ const listProducts = async ({
     name_asc: { name: 1 },
     name_desc: { name: -1 },
   };
-
   const pageNum = Math.max(Number(page) || 1, 1);
   const limitNum = Math.min(Math.max(Number(limit) || 12, 1), 50);
 
-  const [products, total] = await Promise.all([
+  const [products, total, facets] = await Promise.all([
     Product.find(filter)
       .populate("category", "name slug")
       .sort(sortMap[sort] || sortMap.latest)
       .skip((pageNum - 1) * limitNum)
       .limit(limitNum),
     Product.countDocuments(filter),
+    buildFacets(base, query),
   ]);
 
   return {
     products: products.map(productView),
+    categories: await listCategories(),
+    facets,
     pagination: {
       page: pageNum,
       limit: limitNum,

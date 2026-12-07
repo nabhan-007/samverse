@@ -55,6 +55,8 @@ const CATEGORIES = [
           price: item.price,
           stock: item.stock,
           highlights: item.highlights,
+          specs: item.specs || {},
+          codEligible: item.codEligible !== false,
           status: "active",
         },
       },
