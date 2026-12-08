@@ -315,7 +315,7 @@ export default function ProductDetail() {
         </div>
 
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-brand">{product.brand || product.categoryName}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-brand">{product.categoryName}</p>
           <h1 className="mt-1 text-2xl font-bold text-ink md:text-3xl">{product.name}</h1>
           <div className="mt-2 flex items-center gap-2 text-sm">
             <Stars value={product.rating?.average || 0} />

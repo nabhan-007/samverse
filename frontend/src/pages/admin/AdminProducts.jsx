@@ -45,7 +45,23 @@ function Pager({ limit, onLimit, page, totalPages, total, from, to, loading, onP
   );
 }
 
-function ProductForm({ initial, categories, brands = [], busy, onSave, onClose }) {
+function StatusToggle({ product, onToggle }) {
+  const active = product.status === "active";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={active}
+      aria-label={`${active ? "Unlist" : "List"} ${product.name}`}
+      onClick={() => onToggle(product)}
+      className={`relative h-6 w-11 shrink-0 rounded-full transition ${active ? "bg-brand" : "bg-slate-300"}`}
+    >
+      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${active ? "left-[22px]" : "left-0.5"}`} />
+    </button>
+  );
+}
+
+function ProductForm({ initial, categories, busy, onSave, onClose }) {
   const [form, setForm] = useState({
     name: initial.name || "",
     slug: initial.slug || "",
@@ -234,8 +250,6 @@ function ProductForm({ initial, categories, brands = [], busy, onSave, onClose }
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium text-slate-700">Name<input autoFocus value={form.name} onChange={set("name")} className={input} /></label>
           <label className="text-sm font-medium text-slate-700">Slug <span className="font-normal text-slate-400">(optional)</span><input value={form.slug} onChange={set("slug")} className={input} /></label>
-          <label className="text-sm font-medium text-slate-700">Brand<input value={form.brand} onChange={set("brand")} list="brand-options" className={input} /></label>
-          <datalist id="brand-options">{brands.map((b) => <option key={b} value={b} />)}</datalist>
           <label className="text-sm font-medium text-slate-700">Category<select value={form.category} onChange={set("category")} className={input}>
             {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
           </select></label>
@@ -413,7 +427,8 @@ export default function AdminProducts() {
   const [dealNames, setDealNames] = useState([]);
   const [lowStock, setLowStock] = useState([]);
   const [hideBanners, setHideBanners] = useState({ deal: false, low: false });
-  const [brands, setBrands] = useState([]);
+  const [catFilter, setCatFilter] = useState("");
+  const [stockFilter, setStockFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -438,8 +453,6 @@ export default function AdminProducts() {
       try {
         const { data } = await adminApi.get("/admin/categories", { params: { limit: 50, status: "all" } });
         if (alive) setCategories(data.categories);
-        const brandData = await adminApi.get("/admin/products", { params: { limit: 50, status: "all" } });
-        if (alive) setBrands([...new Set((brandData.data.products || []).map((p) => p.brand).filter(Boolean))]);
       } catch { /* the form will show an empty select */ }
     })();
     return () => { alive = false; };
@@ -452,7 +465,7 @@ export default function AdminProducts() {
       setError("");
       try {
         const { data } = await adminApi.get("/admin/products", {
-          params: { search: query, page, limit, status: view },
+          params: { search: query, page, limit, status: view, category: catFilter || undefined, stockMode: stockFilter !== "all" ? stockFilter : undefined },
         });
         if (!alive) return;
         setProducts(data.products);
@@ -466,9 +479,27 @@ export default function AdminProducts() {
       }
     })();
     return () => { alive = false; };
-  }, [query, page, limit, view, refresh]);
+  }, [query, page, limit, view, refresh, catFilter, stockFilter]);
 
   const reload = () => setRefresh((n) => n + 1);
+
+  const resetFilters = () => {
+    setCatFilter("");
+    setStockFilter("all");
+    setSearch("");
+    setQuery("");
+    setPage(1);
+  };
+
+  const toggleStatus = async (product) => {
+    const next = product.status === "active" ? "unlisted" : "active";
+    try {
+      await adminApi.patch(`/admin/products/${product._id}/status`, { status: next });
+      setProducts((list) => list.map((p) => (p._id === product._id ? { ...p, status: next } : p)));
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not update status");
+    }
+  };
   const categoryName = (id) => categories.find((c) => c._id === id)?.name || "No category";
 
   const save = async (data) => {
@@ -566,11 +597,24 @@ export default function AdminProducts() {
         </div>
       )}
       <div className="rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-        <div className="flex flex-col gap-3 border-b border-slate-200/80 p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
-          <div className="relative w-full sm:max-w-[360px]">
+        <div className="flex flex-col flex-wrap gap-3 border-b border-slate-200/80 p-4 sm:flex-row sm:items-center md:p-5">
+          <div className="relative w-full min-w-[200px] flex-1 sm:max-w-[360px]">
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products" className="h-11 w-full rounded-xl border border-slate-200 pl-4 pr-10 text-[15px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
             {search && <button onClick={() => { setSearch(""); setQuery(""); setPage(1); }} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">✕</button>}
           </div>
+          <select value={catFilter} onChange={(e) => { setCatFilter(e.target.value); setPage(1); }} aria-label="Filter by category" className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-600 outline-none focus:border-brand">
+            <option value="">All Categories</option>
+            {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+          </select>
+          <select value={stockFilter} onChange={(e) => { setStockFilter(e.target.value); setPage(1); }} aria-label="Filter by stock" className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-600 outline-none focus:border-brand">
+            <option value="all">All Stock</option>
+            <option value="in">In stock</option>
+            <option value="low">Low stock</option>
+            <option value="out">Out of stock</option>
+          </select>
+          {(catFilter || stockFilter !== "all") && (
+            <button type="button" onClick={resetFilters} className="h-11 rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-600 hover:bg-slate-50">Reset</button>
+          )}
           <div className="flex flex-wrap items-center gap-3">
             <button onClick={() => { setView((v) => (v === "active" ? "deleted" : "active")); setPage(1); }} className="h-9 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-600 hover:bg-slate-50">
               {view === "active" ? "View deleted" : "View active"}
@@ -590,7 +634,7 @@ export default function AdminProducts() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50/80 text-[11px] uppercase tracking-[0.07em] text-slate-400">
-                <tr><th className="px-4 py-3 font-semibold">Product</th><th className="px-4 py-3 font-semibold">Category</th><th className="px-4 py-3 font-semibold">Price</th><th className="px-4 py-3 font-semibold">Stock</th><th className="px-4 py-3 text-right font-semibold">Action</th></tr>
+                <tr><th className="px-4 py-3 font-semibold">Product</th><th className="px-4 py-3 font-semibold">Category</th><th className="px-4 py-3 font-semibold">Price</th><th className="px-4 py-3 font-semibold">Stock</th><th className="px-4 py-3 font-semibold">Status</th><th className="px-4 py-3 text-right font-semibold">Action</th></tr>
               </thead>
               <tbody>
                 {products.map((product) => (
@@ -603,7 +647,24 @@ export default function AdminProducts() {
                     </td>
                     <td className="px-4 py-3 text-slate-600">{categoryName(product.category)}</td>
                     <td className="px-4 py-3 text-slate-600">{rupees(product.price)} <span className="text-xs text-slate-400 line-through">{rupees(product.mrp)}</span></td>
-                    <td className="px-4 py-3 text-slate-600">{product.stock}</td>
+                    <td className="px-4 py-3 text-slate-600">
+                      <span className="flex items-center gap-2">
+                        {product.stock}
+                        {product.stock === 0 ? (
+                          <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-600">Out of Stock</span>
+                        ) : product.stock <= 5 ? (
+                          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">Low Stock</span>
+                        ) : null}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      {view === "active" && (
+                        <span className="flex items-center gap-2">
+                          <StatusToggle product={product} onToggle={toggleStatus} />
+                          <span className={`text-xs font-medium ${product.status === "active" ? "text-emerald-600" : "text-slate-400"}`}>{product.status === "active" ? "Active" : "Unlisted"}</span>
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
                         {view === "deleted" ? (
@@ -635,6 +696,7 @@ export default function AdminProducts() {
                   <button onClick={() => setTarget({ product, action: "restore" })} className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-700">Restore</button>
                 ) : (
                   <>
+                    <StatusToggle product={product} onToggle={toggleStatus} />
                     <button onClick={() => setEditing(product)} className="px-2 text-xs font-semibold text-brand">Edit</button>
                     <button onClick={() => setTarget({ product, action: "delete" })} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600">Delete</button>
                   </>
@@ -651,7 +713,7 @@ export default function AdminProducts() {
       </div>
 
       {editing && (
-        <ProductForm initial={editing} categories={categories} brands={brands} busy={busy} onSave={save} onClose={() => setEditing(null)} />
+        <ProductForm initial={editing} categories={categories} busy={busy} onSave={save} onClose={() => setEditing(null)} />
       )}
       {target && (
         <ConfirmDialog
