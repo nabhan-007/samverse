@@ -9,7 +9,7 @@ const empty = {
   eligibleStates: "", stackGroup: "catalog", isActive: true,
 };
 
-const joined = (value) => value ? new Date(value).toLocaleDateString("en-IN") : "—";
+const joined = (value) => value ? new Date(value).toLocaleDateString("en-IN") : "No date";
 
 export default function AdminCoupons() {
   const [coupons, setCoupons] = useState([]);
@@ -158,7 +158,7 @@ export default function AdminCoupons() {
                     </td>
                     <td className="px-4 py-3">{coupon.type === "flat" ? `₹${coupon.value} off` : `${coupon.value}% off`}{coupon.maxDiscount ? ` · cap ₹${coupon.maxDiscount}` : ""}</td>
                     <td className="px-4 py-3 capitalize">{coupon.scope === "all" ? "All products" : coupon.scope}</td>
-                    <td className="px-4 py-3">{coupon.minCartValue ? `₹${coupon.minCartValue}` : "—"}</td>
+                    <td className="px-4 py-3">{coupon.minCartValue ? `₹${coupon.minCartValue}` : "None"}</td>
                     <td className="px-4 py-3 capitalize">{coupon.stackGroup}</td>
                     <td className="px-4 py-3">{coupon.usedCount}{coupon.maxUses ? ` / ${coupon.maxUses}` : ""}</td>
                     <td className="px-4 py-3">{joined(coupon.expiresAt)}</td>

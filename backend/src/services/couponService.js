@@ -4,6 +4,7 @@ const CouponUse = require("../models/couponUseModel");
 const Cart = require("../models/cartModel");
 const Product = require("../models/productModel");
 const Address = require("../models/addressModel");
+const Order = require("../models/orderModel");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -296,6 +297,23 @@ const checkout = async (userId, body) => {
     );
     if (!clearedCart) fail("Your cart is empty", 400);
 
+    await Order.create({
+      orderRef,
+      user: userId,
+      items: result.items.map((line) => ({
+        product: line.productId,
+        name: line.name,
+        price: line.price,
+        quantity: line.quantity,
+        lineTotal: line.lineTotal,
+      })),
+      address: result.address,
+      discounts: result.discounts.map((d) => ({ code: d.code, discount: d.discount })),
+      subtotal: result.subtotal,
+      totalDiscount: result.totalDiscount,
+      total: result.total,
+    });
+
     return { orderRef, ...result };
   } catch (error) {
     if (result.discounts.length) {
@@ -336,6 +354,29 @@ const listApplicable = async (userId, { addressId } = {}) => {
   return { applicable, ineligible };
 };
 
+const orderView = (order) => ({
+  orderRef: order.orderRef,
+  items: order.items.map((line) => ({
+    productId: line.product,
+    name: line.name,
+    price: line.price,
+    quantity: line.quantity,
+    lineTotal: line.lineTotal,
+  })),
+  address: order.address,
+  discounts: order.discounts,
+  subtotal: order.subtotal,
+  totalDiscount: order.totalDiscount,
+  total: order.total,
+  createdAt: order.createdAt,
+});
+
+const getOrderByRef = async (userId, orderRef) => {
+  const order = await Order.findOne({ orderRef, user: userId });
+  if (!order) fail("Order not found", 404);
+  return orderView(order);
+};
+
 module.exports = {
   listForAdmin,
   listLive,
@@ -345,4 +386,5 @@ module.exports = {
   quote,
   checkout,
   listApplicable,
+  getOrderByRef,
 };

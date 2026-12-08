@@ -5,6 +5,7 @@ import useAuth from "../api/auth";
 import { useShop } from "../context/ShopContext";
 import ProductCard from "../components/ProductCard";
 import Reviews from "../components/Reviews";
+import { rupees } from "../utils/money";
 
 const Stars = ({ value }) => (
   <span className="text-amber-500" aria-label={`${value} out of 5`}>
@@ -107,6 +108,17 @@ export default function ProductDetail() {
     }
   };
 
+  const buyNow = async () => {
+    if (soldOut) return;
+    try {
+      if (qty === 0) await shopAddToCart(product, 1);
+    } catch {
+      setNotice("Could not add to your cart");
+      return;
+    }
+    navigate("/cart");
+  };
+
   const saveForLater = async () => {
     if (!user) {
       navigate(`/signin?next=/products/${product._id}`);
@@ -171,7 +183,7 @@ export default function ProductDetail() {
   ].map((group) => ({ ...group, rows: group.rows.filter(([, value]) => value) })).filter((group) => group.rows.length > 0);
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-8 md:px-8 xl:px-10">
+    <div className="mx-auto w-full max-w-[1440px] px-4 py-8 md:px-8 xl:px-10">
       <nav className="text-xs text-slate-500" aria-label="Breadcrumb">
         <Link to="/" className="hover:text-brand">Home</Link>
         <span className="mx-2">/</span>
@@ -224,18 +236,18 @@ export default function ProductDetail() {
           </div>
 
           <div className="mt-5 flex flex-wrap items-baseline gap-3">
-            <span className="text-3xl font-bold text-ink">₹{product.price}</span>
+            <span className="text-3xl font-bold text-ink">{rupees(product.price)}</span>
             {product.mrp > product.price && (
               <>
-                <span className="text-lg text-slate-400 line-through">₹{product.mrp}</span>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">You save ₹{product.mrp - product.price}</span>
+                <span className="text-lg text-slate-400 line-through">{rupees(product.mrp)}</span>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">You save {rupees(product.mrp - product.price)}</span>
               </>
             )}
           </div>
           <p className="mt-1 text-xs text-slate-500">Inclusive of all taxes</p>
 
-          <p className={`mt-5 text-sm font-semibold ${soldOut ? "text-red-600" : "text-emerald-700"}`}>
-            {soldOut ? "Out of stock" : `In stock · ${product.stock} available`}
+          <p className={`mt-5 text-sm font-semibold ${soldOut ? "text-red-600" : product.stock <= 5 ? "text-amber-700" : "text-emerald-700"}`}>
+            {soldOut ? "Out of stock" : product.stock <= 5 ? `Only ${product.stock} left in stock` : `In stock · ${product.stock} available`}
           </p>
 
           {notice && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
@@ -246,18 +258,28 @@ export default function ProductDetail() {
                 Currently unavailable
               </button>
             ) : qty > 0 ? (
-              <div className="flex h-12 flex-1 items-center justify-between rounded-xl border border-brand/40 bg-brand/5 px-1 md:max-w-xs">
-                <button type="button" onClick={() => changeQty(qty - 1)} aria-label="Decrease quantity" className="grid h-10 w-12 place-items-center rounded-lg text-xl font-bold text-brand">−</button>
-                <span className="text-sm font-bold text-ink" aria-label={`${qty} in cart`}>{qty} in cart</span>
-                <button type="button" onClick={() => changeQty(qty + 1)} aria-label="Increase quantity" className="grid h-10 w-12 place-items-center rounded-lg text-xl font-bold text-brand">+</button>
-              </div>
+              <>
+                <div className="flex h-12 flex-1 items-center justify-between rounded-xl border border-brand/40 bg-brand/5 px-1 md:max-w-[220px]">
+                  <button type="button" onClick={() => changeQty(qty - 1)} aria-label="Decrease quantity" className="grid h-11 w-12 place-items-center rounded-lg text-xl font-bold text-brand">−</button>
+                  <span className="text-sm font-bold text-ink" aria-label={`${qty} in cart`}>{qty} in cart</span>
+                  <button type="button" onClick={() => changeQty(qty + 1)} aria-label="Increase quantity" className="grid h-11 w-12 place-items-center rounded-lg text-xl font-bold text-brand">+</button>
+                </div>
+                <button onClick={buyNow} className="h-12 flex-1 rounded-xl border border-brand bg-white text-sm font-semibold text-brand transition hover:bg-brand/5 md:max-w-[220px]">
+                  Buy now
+                </button>
+              </>
             ) : (
-              <button
-                onClick={addToCart}
-                className="h-12 flex-1 rounded-xl bg-brand text-sm font-semibold text-white transition hover:bg-brand-dark md:max-w-xs"
-              >
-                Add to cart
-              </button>
+              <>
+                <button
+                  onClick={addToCart}
+                  className="h-12 flex-1 rounded-xl bg-brand text-sm font-semibold text-white transition hover:bg-brand-dark md:max-w-[220px]"
+                >
+                  Add to cart
+                </button>
+                <button onClick={buyNow} className="h-12 flex-1 rounded-xl border border-brand bg-white text-sm font-semibold text-brand transition hover:bg-brand/5 md:max-w-[220px]">
+                  Buy now
+                </button>
+              </>
             )}
             <button
               onClick={saveForLater}
@@ -270,6 +292,10 @@ export default function ProductDetail() {
               </svg>
             </button>
           </div>
+          <p className="mt-4 text-sm text-slate-600">
+            <span className="font-semibold text-ink">Free delivery.</span>
+            {product.codEligible ? " Cash on delivery is available for this product." : ""}
+          </p>
 
           {product.highlights?.length > 0 && (
             <div className="mt-8">
@@ -295,16 +321,16 @@ export default function ProductDetail() {
 
       {specGroups.length > 0 && (
         <section className="mt-14">
-          <h2 className="text-lg font-bold text-ink">Product details</h2>
-          <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <h2 className="text-lg font-bold text-ink">Specifications</h2>
+          <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
             {specGroups.map((group) => (
-              <div key={group.title} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                <h3 className="text-sm font-bold text-ink">{group.title}</h3>
-                <dl className="mt-3">
+              <div key={group.title}>
+                <h3 className="border-b border-slate-100 bg-slate-50 px-5 py-2.5 text-sm font-bold text-ink">{group.title}</h3>
+                <dl>
                   {group.rows.map(([label, value]) => (
-                    <div key={label} className="flex items-baseline justify-between gap-4 border-b border-slate-100 py-2 last:border-0">
-                      <dt className="shrink-0 text-xs font-medium text-slate-500">{label}</dt>
-                      <dd className="text-right text-sm font-medium text-ink">{value}</dd>
+                    <div key={label} className="grid grid-cols-[130px_1fr] gap-4 border-b border-slate-100 px-5 py-2.5 last:border-b-0 sm:grid-cols-[220px_1fr]">
+                      <dt className="text-sm text-slate-500">{label}</dt>
+                      <dd className="text-sm font-medium text-ink">{value}</dd>
                     </div>
                   ))}
                 </dl>

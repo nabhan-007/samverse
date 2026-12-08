@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import ScrollRestoration from "./components/ScrollRestoration";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { ShopProvider } from "./context/ShopContext";
 import Home from "./pages/Home";
 
@@ -20,6 +21,7 @@ const Cart = lazy(() => import("./pages/Cart"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const Coupons = lazy(() => import("./pages/Coupons"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const Support = lazy(() => import("./pages/Support"));
 const AdminSignIn = lazy(() => import("./pages/admin/AdminSignIn"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
 const AdminCategories = lazy(() => import("./pages/admin/AdminCategories"));
@@ -35,6 +37,7 @@ function Storefront() {
     <div className="flex min-h-dvh flex-col">
       <Header />
       <main className="flex min-h-[calc(100dvh-57px)] flex-1 flex-col md:min-h-[calc(100dvh-65px)]">
+        <ErrorBoundary>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<ProductListing />} />
@@ -42,6 +45,7 @@ function Storefront() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/coupons" element={<Coupons />} />
+          <Route path="/support" element={<Support />} />
           <Route path="/signin" element={<SignIn />} />
           <Route path="/signup" element={<SignUp />} />
           <Route path="/verify-otp" element={<VerifyOtp />} />
@@ -52,6 +56,7 @@ function Storefront() {
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </ErrorBoundary>
       </main>
       <Footer />
     </div>
@@ -60,6 +65,7 @@ function Storefront() {
 
 function Admin() {
   return (
+    <ErrorBoundary>
     <Routes>
       <Route path="login" element={<AdminSignIn />} />
       <Route path="users" element={<AdminUsers />} />
@@ -70,6 +76,7 @@ function Admin() {
       <Route path="coupons" element={<AdminCoupons />} />
       <Route path="*" element={<Navigate to="/admin/users" replace />} />
     </Routes>
+    </ErrorBoundary>
   );
 }
 

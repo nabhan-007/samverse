@@ -234,17 +234,17 @@ Not needed for the review, but hardening later: add a unique index on
 and `usedCount` increment in a transaction so a failed checkout cannot
 double-count one of them.
 
-## 11. Settings page — Flipkart pass, 7 Dec
+## 11. Settings page — Flipkart pass, first build 8 Dec
 
-- [ ] Study Flipkart's account/settings screens (profile, addresses, payments,
-      notifications, privacy, order preferences) and note what Samverse lacks.
-- [ ] Borrow the information architecture and save/cancel behaviour, not the
-      visual skin. Keep the existing Samverse identity and React patterns.
-- [ ] Record the ranked shortlist here before building; at most five changes in
-      the first pass.
-
-Done when: the settings page has been compared against Flipkart and at least one
-ranked improvement is built or rejected with a reason.
+- [x] Borrowed Flipkart's information architecture, not its skin: both
+      `/profile` and `/profile/edit` now sit beside a sticky settings rail
+      (My Profile, Personal information, Change email, Security settings,
+      Saved addresses, My wishlist, Coupons, Sign out) in Samverse colours.
+- [x] Settings sections carry anchor ids (`#personal`, `#email`, `#password`,
+      `#addresses`) and the rail scrolls to them. Save/Cancel behaviour on
+      Edit Profile is unchanged.
+- [ ] Later passes if wanted: payments and notifications entries have no
+      Samverse backend yet, so they stay out until those modules exist.
 
 ## 12. Cash-on-delivery control in admin settings
 
@@ -338,7 +338,8 @@ Still open:
 - [x] Only the header search remains; it submits to `?search=...`. The duplicate
       listing-page search was removed.
 - [x] Scroll opens at top on new pages and restores on Back/Forward.
-- [x] Storefront width is fluid up to 1600px; the system Uncategorized category
+- [x] Storefront width is fluid up to 1440px (narrowed from 1600px on 8 Dec so
+      hero banners stop stretching); the system Uncategorized category
       no longer appears as a shopper filter.
 
 ## 17. Admin pass, reviews, and offers — done 7 Dec
@@ -364,6 +365,36 @@ Still open:
 - [ ] Keep it light: respect `prefers-reduced-motion`, keep text fallback for
       screen readers, and avoid delaying perceived load. Revisit after the
       8 Dec review; estimated half a day including polish.
+
+## 19. Figma Phase A steals and storefront UX fixes — done 8 Dec
+
+- [x] Support page (`/support`) with FAQ/shipping/returns sections from real
+      features, mailto contact form, and footer category/support links wired.
+- [x] 500 page in the 404 style plus `ErrorBoundary` around storefront and
+      admin routes, so render and lazy-load failures show a recoverable page.
+- [x] Buy Now on product detail, honest free-delivery/COD lines, amber
+      "Only X left" at stock 5 or below. No invented delivery dates.
+- [x] Checkout persists a minimal `Order` (items, address, coupon lines,
+      totals) inside the existing rollback. Receipt shows items, per-coupon
+      savings, and address, and survives refresh via `?order=REF`
+      (`GET /user/orders/:orderRef`, owner only).
+- [x] Reviews: per-star distribution bars from the API payload and a
+      Verified Buyer badge driven by persisted orders. The pending queue is
+      gone (reviews auto-publish; admin keeps Approved/Rejected/All).
+- [x] Google/Facebook callback no longer strands signed-in users on a stale
+      error screen; OAuth state cookie window raised from 10 to 20 minutes.
+- [x] Product specs redesigned as one full-width table. Admin product editor
+      gained a guided Specifications section (previously specs were seed-only),
+      one-per-line highlights, and a warning when more than one active Deal
+      of the Day exists (the soonest-ending deal is the home hero).
+- [x] OTP success moments: signup verify and password reset show a success
+      screen that auto-continues home after 3 seconds with a Go home button;
+      profile change-password confirms in a closeable modal.
+- [x] Listing sort sits beside the title, discount badges grew, cards carry
+      Deal/Bestseller badges, steppers enlarged everywhere, all prices use
+      Indian formatting, and em dashes plus backstage copy were removed from
+      storefront and admin text.
+- [ ] Phase B (not built): helpful votes and review photos on reviews.
 
 ## Cart and wishlist wiring — done 5 Dec
 

@@ -33,7 +33,7 @@ export default function AuthLayout({ title, subtitle, headline, wide, children }
               {headline || "Welcome back\nto Samverse"}
             </h2>
             <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/70">
-              Your cart, wishlist, and coupons follow you after sign-in — on this device and the next.
+              Your cart, wishlist, and coupons follow you after sign-in, on this device and the next.
             </p>
           </div>
 

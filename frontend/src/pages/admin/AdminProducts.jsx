@@ -4,6 +4,7 @@ import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import { getCroppedBlob } from "../../utils/cropImage";
+import { rupees } from "../../utils/money";
 
 const PAGE_SIZES = [10, 25, 50];
 
@@ -53,11 +54,37 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
     mrp: initial.mrp ?? "",
     price: initial.price ?? "",
     stock: initial.stock ?? "",
-    highlights: (initial.highlights || []).join(", "),
+    highlights: (initial.highlights || []).join("\n"),
     category: initial.category || categories[0]?._id || "",
     homePlacement: initial.homePlacement || "none",
     codEligible: initial.codEligible !== false,
     dealEndsAt: initial.dealEndsAt ? new Date(new Date(initial.dealEndsAt).getTime() - new Date(initial.dealEndsAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "",
+  });
+  const [specsForm, setSpecsForm] = useState(() => {
+    const s = initial.specs || {};
+    const boolText = (v) => (v === true ? "true" : v === false ? "false" : "");
+    return {
+      displaySize: s.displaySize ?? "",
+      displayType: s.displayType || "",
+      refreshRate: s.refreshRate ?? "",
+      resolution: s.resolution || "",
+      chipset: s.chipset || "",
+      ramGB: (s.ramGB || []).join(", "),
+      storageGB: (s.storageGB || []).join(", "),
+      os: s.os || "",
+      cameraMP: (s.cameraMP || []).join(", "),
+      batteryMah: s.batteryMah ?? "",
+      network5g: s.network5g === true,
+      network4g: s.network4g === true,
+      wifi: s.wifi || "",
+      bluetooth: s.bluetooth || "",
+      nfc: boolText(s.nfc),
+      dualSim: boolText(s.dualSim),
+      fingerprint: boolText(s.fingerprint),
+      weightGrams: s.weightGrams ?? "",
+      waterResistance: s.waterResistance || "",
+      specialFeatures: (s.specialFeatures || []).join("\n"),
+    };
   });
   const [slots, setSlots] = useState(() =>
     (initial.images || []).map((image) => ({ ...image, kind: "kept" })),
@@ -85,6 +112,17 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
     setForm((f) => ({ ...f, [key]: event.target.value }));
     setError("");
   };
+
+  const setSpec = (key) => (event) => {
+    setSpecsForm((f) => ({ ...f, [key]: event.target.value }));
+    setError("");
+  };
+
+  const listOf = (value) =>
+    String(value || "")
+      .split(/[\n,]+/)
+      .map((n) => Number(String(n).trim()))
+      .filter((n) => Number.isFinite(n) && n > 0);
 
   const addFiles = (event) => {
     const files = Array.from(event.target.files || []);
@@ -157,11 +195,36 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
         slots.filter((s) => s.kind === "kept").map((s) => ({ url: s.url, publicId: s.publicId })),
       ),
     );
+    const specs = {
+      displaySize: specsForm.displaySize,
+      refreshRate: specsForm.refreshRate,
+      batteryMah: specsForm.batteryMah,
+      weightGrams: specsForm.weightGrams,
+      displayType: specsForm.displayType,
+      resolution: specsForm.resolution,
+      chipset: specsForm.chipset,
+      os: specsForm.os,
+      wifi: specsForm.wifi,
+      bluetooth: specsForm.bluetooth,
+      waterResistance: specsForm.waterResistance,
+      ramGB: listOf(specsForm.ramGB),
+      storageGB: listOf(specsForm.storageGB),
+      cameraMP: listOf(specsForm.cameraMP),
+      network5g: specsForm.network5g,
+      network4g: specsForm.network4g,
+      specialFeatures: specsForm.specialFeatures.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean),
+    };
+    if (specsForm.nfc) specs.nfc = specsForm.nfc === "true";
+    if (specsForm.dualSim) specs.dualSim = specsForm.dualSim === "true";
+    if (specsForm.fingerprint) specs.fingerprint = specsForm.fingerprint === "true";
+    data.append("specs", JSON.stringify(specs));
     slots.filter((s) => s.kind === "fresh").forEach((s) => data.append("images", s.file, s.file.name));
     onSave(data);
   };
 
   const input = "mt-1.5 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15";
+  const specHead = "mt-4 text-xs font-bold uppercase tracking-wide text-slate-500";
+  const specLabel = "text-sm font-medium text-slate-700";
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 p-4">
@@ -178,7 +241,7 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
           <label className="text-sm font-medium text-slate-700">MRP<input type="number" min="0" value={form.mrp} onChange={set("mrp")} className={input} /></label>
           <label className="text-sm font-medium text-slate-700">Selling price<input type="number" min="0" value={form.price} onChange={set("price")} className={input} /></label>
           <label className="text-sm font-medium text-slate-700">Stock<input type="number" min="0" value={form.stock} onChange={set("stock")} className={input} /></label>
-          <label className="text-sm font-medium text-slate-700">Highlights <span className="font-normal text-slate-400">(comma separated)</span><input value={form.highlights} onChange={set("highlights")} className={input} /></label>
+          <label className="text-sm font-medium text-slate-700">Highlights <span className="font-normal text-slate-400">(one per line)</span><textarea value={form.highlights} onChange={set("highlights")} rows={3} placeholder={"Galaxy AI\nAMOLED display"} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand" /></label>
           <label className="text-sm font-medium text-slate-700 sm:col-span-2">Home page placement <span className="font-normal text-slate-400">(controls which section shows this product)</span><select value={form.homePlacement} onChange={set("homePlacement")} className={input}>
             <option value="none">Not on home page</option>
             <option value="hero">Hero banner</option>
@@ -187,7 +250,10 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
             <option value="deal">Deal of the Day</option>
           </select></label>
           {form.homePlacement === "deal" && (
-            <label className="text-sm font-medium text-slate-700 sm:col-span-2">Deal ends at <span className="font-normal text-slate-400">(leave empty for no expiry)</span><input type="datetime-local" value={form.dealEndsAt || ""} onChange={set("dealEndsAt")} className={input} /></label>
+            <>
+              <label className="text-sm font-medium text-slate-700 sm:col-span-2">Deal ends at <span className="font-normal text-slate-400">(leave empty for no expiry)</span><input type="datetime-local" value={form.dealEndsAt || ""} onChange={set("dealEndsAt")} className={input} /></label>
+              <p className="text-xs text-amber-700 sm:col-span-2">Only the deal ending soonest shows on the home page. If more than one product is a deal, the others still rank first in Featured sorting.</p>
+            </>
           )}
           <label className="flex items-center gap-2 text-sm font-medium text-slate-700 sm:col-span-2">
             <input type="checkbox" checked={!!form.codEligible} onChange={(e) => setForm((f) => ({ ...f, codEligible: e.target.checked }))} className="h-4 w-4 accent-brand" />
@@ -195,6 +261,65 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
           </label>
         </div>
         <label className="mt-4 block text-sm font-medium text-slate-700">Description<textarea value={form.description} onChange={set("description")} rows={3} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand" /></label>
+
+        <div className="mt-6 rounded-xl border border-slate-200 p-4">
+          <h3 className="text-sm font-bold text-slate-900">Specifications</h3>
+          <p className="mt-0.5 text-xs text-slate-400">Optional. Blank fields stay hidden on the product page.</p>
+
+          <p className={specHead}>Display</p>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <label className={specLabel}>Display size (inches)<input type="number" step="0.1" min="0" value={specsForm.displaySize} onChange={setSpec("displaySize")} className={input} /></label>
+            <label className={specLabel}>Display type<input value={specsForm.displayType} onChange={setSpec("displayType")} placeholder="Dynamic AMOLED 2X" className={input} /></label>
+            <label className={specLabel}>Refresh rate (Hz)<input type="number" min="0" value={specsForm.refreshRate} onChange={setSpec("refreshRate")} placeholder="120" className={input} /></label>
+            <label className={specLabel}>Resolution<input value={specsForm.resolution} onChange={setSpec("resolution")} placeholder="QHD+" className={input} /></label>
+          </div>
+
+          <p className={specHead}>Performance</p>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <label className={specLabel}>Chipset<input value={specsForm.chipset} onChange={setSpec("chipset")} className={input} /></label>
+            <label className={specLabel}>Operating system<input value={specsForm.os} onChange={setSpec("os")} placeholder="Android 15" className={input} /></label>
+            <label className={specLabel}>RAM (GB, comma separated)<input value={specsForm.ramGB} onChange={setSpec("ramGB")} placeholder="12" className={input} /></label>
+            <label className={specLabel}>Storage (GB, comma separated)<input value={specsForm.storageGB} onChange={setSpec("storageGB")} placeholder="256, 512" className={input} /></label>
+          </div>
+
+          <p className={specHead}>Camera</p>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <label className={`${specLabel} sm:col-span-2`}>Camera (MP, comma separated)<input value={specsForm.cameraMP} onChange={setSpec("cameraMP")} placeholder="200, 50, 12" className={input} /></label>
+          </div>
+
+          <p className={specHead}>Battery</p>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <label className={specLabel}>Battery (mAh)<input type="number" min="0" value={specsForm.batteryMah} onChange={setSpec("batteryMah")} placeholder="5000" className={input} /></label>
+          </div>
+
+          <p className={specHead}>Connectivity</p>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+              <input type="checkbox" checked={specsForm.network5g} onChange={(e) => setSpecsForm((f) => ({ ...f, network5g: e.target.checked }))} className="h-4 w-4 accent-brand" /> 5G
+            </label>
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+              <input type="checkbox" checked={specsForm.network4g} onChange={(e) => setSpecsForm((f) => ({ ...f, network4g: e.target.checked }))} className="h-4 w-4 accent-brand" /> 4G
+            </label>
+            <label className={specLabel}>Wi-Fi<input value={specsForm.wifi} onChange={setSpec("wifi")} placeholder="Wi-Fi 7" className={input} /></label>
+            <label className={specLabel}>Bluetooth<input value={specsForm.bluetooth} onChange={setSpec("bluetooth")} placeholder="5.3" className={input} /></label>
+            <label className={specLabel}>NFC<select value={specsForm.nfc} onChange={setSpec("nfc")} className={input}>
+              <option value="">Not sure</option><option value="true">Yes</option><option value="false">No</option>
+            </select></label>
+            <label className={specLabel}>Dual SIM<select value={specsForm.dualSim} onChange={setSpec("dualSim")} className={input}>
+              <option value="">Not sure</option><option value="true">Yes</option><option value="false">No</option>
+            </select></label>
+            <label className={specLabel}>Fingerprint<select value={specsForm.fingerprint} onChange={setSpec("fingerprint")} className={input}>
+              <option value="">Not sure</option><option value="true">Yes</option><option value="false">No</option>
+            </select></label>
+          </div>
+
+          <p className={specHead}>Body</p>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <label className={specLabel}>Weight (g)<input type="number" min="0" value={specsForm.weightGrams} onChange={setSpec("weightGrams")} className={input} /></label>
+            <label className={specLabel}>Water resistance<input value={specsForm.waterResistance} onChange={setSpec("waterResistance")} placeholder="IP68" className={input} /></label>
+            <label className={`${specLabel} sm:col-span-2`}>Special features (one per line)<textarea value={specsForm.specialFeatures} onChange={setSpec("specialFeatures")} rows={3} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand" /></label>
+          </div>
+        </div>
 
         <div className="mt-5">
           <div className="flex items-center justify-between">
@@ -240,7 +365,7 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
               </div>
             ))}
           </div>
-          <p className="mt-2 text-xs text-slate-400">Minimum 3 images. Drag tiles to reorder — first image is the primary. Crop and resize happen in your browser.</p>
+          <p className="mt-2 text-xs text-slate-400">Minimum 3 images. Drag tiles to reorder. The first image is the primary. Crop and resize happen in your browser.</p>
         </div>
 
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
@@ -284,6 +409,7 @@ export default function AdminProducts() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
+  const [dealNames, setDealNames] = useState([]);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -325,6 +451,7 @@ export default function AdminProducts() {
         if (!alive) return;
         setProducts(data.products);
         setPagination(data.pagination);
+        setDealNames(data.dealNames || []);
       } catch (err) {
         if (alive) setError(err.response?.data?.message || "Could not load products");
       } finally {
@@ -335,7 +462,7 @@ export default function AdminProducts() {
   }, [query, page, limit, view, refresh]);
 
   const reload = () => setRefresh((n) => n + 1);
-  const categoryName = (id) => categories.find((c) => c._id === id)?.name || "—";
+  const categoryName = (id) => categories.find((c) => c._id === id)?.name || "No category";
 
   const save = async (data) => {
     setBusy(true);
@@ -399,6 +526,11 @@ export default function AdminProducts() {
           {error || notice}
         </p>
       )}
+      {dealNames.length > 1 && (
+        <p className="mb-4 rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-800" role="status">
+          {dealNames.length} products are set as Deal of the Day ({dealNames.join(", ")}). Only the one ending soonest shows as the home page deal.
+        </p>
+      )}
       <div className="rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="flex flex-col gap-3 border-b border-slate-200/80 p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
           <div className="relative w-full sm:max-w-[360px]">
@@ -436,7 +568,7 @@ export default function AdminProducts() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-slate-600">{categoryName(product.category)}</td>
-                    <td className="px-4 py-3 text-slate-600">₹{product.price} <span className="text-xs text-slate-400 line-through">₹{product.mrp}</span></td>
+                    <td className="px-4 py-3 text-slate-600">{rupees(product.price)} <span className="text-xs text-slate-400 line-through">{rupees(product.mrp)}</span></td>
                     <td className="px-4 py-3 text-slate-600">{product.stock}</td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
@@ -462,7 +594,7 @@ export default function AdminProducts() {
             <div key={product._id} className="flex items-center justify-between gap-3 p-4">
               <div className="flex min-w-0 items-center gap-3">
                 {product.images[0] && <img src={product.images[0].url} alt="" className="h-10 w-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5" />}
-                <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{product.name}</p><p className="text-xs text-slate-500">₹{product.price} · {product.stock} in stock</p></div>
+                <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{product.name}</p><p className="text-xs text-slate-500">{rupees(product.price)} · {product.stock} in stock</p></div>
               </div>
               <div className="flex shrink-0 gap-2">
                 {view === "deleted" ? (

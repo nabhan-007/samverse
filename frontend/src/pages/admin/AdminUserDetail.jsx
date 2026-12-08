@@ -318,7 +318,7 @@ export default function AdminUserDetail() {
                   <p className="mt-1 text-slate-700">{address.name}</p>
                   <p className="text-slate-600">{address.address}</p>
                   <p className="text-slate-600">
-                    {address.city} — {address.pin}
+                    {address.city}, {address.pin}
                   </p>
                   <p className="mt-1 text-slate-500">
                     {formatPhone(address.phone)}

@@ -1,4 +1,4 @@
-// The Samverse mark: a white route on a blue disc. Decorative — the wordmark
+// The Samverse mark: a white route on a blue disc. Decorative. The wordmark
 // next to it carries the name.
 export default function Logo({ className = "h-9 w-9" }) {
   return (

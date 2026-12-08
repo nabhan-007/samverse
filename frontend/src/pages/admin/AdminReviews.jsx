@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
 
-const STATUSES = ["approved", "pending", "rejected", "all"];
+const STATUSES = ["approved", "rejected", "all"];
 const joined = (value) =>
   new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 
@@ -61,7 +61,7 @@ export default function AdminReviews() {
   };
 
   return (
-    <AdminShell title="Reviews" subtitle="New reviews publish instantly — reject below-par or abusive ones here">
+    <AdminShell title="Reviews" subtitle="New reviews publish instantly. Reject below-par or abusive ones here.">
       {(notice || error) && (
         <p className={`mb-4 rounded-lg px-4 py-2.5 text-sm ${error ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-700"}`}>
           {error || notice}

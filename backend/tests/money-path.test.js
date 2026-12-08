@@ -13,6 +13,9 @@ const Coupon = require("../src/models/couponModel");
 const CouponUse = require("../src/models/couponUseModel");
 const Product = require("../src/models/productModel");
 const User = require("../src/models/userModel");
+const Order = require("../src/models/orderModel");
+const Review = require("../src/models/reviewModel");
+const productService = require("../src/services/productService");
 const { signToken } = require("../src/utils/token");
 
 const suffix = `${Date.now().toString(36)}${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`.toLowerCase();
@@ -159,6 +162,8 @@ const cleanupFixtures = async () => {
       ],
     }),
     Coupon.deleteMany({ _id: { $in: fixtureIds.coupons } }),
+    Order.deleteMany({ user: { $in: fixtureIds.users } }),
+    Review.deleteMany({ product: { $in: fixtureIds.products } }),
     Address.deleteMany({ userId: { $in: fixtureIds.users } }),
     Product.deleteMany({ _id: { $in: fixtureIds.products } }),
     User.deleteMany({ _id: { $in: fixtureIds.users } }),
@@ -177,6 +182,8 @@ before(async () => {
     Coupon.init(),
     CouponUse.init(),
     Address.init(),
+    Order.init(),
+    Review.init(),
   ]);
 
   server = app.listen(0, "127.0.0.1");
@@ -341,6 +348,25 @@ test("successful checkout decrements stock, records one coupon use, and clears t
   assert.equal(refreshedCart.items.length, 0);
   assert.deepEqual(refreshedCart.couponCodes, [coupon.code]);
   assert.equal(String(refreshedCart.addressId), String(address._id));
+
+  const order = await Order.findOne({ orderRef: response.json.data.orderRef });
+  assert.ok(order, "checkout should persist an order record");
+  assert.equal(order.items.length, 1);
+  assert.equal(order.items[0].name, product.name);
+  assert.equal(order.items[0].quantity, 2);
+  assert.equal(order.items[0].lineTotal, 2000);
+  assert.equal(order.total, 1750);
+  assert.equal(order.address.city, "calicut");
+  assert.equal(order.discounts[0].code, coupon.code);
+
+  const receipt = await request(`/user/orders/${response.json.data.orderRef}`, { token });
+  assert.equal(receipt.status, 200, JSON.stringify(receipt.json));
+  assert.equal(receipt.json.data.total, 1750);
+  assert.equal(receipt.json.data.items[0].quantity, 2);
+
+  const other = await makeScenario();
+  const foreign = await request(`/user/orders/${response.json.data.orderRef}`, { token: other.token });
+  assert.equal(foreign.status, 404);
 });
 
 test("a simulated coupon-write failure leaves stock, coupon counts, and cart unchanged", async () => {
@@ -403,4 +429,92 @@ test("insufficient stock at checkout fails before changing any product stock", a
   assert.equal((await Coupon.findById(coupon._id).select("usedCount")).usedCount, 0);
   assert.equal(await CouponUse.countDocuments({ coupon: coupon._id, user: user._id }), 0);
   assert.equal((await Cart.findOne({ user: user._id }).select("items")).items.length, 2);
+});
+
+test("admin product service stores guided spec fields and replaces them on update", async () => {
+  const category = await mongoose.connection.collection("categories").findOne({ status: "active" });
+  assert.ok(category, "an active category is needed for the specs test");
+  const n = nextSequence();
+  const body = {
+    name: `Specs Test Product ${n}`,
+    slug: `specs-test-${suffix}-${n}`,
+    description: "Specs write-path test product.",
+    brand: "Samverse Test",
+    category: category._id,
+    mrp: 2000,
+    price: 1500,
+    stock: 3,
+    highlights: "First highlight\nSecond highlight",
+    codEligible: "true",
+    homePlacement: "none",
+    images: JSON.stringify([1, 2, 3].map((i) => ({
+      url: `https://example.com/specs/${suffix}-${n}-${i}.jpg`,
+      publicId: `specs-${suffix}-${n}-${i}`,
+    }))),
+    specs: JSON.stringify({
+      displaySize: 6.8,
+      displayType: "Dynamic AMOLED 2X",
+      refreshRate: 120,
+      ramGB: [12],
+      storageGB: [256, 512],
+      cameraMP: [200, 50],
+      batteryMah: 5000,
+      network5g: true,
+      nfc: true,
+      specialFeatures: ["IP68", "Wireless charging"],
+      bogusKey: "must be dropped",
+    }),
+  };
+
+  const created = await productService.createProduct(body, []);
+  fixtureIds.products.push(created._id);
+  try {
+    assert.deepEqual(created.specs.ramGB, [12]);
+    assert.deepEqual(created.specs.cameraMP, [200, 50]);
+    assert.equal(created.specs.displaySize, 6.8);
+    assert.equal(created.specs.nfc, true);
+    assert.equal(created.specs.bogusKey, undefined);
+    assert.deepEqual(created.highlights, ["First highlight", "Second highlight"]);
+
+    const updated = await productService.updateProduct(created._id, {
+      ...body,
+      specs: JSON.stringify({ chipset: "Test Chip", batteryMah: 4500 }),
+    }, []);
+    assert.equal(updated.specs.chipset, "Test Chip");
+    assert.equal(updated.specs.batteryMah, 4500);
+    assert.equal(updated.specs.displayType, undefined);
+  } finally {
+    await Product.deleteMany({ _id: created._id });
+  }
+});
+
+test("review list reports star distribution and verified buyers from persisted orders", async () => {
+  const { token, product, address } = await makeScenario({ price: 1000, stock: 5 });
+  const other = await makeScenario({ price: 1000, stock: 5 });
+
+  await addToUserCart(token, product._id, 1);
+  const bought = await checkout(token, [], address._id);
+  assert.equal(bought.status, 200, JSON.stringify(bought.json));
+
+  const buyerReview = await request(`/user/reviews/${product._id}`, {
+    method: "POST",
+    token,
+    body: { rating: 5, title: "Great", body: "Works well and arrived quickly." },
+  });
+  assert.equal(buyerReview.status, 200, JSON.stringify(buyerReview.json));
+
+  const otherReview = await request(`/user/reviews/${product._id}`, {
+    method: "POST",
+    token: other.token,
+    body: { rating: 1, title: "Meh", body: "Not what I expected at all." },
+  });
+  assert.equal(otherReview.status, 200, JSON.stringify(otherReview.json));
+
+  const listed = await request(`/products/${product._id}/reviews`);
+  assert.equal(listed.status, 200, JSON.stringify(listed.json));
+  assert.deepEqual(listed.json.data.distribution, { 1: 1, 2: 0, 3: 0, 4: 0, 5: 1 });
+
+  const byRating = new Map(listed.json.data.reviews.map((r) => [r.rating, r]));
+  assert.equal(byRating.get(5).verifiedBuyer, true);
+  assert.equal(byRating.get(1).verifiedBuyer, false);
 });

@@ -111,7 +111,7 @@ export default function Home() {
   if (loading) return <p className="py-24 text-center text-sm text-slate-500">Loading home page...</p>;
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 md:px-12 md:py-8">
+    <div className="mx-auto w-full max-w-[1440px] px-4 py-6 md:px-12 md:py-8">
       <section className="grid items-center gap-8 overflow-hidden rounded-3xl bg-[#eef2f8] p-6 md:grid-cols-2 md:p-10">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-600 shadow-sm">
@@ -153,14 +153,14 @@ export default function Home() {
         ))}
       </section>
 
-      <section id="featured" className="mt-14 scroll-mt-24">
-        <SectionHead title="Featured Products" to="/products" />
-        {featured.length ? (
+      {featured.length > 0 && (
+        <section id="featured" className="mt-14 scroll-mt-24">
+          <SectionHead title="Featured Products" to="/products" />
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">
             {featured.map((p) => <ProductCard key={p._id} product={p} />)}
           </div>
-        ) : <p className="rounded-2xl bg-white p-8 text-center text-sm text-slate-500">No products are featured yet.</p>}
-      </section>
+        </section>
+      )}
 
       {dealActive && (
         <section className="mt-14 overflow-hidden rounded-3xl bg-gradient-to-r from-brand via-[#2258ea] to-[#3f7bff] text-white">
@@ -209,14 +209,14 @@ export default function Home() {
         </section>
       )}
 
-      <section className="mt-14">
-        <SectionHead title="Best Sellers" to="/products" />
-        {bestsellers.length ? (
+      {bestsellers.length > 0 && (
+        <section className="mt-14">
+          <SectionHead title="Best Sellers" to="/products" />
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">
             {bestsellers.map((p) => <ProductCard key={p._id} product={p} />)}
           </div>
-        ) : <p className="rounded-2xl bg-white p-8 text-center text-sm text-slate-500">No best sellers are set yet.</p>}
-      </section>
+        </section>
+      )}
 
       {recent.length > 0 && (
         <section className="mt-14">
@@ -233,10 +233,6 @@ export default function Home() {
         </section>
       )}
 
-      <p className="mt-10 text-center text-xs text-slate-400">
-        Home page sections are curated in the admin product editor.{" "}
-        <Link to="/signin" className="text-brand hover:underline">Sign in</Link> to manage your account.
-      </p>
     </div>
   );
 }

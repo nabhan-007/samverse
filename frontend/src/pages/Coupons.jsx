@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/axios";
+import { rupees } from "../utils/money";
 
 export default function Coupons() {
   const [coupons, setCoupons] = useState([]);
@@ -51,8 +52,8 @@ export default function Coupons() {
               </div>
               <p className="mt-2 text-sm text-slate-600">{coupon.description || "Save on your order"}</p>
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-                {coupon.minCartValue > 0 && <span>Min. cart ₹{coupon.minCartValue}</span>}
-                {coupon.maxDiscount && <span>Cap ₹{coupon.maxDiscount}</span>}
+                {coupon.minCartValue > 0 && <span>Min. cart {rupees(coupon.minCartValue)}</span>}
+                {coupon.maxDiscount && <span>Cap {rupees(coupon.maxDiscount)}</span>}
                 {coupon.expiresAt && <span>Valid till {new Date(coupon.expiresAt).toLocaleDateString("en-IN")}</span>}
               </div>
               <div className="mt-4 flex items-center gap-3">
