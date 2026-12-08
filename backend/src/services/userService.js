@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const User = require("../models/userModel");
 const Address = require("../models/addressModel");
 const otpService = require("./otpService");
+const pinService = require("./pinService");
 const imageStore = require("../utils/imageStore");
 const { normalizePhone } = require("../utils/phone");
 
@@ -111,6 +112,17 @@ const confirmEmailChange = async (userId, { email, code }) => {
 const listAddresses = async (userId) =>
   Address.find({ userId }).sort({ isDefault: -1, createdAt: -1 });
 
+// Reject PIN codes the India Post directory does not know. Directory outages
+// fail open so a third-party hiccup never blocks saving an address.
+const verifyPinOrOpen = async (pin) => {
+  if (!pin) return;
+  try {
+    await pinService.lookupPin(pin);
+  } catch (err) {
+    if (err.status === 404) fail("That PIN code was not found", 400);
+  }
+};
+
 const normaliseDefault = async (userId, addressId) => {
   await Address.updateMany(
     { userId, _id: { $ne: addressId } },
@@ -119,6 +131,7 @@ const normaliseDefault = async (userId, addressId) => {
 };
 
 const createAddress = async (userId, body) => {
+  await verifyPinOrOpen(body.pin);
   const count = await Address.countDocuments({ userId });
   const isDefault = body.isDefault === true || count === 0;
 
@@ -136,6 +149,8 @@ const createAddress = async (userId, body) => {
 const updateAddress = async (userId, addressId, body) => {
   const address = await Address.findOne({ _id: addressId, userId });
   if (!address) fail("Address not found", 404);
+
+  if (body.pin !== undefined && body.pin !== address.pin) await verifyPinOrOpen(body.pin);
 
   // only these fields may change - body.userId must never be copied
   const fields = ["name", "label", "address", "city", "pin", "phone"];

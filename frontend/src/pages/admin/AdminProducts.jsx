@@ -451,7 +451,7 @@ export default function AdminProducts() {
     let alive = true;
     (async () => {
       try {
-        const { data } = await adminApi.get("/admin/categories", { params: { limit: 50, status: "all" } });
+        const { data } = await adminApi.get("/admin/categories", { params: { limit: 50, status: "active" } });
         if (alive) setCategories(data.categories);
       } catch { /* the form will show an empty select */ }
     })();

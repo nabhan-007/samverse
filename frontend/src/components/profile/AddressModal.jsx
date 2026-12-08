@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import api from "../../api/axios";
 
 const blank = {
@@ -20,39 +20,58 @@ export default function AddressModal({ initial, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [checkingPin, setCheckingPin] = useState(false);
   const [pinInfo, setPinInfo] = useState(null);
+  const [verifiedPin, setVerifiedPin] = useState(initial?.pin || "");
+  const pinRef = useRef(initial?.pin || "");
+
+  const verifyPin = async (pin) => {
+    if (!/^\d{6}$/.test(pin)) {
+      setErrors((e) => ({ ...e, pin: "PIN code must be 6 digits" }));
+      return false;
+    }
+    setCheckingPin(true);
+    setPinInfo(null);
+    try {
+      const { data } = await api.get(`/user/pincode/${pin}`);
+      if (pinRef.current !== pin) return false;
+      setPinInfo(data.data);
+      setVerifiedPin(pin);
+      // keep a city the user already typed; fill it only when empty
+      setForm((f) => ({ ...f, city: f.city || data.data.city }));
+      setErrors((e) => ({ ...e, pin: "" }));
+      return true;
+    } catch (err) {
+      if (pinRef.current !== pin) return false;
+      setPinInfo({
+        error: err.response?.data?.message || "Could not verify this PIN",
+      });
+      return false;
+    } finally {
+      setCheckingPin(false);
+    }
+  };
 
   const change = (e) => {
     const { name, value, type, checked } = e.target;
     setForm({ ...form, [name]: type === "checkbox" ? checked : value });
     setErrors({ ...errors, [name]: "" });
     setError("");
-    if (name === "pin") setPinInfo(null);
-  };
-
-  const checkPin = async () => {
-    if (!/^\d{6}$/.test(form.pin)) {
-      setErrors({ ...errors, pin: "PIN code must be 6 digits" });
-      return;
-    }
-    setCheckingPin(true);
-    setPinInfo(null);
-    try {
-      const { data } = await api.get(`/user/pincode/${form.pin}`);
-      setPinInfo(data.data);
-      // keep a city the user already typed; fill it only when empty
-      setForm((f) => ({ ...f, city: f.city || data.data.city }));
-      setErrors((e) => ({ ...e, pin: "" }));
-    } catch (err) {
-      setPinInfo({
-        error: err.response?.data?.message || "Could not verify this PIN",
-      });
-    } finally {
-      setCheckingPin(false);
+    if (name === "pin") {
+      pinRef.current = value;
+      setPinInfo(null);
+      if (value !== verifiedPin) setVerifiedPin("");
+      if (/^\d{6}$/.test(value)) void verifyPin(value);
     }
   };
 
   const submit = async (e) => {
     e.preventDefault();
+    if (verifiedPin !== form.pin) {
+      const ok = await verifyPin(form.pin);
+      if (!ok) {
+        setError("Verify your PIN code before saving");
+        return;
+      }
+    }
     setSaving(true);
     setError("");
     try {
@@ -152,7 +171,7 @@ export default function AddressModal({ initial, onClose, onSaved }) {
                 />
                 <button
                   type="button"
-                  onClick={checkPin}
+                  onClick={() => verifyPin(form.pin)}
                   disabled={checkingPin}
                   className="h-11 shrink-0 rounded-lg border border-brand px-4 text-sm font-semibold text-brand transition hover:bg-brand/5 disabled:opacity-60"
                 >
@@ -194,7 +213,7 @@ export default function AddressModal({ initial, onClose, onSaved }) {
 
           <div className="flex gap-3 pt-1">
             <button
-              disabled={saving}
+              disabled={saving || checkingPin}
               className="h-11 flex-1 rounded-lg bg-brand text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
             >
               {saving ? "Saving..." : initial ? "Save changes" : "Add address"}
