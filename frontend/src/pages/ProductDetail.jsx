@@ -26,6 +26,7 @@ export default function ProductDetail() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
+  const [descOpen, setDescOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -194,10 +195,23 @@ export default function ProductDetail() {
         <span className="text-slate-700">{product.name}</span>
       </nav>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-2">
-        <div>
+      <div className="mt-6 grid items-start gap-8 lg:grid-cols-2">
+        <div className="flex items-start gap-3 lg:sticky lg:top-24">
+          <div className="flex max-h-[340px] shrink-0 flex-col gap-2 overflow-y-auto pb-1 pr-0.5 sm:max-h-[520px] lg:max-h-[660px]" aria-label="Product images">
+            {product.images.map((image, index) => (
+              <button
+                key={image.publicId}
+                onClick={() => setActive(index)}
+                aria-label={`View image ${index + 1}`}
+                aria-pressed={index === active}
+                className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 bg-white p-1 lg:h-16 lg:w-16 ${index === active ? "border-brand" : "border-slate-200 hover:border-slate-400"}`}
+              >
+                <img src={assetUrl(image.url)} alt="" loading="lazy" className="h-full w-full object-contain" />
+              </button>
+            ))}
+          </div>
           <div
-            className="relative aspect-square overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3"
+            className="relative aspect-square min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3"
             onMouseEnter={() => setZoom(true)}
             onMouseLeave={() => setZoom(false)}
             onMouseMove={onMove}
@@ -212,18 +226,6 @@ export default function ProductDetail() {
               <span className="absolute left-4 top-4 rounded-full bg-[#c1121f] px-3 py-1 text-xs font-bold text-white">{product.discountPercent}% off</span>
             )}
             <span className="absolute bottom-3 right-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">Hover to zoom</span>
-          </div>
-          <div className="mt-3 flex gap-2 overflow-x-auto">
-            {product.images.map((image, index) => (
-              <button
-                key={image.publicId}
-                onClick={() => setActive(index)}
-                aria-label={`View image ${index + 1}`}
-                className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-white p-1 ${index === active ? "border-brand" : "border-slate-200"}`}
-              >
-                <img src={assetUrl(image.url)} alt="" loading="lazy" className="h-full w-full object-contain" />
-              </button>
-            ))}
           </div>
         </div>
 
@@ -313,7 +315,21 @@ export default function ProductDetail() {
           {product.description && (
             <div className="mt-8">
               <h2 className="text-sm font-bold text-ink">Description</h2>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">{product.description}</p>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">
+                {!descOpen && product.description.length > 220
+                  ? `${product.description.slice(0, 220).trimEnd()}...`
+                  : product.description}
+              </p>
+              {product.description.length > 220 && (
+                <button
+                  type="button"
+                  onClick={() => setDescOpen((v) => !v)}
+                  aria-expanded={descOpen}
+                  className="mt-2 text-sm font-medium text-brand hover:underline"
+                >
+                  {descOpen ? "View less" : "View more"}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -322,18 +338,29 @@ export default function ProductDetail() {
       {specGroups.length > 0 && (
         <section className="mt-14">
           <h2 className="text-lg font-bold text-ink">Specifications</h2>
-          <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-            {specGroups.map((group) => (
-              <div key={group.title}>
-                <h3 className="border-b border-slate-100 bg-slate-50 px-5 py-2.5 text-sm font-bold text-ink">{group.title}</h3>
-                <dl>
-                  {group.rows.map(([label, value]) => (
-                    <div key={label} className="grid grid-cols-[130px_1fr] gap-4 border-b border-slate-100 px-5 py-2.5 last:border-b-0 sm:grid-cols-[220px_1fr]">
-                      <dt className="text-sm text-slate-500">{label}</dt>
-                      <dd className="text-sm font-medium text-ink">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
+          <div className="mt-4 grid items-start gap-3 sm:grid-cols-2">
+            {[specGroups.slice(0, Math.ceil(specGroups.length / 2)), specGroups.slice(Math.ceil(specGroups.length / 2))].map((column, colIndex) => (
+              <div key={colIndex} className="space-y-3">
+                {column.map((group, groupIndex) => (
+                  <details
+                    key={group.title}
+                    open={colIndex === 0 && groupIndex === 0}
+                    className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm"
+                  >
+                    <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[15px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                      {group.title}
+                      <span aria-hidden="true" className="text-slate-400 transition group-open:rotate-180">▾</span>
+                    </summary>
+                    <dl className="border-t border-slate-100">
+                      {group.rows.map(([label, value]) => (
+                        <div key={label} className="grid grid-cols-[120px_1fr] gap-3 border-b border-slate-100 px-4 py-2 last:border-b-0">
+                          <dt className="text-sm text-slate-500">{label}</dt>
+                          <dd className="text-sm font-medium text-ink">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </details>
+                ))}
               </div>
             ))}
           </div>

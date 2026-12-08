@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import api from "../api/axios";
+import { Link, useNavigate } from "react-router-dom";
+import api, { assetUrl } from "../api/axios";
 
 export default function Reviews({ productId, rating, user }) {
+  const navigate = useNavigate();
   const [reviews, setReviews] = useState([]);
   const [distribution, setDistribution] = useState({});
   const [form, setForm] = useState({ rating: 5, title: "", body: "" });
+  const [photos, setPhotos] = useState([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,7 +46,14 @@ export default function Reviews({ productId, rating, user }) {
     setError("");
     setNotice("");
     try {
-      await api.post(`/user/reviews/${productId}`, form);
+      const data = new FormData();
+      data.append("rating", form.rating);
+      data.append("title", form.title);
+      data.append("body", form.body);
+      photos.forEach((p) => data.append("images", p.file));
+      await api.post(`/user/reviews/${productId}`, data);
+      photos.forEach((p) => URL.revokeObjectURL(p.url));
+      setPhotos([]);
       setForm({ rating: 5, title: "", body: "" });
       setNotice("Thanks, your review is now live.");
       await loadReviews();
@@ -53,6 +62,41 @@ export default function Reviews({ productId, rating, user }) {
     } finally {
       setBusy(false);
     }
+  };
+
+  const pickPhotos = (event) => {
+    const files = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (photos.length + files.length > 3) {
+      setError("You can add up to 3 photos");
+      return;
+    }
+    setError("");
+    setPhotos((list) => [...list, ...files.map((file) => ({ file, url: URL.createObjectURL(file) }))]);
+  };
+
+  const removePhoto = (index) => {
+    setPhotos((list) => {
+      URL.revokeObjectURL(list[index].url);
+      return list.filter((_, i) => i !== index);
+    });
+  };
+
+  const toggleHelpful = async (review) => {
+    if (!user) {
+      navigate(`/signin?next=/products/${productId}`);
+      return;
+    }
+    try {
+      const { data } = await api.post(`/user/reviews/${review._id}/helpful`);
+      setReviews((list) =>
+        list.map((r) =>
+          r._id === review._id
+            ? { ...r, helpfulCount: data.data.helpfulCount, helpfulByMe: data.data.helpfulByMe }
+            : r,
+        ),
+      );
+    } catch { /* keep the current count on failure */ }
   };
 
   const distTotal = Object.values(distribution).reduce((sum, n) => sum + (Number(n) || 0), 0);
@@ -65,7 +109,7 @@ export default function Reviews({ productId, rating, user }) {
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="text-lg font-bold text-ink">Customer reviews</h2>
         <p className="text-sm text-slate-500">
-          <span className="text-lg font-bold text-ink">{rating?.average || 0}</span> / 5 · {rating?.count || 0} reviews
+          <span className="text-lg font-bold text-ink">{distTotal ? distAverage : rating?.average || 0}</span> / 5 · {distTotal || rating?.count || 0} reviews
         </p>
       </div>
 
@@ -128,6 +172,30 @@ export default function Reviews({ productId, rating, user }) {
                 placeholder="What did you like or dislike?"
                 className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
               />
+              <div className="mt-3">
+                <p className="text-xs font-medium text-slate-500">Photos (optional, up to 3)</p>
+                <label className="mt-1.5 flex h-16 cursor-pointer items-center justify-center rounded-lg border border-dashed border-slate-300 text-xs font-medium text-slate-500 transition hover:border-brand hover:text-brand">
+                  Add photos
+                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={pickPhotos} className="hidden" />
+                </label>
+                {photos.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {photos.map((p, index) => (
+                      <span key={p.url} className="relative">
+                        <img src={p.url} alt="" className="h-14 w-14 rounded-lg border border-slate-200 object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => removePhoto(index)}
+                          aria-label="Remove photo"
+                          className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-slate-900 text-[10px] text-white"
+                        >
+                          ✕
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
               {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
               {notice && <p className="mt-2 text-sm text-emerald-700">{notice}</p>}
               <button type="submit" disabled={busy} className="mt-4 h-10 w-full rounded-lg bg-brand text-sm font-semibold text-white disabled:opacity-60">
@@ -157,7 +225,34 @@ export default function Reviews({ productId, rating, user }) {
                 </div>
                 {review.title && <h4 className="mt-2 text-sm font-semibold text-ink">{review.title}</h4>}
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">{review.body}</p>
-                <p className="mt-2 text-xs text-slate-400">{new Date(review.createdAt).toLocaleDateString("en-IN")}</p>
+                {review.images?.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {review.images.map((img) => (
+                      <a key={img.publicId} href={assetUrl(img.url)} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 bg-white p-0.5">
+                        <img src={assetUrl(img.url)} alt="" loading="lazy" className="h-16 w-16 rounded-md object-contain" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <p className="text-xs text-slate-400">{new Date(review.createdAt).toLocaleDateString("en-IN")}</p>
+                  {user && String(user._id || user.id) === String(review.user) ? (
+                    <span className="text-xs text-slate-400">Helpful{review.helpfulCount ? ` (${review.helpfulCount})` : ""}</span>
+                  ) : (
+                  <button
+                    type="button"
+                    onClick={() => toggleHelpful(review)}
+                    aria-pressed={!!review.helpfulByMe}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                      review.helpfulByMe
+                        ? "border-brand bg-brand/10 text-brand"
+                        : "border-slate-300 text-slate-600 hover:border-brand hover:text-brand"
+                    }`}
+                  >
+                    Helpful{review.helpfulCount ? ` (${review.helpfulCount})` : ""}
+                  </button>
+                  )}
+                </div>
               </article>
             ))
           )}

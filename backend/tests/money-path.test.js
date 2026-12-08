@@ -16,6 +16,7 @@ const User = require("../src/models/userModel");
 const Order = require("../src/models/orderModel");
 const Review = require("../src/models/reviewModel");
 const productService = require("../src/services/productService");
+const reviewService = require("../src/services/reviewService");
 const { signToken } = require("../src/utils/token");
 
 const suffix = `${Date.now().toString(36)}${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`.toLowerCase();
@@ -517,4 +518,43 @@ test("review list reports star distribution and verified buyers from persisted o
   const byRating = new Map(listed.json.data.reviews.map((r) => [r.rating, r]));
   assert.equal(byRating.get(5).verifiedBuyer, true);
   assert.equal(byRating.get(1).verifiedBuyer, false);
+});
+
+test("helpful votes toggle per user and review photos cap at three", async () => {
+  const { user, token, product, address } = await makeScenario({ price: 1000, stock: 5 });
+  const other = await makeScenario({ price: 1000, stock: 5 });
+  await addToUserCart(token, product._id, 1);
+  const bought = await checkout(token, [], address._id);
+  assert.equal(bought.status, 200, JSON.stringify(bought.json));
+
+  const img = (i) => ({
+    url: `https://example.com/review-photos/${suffix}-${i}.jpg`,
+    publicId: `review-photos-${suffix}-${i}`,
+  });
+  const review = await reviewService.create(user._id, {
+    productId: String(product._id),
+    rating: 4,
+    title: "Good",
+    body: "Works well overall, happy with it.",
+    images: [img(1), img(2), img(3), img(4)],
+  });
+  assert.equal(review.images.length, 3);
+  assert.equal(review.helpfulCount, 0);
+
+  const on = await reviewService.toggleHelpful(other.user._id, review._id);
+  assert.deepEqual(on, { reviewId: review._id, helpfulCount: 1, helpfulByMe: true });
+
+  const listed = await reviewService.listForProduct(String(product._id), String(other.user._id));
+  assert.equal(listed.reviews[0].helpfulCount, 1);
+  assert.equal(listed.reviews[0].helpfulByMe, true);
+  assert.equal(listed.reviews[0].images.length, 3);
+
+  const off = await reviewService.toggleHelpful(other.user._id, review._id);
+  assert.equal(off.helpfulCount, 0);
+  assert.equal(off.helpfulByMe, false);
+
+  await assert.rejects(
+    reviewService.toggleHelpful(user._id, review._id),
+    /own review/,
+  );
 });

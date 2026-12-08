@@ -3,6 +3,7 @@ const Review = require("../models/reviewModel");
 const Product = require("../models/productModel");
 const User = require("../models/userModel");
 const Order = require("../models/orderModel");
+const imageStore = require("../utils/imageStore");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -12,7 +13,7 @@ const fail = (message, status) => {
   throw error;
 };
 
-const reviewView = (review, verifiedBuyer = false) => ({
+const reviewView = (review, verifiedBuyer = false, userId = null) => ({
   _id: review._id,
   productId: review.product?._id || review.product,
   productName: review.product?.name || "",
@@ -22,6 +23,9 @@ const reviewView = (review, verifiedBuyer = false) => ({
   rating: review.rating,
   title: review.title,
   body: review.body,
+  images: review.images || [],
+  helpfulCount: (review.helpfulBy || []).length,
+  helpfulByMe: userId ? (review.helpfulBy || []).some((id) => String(id) === String(userId)) : false,
   status: review.status,
   verifiedBuyer,
   createdAt: review.createdAt,
@@ -44,7 +48,7 @@ const recalcRating = async (productId) => {
   });
 };
 
-const listForProduct = async (productId) => {
+const listForProduct = async (productId, userId = null) => {
   const pid = mongoose.Types.ObjectId.isValid(productId) ? new mongoose.Types.ObjectId(productId) : productId;
   const [reviews, rows] = await Promise.all([
     Review.find({ product: pid, status: "approved" })
@@ -66,12 +70,12 @@ const listForProduct = async (productId) => {
   const verified = new Set(orders.map((o) => String(o.user)));
 
   return {
-    reviews: reviews.map((r) => reviewView(r, verified.has(String(r.user?._id || r.user)))),
+    reviews: reviews.map((r) => reviewView(r, verified.has(String(r.user?._id || r.user)), userId)),
     distribution,
   };
 };
 
-const create = async (userId, { productId, rating, title, body }) => {
+const create = async (userId, { productId, rating, title, body, images = [], files = [] }) => {
   const product = await Product.findById(productId);
   if (!product || product.status !== "active")
     fail("This product is not available for review", 404);
@@ -79,16 +83,48 @@ const create = async (userId, { productId, rating, title, body }) => {
   if (await Review.exists({ product: productId, user: userId }))
     fail("You have already reviewed this product", 409);
 
-  const review = await Review.create({
-    product: productId,
-    user: userId,
-    rating: Number(rating),
-    title: String(title || "").trim(),
-    body: String(body).trim(),
-    status: "approved",
-  });
+  const saved = files.length
+    ? await Promise.all(files.slice(0, 3).map((file) => imageStore.save({ buffer: file.buffer, mimetype: file.mimetype })))
+    : [];
+  const attached = [
+    ...saved,
+    ...(Array.isArray(images) ? images : [])
+      .filter((img) => img && typeof img.url === "string" && typeof img.publicId === "string")
+      .map((img) => ({ url: img.url, publicId: img.publicId })),
+  ].slice(0, 3);
+
+  let review;
+  try {
+    review = await Review.create({
+      product: productId,
+      user: userId,
+      rating: Number(rating),
+      title: String(title || "").trim(),
+      body: String(body).trim(),
+      images: attached,
+      status: "approved",
+    });
+  } catch (err) {
+    await Promise.all(saved.map((img) => imageStore.remove(img.publicId).catch(() => {})));
+    throw err;
+  }
   await recalcRating(product._id);
   return reviewView(review);
+};
+
+const toggleHelpful = async (userId, reviewId) => {
+  const review = await Review.findById(reviewId);
+  if (!review || review.status !== "approved") fail("Review not found", 404);
+  if (String(review.user) === String(userId)) fail("You cannot mark your own review as helpful", 400);
+  const index = review.helpfulBy.findIndex((id) => String(id) === String(userId));
+  if (index >= 0) review.helpfulBy.splice(index, 1);
+  else review.helpfulBy.push(userId);
+  await review.save();
+  return {
+    reviewId: review._id,
+    helpfulCount: review.helpfulBy.length,
+    helpfulByMe: index < 0,
+  };
 };
 
 const listForAdmin = async ({ status = "approved", page = 1, limit = 10, search = "" } = {}) => {
@@ -142,4 +178,4 @@ const moderate = async (id, status) => {
   return reviewView(await Review.findById(id).populate("product", "name").populate("user", "name avatar"));
 };
 
-module.exports = { listForProduct, create, listForAdmin, moderate, recalcRating };
+module.exports = { listForProduct, create, toggleHelpful, listForAdmin, moderate, recalcRating };
