@@ -394,7 +394,11 @@ Still open:
       Deal/Bestseller badges, steppers enlarged everywhere, all prices use
       Indian formatting, and em dashes plus backstage copy were removed from
       storefront and admin text.
-- [ ] Phase B (not built): helpful votes and review photos on reviews.
+- [x] Phase B built 8 Dec: helpful votes (one toggle per user, self-votes
+      blocked) and review photos (up to 3, stored via the shared image store).
+- [x] Detail page, 8 Dec: thumbnails moved to a sticky left rail, specs became
+      two-column collapsible groups (first group open), long descriptions get
+      a View more toggle (arms at 220 chars), and stepper glyphs grew.
 
 ## Cart and wishlist wiring — done 5 Dec
 

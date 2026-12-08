@@ -52,11 +52,16 @@ router.post("/cart/:id", cartController.addToCart);
 router.patch("/cart/:id", cartController.setQuantity);
 router.delete("/cart/:id", cartController.removeFromCart);
 
+const reviewImages = (req, res, next) =>
+  req.is("multipart/form-data") ? imageUpload.array("images", 3)(req, res, next) : next();
+
 router.post(
   "/reviews/:id",
+  reviewImages,
   validate(validateReview),
   reviewController.create,
 );
+router.post("/reviews/:reviewId/helpful", reviewController.helpful);
 
 router.post("/coupons/quote", couponController.quote);
 router.post("/coupons/applicable", couponController.applicable);

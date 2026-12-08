@@ -291,9 +291,9 @@ export default function Cart() {
                 </div>
                 <div className="flex flex-col items-end justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <button onClick={() => changeQty(item.productId || item._id, -1)} aria-label="Decrease quantity" className="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 text-lg font-bold">−</button>
+                    <button onClick={() => changeQty(item.productId || item._id, -1)} aria-label="Decrease quantity" className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 text-xl font-bold">−</button>
                     <span className="w-8 text-center text-base font-semibold">{item.quantity}</span>
-                    <button onClick={() => changeQty(item.productId || item._id, 1)} aria-label="Increase quantity" className="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 text-lg font-bold">+</button>
+                    <button onClick={() => changeQty(item.productId || item._id, 1)} aria-label="Increase quantity" className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 text-xl font-bold">+</button>
                   </div>
                   <button onClick={() => drop(item.productId || item._id)} className="py-1 text-sm font-semibold text-red-600">Remove</button>
                 </div>

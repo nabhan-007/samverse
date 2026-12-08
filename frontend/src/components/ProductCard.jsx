@@ -80,9 +80,9 @@ export default function ProductCard({ product }) {
             </button>
           ) : qty > 0 ? (
             <div className="flex h-12 items-center justify-between rounded-lg border border-brand/40 bg-brand/5 px-1">
-              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty - 1))} aria-label={`Decrease quantity of ${product.name}`} className="grid h-10 w-11 place-items-center rounded-md text-lg font-bold text-brand disabled:opacity-40">−</button>
+              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty - 1))} aria-label={`Decrease quantity of ${product.name}`} className="grid h-11 w-12 place-items-center rounded-md text-xl font-bold text-brand disabled:opacity-40">−</button>
               <span className="text-sm font-bold text-ink" aria-label={`${qty} in cart`}>{qty} in cart</span>
-              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty + 1))} aria-label={`Increase quantity of ${product.name}`} className="grid h-10 w-11 place-items-center rounded-md text-lg font-bold text-brand disabled:opacity-40">+</button>
+              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty + 1))} aria-label={`Increase quantity of ${product.name}`} className="grid h-11 w-12 place-items-center rounded-md text-xl font-bold text-brand disabled:opacity-40">+</button>
             </div>
           ) : (
             <button type="button" disabled={busy} onClick={(e) => run(e, () => addToCart(product, 1))} className="h-11 w-full rounded-lg bg-brand text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-50">
