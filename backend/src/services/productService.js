@@ -142,18 +142,20 @@ const listProducts = async ({ search = "", page = 1, limit = 10, status = "activ
   const pageNum = Math.max(Number(page) || 1, 1);
   const limitNum = Math.min(Math.max(Number(limit) || 10, 1), 50);
 
-  const [products, total, deals] = await Promise.all([
+  const [products, total, deals, lowStock] = await Promise.all([
     Product.find(filter)
       .sort({ createdAt: -1 })
       .skip((pageNum - 1) * limitNum)
       .limit(limitNum),
     Product.countDocuments(filter),
     Product.find({ status: "active", homePlacement: "deal" }).select("name dealEndsAt").sort({ dealEndsAt: 1, createdAt: -1 }),
+    Product.find({ status: "active", stock: { $lte: 5 } }).select("name stock").sort({ stock: 1, name: 1 }).limit(6),
   ]);
 
   return {
     products: products.map(productView),
     dealNames: deals.map((d) => d.name),
+    lowStock: lowStock.map((d) => ({ name: d.name, stock: d.stock })),
     pagination: {
       page: pageNum,
       limit: limitNum,

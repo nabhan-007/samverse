@@ -60,6 +60,7 @@ const facetFilter = (q, skip = "") => {
   const storage = listValues(q.storage);
   const connectivity = listValues(q.connectivity);
   const special = listValues(q.special);
+  const brands = listValues(q.brand);
   const batteryMin = Number(q.batteryMin);
 
   if (skip !== "displayType" && displayTypes.length)
@@ -76,6 +77,7 @@ const facetFilter = (q, skip = "") => {
   }
   if (skip !== "special" && special.length)
     filter["specs.specialFeatures"] = { $in: special };
+  if (skip !== "brand" && brands.length) filter.brand = { $in: brands };
   if (skip !== "battery" && Number.isFinite(batteryMin) && batteryMin > 0)
     filter["specs.batteryMah"] = { $gte: batteryMin };
   if (skip !== "cod" && String(q.cod) === "true") filter.codEligible = true;
@@ -98,9 +100,9 @@ const tally = (docs, pick) => {
 };
 
 const buildFacets = async (base, q) => {
-  const keys = ["displayType", "refreshRate", "ram", "storage", "connectivity", "special"];
+  const keys = ["displayType", "refreshRate", "ram", "storage", "connectivity", "special", "brand"];
   const entries = await Promise.all(keys.map(async (key) => {
-    const docs = await Product.find({ ...base, ...facetFilter(q, key) }).select("specs");
+    const docs = await Product.find({ ...base, ...facetFilter(q, key) }).select("specs brand");
     if (key === "connectivity") return [key, Object.keys(connectivityMatch).map((value) => ({
       value,
       count: docs.filter((d) => {
@@ -113,6 +115,7 @@ const buildFacets = async (base, q) => {
       const all = tally(docs, (d) => d.specs?.specialFeatures || []);
       return [key, all.slice(0, 12)];
     }
+    if (key === "brand") return [key, tally(docs, (d) => d.brand || "")];
     const field = { displayType: "displayType", refreshRate: "refreshRate", ram: "ramGB", storage: "storageGB" }[key];
     return [key, tally(docs, (d) => d.specs?.[field] || [])];
   }));

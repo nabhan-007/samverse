@@ -36,7 +36,7 @@ function Storefront() {
   return (
     <div className="flex min-h-dvh flex-col">
       <Header />
-      <main className="flex min-h-[calc(100dvh-57px)] flex-1 flex-col md:min-h-[calc(100dvh-65px)]">
+      <main className="flex min-h-[calc(100dvh-57px)] flex-1 flex-col md:min-h-[calc(100dvh-105px)]">
         <ErrorBoundary>
         <Routes>
           <Route path="/" element={<Home />} />

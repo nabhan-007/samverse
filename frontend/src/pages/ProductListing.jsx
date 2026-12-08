@@ -13,9 +13,10 @@ const SORTS = [
   { value: "name_desc", label: "Name: Z to A" },
 ];
 
-const GROUPS = ["displayType", "refreshRate", "ram", "storage", "connectivity", "special"];
+const GROUPS = ["displayType", "refreshRate", "ram", "storage", "connectivity", "special", "brand"];
 
 const SECTIONS = [
+  ["brand", "Brand"],
   ["connectivity", "Connectivity"],
   ["displayType", "Display type"],
   ["refreshRate", "Refresh rate"],
@@ -52,9 +53,22 @@ function FilterSection({ title, open, onToggle, children }) {
   );
 }
 
+const PRICE_PRESETS = [
+  { label: "Any price", min: "", max: "" },
+  { label: "Under ₹25k", min: "", max: "25000" },
+  { label: "₹25k to ₹50k", min: "25000", max: "50000" },
+  { label: "₹50k to ₹1L", min: "50000", max: "100000" },
+  { label: "Above ₹1L", min: "100000", max: "" },
+];
+
 function PriceFilter({ minPrice, maxPrice, onApply }) {
   const [min, setMin] = useState(minPrice);
   const [max, setMax] = useState(maxPrice);
+  const applyPreset = (preset) => {
+    setMin(preset.min);
+    setMax(preset.max);
+    onApply(preset.min, preset.max);
+  };
   return (
     <form
       onSubmit={(e) => {
@@ -62,6 +76,21 @@ function PriceFilter({ minPrice, maxPrice, onApply }) {
         onApply(min, max);
       }}
     >
+      <div className="mb-2 flex flex-wrap gap-1.5">
+        {PRICE_PRESETS.map((preset) => {
+          const active = String(minPrice || "") === preset.min && String(maxPrice || "") === preset.max;
+          return (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => applyPreset(preset)}
+              className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${active ? "border-brand bg-brand/10 text-brand" : "border-slate-300 text-slate-600 hover:border-brand hover:text-brand"}`}
+            >
+              {preset.label}
+            </button>
+          );
+        })}
+      </div>
       <div className="flex items-center gap-2">
         <input type="number" min="0" value={min} onChange={(e) => setMin(e.target.value)} placeholder="Min" aria-label="Minimum price" className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
         <span className="text-slate-400">–</span>
