@@ -412,6 +412,7 @@ export default function AdminProducts() {
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [dealNames, setDealNames] = useState([]);
   const [lowStock, setLowStock] = useState([]);
+  const [hideBanners, setHideBanners] = useState({ deal: false, low: false });
   const [brands, setBrands] = useState([]);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -532,15 +533,37 @@ export default function AdminProducts() {
           {error || notice}
         </p>
       )}
-      {dealNames.length > 1 && (
-        <p className="mb-4 rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-800" role="status">
-          {dealNames.length} products are set as Deal of the Day ({dealNames.join(", ")}). Only the one ending soonest shows as the home page deal.
-        </p>
+      {dealNames.length > 1 && !hideBanners.deal && (
+        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/60 p-4" role="status">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-amber-900">Multiple Deal of the Day products</p>
+              <p className="mt-0.5 text-xs text-amber-800">Only the deal ending soonest shows on the home page.</p>
+            </div>
+            <button type="button" aria-label="Dismiss" onClick={() => setHideBanners((b) => ({ ...b, deal: true }))} className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-amber-200 bg-white text-xs text-amber-800">✕</button>
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {dealNames.map((name) => (
+              <span key={name} className="rounded-full border border-amber-200 bg-white px-2.5 py-1 text-xs font-medium text-amber-900">{name}</span>
+            ))}
+          </div>
+        </div>
       )}
-      {lowStock.length > 0 && (
-        <p className="mb-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-700" role="status">
-          Low stock (5 or fewer): {lowStock.map((p) => `${p.name} (${p.stock} left)`).join(", ")}.
-        </p>
+      {lowStock.length > 0 && !hideBanners.low && (
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50/60 p-4" role="status">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-red-900">Low stock (5 or fewer)</p>
+              <p className="mt-0.5 text-xs text-red-700">These products need a restock soon.</p>
+            </div>
+            <button type="button" aria-label="Dismiss" onClick={() => setHideBanners((b) => ({ ...b, low: true }))} className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-red-200 bg-white text-xs text-red-700">✕</button>
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {lowStock.map((p) => (
+              <span key={p.name} className="rounded-full border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-800">{p.name} <b>· {p.stock} left</b></span>
+            ))}
+          </div>
+        </div>
       )}
       <div className="rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="flex flex-col gap-3 border-b border-slate-200/80 p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">

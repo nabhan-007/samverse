@@ -248,10 +248,18 @@ export default function ProductDetail() {
             ))}
           </div>
           <div
-            className="relative aspect-square min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3"
-            onMouseEnter={() => setZoom(true)}
-            onMouseLeave={() => setZoom(false)}
+            className={`relative aspect-square min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 ${zoom ? "cursor-zoom-out" : "cursor-zoom-in"}`}
+            onClick={() => setZoom((z) => !z)}
             onMouseMove={onMove}
+            role="button"
+            aria-label={zoom ? "Zoom out" : "Zoom in"}
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setZoom((z) => !z);
+              }
+            }}
           >
             <img
               src={imageUrl}
@@ -259,31 +267,50 @@ export default function ProductDetail() {
               className="h-full w-full"
               style={{ objectFit: "contain", transform: zoom ? "scale(1.8)" : "scale(1)", transformOrigin: origin, transition: zoom ? "transform 120ms ease-out" : "transform 200ms ease-out" }}
             />
-            {product.discountPercent > 0 && (
-              <span className="absolute left-4 top-4 rounded-full bg-[#c1121f] px-3 py-1 text-xs font-bold text-white">{product.discountPercent}% off</span>
-            )}
+            <div className="absolute left-4 top-4 flex flex-col items-start gap-1.5">
+              {product.homePlacement === "deal" && (
+                <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-bold text-white shadow-sm">Deal of the Day</span>
+              )}
+              {product.homePlacement === "bestseller" && (
+                <span className="rounded-full bg-amber-500 px-3 py-1 text-xs font-bold text-white shadow-sm">Bestseller</span>
+              )}
+              {product.homePlacement === "featured" && (
+                <span className="rounded-full bg-brand px-3 py-1 text-xs font-bold text-white shadow-sm">Featured</span>
+              )}
+              {product.discountPercent > 0 && (
+                <span className="rounded-full bg-[#c1121f] px-3 py-1 text-xs font-bold text-white shadow-sm">{product.discountPercent}% off</span>
+              )}
+            </div>
             {product.images.length > 1 && (
               <>
                 <button
                   type="button"
-                  onClick={() => setActive((a) => (a - 1 + product.images.length) % product.images.length)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setZoom(false);
+                    setActive((a) => (a - 1 + product.images.length) % product.images.length);
+                  }}
                   aria-label="Previous image"
-                  className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-lg text-slate-700 shadow transition hover:bg-white"
+                  className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow transition hover:bg-white"
                 >
-                  ‹
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m14 6-6 6 6 6" /></svg>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActive((a) => (a + 1) % product.images.length)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setZoom(false);
+                    setActive((a) => (a + 1) % product.images.length);
+                  }}
                   aria-label="Next image"
-                  className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-lg text-slate-700 shadow transition hover:bg-white"
+                  className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow transition hover:bg-white"
                 >
-                  ›
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m10 6 6 6-6 6" /></svg>
                 </button>
               </>
             )}
             <span className="absolute bottom-3 left-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">{active + 1} / {product.images.length}</span>
-            <span className="absolute bottom-3 right-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">Hover to zoom</span>
+            <span className="absolute bottom-3 right-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">{zoom ? "Click to zoom out" : "Click to zoom"}</span>
           </div>
         </div>
 

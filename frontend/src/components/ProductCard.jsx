@@ -39,9 +39,6 @@ export default function ProductCard({ product }) {
       <div className="relative rounded-xl bg-white p-2">
         <img src={assetUrl(product.images?.[0]?.url)} alt={product.name} loading="lazy" className="mx-auto aspect-square w-full object-contain" />
         <div className="absolute left-2 top-2 flex flex-col items-start gap-1.5">
-          {product.discountPercent > 0 && (
-            <span className="rounded-full bg-[#c1121f] px-2.5 py-1 text-xs font-bold text-white shadow-sm">{product.discountPercent}% off</span>
-          )}
           {product.homePlacement === "deal" && (
             <span className="rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Deal of the Day</span>
           )}
@@ -50,6 +47,9 @@ export default function ProductCard({ product }) {
           )}
           {product.homePlacement === "featured" && (
             <span className="rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Featured</span>
+          )}
+          {product.discountPercent > 0 && (
+            <span className="rounded-full bg-[#c1121f] px-2.5 py-1 text-xs font-bold text-white shadow-sm">{product.discountPercent}% off</span>
           )}
         </div>
         <button
@@ -66,10 +66,7 @@ export default function ProductCard({ product }) {
         </button>
       </div>
       <div className="flex flex-1 flex-col px-1 pt-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="truncate text-xs text-slate-500">{product.categoryName}</p>
-          {product.brand && <p className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{product.brand}</p>}
-        </div>
+        <p className="truncate text-xs text-slate-500">{product.categoryName}</p>
         <h3 className="mt-0.5 truncate text-[15px] font-semibold leading-snug text-ink">{product.name}</h3>
         {product.rating?.count > 0 && (
           <p className="mt-1 text-xs text-slate-500">★ {product.rating.average} ({product.rating.count})</p>
