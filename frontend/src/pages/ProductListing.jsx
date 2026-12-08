@@ -13,10 +13,9 @@ const SORTS = [
   { value: "name_desc", label: "Name: Z to A" },
 ];
 
-const GROUPS = ["displayType", "refreshRate", "ram", "storage", "connectivity", "special", "brand"];
+const GROUPS = ["displayType", "refreshRate", "ram", "storage", "connectivity", "special"];
 
 const SECTIONS = [
-  ["brand", "Brand"],
   ["connectivity", "Connectivity"],
   ["displayType", "Display type"],
   ["refreshRate", "Refresh rate"],

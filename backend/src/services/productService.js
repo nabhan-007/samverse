@@ -132,12 +132,16 @@ const saveFiles = (files = []) =>
 const discard = (images) =>
   Promise.all(images.map((image) => imageStore.remove(image.publicId).catch(() => {})));
 
-const listProducts = async ({ search = "", page = 1, limit = 10, status = "active" } = {}) => {
+const listProducts = async ({ search = "", page = 1, limit = 10, status = "active", category = "", stockMode = "" } = {}) => {
   const filter = {};
   if (status !== "all") filter.status = status === "deleted" ? "deleted" : "active";
 
   const term = String(search ?? "").trim();
   if (term) filter.name = new RegExp(escapeRx(term), "i");
+  if (/^[0-9a-fA-F]{24}$/.test(String(category))) filter.category = category;
+  if (stockMode === "low") filter.stock = { $gte: 1, $lte: 5 };
+  else if (stockMode === "out") filter.stock = 0;
+  else if (stockMode === "in") filter.stock = { $gte: 1 };
 
   const pageNum = Math.max(Number(page) || 1, 1);
   const limitNum = Math.min(Math.max(Number(limit) || 10, 1), 50);
@@ -242,6 +246,7 @@ const updateProduct = async (id, body, files) => {
 };
 
 const setStatus = async (id, status) => {
+  if (!["active", "unlisted", "deleted"].includes(status)) fail("Invalid status", 400);
   const product = await Product.findById(id);
   if (!product) fail("Product not found", 404);
   product.status = status;
@@ -253,6 +258,7 @@ module.exports = {
   listProducts,
   createProduct,
   updateProduct,
+  setStatus,
   deleteProduct: (id) => setStatus(id, "deleted"),
   restoreProduct: (id) => setStatus(id, "active"),
 };

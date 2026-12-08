@@ -140,7 +140,7 @@ function DeliverTo({ user }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex items-center gap-1.5 text-left"
+        className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-3 pr-3.5 text-left transition hover:border-brand"
       >
         <PinIcon />
         <span className="leading-tight">
@@ -256,9 +256,8 @@ export default function Header() {
           className="relative mx-auto hidden w-full max-w-[560px] md:block"
         />
 
-        <DeliverTo user={user} />
-
-        <nav className="ml-auto flex shrink-0 items-center gap-4 md:gap-7">
+        <nav className="ml-auto flex shrink-0 items-center gap-4 md:gap-5">
+          <DeliverTo user={user} />
           <button type="button" onClick={() => setMobileSearchOpen((v) => !v)} aria-label="Search" aria-expanded={mobileSearchOpen} className="text-slate-600 md:hidden">
             <SearchIcon />
           </button>
