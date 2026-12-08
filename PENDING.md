@@ -400,6 +400,27 @@ Still open:
       two-column collapsible groups (first group open), long descriptions get
       a View more toggle (arms at 220 chars), and stepper glyphs grew.
 
+## 20. Friend site (Mobifys) inspiration pass — done 8 Dec
+
+- [x] Header category nav row (All Products, live categories, Coupons,
+      Support) on desktop; footer fold maths updated for the taller header.
+- [x] Deliver-to chip: signed-in users see their default address city and
+      PIN; guests can save a 6-digit pincode (`localStorage`). Preference
+      only; checkout still uses the selected saved address.
+- [x] Header user dropdown (Profile, Addresses, Wishlist, Coupons, Sign out).
+- [x] Cards: Featured badge for featured placement, brand shown beside
+      category.
+- [x] Detail gallery prev/next arrows and 1/N counter.
+- [x] Available offers box on detail: live coupons that apply to the product
+      (scope all/product/category), with Copy buttons.
+- [x] Listing: price preset chips (Any, Under 25k, 25k to 50k, 50k to 1L,
+      Above 1L) beside min/max inputs, and a Brand facet with live counts
+      (company catalogue is single-brand today, so it reads Samsung 59).
+- [x] Admin products: low-stock banner (stock 5 or fewer, from the API) and
+      brand suggestions in the editor.
+- [ ] Not taken: hero carousel, variant pickers (see #9), a separate Brands
+      collection, and dashboard widgets that need an orders module.
+
 ## Cart and wishlist wiring — done 5 Dec
 
 - [x] The server-side guest cart merges into the user's `Cart` document on all

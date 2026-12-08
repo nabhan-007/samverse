@@ -48,6 +48,9 @@ export default function ProductCard({ product }) {
           {product.homePlacement === "bestseller" && (
             <span className="rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Bestseller</span>
           )}
+          {product.homePlacement === "featured" && (
+            <span className="rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Featured</span>
+          )}
         </div>
         <button
           type="button"
@@ -63,7 +66,10 @@ export default function ProductCard({ product }) {
         </button>
       </div>
       <div className="flex flex-1 flex-col px-1 pt-3">
-        <p className="truncate text-xs text-slate-500">{product.categoryName}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="truncate text-xs text-slate-500">{product.categoryName}</p>
+          {product.brand && <p className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{product.brand}</p>}
+        </div>
         <h3 className="mt-0.5 truncate text-[15px] font-semibold leading-snug text-ink">{product.name}</h3>
         {product.rating?.count > 0 && (
           <p className="mt-1 text-xs text-slate-500">★ {product.rating.average} ({product.rating.count})</p>

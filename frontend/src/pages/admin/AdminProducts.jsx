@@ -45,7 +45,7 @@ function Pager({ limit, onLimit, page, totalPages, total, from, to, loading, onP
   );
 }
 
-function ProductForm({ initial, categories, busy, onSave, onClose }) {
+function ProductForm({ initial, categories, brands = [], busy, onSave, onClose }) {
   const [form, setForm] = useState({
     name: initial.name || "",
     slug: initial.slug || "",
@@ -234,7 +234,8 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium text-slate-700">Name<input autoFocus value={form.name} onChange={set("name")} className={input} /></label>
           <label className="text-sm font-medium text-slate-700">Slug <span className="font-normal text-slate-400">(optional)</span><input value={form.slug} onChange={set("slug")} className={input} /></label>
-          <label className="text-sm font-medium text-slate-700">Brand<input value={form.brand} onChange={set("brand")} className={input} /></label>
+          <label className="text-sm font-medium text-slate-700">Brand<input value={form.brand} onChange={set("brand")} list="brand-options" className={input} /></label>
+          <datalist id="brand-options">{brands.map((b) => <option key={b} value={b} />)}</datalist>
           <label className="text-sm font-medium text-slate-700">Category<select value={form.category} onChange={set("category")} className={input}>
             {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
           </select></label>
@@ -410,6 +411,8 @@ export default function AdminProducts() {
   const [categories, setCategories] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [dealNames, setDealNames] = useState([]);
+  const [lowStock, setLowStock] = useState([]);
+  const [brands, setBrands] = useState([]);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -434,6 +437,8 @@ export default function AdminProducts() {
       try {
         const { data } = await adminApi.get("/admin/categories", { params: { limit: 50, status: "all" } });
         if (alive) setCategories(data.categories);
+        const brandData = await adminApi.get("/admin/products", { params: { limit: 50, status: "all" } });
+        if (alive) setBrands([...new Set((brandData.data.products || []).map((p) => p.brand).filter(Boolean))]);
       } catch { /* the form will show an empty select */ }
     })();
     return () => { alive = false; };
@@ -452,6 +457,7 @@ export default function AdminProducts() {
         setProducts(data.products);
         setPagination(data.pagination);
         setDealNames(data.dealNames || []);
+        setLowStock(data.lowStock || []);
       } catch (err) {
         if (alive) setError(err.response?.data?.message || "Could not load products");
       } finally {
@@ -529,6 +535,11 @@ export default function AdminProducts() {
       {dealNames.length > 1 && (
         <p className="mb-4 rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-800" role="status">
           {dealNames.length} products are set as Deal of the Day ({dealNames.join(", ")}). Only the one ending soonest shows as the home page deal.
+        </p>
+      )}
+      {lowStock.length > 0 && (
+        <p className="mb-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-700" role="status">
+          Low stock (5 or fewer): {lowStock.map((p) => `${p.name} (${p.stock} left)`).join(", ")}.
         </p>
       )}
       <div className="rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
@@ -617,7 +628,7 @@ export default function AdminProducts() {
       </div>
 
       {editing && (
-        <ProductForm initial={editing} categories={categories} busy={busy} onSave={save} onClose={() => setEditing(null)} />
+        <ProductForm initial={editing} categories={categories} brands={brands} busy={busy} onSave={save} onClose={() => setEditing(null)} />
       )}
       {target && (
         <ConfirmDialog

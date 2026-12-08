@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import useAuth from "../api/auth";
+import useAuth, { clearAuth } from "../api/auth";
+import api from "../api/axios";
 import { useShop } from "../context/ShopContext";
 import Avatar from "./Avatar";
 import Logo from "./Logo";
@@ -75,6 +76,115 @@ function SearchField({ initialValue, onSearch, className, autoFocus = false }) {
   );
 }
 
+const PinIcon = () => (
+  <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-brand" fill="none" stroke="currentColor" strokeWidth="1.8">
+    <path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z" />
+    <circle cx="12" cy="10" r="2.6" />
+  </svg>
+);
+
+function DeliverTo({ user }) {
+  const [savedPin, setSavedPin] = useState(() => localStorage.getItem("samverse_pincode") || "");
+  const [addressLabel, setAddressLabel] = useState("");
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!user) {
+      queueMicrotask(() => setAddressLabel(""));
+      return undefined;
+    }
+    let alive = true;
+    api
+      .get("/user/addresses")
+      .then(({ data }) => {
+        if (!alive) return;
+        const list = data.data?.addresses || data.data || [];
+        const def = list.find((a) => a.isDefault) || list[0];
+        if (def) {
+          const city = def.city ? `${def.city[0].toUpperCase()}${def.city.slice(1)}` : "";
+          setAddressLabel([city, def.pin].filter(Boolean).join(" · "));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
+  const label = addressLabel || savedPin || "Set pincode";
+
+  const save = (e) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(draft.trim())) {
+      setError("Enter a 6-digit pincode");
+      return;
+    }
+    localStorage.setItem("samverse_pincode", draft.trim());
+    setSavedPin(draft.trim());
+    setOpen(false);
+    setError("");
+  };
+
+  const clearPin = () => {
+    localStorage.removeItem("samverse_pincode");
+    setSavedPin("");
+    setDraft("");
+    setOpen(false);
+  };
+
+  return (
+    <div className="relative hidden shrink-0 lg:block">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex items-center gap-1.5 text-left"
+      >
+        <PinIcon />
+        <span className="leading-tight">
+          <span className="block text-[10px] font-medium uppercase tracking-wide text-slate-400">Deliver to</span>
+          <span className="block text-sm font-semibold text-ink">{label}</span>
+        </span>
+      </button>
+      {open && (
+        <>
+          <button type="button" aria-hidden="true" tabIndex={-1} onClick={() => setOpen(false)} className="fixed inset-0 z-40 cursor-default" />
+          <div className="absolute left-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
+            {user && addressLabel ? (
+              <>
+                <p className="text-sm text-slate-600">Delivering to your saved address.</p>
+                <Link to="/profile#addresses" onClick={() => setOpen(false)} className="mt-3 inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark">
+                  Manage addresses
+                </Link>
+              </>
+            ) : (
+              <form onSubmit={save}>
+                <label htmlFor="header-pin" className="text-xs font-semibold text-slate-600">Your pincode</label>
+                <input
+                  id="header-pin"
+                  value={draft}
+                  onChange={(e) => { setDraft(e.target.value); setError(""); }}
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="e.g. 673001"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                />
+                {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
+                <button type="submit" className="mt-3 h-10 w-full rounded-lg bg-brand text-sm font-semibold text-white hover:bg-brand-dark">Save pincode</button>
+                {savedPin && (
+                  <button type="button" onClick={clearPin} className="mt-2 w-full text-center text-xs font-medium text-slate-500 hover:text-red-600">Clear saved pincode</button>
+                )}
+              </form>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function Header() {
   const user = useAuth();
   const location = useLocation();
@@ -82,6 +192,21 @@ export default function Header() {
   const [params] = useSearchParams();
   const searchParam = params.get("search") || "";
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [categories, setCategories] = useState([]);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .get("/products/home")
+      .then(({ data }) => {
+        if (alive) setCategories((data.data?.categories || data.categories || []).filter((c) => c.slug !== "uncategorized"));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   const { cartCount, wishlistCount } = useShop();
   const counts = { cart: cartCount, wishlist: wishlistCount };
   const searchFieldKey = `${location.pathname}:${searchParam}`;
@@ -110,6 +235,10 @@ export default function Header() {
       </span>
     ) : null;
 
+  const categoryParam = location.pathname === "/products" ? params.get("category") || "" : "";
+  const navCls = (active) =>
+    `rounded-md px-3 py-1.5 text-sm transition ${active ? "font-semibold text-brand" : "text-slate-600 hover:text-brand"}`;
+
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
       <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-4 px-4 md:h-16 md:gap-10 md:px-12">
@@ -127,6 +256,8 @@ export default function Header() {
           className="relative mx-auto hidden w-full max-w-[560px] md:block"
         />
 
+        <DeliverTo user={user} />
+
         <nav className="ml-auto flex shrink-0 items-center gap-4 md:gap-7">
           <button type="button" onClick={() => setMobileSearchOpen((v) => !v)} aria-label="Search" aria-expanded={mobileSearchOpen} className="text-slate-600 md:hidden">
             <SearchIcon />
@@ -139,26 +270,64 @@ export default function Header() {
             <CartIcon />
             {badge(counts.cart)}
           </Link>
-          <Link
-            to={user ? "/profile" : "/signin"}
-            className="flex items-center gap-2 text-[15px] font-medium text-brand hover:underline"
-          >
-            {user ? (
-              <>
-                <Avatar
-                  url={user.avatar}
-                  name={user.name}
-                  className="h-8 w-8"
-                  textClassName="text-xs"
-                />
+          {user ? (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                className="flex items-center gap-1.5 text-[15px] font-medium text-brand"
+              >
+                <Avatar url={user.avatar} name={user.name} className="h-8 w-8" textClassName="text-xs" />
                 <span className="hidden sm:inline">{user.name?.split(" ")[0]}</span>
-              </>
-            ) : (
-              "Sign In"
-            )}
-          </Link>
+                <span aria-hidden="true" className="hidden text-xs sm:inline">▾</span>
+              </button>
+              {menuOpen && (
+                <>
+                  <button type="button" aria-hidden="true" tabIndex={-1} onClick={() => setMenuOpen(false)} className="fixed inset-0 z-40 cursor-default" />
+                  <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                    <p className="truncate px-3 pb-2 pt-1.5 text-xs text-slate-500">{user.email}</p>
+                    {[
+                      ["My Profile", "/profile"],
+                      ["Saved addresses", "/profile#addresses"],
+                      ["My wishlist", "/wishlist"],
+                      ["Coupons", "/coupons"],
+                    ].map(([label, to]) => (
+                      <Link key={to} to={to} role="menuitem" onClick={() => setMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">{label}</Link>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearAuth();
+                        setMenuOpen(false);
+                        navigate("/");
+                      }}
+                      className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50"
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <Link to="/signin" className="text-[15px] font-medium text-brand hover:underline">Sign In</Link>
+          )}
         </nav>
       </div>
+      <nav aria-label="Product categories" className="hidden border-t border-slate-100 md:block">
+        <div className="mx-auto flex h-10 w-full max-w-[1440px] items-center gap-1 px-4 md:px-12">
+          <Link to="/products" className={navCls(location.pathname === "/products" && !categoryParam)}>All Products</Link>
+          {categories.map((c) => (
+            <Link key={c._id} to={`/products?category=${c.slug}`} className={navCls(categoryParam === c.slug)}>{c.name}</Link>
+          ))}
+          <div className="ml-auto flex items-center gap-1">
+            <Link to="/coupons" className={navCls(location.pathname === "/coupons")}>Coupons</Link>
+            <Link to="/support" className={navCls(location.pathname === "/support")}>Support</Link>
+          </div>
+        </div>
+      </nav>
       {mobileSearchOpen && (
         <SearchField
           key={searchFieldKey}

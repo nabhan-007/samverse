@@ -27,6 +27,21 @@ export default function ProductDetail() {
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [descOpen, setDescOpen] = useState(false);
+  const [coupons, setCoupons] = useState([]);
+  const [copied, setCopied] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .get("/products/coupons")
+      .then(({ data }) => {
+        if (alive) setCoupons(data.data?.coupons || []);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -120,6 +135,19 @@ export default function ProductDetail() {
     navigate("/cart");
   };
 
+  const copyCode = async (code) => {
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch { /* clipboard unavailable, the code is still visible */ }
+    setCopied(code);
+    window.setTimeout(() => setCopied(""), 1600);
+  };
+
+  const offerLabel = (c) =>
+    c.type === "percent"
+      ? `${c.value}% off${c.maxDiscount ? ` up to ${rupees(c.maxDiscount)}` : ""}`
+      : `${rupees(c.value)} off`;
+
   const saveForLater = async () => {
     if (!user) {
       navigate(`/signin?next=/products/${product._id}`);
@@ -183,6 +211,15 @@ export default function ProductDetail() {
     },
   ].map((group) => ({ ...group, rows: group.rows.filter(([, value]) => value) })).filter((group) => group.rows.length > 0);
 
+  const applicableOffers = coupons
+    .filter(
+      (c) =>
+        c.scope === "all" ||
+        (c.scope === "product" && (c.productIds || []).map(String).includes(String(product._id))) ||
+        (c.scope === "category" && (c.categoryIds || []).map(String).includes(String(product.category))),
+    )
+    .slice(0, 3);
+
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 py-8 md:px-8 xl:px-10">
       <nav className="text-xs text-slate-500" aria-label="Breadcrumb">
@@ -225,6 +262,27 @@ export default function ProductDetail() {
             {product.discountPercent > 0 && (
               <span className="absolute left-4 top-4 rounded-full bg-[#c1121f] px-3 py-1 text-xs font-bold text-white">{product.discountPercent}% off</span>
             )}
+            {product.images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActive((a) => (a - 1 + product.images.length) % product.images.length)}
+                  aria-label="Previous image"
+                  className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-lg text-slate-700 shadow transition hover:bg-white"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActive((a) => (a + 1) % product.images.length)}
+                  aria-label="Next image"
+                  className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-lg text-slate-700 shadow transition hover:bg-white"
+                >
+                  ›
+                </button>
+              </>
+            )}
+            <span className="absolute bottom-3 left-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">{active + 1} / {product.images.length}</span>
             <span className="absolute bottom-3 right-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">Hover to zoom</span>
           </div>
         </div>
@@ -298,6 +356,35 @@ export default function ProductDetail() {
             <span className="font-semibold text-ink">Free delivery.</span>
             {product.codEligible ? " Cash on delivery is available for this product." : ""}
           </p>
+
+          {applicableOffers.length > 0 && (
+            <div className="mt-5 rounded-2xl border border-dashed border-amber-300 bg-amber-50/60 p-4">
+              <h2 className="text-xs font-bold uppercase tracking-wide text-amber-800">Available offers</h2>
+              <div className="mt-3 space-y-3">
+                {applicableOffers.map((c) => (
+                  <div key={c.code} className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm">
+                        <span className="font-bold text-brand">{c.code}</span>{" "}
+                        <span className="font-semibold text-emerald-700">{offerLabel(c)}</span>
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {c.description || (c.minCartValue ? `Min. cart ${rupees(c.minCartValue)}` : "")}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => copyCode(c.code)}
+                      className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-brand hover:text-brand"
+                    >
+                      {copied === c.code ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-3 text-xs text-slate-500">Apply the code in your cart before placing the order.</p>
+            </div>
+          )}
 
           {product.highlights?.length > 0 && (
             <div className="mt-8">
