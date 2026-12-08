@@ -281,20 +281,19 @@ export default function Header() {
               >
                 <Avatar url={user.avatar} name={user.name} className="h-8 w-8" textClassName="text-xs" />
                 <span className="hidden sm:inline">{user.name?.split(" ")[0]}</span>
-                <span aria-hidden="true" className="hidden text-xs sm:inline">▾</span>
               </button>
               {menuOpen && (
                 <>
                   <button type="button" aria-hidden="true" tabIndex={-1} onClick={() => setMenuOpen(false)} className="fixed inset-0 z-40 cursor-default" />
-                  <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                    <p className="truncate px-3 pb-2 pt-1.5 text-xs text-slate-500">{user.email}</p>
+                  <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+                    <p className="truncate px-3 pb-2 pt-2 text-sm text-slate-500">{user.email}</p>
                     {[
                       ["My Profile", "/profile"],
                       ["Saved addresses", "/profile#addresses"],
                       ["My wishlist", "/wishlist"],
                       ["Coupons", "/coupons"],
                     ].map(([label, to]) => (
-                      <Link key={to} to={to} role="menuitem" onClick={() => setMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">{label}</Link>
+                      <Link key={to} to={to} role="menuitem" onClick={() => setMenuOpen(false)} className="block rounded-lg px-3 py-2.5 text-[15px] text-slate-800 hover:bg-slate-50">{label}</Link>
                     ))}
                     <button
                       type="button"
@@ -303,7 +302,7 @@ export default function Header() {
                         setMenuOpen(false);
                         navigate("/");
                       }}
-                      className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50"
+                      className="block w-full rounded-lg px-3 py-2.5 text-left text-[15px] font-medium text-red-600 hover:bg-red-50"
                     >
                       Sign out
                     </button>
