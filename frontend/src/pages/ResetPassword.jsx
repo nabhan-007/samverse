@@ -5,6 +5,7 @@ import { setAuth } from "../api/auth";
 import { mergeGuestCart } from "../api/cart";
 import AuthLayout from "../components/AuthLayout";
 import OtpInput from "../components/OtpInput";
+import OtpSuccess from "../components/OtpSuccess";
 import useCountdown, { clock } from "../hooks/useCountdown";
 
 const passwordError = (password) => {
@@ -29,6 +30,7 @@ export default function ResetPassword() {
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [verified, setVerified] = useState(false);
+  const [done, setDone] = useState(false);
   const [left, reset] = useCountdown(state?.expiresIn ?? 120);
 
   if (!email) return <Navigate to="/forgot-password" replace />;
@@ -76,7 +78,7 @@ export default function ResetPassword() {
       });
       setAuth(data.token, data.user);
       await mergeGuestCart();
-      navigate("/");
+      setDone(true);
     } catch (err) {
       const fieldErrors = err.response?.data?.errors;
       if (fieldErrors) setErrors(fieldErrors);
@@ -105,6 +107,24 @@ export default function ResetPassword() {
       setResending(false);
     }
   };
+
+  if (done) {
+    return (
+      <AuthLayout
+        title="Password updated"
+        subtitle="You are signed in with your new password."
+        headline={"New password,\nfresh start"}
+      >
+        <div className="mt-10">
+          <OtpSuccess
+            title="All done"
+            message="Your password has been changed. Taking you home in a few seconds."
+            onDone={() => navigate("/")}
+          />
+        </div>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout

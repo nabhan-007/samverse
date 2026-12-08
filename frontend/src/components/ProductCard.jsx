@@ -38,16 +38,24 @@ export default function ProductCard({ product }) {
     <Link to={`/products/${product._id}`} className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
       <div className="relative rounded-xl bg-white p-2">
         <img src={assetUrl(product.images?.[0]?.url)} alt={product.name} loading="lazy" className="mx-auto aspect-square w-full object-contain" />
-        {product.discountPercent > 0 && (
-          <span className="absolute left-2 top-2 rounded-full bg-[#c1121f] px-2 py-0.5 text-[10px] font-bold text-white">{product.discountPercent}% off</span>
-        )}
+        <div className="absolute left-2 top-2 flex flex-col items-start gap-1.5">
+          {product.discountPercent > 0 && (
+            <span className="rounded-full bg-[#c1121f] px-2.5 py-1 text-xs font-bold text-white shadow-sm">{product.discountPercent}% off</span>
+          )}
+          {product.homePlacement === "deal" && (
+            <span className="rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Deal of the Day</span>
+          )}
+          {product.homePlacement === "bestseller" && (
+            <span className="rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Bestseller</span>
+          )}
+        </div>
         <button
           type="button"
           onClick={onWish}
           disabled={busy}
           aria-label={saved ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
           aria-pressed={saved}
-          className={`absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white/90 shadow-sm transition ${saved ? "text-rose-600" : "text-slate-400 hover:text-brand"}`}
+          className={`absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-white/90 shadow-sm transition ${saved ? "text-rose-600" : "text-slate-400 hover:text-brand"}`}
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8">
             <path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z" />
@@ -67,17 +75,17 @@ export default function ProductCard({ product }) {
         {product.codEligible && <p className="mt-1 text-[10px] font-medium text-emerald-700">Cash on delivery</p>}
         <div className="mt-auto pt-3">
           {soldOut ? (
-            <button type="button" disabled className="h-9 w-full cursor-not-allowed rounded-lg bg-slate-200 text-xs font-semibold text-slate-500">
+            <button type="button" disabled className="h-11 w-full cursor-not-allowed rounded-lg bg-slate-200 text-sm font-semibold text-slate-500">
               Out of stock
             </button>
           ) : qty > 0 ? (
-            <div className="flex h-9 items-center justify-between rounded-lg border border-brand/40 bg-brand/5 px-1">
-              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty - 1))} aria-label={`Decrease quantity of ${product.name}`} className="grid h-7 w-8 place-items-center rounded-md text-base font-bold text-brand disabled:opacity-40">−</button>
+            <div className="flex h-12 items-center justify-between rounded-lg border border-brand/40 bg-brand/5 px-1">
+              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty - 1))} aria-label={`Decrease quantity of ${product.name}`} className="grid h-10 w-11 place-items-center rounded-md text-lg font-bold text-brand disabled:opacity-40">−</button>
               <span className="text-sm font-bold text-ink" aria-label={`${qty} in cart`}>{qty} in cart</span>
-              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty + 1))} aria-label={`Increase quantity of ${product.name}`} className="grid h-7 w-8 place-items-center rounded-md text-base font-bold text-brand disabled:opacity-40">+</button>
+              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty + 1))} aria-label={`Increase quantity of ${product.name}`} className="grid h-10 w-11 place-items-center rounded-md text-lg font-bold text-brand disabled:opacity-40">+</button>
             </div>
           ) : (
-            <button type="button" disabled={busy} onClick={(e) => run(e, () => addToCart(product, 1))} className="h-9 w-full rounded-lg bg-brand text-xs font-semibold text-white transition hover:bg-brand-dark disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={(e) => run(e, () => addToCart(product, 1))} className="h-11 w-full rounded-lg bg-brand text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-50">
               Add to cart
             </button>
           )}

@@ -8,27 +8,43 @@ export default function AuthCallback() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const token = params.get("token");
-  const failed = params.get("error");
-  const [error, setError] = useState(
-    () => failed || (token ? "" : "No sign-in token received"),
+  const paramError = token ? null : params.get("error");
+  const storedToken = token || localStorage.getItem("token");
+  const [error, setError] = useState(() =>
+    token || (paramError && storedToken)
+      ? ""
+      : paramError || "No sign-in token received",
   );
 
   useEffect(() => {
-    if (failed || !token) return;
+    if (token) {
+      localStorage.setItem("token", token);
+      api
+        .get("/user/profile")
+        .then(async ({ data }) => {
+          setAuth(token, data.data);
+          await mergeGuestCart();
+          navigate("/", { replace: true });
+        })
+        .catch(() => {
+          localStorage.removeItem("token");
+          setError("Could not finish sign-in. Try again.");
+        });
+      return;
+    }
 
-    localStorage.setItem("token", token);
-    api
-      .get("/user/profile")
-      .then(async ({ data }) => {
-        setAuth(token, data.data);
-        await mergeGuestCart();
-        navigate("/", { replace: true });
-      })
-      .catch(() => {
-        localStorage.removeItem("token");
-        setError("Could not finish sign-in. Try again.");
-      });
-  }, [token, failed, navigate]);
+    // A stale provider error (for example an expired state cookie) must not
+    // punish someone who is already signed in on this device.
+    if (paramError && storedToken) {
+      api
+        .get("/user/profile")
+        .then(({ data }) => {
+          setAuth(storedToken, data.data);
+          navigate("/", { replace: true });
+        })
+        .catch(() => setError(paramError));
+    }
+  }, [token, paramError, storedToken, navigate]);
 
   return (
     <section className="flex flex-1 items-center justify-center bg-[#f4f7fd] px-4 py-16">

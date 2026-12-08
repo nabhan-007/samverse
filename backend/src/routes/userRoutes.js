@@ -61,6 +61,7 @@ router.post(
 router.post("/coupons/quote", couponController.quote);
 router.post("/coupons/applicable", couponController.applicable);
 router.post("/checkout", couponController.checkout);
+router.get("/orders/:orderRef", couponController.orderByRef);
 
 router.get("/wishlist", cartController.getWishlist);
 router.post("/wishlist/:id", cartController.toggleWishlist);

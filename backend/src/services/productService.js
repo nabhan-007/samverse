@@ -30,6 +30,7 @@ const productView = (product) => ({
   discountPercent: product.mrp ? Math.round(((product.mrp - product.price) / product.mrp) * 100) : 0,
   stock: product.stock,
   highlights: product.highlights,
+  specs: product.specs || {},
   rating: product.rating,
   status: product.status,
   codEligible: product.codEligible !== false,
@@ -60,10 +61,56 @@ const parseHighlights = (raw) => {
     // fall through to comma-separated text
   }
   return String(raw)
-    .split(",")
+    .split(/[\n,]+/)
     .map((s) => s.trim())
     .filter(Boolean)
     .slice(0, 10);
+};
+
+const SPEC_STRING_KEYS = ["displayType", "resolution", "os", "chipset", "wifi", "bluetooth", "waterResistance"];
+const SPEC_NUMBER_KEYS = ["displaySize", "refreshRate", "batteryMah", "weightGrams"];
+const SPEC_NUMBER_LIST_KEYS = ["ramGB", "storageGB", "cameraMP"];
+const SPEC_BOOL_KEYS = ["network5g", "network4g", "nfc", "dualSim", "fingerprint"];
+
+const parseSpecs = (raw) => {
+  let value = raw;
+  if (typeof raw === "string" && raw.trim()) {
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      value = {};
+    }
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const specs = {};
+  for (const key of SPEC_STRING_KEYS) {
+    if (typeof value[key] === "string" && value[key].trim()) specs[key] = value[key].trim().slice(0, 120);
+  }
+  for (const key of SPEC_NUMBER_KEYS) {
+    const n = Number(value[key]);
+    if (Number.isFinite(n) && n > 0) specs[key] = n;
+  }
+  for (const key of SPEC_NUMBER_LIST_KEYS) {
+    const list = Array.isArray(value[key])
+      ? value[key]
+      : typeof value[key] === "string"
+        ? value[key].split(/[\n,]+/)
+        : [];
+    const numbers = list.map(Number).filter((n) => Number.isFinite(n) && n > 0).slice(0, 8);
+    if (numbers.length) specs[key] = numbers;
+  }
+  for (const key of SPEC_BOOL_KEYS) {
+    if (value[key] === true || value[key] === "true") specs[key] = true;
+    else if (value[key] === false || value[key] === "false") specs[key] = false;
+  }
+  const features = Array.isArray(value.specialFeatures)
+    ? value.specialFeatures
+    : typeof value.specialFeatures === "string"
+      ? value.specialFeatures.split(/[\n,]+/)
+      : [];
+  const cleaned = features.map((s) => String(s).trim().slice(0, 120)).filter(Boolean).slice(0, 20);
+  if (cleaned.length) specs.specialFeatures = cleaned;
+  return specs;
 };
 
 const PLACEMENTS = ["hero", "featured", "bestseller", "deal"];
@@ -95,16 +142,18 @@ const listProducts = async ({ search = "", page = 1, limit = 10, status = "activ
   const pageNum = Math.max(Number(page) || 1, 1);
   const limitNum = Math.min(Math.max(Number(limit) || 10, 1), 50);
 
-  const [products, total] = await Promise.all([
+  const [products, total, deals] = await Promise.all([
     Product.find(filter)
       .sort({ createdAt: -1 })
       .skip((pageNum - 1) * limitNum)
       .limit(limitNum),
     Product.countDocuments(filter),
+    Product.find({ status: "active", homePlacement: "deal" }).select("name dealEndsAt").sort({ dealEndsAt: 1, createdAt: -1 }),
   ]);
 
   return {
     products: products.map(productView),
+    dealNames: deals.map((d) => d.name),
     pagination: {
       page: pageNum,
       limit: limitNum,
@@ -139,6 +188,7 @@ const createProduct = async (body, files) => {
     price: Number(body.price),
     stock: Number(body.stock),
     highlights: parseHighlights(body.highlights),
+    specs: parseSpecs(body.specs),
     codEligible: body.codEligible === true || body.codEligible === "true",
     homePlacement: PLACEMENTS.includes(body.homePlacement) ? body.homePlacement : "none",
     dealEndsAt: PLACEMENTS.includes(body.homePlacement) && body.homePlacement === "deal" ? parseDealEndsAt(body.dealEndsAt) : null,
@@ -179,6 +229,7 @@ const updateProduct = async (id, body, files) => {
   product.price = Number(body.price);
   product.stock = Number(body.stock);
   product.highlights = parseHighlights(body.highlights);
+  if (body.specs !== undefined) product.specs = parseSpecs(body.specs);
   product.codEligible = body.codEligible === true || body.codEligible === "true";
   product.homePlacement = PLACEMENTS.includes(body.homePlacement) ? body.homePlacement : "none";
   product.dealEndsAt = product.homePlacement === "deal" ? parseDealEndsAt(body.dealEndsAt) : null;

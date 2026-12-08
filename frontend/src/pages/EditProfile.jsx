@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import { clearAuth, getToken, setAuth } from "../api/auth";
 import ChangeEmail from "../components/profile/ChangeEmail";
 import ChangePassword from "../components/profile/ChangePassword";
+import SettingsNav from "../components/profile/SettingsNav";
 import { localPhone } from "../utils/phone";
 
 export default function EditProfile() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState({ name: "", phone: "" });
@@ -29,6 +31,12 @@ export default function EditProfile() {
         navigate("/signin");
       });
   }, [navigate]);
+
+  useEffect(() => {
+    if (location.hash) {
+      document.querySelector(location.hash)?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [location.hash, profile]);
 
   if (!getToken()) return <Navigate to="/signin" replace />;
   if (!profile) {
@@ -114,7 +122,17 @@ export default function EditProfile() {
           </p>
         )}
 
-        <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+        <div className="mt-5 grid items-start gap-6 lg:grid-cols-[280px_1fr]">
+          <SettingsNav
+            profile={profile}
+            active="edit"
+            onSignOut={() => {
+              clearAuth();
+              navigate("/");
+            }}
+          />
+          <div className="min-w-0 space-y-6">
+        <div id="personal" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-lg font-bold text-slate-900">
               Edit personal information
@@ -181,7 +199,7 @@ export default function EditProfile() {
           </form>
         </div>
 
-        <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+        <div id="email" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
           <h2 className="text-lg font-bold text-slate-900">Change email</h2>
           <p className="text-sm text-slate-500">
             A 6-digit code goes to the new address before it replaces the old one.
@@ -196,12 +214,14 @@ export default function EditProfile() {
           />
         </div>
 
-        <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+        <div id="password" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
           <h2 className="text-lg font-bold text-slate-900">Security settings</h2>
           <p className="text-sm text-slate-500">
             Use upper case, lower case and a number.
           </p>
           <ChangePassword />
+        </div>
+          </div>
         </div>
       </div>
     </section>

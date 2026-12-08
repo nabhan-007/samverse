@@ -1,6 +1,8 @@
+const mongoose = require("mongoose");
 const Review = require("../models/reviewModel");
 const Product = require("../models/productModel");
 const User = require("../models/userModel");
+const Order = require("../models/orderModel");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -10,7 +12,7 @@ const fail = (message, status) => {
   throw error;
 };
 
-const reviewView = (review) => ({
+const reviewView = (review, verifiedBuyer = false) => ({
   _id: review._id,
   productId: review.product?._id || review.product,
   productName: review.product?.name || "",
@@ -21,6 +23,7 @@ const reviewView = (review) => ({
   title: review.title,
   body: review.body,
   status: review.status,
+  verifiedBuyer,
   createdAt: review.createdAt,
 });
 
@@ -42,11 +45,30 @@ const recalcRating = async (productId) => {
 };
 
 const listForProduct = async (productId) => {
-  const reviews = await Review.find({ product: productId, status: "approved" })
-    .populate("user", "name avatar")
-    .sort({ createdAt: -1 })
-    .limit(50);
-  return { reviews: reviews.map(reviewView) };
+  const pid = mongoose.Types.ObjectId.isValid(productId) ? new mongoose.Types.ObjectId(productId) : productId;
+  const [reviews, rows] = await Promise.all([
+    Review.find({ product: pid, status: "approved" })
+      .populate("user", "name avatar")
+      .sort({ createdAt: -1 })
+      .limit(50),
+    Review.aggregate([
+      { $match: { product: pid, status: "approved" } },
+      { $group: { _id: "$rating", count: { $sum: 1 } } },
+    ]),
+  ]);
+  const distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  for (const row of rows) distribution[row._id] = row.count;
+
+  const reviewerIds = [...new Set(reviews.map((r) => String(r.user?._id || r.user)))];
+  const orders = reviewerIds.length
+    ? await Order.find({ user: { $in: reviewerIds }, "items.product": pid }).select("user").lean()
+    : [];
+  const verified = new Set(orders.map((o) => String(o.user)));
+
+  return {
+    reviews: reviews.map((r) => reviewView(r, verified.has(String(r.user?._id || r.user)))),
+    distribution,
+  };
 };
 
 const create = async (userId, { productId, rating, title, body }) => {

@@ -23,7 +23,7 @@ const start = (provider) => (req, res) => {
   res.cookie(STATE_COOKIE, state, {
     httpOnly: true,
     sameSite: "lax",
-    maxAge: 10 * 60 * 1000,
+    maxAge: 20 * 60 * 1000,
   });
   res.redirect(url);
 };

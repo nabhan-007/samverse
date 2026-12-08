@@ -5,6 +5,7 @@ import { setAuth } from "../api/auth";
 import { mergeGuestCart } from "../api/cart";
 import AuthLayout from "../components/AuthLayout";
 import OtpInput from "../components/OtpInput";
+import OtpSuccess from "../components/OtpSuccess";
 import useCountdown, { clock } from "../hooks/useCountdown";
 
 export default function VerifyOtp() {
@@ -18,6 +19,7 @@ export default function VerifyOtp() {
   const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
+  const [done, setDone] = useState(false);
 
   if (!email) return <Navigate to="/signup" replace />;
 
@@ -38,7 +40,7 @@ export default function VerifyOtp() {
       const { data } = await api.post("/user/auth/verifyotp", { email, code });
       setAuth(data.token, data.user);
       await mergeGuestCart();
-      navigate("/");
+      setDone(true);
     } catch (err) {
       setError(err.response?.data?.message || "Verification failed");
     } finally {
@@ -61,6 +63,24 @@ export default function VerifyOtp() {
       setResending(false);
     }
   };
+
+  if (done) {
+    return (
+      <AuthLayout
+        title="Email verified"
+        subtitle="Welcome to Samverse."
+        headline={"One last step,\nthen you're in"}
+      >
+        <div className="mt-10">
+          <OtpSuccess
+            title="You're verified"
+            message="Your account is ready. Taking you home in a few seconds."
+            onDone={() => navigate("/")}
+          />
+        </div>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout

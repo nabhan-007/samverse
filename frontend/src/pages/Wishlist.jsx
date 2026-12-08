@@ -4,6 +4,7 @@ import useAuth from "../api/auth";
 import { assetUrl } from "../api/axios";
 import { getWishlist, removeFromWishlist } from "../api/cart";
 import { useShop } from "../context/ShopContext";
+import { rupees } from "../utils/money";
 
 export default function Wishlist() {
   const user = useAuth();
@@ -50,7 +51,7 @@ export default function Wishlist() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-8 md:px-8 xl:px-10">
+    <div className="mx-auto w-full max-w-[1440px] px-4 py-8 md:px-8 xl:px-10">
       <h1 className="text-2xl font-bold text-ink md:text-3xl">Your wishlist</h1>
       {notice && <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">{notice}</p>}
       {loading ? (
@@ -67,7 +68,7 @@ export default function Wishlist() {
               <img src={assetUrl(item.image)} alt={item.name} className="h-24 w-24 shrink-0 rounded-xl border border-slate-100 bg-white object-contain p-1" />
               <div className="min-w-0 flex-1">
                 <Link to={`/products/${item.productId}`} className="truncate text-sm font-semibold text-ink hover:text-brand">{item.name}</Link>
-                <p className="mt-0.5 text-sm font-bold text-brand">₹{item.price}</p>
+                <p className="mt-0.5 text-sm font-bold text-brand">{rupees(item.price)}</p>
                 <div className="mt-2 flex gap-3">
                   <button onClick={() => moveToCart(item.productId, item.name)} className="text-xs font-semibold text-brand">Add to cart</button>
                   <button onClick={() => drop(item.productId)} className="text-xs font-semibold text-slate-400">Remove</button>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import api from "../../api/axios";
+import OtpSuccess from "../OtpSuccess";
 
 const empty = { currentPassword: "", password: "", confirmPassword: "" };
 
@@ -10,6 +11,7 @@ export default function ChangePassword({ client = api }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [successOpen, setSuccessOpen] = useState(false);
 
   const change = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -28,6 +30,7 @@ export default function ChangePassword({ client = api }) {
       setMessage(data.message);
       setForm(empty);
       setErrors({});
+      setSuccessOpen(true);
     } catch (err) {
       const fieldErrors = err.response?.data?.errors;
       if (fieldErrors) setErrors(fieldErrors);
@@ -61,6 +64,7 @@ export default function ChangePassword({ client = api }) {
   );
 
   return (
+    <>
     <form onSubmit={submit} className="mt-4 space-y-4">
       {field("Current password", "currentPassword", "Your current password")}
       {field("New password", "password", "At least 8 characters")}
@@ -94,5 +98,17 @@ export default function ChangePassword({ client = api }) {
         {loading ? "Updating..." : "Update password"}
       </button>
     </form>
+    {successOpen && (
+      <OtpSuccess
+        title="Password updated"
+        message="Your password was changed successfully."
+        buttonLabel="Done"
+        onClose={() => {
+          setSuccessOpen(false);
+          setMessage("");
+        }}
+      />
+    )}
+    </>
   );
 }

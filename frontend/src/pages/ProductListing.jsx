@@ -253,24 +253,26 @@ export default function ProductListing() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-8 md:px-8 xl:px-10">
+    <div className="mx-auto w-full max-w-[1440px] px-4 py-8 md:px-8 xl:px-10">
       <nav className="text-xs text-slate-500" aria-label="Breadcrumb">
         <Link to="/" className="hover:text-brand">Home</Link>
         <span className="mx-2">/</span>
         <span className="text-slate-700">Products</span>
       </nav>
-      <h1 className="mt-3 text-2xl font-bold text-ink md:text-3xl">All products</h1>
-      <p className="mt-1 text-sm text-slate-500">
-        {pagination.total} {pagination.total === 1 ? "product" : "products"} available
-      </p>
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-ink md:text-3xl">All products</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            {pagination.total} {pagination.total === 1 ? "product" : "products"} available
+          </p>
+        </div>
+        <SortDropdown value={sort} options={SORTS} onChange={(value) => updateParams({ sort: value === "featured" ? undefined : value })} />
+      </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button onClick={() => setShowFilters((v) => !v)} className="h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 lg:hidden">
+      <div className="mt-4 lg:hidden">
+        <button onClick={() => setShowFilters((v) => !v)} className="h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700">
           {showFilters ? "Hide filters" : "Filters"}
         </button>
-        <div className="ml-auto">
-          <SortDropdown value={sort} options={SORTS} onChange={(value) => updateParams({ sort: value === "featured" ? undefined : value })} />
-        </div>
       </div>
 
       <div className="mt-5 flex flex-col gap-6 lg:flex-row">

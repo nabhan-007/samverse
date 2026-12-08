@@ -297,7 +297,7 @@ export default function AdminUsers() {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-slate-600">{user.email}</td>
-                      <td className="px-4 py-3 text-slate-600">{user.phone ? formatPhone(user.phone) : "—"}</td>
+                      <td className="px-4 py-3 text-slate-600">{user.phone ? formatPhone(user.phone) : "Not added"}</td>
                       <td className="px-4 py-3 text-slate-600">
                         {joined(user.createdAt)}
                       </td>
@@ -375,7 +375,7 @@ export default function AdminUsers() {
                         <p className="truncate text-sm text-slate-600">
                           {user.email}
                         </p>
-                        <p className="text-sm text-slate-500">{user.phone ? formatPhone(user.phone) : "—"}</p>
+                        <p className="text-sm text-slate-500">{user.phone ? formatPhone(user.phone) : "Not added"}</p>
                       </div>
                     </div>
                     <span

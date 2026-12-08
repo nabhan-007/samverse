@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import { clearAuth, getToken, getUser, setAuth } from "../api/auth";
 import Avatar from "../components/Avatar";
 import AddressModal from "../components/profile/AddressModal";
+import SettingsNav from "../components/profile/SettingsNav";
 import { formatPhone } from "../utils/phone";
 
 export default function Profile() {
   const navigate = useNavigate();
+  const location = useLocation();
   const fileRef = useRef(null);
 
   const [profile, setProfile] = useState(null);
@@ -38,6 +40,12 @@ export default function Profile() {
       }
     })();
   }, [navigate]);
+
+  useEffect(() => {
+    if (location.hash) {
+      document.querySelector(location.hash)?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [location.hash, profile]);
 
   if (!getToken()) return <Navigate to="/signin" replace />;
   if (!profile) {
@@ -128,7 +136,10 @@ export default function Profile() {
           </p>
         )}
 
-        <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+        <div className="mt-5 grid items-start gap-6 lg:grid-cols-[280px_1fr]">
+          <SettingsNav profile={profile} active="profile" onSignOut={signOut} />
+          <div className="min-w-0 space-y-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <button
               type="button"
@@ -170,24 +181,16 @@ export default function Profile() {
               </p>
             </div>
 
-            <div className="flex gap-3">
-              <Link
-                to="/profile/edit"
-                className="grid h-10 place-items-center rounded-lg border border-brand px-5 text-sm font-medium text-brand transition hover:bg-brand/5"
-              >
-                Edit Profile
-              </Link>
-              <button
-                onClick={signOut}
-                className="h-10 rounded-lg bg-[#c1121f] px-5 text-sm font-medium text-white transition hover:bg-[#a10e19]"
-              >
-                Sign Out
-              </button>
-            </div>
+            <Link
+              to="/profile/edit"
+              className="grid h-10 shrink-0 place-items-center rounded-lg border border-brand px-5 text-sm font-medium text-brand transition hover:bg-brand/5"
+            >
+              Edit Profile
+            </Link>
           </div>
         </div>
 
-        <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+        <div id="addresses" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-lg font-bold text-slate-900">Saved addresses</h2>
@@ -273,6 +276,8 @@ export default function Profile() {
               ))}
             </div>
           )}
+        </div>
+          </div>
         </div>
 
       </div>
