@@ -221,11 +221,14 @@ const listProducts = async (query = {}) => {
 };
 
 const getProduct = async (id) => {
-  const product = await Product.findOne({ _id: id, status: "active" }).populate(
-    "category",
-    "name slug",
-  );
-  if (!product) fail("Product not found", 404);
+  const product = await Product.findById(id).populate("category", "name slug");
+  if (!product || product.status === "deleted") fail("Product not found", 404);
+  if (product.status === "unlisted") {
+    const error = new Error(`${product.name} is not available`);
+    error.status = 409;
+    error.code = "PRODUCT_UNAVAILABLE";
+    throw error;
+  }
 
   const related = await Product.find({
     status: "active",

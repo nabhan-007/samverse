@@ -569,3 +569,18 @@ test("helpful votes toggle per user and review photos cap at three", async () =>
     /own review/,
   );
 });
+
+test("product detail separates an unlisted product from a deleted one", async () => {
+  const { product } = await makeScenario();
+
+  await Product.updateOne({ _id: product._id }, { status: "unlisted" });
+  let response = await request(`/products/${product._id}`);
+  assert.equal(response.status, 409);
+  assert.equal(response.json.code, "PRODUCT_UNAVAILABLE");
+  assert.match(response.json.message, /not available/i);
+
+  await Product.updateOne({ _id: product._id }, { status: "deleted" });
+  response = await request(`/products/${product._id}`);
+  assert.equal(response.status, 404);
+  assert.equal(response.json.message, "Product not found");
+});

@@ -5,6 +5,7 @@ import useAuth from "../api/auth";
 import { useShop } from "../context/ShopContext";
 import ProductCard from "../components/ProductCard";
 import Reviews from "../components/Reviews";
+import NotAvailable from "./NotAvailable";
 import { rupees } from "../utils/money";
 
 const Stars = ({ value }) => (
@@ -24,6 +25,7 @@ export default function ProductDetail() {
   const [zoom, setZoom] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
   const [error, setError] = useState("");
+  const [unavailable, setUnavailable] = useState(null);
   const [notice, setNotice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [descOpen, setDescOpen] = useState(false);
@@ -48,6 +50,7 @@ export default function ProductDetail() {
     (async () => {
       setLoading(true);
       setError("");
+      setUnavailable(null);
       try {
         const { data: result } = await api.get(`/products/${id}`);
         if (alive) {
@@ -55,7 +58,12 @@ export default function ProductDetail() {
           setActive(0);
         }
       } catch (err) {
-        if (alive) setError(err.response?.data?.message || "Could not load this product");
+        if (!alive) return;
+        if (err.response?.status === 409 && err.response?.data?.code === "PRODUCT_UNAVAILABLE") {
+          setUnavailable(err.response.data.message);
+        } else {
+          setError(err.response?.data?.message || "Could not load this product");
+        }
       } finally {
         if (alive) setLoading(false);
       }
@@ -82,6 +90,7 @@ export default function ProductDetail() {
   }, [data, id]);
 
   if (loading) return <p className="py-24 text-center text-sm text-slate-500">Loading product...</p>;
+  if (unavailable) return <NotAvailable message={unavailable} />;
   if (error || !data) {
     return (
       <div className="mx-auto max-w-[720px] px-4 py-20 text-center">
