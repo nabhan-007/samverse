@@ -5,6 +5,12 @@ anything about Samverse lives here.
 
 Updated 7 Dec 2026.
 
+## Module 18 plan
+
+Full build plan: `docs/M18-PLAN.md`. Module 18 starts only after explicit
+confirmation, a forked chat, and a new `module-18` branch cut from `main`
+after the M17 pendings and the before-M18 backlog items close.
+
 ## 1. Research comparable e-commerce sites
 
 - [ ] Collect 8–10 references for the screens we have (home, product listing,
