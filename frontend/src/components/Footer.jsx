@@ -1,11 +1,6 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-
-const categories = [
-  { label: "Phones", slug: "phones" },
-  { label: "Tablets", slug: "tablets" },
-  { label: "Watches", slug: "watches" },
-  { label: "Earbuds", slug: "earbuds" },
-];
+import api from "../api/axios";
 
 const support = [
   { label: "Help Center", to: "/support#faq" },
@@ -17,6 +12,25 @@ const support = [
 const heading = "text-[13px] font-semibold uppercase tracking-[0.12em] text-slate-500";
 
 export default function Footer() {
+  const [categories, setCategories] = useState([]);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .get("/products/home")
+      .then(({ data }) => {
+        if (alive) {
+          setCategories(
+            (data.data?.categories || data.categories || []).filter((c) => c.slug !== "uncategorized"),
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   return (
     <footer className="bg-ink text-slate-300">
       <div className="mx-auto w-full max-w-[1440px] px-4 py-10 md:px-12 md:py-14">
@@ -33,7 +47,7 @@ export default function Footer() {
             <ul className="mt-4 space-y-3 text-sm">
               {categories.map((c) => (
                 <li key={c.slug}>
-                  <Link to={`/products?category=${c.slug}`} className="hover:text-white">{c.label}</Link>
+                  <Link to={`/products?category=${c.slug}`} className="hover:text-white">{c.name}</Link>
                 </li>
               ))}
             </ul>

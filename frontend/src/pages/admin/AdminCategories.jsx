@@ -5,6 +5,35 @@ import ConfirmDialog from "../../components/admin/ConfirmDialog";
 
 const PAGE_SIZES = [10, 25, 50];
 
+const CONFIRM = {
+  delete: {
+    title: "Delete this category?",
+    message: (category) =>
+      `${category.name} will be hidden from shoppers. Its products move to Uncategorized, and you can restore the category later.`,
+    confirmLabel: "Delete category",
+    danger: true,
+  },
+  restore: {
+    title: "Restore this category?",
+    message: (category) => `${category.name} will be visible again.`,
+    confirmLabel: "Restore",
+    danger: false,
+  },
+  block: {
+    title: "Block this category?",
+    message: (category) =>
+      `${category.name} and its products will disappear from the storefront. You still see them here, and you can unblock any time.`,
+    confirmLabel: "Block category",
+    danger: false,
+  },
+  unblock: {
+    title: "Unblock this category?",
+    message: (category) => `${category.name} and its products will return to the storefront.`,
+    confirmLabel: "Unblock",
+    danger: false,
+  },
+};
+
 const joined = (value) =>
   new Date(value).toLocaleDateString("en-IN", {
     day: "2-digit",
@@ -226,9 +255,19 @@ export default function AdminCategories() {
         setNotice(`${category.name} was deleted. Its products moved to Uncategorized.`);
         if (categories.length === 1 && page > 1) setPage(page - 1);
         else reload();
-      } else {
+      } else if (action === "restore") {
         await adminApi.patch(`/admin/categories/${category._id}/restore`);
         setNotice(`${category.name} is active again`);
+        reload();
+      } else {
+        await adminApi.patch(`/admin/categories/${category._id}/status`, {
+          status: action === "block" ? "unlisted" : "active",
+        });
+        setNotice(
+          action === "block"
+            ? `${category.name} is blocked and hidden from the storefront`
+            : `${category.name} is visible on the storefront again`,
+        );
         reload();
       }
       setTarget(null);
@@ -365,6 +404,11 @@ export default function AdminCategories() {
                           System
                         </span>
                       )}
+                      {category.status === "unlisted" && (
+                        <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                          Blocked
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-slate-600">{category.slug}</td>
                     <td className="px-4 py-3 text-slate-600">{category.productCount ?? 0}</td>
@@ -382,6 +426,17 @@ export default function AdminCategories() {
                           <span className="text-xs text-slate-400">Locked</span>
                         ) : (
                           <>
+                            <button
+                              onClick={() =>
+                                setTarget({
+                                  category,
+                                  action: category.status === "unlisted" ? "unblock" : "block",
+                                })
+                              }
+                              className="rounded-lg border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-50"
+                            >
+                              {category.status === "unlisted" ? "Unblock" : "Block"}
+                            </button>
                             <button
                               onClick={() => setEditing(category)}
                               className="rounded-lg px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand/10"
@@ -416,6 +471,11 @@ export default function AdminCategories() {
                       System
                     </span>
                   )}
+                  {category.status === "unlisted" && (
+                    <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                      Blocked
+                    </span>
+                  )}
                 </p>
                 <p className="truncate text-sm text-slate-500">
                   {category.slug} · {joined(category.createdAt)}
@@ -433,6 +493,17 @@ export default function AdminCategories() {
                   <span className="text-xs text-slate-400">Locked</span>
                 ) : (
                   <>
+                    <button
+                      onClick={() =>
+                        setTarget({
+                          category,
+                          action: category.status === "unlisted" ? "unblock" : "block",
+                        })
+                      }
+                      className="rounded-lg border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-700"
+                    >
+                      {category.status === "unlisted" ? "Unblock" : "Block"}
+                    </button>
                     <button
                       onClick={() => setEditing(category)}
                       className="rounded-lg px-2 py-1.5 text-xs font-semibold text-brand"
@@ -480,14 +551,10 @@ export default function AdminCategories() {
       )}
       {target && (
         <ConfirmDialog
-          danger={target.action === "delete"}
-          title={target.action === "delete" ? "Delete this category?" : "Restore this category?"}
-          message={
-            target.action === "delete"
-              ? `${target.category.name} will be hidden from shoppers. Its products move to Uncategorized, and you can restore the category later.`
-              : `${target.category.name} will be visible again.`
-          }
-          confirmLabel={target.action === "delete" ? "Delete category" : "Restore"}
+          danger={CONFIRM[target.action].danger}
+          title={CONFIRM[target.action].title}
+          message={CONFIRM[target.action].message(target.category)}
+          confirmLabel={CONFIRM[target.action].confirmLabel}
           busy={busy}
           onConfirm={runAction}
           onClose={() => setTarget(null)}

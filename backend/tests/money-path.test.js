@@ -9,6 +9,7 @@ const mongoose = require("mongoose");
 const app = require("../src/app");
 const Address = require("../src/models/addressModel");
 const Cart = require("../src/models/cartModel");
+const Category = require("../src/models/categoryModel");
 const Coupon = require("../src/models/couponModel");
 const CouponUse = require("../src/models/couponUseModel");
 const Product = require("../src/models/productModel");
@@ -16,6 +17,7 @@ const User = require("../src/models/userModel");
 const Order = require("../src/models/orderModel");
 const Review = require("../src/models/reviewModel");
 const productService = require("../src/services/productService");
+const categoryService = require("../src/services/categoryService");
 const reviewService = require("../src/services/reviewService");
 const { signToken } = require("../src/utils/token");
 
@@ -26,6 +28,7 @@ const fixtureIds = {
   products: [],
   coupons: [],
   addresses: [],
+  categories: [],
 };
 const guestSessions = [];
 
@@ -71,6 +74,17 @@ const makeProduct = async ({ price = 1000, stock = 5 } = {}) => {
   });
   fixtureIds.products.push(product._id);
   return product;
+};
+
+const makeCategory = async () => {
+  const n = nextSequence();
+  const category = await Category.create({
+    name: `Money Path Category ${n}`,
+    slug: `money-path-cat-${suffix}-${n}`,
+    status: "active",
+  });
+  fixtureIds.categories.push(category._id);
+  return category;
 };
 
 const makeCoupon = async (overrides = {}) => {
@@ -167,6 +181,7 @@ const cleanupFixtures = async () => {
     Review.deleteMany({ product: { $in: fixtureIds.products } }),
     Address.deleteMany({ userId: { $in: fixtureIds.users } }),
     Product.deleteMany({ _id: { $in: fixtureIds.products } }),
+    Category.deleteMany({ _id: { $in: fixtureIds.categories } }),
     User.deleteMany({ _id: { $in: fixtureIds.users } }),
   ]);
 };
@@ -583,4 +598,56 @@ test("product detail separates an unlisted product from a deleted one", async ()
   response = await request(`/products/${product._id}`);
   assert.equal(response.status, 404);
   assert.equal(response.json.message, "Product not found");
+});
+
+test("a blocked category leaves the storefront but stays in admin", async () => {
+  const category = await makeCategory();
+  const product = await makeProduct();
+  await Product.updateOne({ _id: product._id }, { category: category._id });
+
+  let response = await request(`/products?category=${category.slug}`);
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  assert.equal(response.json.products.length, 1);
+
+  const blocked = await categoryService.setCategoryStatus(String(category._id), "unlisted");
+  assert.equal(blocked.status, "unlisted");
+
+  response = await request(`/products?category=${category.slug}`);
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  assert.equal(response.json.products.length, 0);
+
+  response = await request(`/products?search=${encodeURIComponent(product.name)}`);
+  assert.equal(response.json.products.some((row) => String(row._id) === String(product._id)), false);
+
+  response = await request(`/products/${product._id}`);
+  assert.equal(response.status, 409);
+  assert.equal(response.json.code, "PRODUCT_UNAVAILABLE");
+
+  const adminList = await categoryService.listCategories({ status: "active", limit: 50 });
+  assert.ok(adminList.categories.some((row) => String(row._id) === String(category._id)));
+
+  await categoryService.setCategoryStatus(String(category._id), "active");
+  response = await request(`/products/${product._id}`);
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+});
+
+test("cart edits never touch product stock, only checkout does", async () => {
+  const { token, product, address } = await makeScenario({ price: 1000, stock: 5 });
+  const stockNow = async () => (await Product.findById(product._id).select("stock")).stock;
+
+  await addToUserCart(token, product._id, 2);
+  assert.equal(await stockNow(), 5);
+
+  const changed = await request(`/user/cart/${product._id}`, { method: "PATCH", token, body: { quantity: 4 } });
+  assert.equal(changed.status, 200, JSON.stringify(changed.json));
+  assert.equal(await stockNow(), 5);
+
+  const removed = await request(`/user/cart/${product._id}`, { method: "DELETE", token });
+  assert.equal(removed.status, 200, JSON.stringify(removed.json));
+  assert.equal(await stockNow(), 5);
+
+  await addToUserCart(token, product._id, 3);
+  const placed = await checkout(token, [], address._id);
+  assert.equal(placed.status, 200, JSON.stringify(placed.json));
+  assert.equal(await stockNow(), 2);
 });

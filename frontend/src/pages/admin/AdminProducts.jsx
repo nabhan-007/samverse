@@ -519,7 +519,7 @@ export default function AdminProducts() {
     (async () => {
       try {
         const { data } = await adminApi.get("/admin/categories", { params: { limit: 50, status: "active" } });
-        if (alive) setCategories(data.categories);
+        if (alive) setCategories(data.categories.filter((c) => c.status === "active"));
       } catch { /* the form will show an empty select */ }
     })();
     return () => { alive = false; };

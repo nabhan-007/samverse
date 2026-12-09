@@ -44,4 +44,13 @@ const restore = async (req, res, next) => {
   }
 };
 
-module.exports = { list, create, update, remove, restore };
+const setStatus = async (req, res, next) => {
+  try {
+    const category = await categoryService.setCategoryStatus(req.params.id, req.body?.status);
+    res.json({ success: true, message: "Category status updated", category });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { list, create, update, remove, restore, setStatus };

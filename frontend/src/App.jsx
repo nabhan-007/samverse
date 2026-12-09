@@ -1,9 +1,10 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import ScrollRestoration from "./components/ScrollRestoration";
 import ErrorBoundary from "./components/ErrorBoundary";
+import AdminShell from "./components/admin/AdminShell";
 import { ShopProvider } from "./context/ShopContext";
 import Home from "./pages/Home";
 
@@ -74,7 +75,14 @@ function Admin() {
       <Route path="products" element={<AdminProducts />} />
       <Route path="reviews" element={<AdminReviews />} />
       <Route path="coupons" element={<AdminCoupons />} />
-      <Route path="*" element={<Navigate to="/admin/users" replace />} />
+      <Route
+        path="*"
+        element={
+          <AdminShell title="Page not found" subtitle="That admin page does not exist">
+            <NotFound />
+          </AdminShell>
+        }
+      />
     </Routes>
     </ErrorBoundary>
   );
