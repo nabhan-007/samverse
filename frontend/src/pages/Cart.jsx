@@ -280,7 +280,7 @@ export default function Cart() {
         </div>
       ) : (
         <div className="mt-6 grid gap-6 md:grid-cols-[1fr_340px]">
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3">
             {shown.map((item) => (
               <div key={item.productId || item._id} className="flex gap-4 rounded-2xl border border-slate-200/80 bg-white p-4">
                 <img src={assetUrl(item.image || item.images?.[0]?.url)} alt={item.name} className="h-24 w-24 shrink-0 rounded-xl border border-slate-100 bg-white object-contain p-1" />
@@ -301,7 +301,7 @@ export default function Cart() {
             ))}
           </div>
 
-          <aside className="h-fit rounded-2xl border border-slate-200/80 bg-white p-5">
+          <aside className="h-fit min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5">
             <h2 className="text-sm font-bold text-ink">Order summary</h2>
 
             {user && (
