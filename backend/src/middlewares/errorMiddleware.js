@@ -29,7 +29,9 @@ const errorHandler = (err, req, res, next) => {
 
   if (status === 500) console.error(err);
 
-  res.status(status).json({ success: false, message });
+  const body = { success: false, message };
+  if (err.code === "PRODUCT_UNAVAILABLE") body.code = err.code;
+  res.status(status).json(body);
 };
 
 module.exports = errorHandler;

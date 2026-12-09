@@ -46,6 +46,7 @@ const listCategories = async ({
 } = {}) => {
   const filter = {};
   if (status === "deleted") filter.status = "deleted";
+  else if (status === "active") filter.status = { $in: ["active", "unlisted"] };
   else if (status !== "all") filter.status = "active";
 
   const term = String(search ?? "").trim();
@@ -136,11 +137,22 @@ const restoreCategory = async (id) => {
   return categoryView(category);
 };
 
+const setCategoryStatus = async (id, status) => {
+  if (!["active", "unlisted"].includes(status)) fail("Invalid status", 400);
+  const category = await Category.findById(id);
+  if (!category) fail("Category not found", 404);
+  if (category.isSystem) fail("The Uncategorized category cannot be blocked", 403);
+  category.status = status;
+  await category.save();
+  return categoryView(category);
+};
+
 module.exports = {
   listCategories,
   createCategory,
   updateCategory,
   deleteCategory,
   restoreCategory,
+  setCategoryStatus,
   uncategorized,
 };

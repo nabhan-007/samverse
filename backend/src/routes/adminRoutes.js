@@ -60,6 +60,12 @@ router.patch(
   adminOnly,
   categoryController.restore,
 );
+router.patch(
+  "/categories/:id/status",
+  protect,
+  adminOnly,
+  categoryController.setStatus,
+);
 
 router.get("/products", protect, adminOnly, productController.list);
 router.post(

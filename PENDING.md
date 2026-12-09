@@ -3,7 +3,13 @@
 Project backlog. Global agent tasks stay in `~/.config/opencode/AGENTS.md`;
 anything about Samverse lives here.
 
-Updated 7 Dec 2026.
+Updated 9 Dec 2026.
+
+## Module 18 plan
+
+Full build plan: `docs/M18-PLAN.md`. Module 18 starts only after explicit
+confirmation, a forked chat, and a new `module-18` branch cut from `main`
+after the M17 pendings and the before-M18 backlog items close.
 
 ## 1. Research comparable e-commerce sites
 
@@ -420,6 +426,34 @@ Still open:
       brand suggestions in the editor.
 - [ ] Not taken: hero carousel, variant pickers (see #9), a separate Brands
       collection, and dashboard widgets that need an orders module.
+
+## 21. Module 17 review pendings — done 9 Dec
+
+- [x] Product form validation: `react-hook-form` with field-level errors, special
+      characters rejected, selling price above 0 and never above MRP, RAM and
+      storage positive whole numbers. Server validator mirrors every rule; 9
+      validator tests.
+- [x] Category page error: not reproducible on current `week-2`. Facets, sort,
+      pagination, price/battery filters and empty states pass headful with zero
+      console errors; the earlier 502s came from a stopped backend.
+- [x] Wishlist UI: richer cards, stock states, server-side move-to-cart.
+- [x] Stock limit notice: cart add and stepper reject more than
+      `min(stock, 10)` with a 400 message, shown on the card, detail page and
+      cart banner.
+- [x] Stock only moves on order: a test asserts cart add, quantity change and
+      remove never touch `Product.stock`, while checkout decrements it.
+- [x] Not Available page: unlisted or blocked-category products return 409
+      `PRODUCT_UNAVAILABLE` and render the page; deleted or missing products
+      stay 404.
+- [x] Invalid admin URL: the wildcard route renders a 404 inside the admin shell
+      instead of redirecting to Users.
+- [x] Block Category: admin Block/Unblock with confirmation. A blocked category
+      and its products leave the header nav, footer, home tiles, facets,
+      listings and direct product URLs, while admin still sees both. The system
+      Uncategorized row cannot be blocked.
+- [x] Found while verifying: footer categories were hardcoded (a blocked
+      category still showed there) and are now read from the API; the cart page
+      no longer overflows at 390px.
 
 ## Cart and wishlist wiring — done 5 Dec
 

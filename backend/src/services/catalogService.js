@@ -41,6 +41,9 @@ const listCategories = async () => {
   return categories;
 };
 
+const activeCategoryIds = async () =>
+  (await Category.find({ status: "active" }).select("_id")).map((row) => row._id);
+
 const listValues = (value) =>
   Array.isArray(value) ? value : String(value ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 
@@ -130,17 +133,17 @@ const listProducts = async (query = {}) => {
     maxPrice,
   } = query;
 
-  const base = { status: "active" };
+  const base = { status: "active", category: { $in: await activeCategoryIds() } };
   const term = String(search ?? "").trim();
   if (term) base.name = new RegExp(escapeRx(term), "i");
   if (category) {
-    if (/^[0-9a-fA-F]{24}$/.test(String(category))) {
-      base.category = category;
-    } else {
-      const categoryDoc = await Category.findOne({ slug: String(category).toLowerCase() }).select("_id");
-      if (categoryDoc) base.category = categoryDoc._id;
-      else base._id = { $in: [] };
-    }
+    const categoryDoc = await Category.findOne({
+      status: "active",
+      ...(/^[0-9a-fA-F]{24}$/.test(String(category))
+        ? { _id: category }
+        : { slug: String(category).toLowerCase() }),
+    }).select("_id");
+    base.category = categoryDoc ? categoryDoc._id : { $in: [] };
   }
 
   const min = Number(minPrice);
@@ -221,11 +224,14 @@ const listProducts = async (query = {}) => {
 };
 
 const getProduct = async (id) => {
-  const product = await Product.findOne({ _id: id, status: "active" }).populate(
-    "category",
-    "name slug",
-  );
-  if (!product) fail("Product not found", 404);
+  const product = await Product.findById(id).populate("category", "name slug status");
+  if (!product || product.status === "deleted") fail("Product not found", 404);
+  if (product.status === "unlisted" || (product.category && product.category.status !== "active")) {
+    const error = new Error(`${product.name} is not available`);
+    error.status = 409;
+    error.code = "PRODUCT_UNAVAILABLE";
+    throw error;
+  }
 
   const related = await Product.find({
     status: "active",
@@ -240,8 +246,9 @@ const getProduct = async (id) => {
 };
 
 const listHome = async () => {
+  const inCategory = { category: { $in: await activeCategoryIds() } };
   const pick = async (placement, limit) => {
-    const docs = await Product.find({ status: "active", homePlacement: placement })
+    const docs = await Product.find({ status: "active", homePlacement: placement, ...inCategory })
       .populate("category", "name slug")
       .sort({ createdAt: -1 })
       .limit(limit);
@@ -251,6 +258,7 @@ const listHome = async () => {
   const dealDocs = await Product.find({
     status: "active",
     homePlacement: "deal",
+    ...inCategory,
     $or: [{ dealEndsAt: null }, { dealEndsAt: { $gt: now } }],
   }).populate("category", "name slug");
   dealDocs.sort((a, b) => {
