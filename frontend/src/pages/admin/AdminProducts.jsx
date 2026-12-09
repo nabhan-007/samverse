@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import Cropper from "react-easy-crop";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
@@ -61,47 +62,116 @@ function StatusToggle({ product, onToggle }) {
   );
 }
 
+const NAME_PATTERN = /^[\p{L}\p{N} .,&+()-]+$/u;
+
+const positiveNumber = (label, integer = false) => ({
+  validate: (value) => {
+    if (value === "" || value === undefined || value === null) return true;
+    const number = Number(value);
+    if (!Number.isFinite(number) || number <= 0) return `${label} must be greater than 0`;
+    if (integer && !Number.isInteger(number)) return `${label} must be a whole number`;
+    return true;
+  },
+});
+
+const positiveList = (label, integer = false) => ({
+  validate: (value) => {
+    if (!String(value || "").trim()) return true;
+    const items = String(value).split(/[\n,]+/).map((item) => item.trim()).filter(Boolean);
+    const valid = items.every((item) => {
+      const number = Number(item);
+      return Number.isFinite(number) && number > 0 && (!integer || Number.isInteger(number));
+    });
+    return valid || `${label} must be ${integer ? "whole numbers" : "numbers"} greater than 0`;
+  },
+});
+
+const NAME_RULE = {
+  required: "Enter a product name",
+  minLength: { value: 2, message: "Name must be at least 2 characters" },
+  maxLength: { value: 80, message: "Name must be at most 80 characters" },
+  pattern: { value: NAME_PATTERN, message: "Use letters, numbers, spaces and . , & + ( ) - only" },
+};
+
+const SLUG_RULE = {
+  validate: (value) =>
+    !value || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) || "Use lowercase letters, numbers and hyphens",
+};
+
+const MRP_RULE = {
+  required: "Enter a valid MRP",
+  validate: (value) => Number(value) > 0 || "Enter a valid MRP",
+};
+
+const PRICE_RULE = {
+  required: "Enter a valid selling price",
+  validate: (value, values) => {
+    const price = Number(value);
+    if (!Number.isFinite(price) || price <= 0) return "Enter a valid selling price";
+    const mrp = Number(values.mrp);
+    if (Number.isFinite(mrp) && price > mrp) return "Selling price cannot be greater than MRP";
+    return true;
+  },
+};
+
+const STOCK_RULE = {
+  required: "Enter stock",
+  validate: (value) =>
+    (Number.isInteger(Number(value)) && Number(value) >= 0) || "Stock must be a whole number, 0 or more",
+};
+
 function ProductForm({ initial, categories, busy, onSave, onClose }) {
-  const [form, setForm] = useState({
-    name: initial.name || "",
-    slug: initial.slug || "",
-    brand: initial.brand || "",
-    description: initial.description || "",
-    mrp: initial.mrp ?? "",
-    price: initial.price ?? "",
-    stock: initial.stock ?? "",
-    highlights: (initial.highlights || []).join("\n"),
-    category: initial.category || categories[0]?._id || "",
-    homePlacement: initial.homePlacement || "none",
-    codEligible: initial.codEligible !== false,
-    dealEndsAt: initial.dealEndsAt ? new Date(new Date(initial.dealEndsAt).getTime() - new Date(initial.dealEndsAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "",
+  const s = initial.specs || {};
+  const boolText = (value) => (value === true ? "true" : value === false ? "false" : "");
+  const {
+    register,
+    handleSubmit,
+    control,
+    setError: setFieldError,
+    formState: { errors },
+  } = useForm({
+    defaultValues: {
+      name: initial.name || "",
+      slug: initial.slug || "",
+      brand: initial.brand || "",
+      description: initial.description || "",
+      mrp: initial.mrp ?? "",
+      price: initial.price ?? "",
+      stock: initial.stock ?? "",
+      highlights: (initial.highlights || []).join("\n"),
+      category: initial.category || categories[0]?._id || "",
+      homePlacement: initial.homePlacement || "none",
+      codEligible: initial.codEligible !== false,
+      dealEndsAt: initial.dealEndsAt ? new Date(new Date(initial.dealEndsAt).getTime() - new Date(initial.dealEndsAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "",
+      specs: {
+        displaySize: s.displaySize ?? "",
+        displayType: s.displayType || "",
+        refreshRate: s.refreshRate ?? "",
+        resolution: s.resolution || "",
+        chipset: s.chipset || "",
+        ramGB: (s.ramGB || []).join(", "),
+        storageGB: (s.storageGB || []).join(", "),
+        os: s.os || "",
+        cameraMP: (s.cameraMP || []).join(", "),
+        batteryMah: s.batteryMah ?? "",
+        network5g: s.network5g === true,
+        network4g: s.network4g === true,
+        wifi: s.wifi || "",
+        bluetooth: s.bluetooth || "",
+        nfc: boolText(s.nfc),
+        dualSim: boolText(s.dualSim),
+        fingerprint: boolText(s.fingerprint),
+        weightGrams: s.weightGrams ?? "",
+        waterResistance: s.waterResistance || "",
+        specialFeatures: (s.specialFeatures || []).join("\n"),
+      },
+    },
   });
-  const [specsForm, setSpecsForm] = useState(() => {
-    const s = initial.specs || {};
-    const boolText = (v) => (v === true ? "true" : v === false ? "false" : "");
-    return {
-      displaySize: s.displaySize ?? "",
-      displayType: s.displayType || "",
-      refreshRate: s.refreshRate ?? "",
-      resolution: s.resolution || "",
-      chipset: s.chipset || "",
-      ramGB: (s.ramGB || []).join(", "),
-      storageGB: (s.storageGB || []).join(", "),
-      os: s.os || "",
-      cameraMP: (s.cameraMP || []).join(", "),
-      batteryMah: s.batteryMah ?? "",
-      network5g: s.network5g === true,
-      network4g: s.network4g === true,
-      wifi: s.wifi || "",
-      bluetooth: s.bluetooth || "",
-      nfc: boolText(s.nfc),
-      dualSim: boolText(s.dualSim),
-      fingerprint: boolText(s.fingerprint),
-      weightGrams: s.weightGrams ?? "",
-      waterResistance: s.waterResistance || "",
-      specialFeatures: (s.specialFeatures || []).join("\n"),
-    };
-  });
+  const homePlacement = useWatch({ control, name: "homePlacement" });
+  const fieldError = (path) => {
+    const found = path.split(".").reduce((value, key) => value?.[key], errors);
+    return found ? <p role="alert" className="mt-1 text-xs text-red-600">{found.message}</p> : null;
+  };
   const [slots, setSlots] = useState(() =>
     (initial.images || []).map((image) => ({ ...image, kind: "kept" })),
   );
@@ -123,16 +193,6 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
   const [area, setArea] = useState(null);
   const [cropping, setCropping] = useState(false);
   const [error, setError] = useState("");
-
-  const set = (key) => (event) => {
-    setForm((f) => ({ ...f, [key]: event.target.value }));
-    setError("");
-  };
-
-  const setSpec = (key) => (event) => {
-    setSpecsForm((f) => ({ ...f, [key]: event.target.value }));
-    setError("");
-  };
 
   const listOf = (value) =>
     String(value || "")
@@ -195,48 +255,55 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
     onClose();
   };
 
-  const submit = (event) => {
-    event.preventDefault();
-    if (form.name.trim().length < 2) return setError("Name must be at least 2 characters");
+  const submit = handleSubmit(async (values) => {
+    setError("");
     if (slots.length < 3) return setError("Add at least 3 images");
-    if (!form.category) return setError("Choose a category");
+    if (slots.length > 10) return setError("At most 10 images per product");
 
     const data = new FormData();
     ["name", "slug", "brand", "description", "mrp", "price", "stock", "highlights", "category", "homePlacement", "codEligible", "dealEndsAt"].forEach((key) =>
-      data.append(key, form[key]),
+      data.append(key, values[key]),
     );
     data.append(
       "images",
       JSON.stringify(
-        slots.filter((s) => s.kind === "kept").map((s) => ({ url: s.url, publicId: s.publicId })),
+        slots.filter((slot) => slot.kind === "kept").map((slot) => ({ url: slot.url, publicId: slot.publicId })),
       ),
     );
     const specs = {
-      displaySize: specsForm.displaySize,
-      refreshRate: specsForm.refreshRate,
-      batteryMah: specsForm.batteryMah,
-      weightGrams: specsForm.weightGrams,
-      displayType: specsForm.displayType,
-      resolution: specsForm.resolution,
-      chipset: specsForm.chipset,
-      os: specsForm.os,
-      wifi: specsForm.wifi,
-      bluetooth: specsForm.bluetooth,
-      waterResistance: specsForm.waterResistance,
-      ramGB: listOf(specsForm.ramGB),
-      storageGB: listOf(specsForm.storageGB),
-      cameraMP: listOf(specsForm.cameraMP),
-      network5g: specsForm.network5g,
-      network4g: specsForm.network4g,
-      specialFeatures: specsForm.specialFeatures.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean),
+      displaySize: values.specs.displaySize,
+      refreshRate: values.specs.refreshRate,
+      batteryMah: values.specs.batteryMah,
+      weightGrams: values.specs.weightGrams,
+      displayType: values.specs.displayType,
+      resolution: values.specs.resolution,
+      chipset: values.specs.chipset,
+      os: values.specs.os,
+      wifi: values.specs.wifi,
+      bluetooth: values.specs.bluetooth,
+      waterResistance: values.specs.waterResistance,
+      ramGB: listOf(values.specs.ramGB),
+      storageGB: listOf(values.specs.storageGB),
+      cameraMP: listOf(values.specs.cameraMP),
+      network5g: values.specs.network5g,
+      network4g: values.specs.network4g,
+      specialFeatures: String(values.specs.specialFeatures || "").split(/[\n,]+/).map((item) => item.trim()).filter(Boolean),
     };
-    if (specsForm.nfc) specs.nfc = specsForm.nfc === "true";
-    if (specsForm.dualSim) specs.dualSim = specsForm.dualSim === "true";
-    if (specsForm.fingerprint) specs.fingerprint = specsForm.fingerprint === "true";
+    if (values.specs.nfc) specs.nfc = values.specs.nfc === "true";
+    if (values.specs.dualSim) specs.dualSim = values.specs.dualSim === "true";
+    if (values.specs.fingerprint) specs.fingerprint = values.specs.fingerprint === "true";
     data.append("specs", JSON.stringify(specs));
-    slots.filter((s) => s.kind === "fresh").forEach((s) => data.append("images", s.file, s.file.name));
-    onSave(data);
-  };
+    slots.filter((slot) => slot.kind === "fresh").forEach((slot) => data.append("images", slot.file, slot.file.name));
+
+    const result = await onSave(data);
+    if (result && !result.ok) {
+      Object.entries(result.errors || {}).forEach(([field, message]) => {
+        if (field === "specs") setError(message);
+        else setFieldError(field, { message });
+      });
+      if (result.message) setError(result.message);
+    }
+  });
 
   const input = "mt-1.5 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15";
   const specHead = "mt-4 text-xs font-bold uppercase tracking-wide text-slate-500";
@@ -244,38 +311,38 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 p-4">
-      <form onSubmit={submit} className="mx-auto w-full max-w-[640px] rounded-2xl bg-white p-6 shadow-xl">
+      <form onSubmit={submit} noValidate className="mx-auto w-full max-w-[640px] rounded-2xl bg-white p-6 shadow-xl">
         <h2 className="text-lg font-bold text-slate-900">{initial._id ? "Edit product" : "New product"}</h2>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-medium text-slate-700">Name<input autoFocus value={form.name} onChange={set("name")} className={input} /></label>
-          <label className="text-sm font-medium text-slate-700">Slug <span className="font-normal text-slate-400">(optional)</span><input value={form.slug} onChange={set("slug")} className={input} /></label>
-          <label className="text-sm font-medium text-slate-700">Category<select value={form.category} onChange={set("category")} className={input}>
+          <label className="text-sm font-medium text-slate-700">Name<input autoFocus {...register("name", NAME_RULE)} aria-invalid={!!errors.name} className={input} />{fieldError("name")}</label>
+          <label className="text-sm font-medium text-slate-700">Slug <span className="font-normal text-slate-400">(optional)</span><input {...register("slug", SLUG_RULE)} aria-invalid={!!errors.slug} className={input} />{fieldError("slug")}</label>
+          <label className="text-sm font-medium text-slate-700">Category<select {...register("category", { required: "Choose a category" })} aria-invalid={!!errors.category} className={input}>
             {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
-          </select></label>
-          <label className="text-sm font-medium text-slate-700">MRP<input type="number" min="0" value={form.mrp} onChange={set("mrp")} className={input} /></label>
-          <label className="text-sm font-medium text-slate-700">Selling price<input type="number" min="0" value={form.price} onChange={set("price")} className={input} /></label>
-          <label className="text-sm font-medium text-slate-700">Stock<input type="number" min="0" value={form.stock} onChange={set("stock")} className={input} /></label>
-          <label className="text-sm font-medium text-slate-700">Highlights <span className="font-normal text-slate-400">(one per line)</span><textarea value={form.highlights} onChange={set("highlights")} rows={3} placeholder={"Galaxy AI\nAMOLED display"} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand" /></label>
-          <label className="text-sm font-medium text-slate-700 sm:col-span-2">Home page placement <span className="font-normal text-slate-400">(controls which section shows this product)</span><select value={form.homePlacement} onChange={set("homePlacement")} className={input}>
+          </select>{fieldError("category")}</label>
+          <label className="text-sm font-medium text-slate-700">MRP<input type="number" inputMode="decimal" {...register("mrp", MRP_RULE)} aria-invalid={!!errors.mrp} className={input} />{fieldError("mrp")}</label>
+          <label className="text-sm font-medium text-slate-700">Selling price<input type="number" inputMode="decimal" {...register("price", PRICE_RULE)} aria-invalid={!!errors.price} className={input} />{fieldError("price")}</label>
+          <label className="text-sm font-medium text-slate-700">Stock<input type="number" inputMode="numeric" {...register("stock", STOCK_RULE)} aria-invalid={!!errors.stock} className={input} />{fieldError("stock")}</label>
+          <label className="text-sm font-medium text-slate-700">Highlights <span className="font-normal text-slate-400">(one per line)</span><textarea {...register("highlights")} rows={3} placeholder={"Galaxy AI\nAMOLED display"} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand" /></label>
+          <label className="text-sm font-medium text-slate-700 sm:col-span-2">Home page placement <span className="font-normal text-slate-400">(controls which section shows this product)</span><select {...register("homePlacement")} className={input}>
             <option value="none">Not on home page</option>
             <option value="hero">Hero banner</option>
             <option value="featured">Featured products</option>
             <option value="bestseller">Best sellers</option>
             <option value="deal">Deal of the Day</option>
           </select></label>
-          {form.homePlacement === "deal" && (
+          {homePlacement === "deal" && (
             <>
-              <label className="text-sm font-medium text-slate-700 sm:col-span-2">Deal ends at <span className="font-normal text-slate-400">(leave empty for no expiry)</span><input type="datetime-local" value={form.dealEndsAt || ""} onChange={set("dealEndsAt")} className={input} /></label>
+              <label className="text-sm font-medium text-slate-700 sm:col-span-2">Deal ends at <span className="font-normal text-slate-400">(leave empty for no expiry)</span><input type="datetime-local" {...register("dealEndsAt")} className={input} /></label>
               <p className="text-xs text-amber-700 sm:col-span-2">Only the deal ending soonest shows on the home page. If more than one product is a deal, the others still rank first in Featured sorting.</p>
             </>
           )}
           <label className="flex items-center gap-2 text-sm font-medium text-slate-700 sm:col-span-2">
-            <input type="checkbox" checked={!!form.codEligible} onChange={(e) => setForm((f) => ({ ...f, codEligible: e.target.checked }))} className="h-4 w-4 accent-brand" />
+            <input type="checkbox" {...register("codEligible")} className="h-4 w-4 accent-brand" />
             Cash on delivery eligible
           </label>
         </div>
-        <label className="mt-4 block text-sm font-medium text-slate-700">Description<textarea value={form.description} onChange={set("description")} rows={3} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand" /></label>
+        <label className="mt-4 block text-sm font-medium text-slate-700">Description<textarea {...register("description")} rows={3} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand" /></label>
 
         <div className="mt-6 rounded-xl border border-slate-200 p-4">
           <h3 className="text-sm font-bold text-slate-900">Specifications</h3>
@@ -283,56 +350,56 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
 
           <p className={specHead}>Display</p>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            <label className={specLabel}>Display size (inches)<input type="number" step="0.1" min="0" value={specsForm.displaySize} onChange={setSpec("displaySize")} className={input} /></label>
-            <label className={specLabel}>Display type<input value={specsForm.displayType} onChange={setSpec("displayType")} placeholder="Dynamic AMOLED 2X" className={input} /></label>
-            <label className={specLabel}>Refresh rate (Hz)<input type="number" min="0" value={specsForm.refreshRate} onChange={setSpec("refreshRate")} placeholder="120" className={input} /></label>
-            <label className={specLabel}>Resolution<input value={specsForm.resolution} onChange={setSpec("resolution")} placeholder="QHD+" className={input} /></label>
+            <label className={specLabel}>Display size (inches)<input type="number" step="0.1" inputMode="decimal" {...register("specs.displaySize", positiveNumber("Display size"))} aria-invalid={!!errors.specs?.displaySize} className={input} />{fieldError("specs.displaySize")}</label>
+            <label className={specLabel}>Display type<input {...register("specs.displayType")} placeholder="Dynamic AMOLED 2X" className={input} /></label>
+            <label className={specLabel}>Refresh rate (Hz)<input type="number" inputMode="numeric" {...register("specs.refreshRate", positiveNumber("Refresh rate", true))} aria-invalid={!!errors.specs?.refreshRate} placeholder="120" className={input} />{fieldError("specs.refreshRate")}</label>
+            <label className={specLabel}>Resolution<input {...register("specs.resolution")} placeholder="QHD+" className={input} /></label>
           </div>
 
           <p className={specHead}>Performance</p>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            <label className={specLabel}>Chipset<input value={specsForm.chipset} onChange={setSpec("chipset")} className={input} /></label>
-            <label className={specLabel}>Operating system<input value={specsForm.os} onChange={setSpec("os")} placeholder="Android 15" className={input} /></label>
-            <label className={specLabel}>RAM (GB, comma separated)<input value={specsForm.ramGB} onChange={setSpec("ramGB")} placeholder="12" className={input} /></label>
-            <label className={specLabel}>Storage (GB, comma separated)<input value={specsForm.storageGB} onChange={setSpec("storageGB")} placeholder="256, 512" className={input} /></label>
+            <label className={specLabel}>Chipset<input {...register("specs.chipset")} className={input} /></label>
+            <label className={specLabel}>Operating system<input {...register("specs.os")} placeholder="Android 15" className={input} /></label>
+            <label className={specLabel}>RAM (GB, comma separated)<input {...register("specs.ramGB", positiveList("RAM", true))} aria-invalid={!!errors.specs?.ramGB} placeholder="12" className={input} />{fieldError("specs.ramGB")}</label>
+            <label className={specLabel}>Storage (GB, comma separated)<input {...register("specs.storageGB", positiveList("Storage", true))} aria-invalid={!!errors.specs?.storageGB} placeholder="256, 512" className={input} />{fieldError("specs.storageGB")}</label>
           </div>
 
           <p className={specHead}>Camera</p>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            <label className={`${specLabel} sm:col-span-2`}>Camera (MP, comma separated)<input value={specsForm.cameraMP} onChange={setSpec("cameraMP")} placeholder="200, 50, 12" className={input} /></label>
+            <label className={`${specLabel} sm:col-span-2`}>Camera (MP, comma separated)<input {...register("specs.cameraMP", positiveList("Camera"))} aria-invalid={!!errors.specs?.cameraMP} placeholder="200, 50, 12" className={input} />{fieldError("specs.cameraMP")}</label>
           </div>
 
           <p className={specHead}>Battery</p>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            <label className={specLabel}>Battery (mAh)<input type="number" min="0" value={specsForm.batteryMah} onChange={setSpec("batteryMah")} placeholder="5000" className={input} /></label>
+            <label className={specLabel}>Battery (mAh)<input type="number" inputMode="numeric" {...register("specs.batteryMah", positiveNumber("Battery", true))} aria-invalid={!!errors.specs?.batteryMah} placeholder="5000" className={input} />{fieldError("specs.batteryMah")}</label>
           </div>
 
           <p className={specHead}>Connectivity</p>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-              <input type="checkbox" checked={specsForm.network5g} onChange={(e) => setSpecsForm((f) => ({ ...f, network5g: e.target.checked }))} className="h-4 w-4 accent-brand" /> 5G
+              <input type="checkbox" {...register("specs.network5g")} className="h-4 w-4 accent-brand" /> 5G
             </label>
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-              <input type="checkbox" checked={specsForm.network4g} onChange={(e) => setSpecsForm((f) => ({ ...f, network4g: e.target.checked }))} className="h-4 w-4 accent-brand" /> 4G
+              <input type="checkbox" {...register("specs.network4g")} className="h-4 w-4 accent-brand" /> 4G
             </label>
-            <label className={specLabel}>Wi-Fi<input value={specsForm.wifi} onChange={setSpec("wifi")} placeholder="Wi-Fi 7" className={input} /></label>
-            <label className={specLabel}>Bluetooth<input value={specsForm.bluetooth} onChange={setSpec("bluetooth")} placeholder="5.3" className={input} /></label>
-            <label className={specLabel}>NFC<select value={specsForm.nfc} onChange={setSpec("nfc")} className={input}>
+            <label className={specLabel}>Wi-Fi<input {...register("specs.wifi")} placeholder="Wi-Fi 7" className={input} /></label>
+            <label className={specLabel}>Bluetooth<input {...register("specs.bluetooth")} placeholder="5.3" className={input} /></label>
+            <label className={specLabel}>NFC<select {...register("specs.nfc")} className={input}>
               <option value="">Not sure</option><option value="true">Yes</option><option value="false">No</option>
             </select></label>
-            <label className={specLabel}>Dual SIM<select value={specsForm.dualSim} onChange={setSpec("dualSim")} className={input}>
+            <label className={specLabel}>Dual SIM<select {...register("specs.dualSim")} className={input}>
               <option value="">Not sure</option><option value="true">Yes</option><option value="false">No</option>
             </select></label>
-            <label className={specLabel}>Fingerprint<select value={specsForm.fingerprint} onChange={setSpec("fingerprint")} className={input}>
+            <label className={specLabel}>Fingerprint<select {...register("specs.fingerprint")} className={input}>
               <option value="">Not sure</option><option value="true">Yes</option><option value="false">No</option>
             </select></label>
           </div>
 
           <p className={specHead}>Body</p>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            <label className={specLabel}>Weight (g)<input type="number" min="0" value={specsForm.weightGrams} onChange={setSpec("weightGrams")} className={input} /></label>
-            <label className={specLabel}>Water resistance<input value={specsForm.waterResistance} onChange={setSpec("waterResistance")} placeholder="IP68" className={input} /></label>
-            <label className={`${specLabel} sm:col-span-2`}>Special features (one per line)<textarea value={specsForm.specialFeatures} onChange={setSpec("specialFeatures")} rows={3} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand" /></label>
+            <label className={specLabel}>Weight (g)<input type="number" step="0.1" inputMode="decimal" {...register("specs.weightGrams", positiveNumber("Weight"))} aria-invalid={!!errors.specs?.weightGrams} className={input} />{fieldError("specs.weightGrams")}</label>
+            <label className={specLabel}>Water resistance<input {...register("specs.waterResistance")} placeholder="IP68" className={input} /></label>
+            <label className={`${specLabel} sm:col-span-2`}>Special features (one per line)<textarea {...register("specs.specialFeatures")} rows={3} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand" /></label>
           </div>
         </div>
 
@@ -517,9 +584,12 @@ export default function AdminProducts() {
       }
       setEditing(null);
       reload();
+      return { ok: true };
     } catch (err) {
       const errors = err.response?.data?.errors;
-      setError(errors ? Object.values(errors).join(" ") : err.response?.data?.message || "Could not save");
+      const message = err.response?.data?.message || "Could not save";
+      if (!errors) setError(message);
+      return { ok: false, errors, message };
     } finally {
       setBusy(false);
     }
