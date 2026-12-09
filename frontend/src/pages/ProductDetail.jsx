@@ -24,7 +24,7 @@ export default function ProductDetail() {
   const [zoom, setZoom] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [descOpen, setDescOpen] = useState(false);
   const [coupons, setCoupons] = useState([]);
@@ -110,17 +110,17 @@ export default function ProductDetail() {
     try {
       await shopAddToCart(product, 1);
     } catch {
-      setNotice("Could not add to your cart");
+      setNotice({ text: "Could not add to your cart", error: true });
       return;
     }
-    setNotice(`${product.name} added to your cart`);
+    setNotice({ text: `${product.name} added to your cart`, error: false });
   };
 
   const changeQty = async (next) => {
     try {
       await changeQuantity(product._id, next);
-    } catch {
-      setNotice("Could not update quantity");
+    } catch (err) {
+      setNotice({ text: err.response?.data?.message || "Could not update quantity", error: true });
     }
   };
 
@@ -129,7 +129,7 @@ export default function ProductDetail() {
     try {
       if (qty === 0) await shopAddToCart(product, 1);
     } catch {
-      setNotice("Could not add to your cart");
+      setNotice({ text: "Could not add to your cart", error: true });
       return;
     }
     navigate("/cart");
@@ -155,9 +155,9 @@ export default function ProductDetail() {
     }
     try {
       const nowSaved = await toggleWishlist(product._id);
-      setNotice(nowSaved ? "Saved to your wishlist" : "Removed from your wishlist");
+      setNotice({ text: nowSaved ? "Saved to your wishlist" : "Removed from your wishlist", error: false });
     } catch {
-      setNotice("Could not update your wishlist");
+      setNotice({ text: "Could not update your wishlist", error: true });
     }
   };
 
@@ -337,7 +337,7 @@ export default function ProductDetail() {
             {soldOut ? "Out of stock" : product.stock <= 5 ? `Only ${product.stock} left in stock` : `In stock · ${product.stock} available`}
           </p>
 
-          {notice && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
+          {notice && <p role="status" className={`mt-3 rounded-lg px-3 py-2 text-sm ${notice.error ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{notice.text}</p>}
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
             {soldOut ? (

@@ -112,7 +112,10 @@ const setQuantity = async (userId, productId, quantity, sessionId) => {
   } else {
     const product = await Product.findById(productId);
     if (!product || product.status !== "active") fail("This product is not available", 404);
-    item.quantity = Math.min(n, Math.min(product.stock, MAX_QTY));
+    const cap = Math.min(product.stock, MAX_QTY);
+    if (cap <= 0) fail("This product is out of stock", 400);
+    if (n > cap) fail(product.stock <= MAX_QTY ? `Only ${cap} left in stock` : `Only ${MAX_QTY} allowed per order`, 400);
+    item.quantity = n;
   }
   await cart.save();
   return getCart(userId, sessionId);

@@ -8,6 +8,7 @@ export default function ProductCard({ product }) {
   const navigate = useNavigate();
   const { user, cartQtyById, wishlistIds, addToCart, changeQuantity, toggleWishlist } = useShop();
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
   const qty = cartQtyById[String(product._id)] || 0;
   const saved = wishlistIds.includes(String(product._id));
   const soldOut = product.stock === 0;
@@ -16,10 +17,11 @@ export default function ProductCard({ product }) {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
+    setNotice("");
     try {
       await action();
-    } catch {
-      /* the section notice surfaces failures where available */
+    } catch (err) {
+      setNotice(err.response?.data?.message || "Could not update your cart");
     } finally {
       setBusy(false);
     }
@@ -92,6 +94,7 @@ export default function ProductCard({ product }) {
               Add to cart
             </button>
           )}
+          {notice && <p role="status" className="mt-1.5 text-xs font-medium text-red-600">{notice}</p>}
         </div>
       </div>
     </Link>

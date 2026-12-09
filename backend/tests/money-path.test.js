@@ -233,6 +233,17 @@ test("guest cart is stored on the server, isolated by session, and removable", a
   assert.equal(response.json.data.count, 0);
 
   response = await request(`/cart/${product._id}`, {
+    method: "PATCH",
+    session,
+    body: { quantity: product.stock + 1 },
+  });
+  assert.equal(response.status, 400, JSON.stringify(response.json));
+  assert.match(response.json.message, new RegExp(`Only ${product.stock} left in stock`));
+
+  response = await request("/cart", { session });
+  assert.equal(response.json.data.items[0].quantity, 1);
+
+  response = await request(`/cart/${product._id}`, {
     method: "DELETE",
     session,
   });
