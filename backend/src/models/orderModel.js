@@ -6,6 +6,7 @@ const orderItemSchema = new mongoose.Schema(
     variant: { type: mongoose.Schema.Types.ObjectId, ref: "Variant", default: null },
     variantLabel: { type: String, default: "", trim: true },
     name: { type: String, required: true, trim: true },
+    mrp: { type: Number, min: 0, default: 0 },
     price: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: 1 },
     lineTotal: { type: Number, required: true, min: 0 },

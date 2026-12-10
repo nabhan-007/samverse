@@ -11,6 +11,12 @@ Full build plan: `docs/M18-PLAN.md`. Module 18 starts only after explicit
 confirmation, a forked chat, and a new `module-18` branch cut from `main`
 after the M17 pendings and the before-M18 backlog items close.
 
+## UI conventions
+
+- If a modal would run taller than 75% of the viewport, it becomes a page with
+  its own route. Modals stay for confirms, pickers and one-screen forms.
+  (10 Dec, user rule; the admin product editor is the first conversion.)
+
 ## 1. Research comparable e-commerce sites
 
 - [ ] Collect 8–10 references for the screens we have (home, product listing,
@@ -185,21 +191,41 @@ The MRP strike-through is already shown, but `Product.price` is a fixed number;
 every promotion today is a coupon applied at checkout. A product cannot go on
 sale by itself.
 
-- [ ] Decide the shape: a `discount: { type, value, startsAt, endsAt }` block on
+- [x] Decide the shape: a `discount: { type, value, startsAt, endsAt }` block on
       `Product`, or a separate `ProductDiscount` collection for history and
       scheduling.
-- [ ] Decide stacking: the product discount changes the effective price before
+- [x] Decide stacking: the product discount changes the effective price before
       coupons; cap the combined discount at the cart value and never go below a
       floor.
-- [ ] Store the effective price and discount on the order line. The demo order
+- [x] Store the effective price and discount on the order line. The demo order
       currently keeps no line items, so a later price change rewrites history.
-- [ ] Show savings on listing and detail cards: MRP, effective price, % off and
+- [x] Show savings on listing and detail cards: MRP, effective price, % off and
       an "offer ends" label when a window is set.
-- [ ] Admin form to set or clear a discount, with validation (percent ≤ 100,
+- [x] Admin form to set or clear a discount, with validation (percent ≤ 100,
       effective price ≤ MRP).
 
 Done when: a product can go on sale without a coupon, the storefront reflects it,
 and a coupon still stacks on top without a negative total.
+
+10 Dec: `Product.discount` holds `{ type: percent|flat, value, startsAt, endsAt }`
+and is a schedule, not a stored price. `utils/pricing.js` decides if a window is
+live and computes the effective price on every read, so a sale starts and ends
+without a write job; a flat discount can never take an item below ₹1. Catalog,
+cart, coupon quote and checkout all read the same helper, so listing, detail,
+cart line, quote and order line agree. Order items now keep `mrp` beside `price`,
+so a later price change cannot rewrite what was paid. Cards show the sale price,
+% off and "Offer ends 12 Dec" when an end date is set. Admin form gets a Sale
+discount block (none / percent / flat, value, optional start and end) with
+validation; the list marks "On sale at ₹x".
+
+Regression caught in review: admin reads had returned the discounted price, so
+saving the edit form wrote the sale into the base price and into every variant
+row. Admin views (`productService` and `variantService.attach(products, false)`)
+now return base prices plus a `salePrice` field; only storefront views apply the
+window. Verified: 10% on Fold6 shows ₹1,34,999 in shop with "Offer ends 12 Dec",
+admin keeps ₹1,49,999 and "On sale at ₹1,34,999", an unchanged resave leaves the
+base at ₹1,49,999, clearing the block restores ₹1,49,999. Coupon stacked to a
+zero total, never negative. Tests 23/23.
 
 ## 9. Separate variants collection in MongoDB
 

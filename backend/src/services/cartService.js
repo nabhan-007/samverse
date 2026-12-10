@@ -1,6 +1,7 @@
 const Cart = require("../models/cartModel");
 const User = require("../models/userModel");
 const Product = require("../models/productModel");
+const pricing = require("../utils/pricing");
 const variantService = require("./variantService");
 
 const MAX_QTY = 10;
@@ -21,7 +22,7 @@ const findCart = (userId, sessionId) =>
   Cart.findOne(keyFor(userId, sessionId))
     .populate({
       path: "items.product",
-      select: "name slug images price mrp stock status",
+      select: "name slug images price mrp stock status discount",
     })
     .populate({
       path: "items.variant",
@@ -56,7 +57,7 @@ const cartView = (cart) =>
     .map((item) => {
       const p = item.product;
       const v = item.variant;
-      const price = v?.price ?? p.price;
+      const price = pricing.effectivePrice(v?.price ?? p.price, p.discount);
       const mrp = v?.mrp ?? p.mrp;
       const stock = v?.stock ?? p.stock;
       const status = v && v.status !== "active" ? "unlisted" : p.status;

@@ -1,6 +1,7 @@
 const Product = require("../models/productModel");
 const Category = require("../models/categoryModel");
 const variantService = require("./variantService");
+const pricing = require("../utils/pricing");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -10,37 +11,40 @@ const fail = (message, status) => {
   throw error;
 };
 
-const productView = (product) => ({
-  _id: product._id,
-  name: product.name,
-  slug: product.slug,
-  description: product.description,
-  brand: product.brand,
-  category: product.category?._id || product.category,
-  categoryName: product.category?.name || "",
-  categorySlug: product.category?.slug || "",
-  images: product.images,
-  mrp: product.mrp,
-  price: product.price,
-  discountPercent: product.mrp
-    ? Math.round(((product.mrp - product.price) / product.mrp) * 100)
-    : 0,
-  stock: product.stock,
-  highlights: product.highlights,
-  homePlacement: product.homePlacement || "none",
-  dealEndsAt: product.dealEndsAt || null,
-  rating: product.rating,
-  specs: product.specs || {},
-  codEligible: product.codEligible !== false,
-  variants: product.variants || [],
-  variantCount: product.variants?.length || 0,
-  priceFrom: (product.variants?.length || 0) > 1,
-  defaultVariantId:
-    product.variants?.find((variant) => variant.isDefault)?._id ||
-    product.variants?.[0]?._id ||
-    null,
-  createdAt: product.createdAt,
-});
+const productView = (product) => {
+  const saleLive = pricing.isLive(product.discount);
+  const price = pricing.effectivePrice(product.price, product.discount);
+  return {
+    _id: product._id,
+    name: product.name,
+    slug: product.slug,
+    description: product.description,
+    brand: product.brand,
+    category: product.category?._id || product.category,
+    categoryName: product.category?.name || "",
+    categorySlug: product.category?.slug || "",
+    images: product.images,
+    mrp: product.mrp,
+    price,
+    discountPercent: pricing.percentOff(product.mrp, price),
+    saleEndsAt: saleLive ? product.discount.endsAt || null : null,
+    stock: product.stock,
+    highlights: product.highlights,
+    homePlacement: product.homePlacement || "none",
+    dealEndsAt: product.dealEndsAt || null,
+    rating: product.rating,
+    specs: product.specs || {},
+    codEligible: product.codEligible !== false,
+    variants: product.variants || [],
+    variantCount: product.variants?.length || 0,
+    priceFrom: (product.variants?.length || 0) > 1,
+    defaultVariantId:
+      product.variants?.find((variant) => variant.isDefault)?._id ||
+      product.variants?.[0]?._id ||
+      null,
+    createdAt: product.createdAt,
+  };
+};
 
 const listCategories = async () => {
   const categories = await Category.find({ status: "active", isSystem: { $ne: true } })

@@ -4,6 +4,7 @@ const CouponUse = require("../models/couponUseModel");
 const Cart = require("../models/cartModel");
 const Product = require("../models/productModel");
 const Variant = require("../models/variantModel");
+const pricing = require("../utils/pricing");
 const variantService = require("./variantService");
 const Address = require("../models/addressModel");
 const Order = require("../models/orderModel");
@@ -142,7 +143,7 @@ const cartLines = async (userId) => {
   const cart = await Cart.findOne({ user: userId })
     .populate({
       path: "items.product",
-      select: "name images price mrp stock status category",
+      select: "name images price mrp stock status category discount",
     })
     .populate({
       path: "items.variant",
@@ -157,7 +158,10 @@ const cartLines = async (userId) => {
     )
     .map((line) => {
       const variant = line.variant;
-      const price = variant?.price ?? line.product.price;
+      const price = pricing.effectivePrice(
+        variant?.price ?? line.product.price,
+        line.product.discount,
+      );
       const label = variant ? variantService.labelOf(variant) : "";
       return {
         productId: line.product._id,
@@ -165,6 +169,7 @@ const cartLines = async (userId) => {
         variantLabel: label,
         name: label ? `${line.product.name} (${label})` : line.product.name,
         category: line.product.category,
+        mrp: variant?.mrp ?? line.product.mrp,
         price,
         stock: variant?.stock ?? line.product.stock,
         quantity: line.quantity,
@@ -344,6 +349,7 @@ const checkout = async (userId, body) => {
         variant: line.variantId,
         variantLabel: line.variantLabel,
         name: line.name,
+        mrp: line.mrp ?? line.price,
         price: line.price,
         quantity: line.quantity,
         lineTotal: line.lineTotal,
@@ -407,6 +413,7 @@ const orderView = (order) => ({
     variantId: line.variant || null,
     variantLabel: line.variantLabel || "",
     name: line.name,
+    mrp: line.mrp ?? line.price,
     price: line.price,
     quantity: line.quantity,
     lineTotal: line.lineTotal,

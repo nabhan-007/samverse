@@ -687,3 +687,35 @@ test("two options of one product keep their own stock and cart line", async () =
   assert.equal((await Variant.findById(rich._id)).stock, 3);
   assert.equal((await Product.findById(product._id).select("stock")).stock, 6);
 });
+
+test("a live discount lowers the price, a coupon cannot pass zero, and an ended sale restores it", async () => {
+  const { token, product, address } = await makeScenario({ price: 1000, stock: 3 });
+  await Product.updateOne(
+    { _id: product._id },
+    { $set: { discount: { type: "percent", value: 25, startsAt: null, endsAt: null } } },
+  );
+
+  const cart = await addToUserCart(token, product._id);
+  assert.equal(cart.items[0].price, 750);
+  assert.equal(cart.items[0].mrp, 1000);
+
+  const coupon = await makeCoupon({ type: "flat", value: 5000 });
+  const quoted = await quote(token, [coupon.code], address._id);
+  assert.equal(quoted.status, 200, JSON.stringify(quoted.json));
+  assert.equal(quoted.json.data.total, 0);
+
+  const placed = await checkout(token, [coupon.code], address._id);
+  assert.equal(placed.status, 200, JSON.stringify(placed.json));
+  assert.equal(placed.json.data.items[0].price, 750);
+  assert.equal(placed.json.data.items[0].mrp, 1000);
+  assert.equal(placed.json.data.total, 0);
+
+  await Product.updateOne(
+    { _id: product._id },
+    { $set: { "discount.endsAt": new Date(Date.now() - 1000) } },
+  );
+  const after = await request(`/products/${product._id}`);
+  assert.equal(after.status, 200, JSON.stringify(after.json));
+  assert.equal(after.json.product.price, 1000);
+  assert.equal(after.json.product.discountPercent, 0);
+});

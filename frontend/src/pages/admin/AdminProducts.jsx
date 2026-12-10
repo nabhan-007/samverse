@@ -143,6 +143,10 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
       homePlacement: initial.homePlacement || "none",
       codEligible: initial.codEligible !== false,
       dealEndsAt: initial.dealEndsAt ? new Date(new Date(initial.dealEndsAt).getTime() - new Date(initial.dealEndsAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "",
+      discountType: initial.discount?.type || "none",
+      discountValue: initial.discount?.value ?? "",
+      discountStartsAt: initial.discount?.startsAt ? new Date(new Date(initial.discount.startsAt).getTime() - new Date(initial.discount.startsAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "",
+      discountEndsAt: initial.discount?.endsAt ? new Date(new Date(initial.discount.endsAt).getTime() - new Date(initial.discount.endsAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "",
       specs: {
         displaySize: s.displaySize ?? "",
         displayType: s.displayType || "",
@@ -168,6 +172,7 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
     },
   });
   const homePlacement = useWatch({ control, name: "homePlacement" });
+  const discountType = useWatch({ control, name: "discountType" });
   const fieldError = (path) => {
     const found = path.split(".").reduce((value, key) => value?.[key], errors);
     return found ? <p role="alert" className="mt-1 text-xs text-red-600">{found.message}</p> : null;
@@ -283,7 +288,7 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
     if (slots.length > 10) return setError("At most 10 images per product");
 
     const data = new FormData();
-    ["name", "slug", "brand", "description", "mrp", "price", "stock", "highlights", "category", "homePlacement", "codEligible", "dealEndsAt"].forEach((key) =>
+    ["name", "slug", "brand", "description", "mrp", "price", "stock", "highlights", "category", "homePlacement", "codEligible", "dealEndsAt", "discountType", "discountValue", "discountStartsAt", "discountEndsAt"].forEach((key) =>
       data.append(key, values[key]),
     );
     data.append(
@@ -373,6 +378,35 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
           </div>
 
           <label className="text-sm font-medium text-slate-700">Highlights <span className="font-normal text-slate-400">(one per line)</span><textarea {...register("highlights")} rows={3} placeholder={"Galaxy AI\nAMOLED display"} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand" /></label>
+
+          <div className="sm:col-span-2">
+            <p className="text-sm font-medium text-slate-700">Sale discount</p>
+            <p className="mt-0.5 text-xs text-slate-400">
+              Lowers the price before coupons. Leave it off for no sale. Percent must be 100 or less; a flat amount never takes the price below ₹1.
+            </p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <label className="text-xs text-slate-500">Type
+                <select {...register("discountType")} className={input}>
+                  <option value="none">No discount</option>
+                  <option value="percent">Percent off</option>
+                  <option value="flat">Flat amount off</option>
+                </select>
+              </label>
+              {discountType !== "none" && (
+                <>
+                  <label className="text-xs text-slate-500">Value {discountType === "percent" ? "(%)" : "(₹)"}
+                    <input type="number" inputMode="decimal" {...register("discountValue")} className={input} />
+                  </label>
+                  <label className="text-xs text-slate-500">Starts <span className="text-slate-400">(optional)</span>
+                    <input type="datetime-local" {...register("discountStartsAt")} className={input} />
+                  </label>
+                  <label className="text-xs text-slate-500">Ends <span className="text-slate-400">(optional)</span>
+                    <input type="datetime-local" {...register("discountEndsAt")} className={input} />
+                  </label>
+                </>
+              )}
+            </div>
+          </div>
           <label className="text-sm font-medium text-slate-700 sm:col-span-2">Home page placement <span className="font-normal text-slate-400">(controls which section shows this product)</span><select {...register("homePlacement")} className={input}>
             <option value="none">Not on home page</option>
             <option value="hero">Hero banner</option>
@@ -773,7 +807,7 @@ export default function AdminProducts() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-slate-600">{categoryName(product.category)}</td>
-                    <td className="px-4 py-3 text-slate-600">{rupees(product.price)} <span className="text-xs text-slate-400 line-through">{rupees(product.mrp)}</span></td>
+                    <td className="px-4 py-3 text-slate-600">{rupees(product.price)} <span className="text-xs text-slate-400 line-through">{rupees(product.mrp)}</span>{product.salePrice ? <span className="block text-xs font-medium text-emerald-600">On sale at {rupees(product.salePrice)}</span> : null}</td>
                     <td className="px-4 py-3 text-slate-600">
                       <span className="flex items-center gap-2">
                         {product.stock}

@@ -77,6 +77,12 @@ const productSchema = new mongoose.Schema(
       specialFeatures: [String],
     },
     codEligible: { type: Boolean, default: true },
+    discount: {
+      type: { type: String, enum: ["percent", "flat"], default: null },
+      value: { type: Number, default: 0, min: 0 },
+      startsAt: { type: Date, default: null },
+      endsAt: { type: Date, default: null },
+    },
     homePlacement: {
       type: String,
       enum: ["none", "hero", "featured", "bestseller", "deal"],

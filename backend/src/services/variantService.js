@@ -1,5 +1,6 @@
 const Product = require("../models/productModel");
 const Variant = require("../models/variantModel");
+const pricing = require("../utils/pricing");
 
 const MAX_VARIANTS = 10;
 
@@ -14,21 +15,22 @@ const labelOf = (variant) => {
   return [storage, colour].filter(Boolean).join(" / ") || "Default";
 };
 
-const view = (variant) => ({
-  _id: variant._id,
-  sku: variant.sku,
-  attributes: variant.attributes || {},
-  label: labelOf(variant),
-  mrp: variant.mrp,
-  price: variant.price,
-  discountPercent: variant.mrp
-    ? Math.round(((variant.mrp - variant.price) / variant.mrp) * 100)
-    : 0,
-  stock: variant.stock,
-  images: variant.images || [],
-  isDefault: Boolean(variant.isDefault),
-  status: variant.status,
-});
+const view = (variant, discount = null) => {
+  const price = pricing.effectivePrice(variant.price, discount);
+  return {
+    _id: variant._id,
+    sku: variant.sku,
+    attributes: variant.attributes || {},
+    label: labelOf(variant),
+    mrp: variant.mrp,
+    price,
+    discountPercent: pricing.percentOff(variant.mrp, price),
+    stock: variant.stock,
+    images: variant.images || [],
+    isDefault: Boolean(variant.isDefault),
+    status: variant.status,
+  };
+};
 
 const storageFromName = (product) => {
   const match = String(product.name || "").match(/(\d+)\s*(GB|TB)\s*$/i);
@@ -88,7 +90,7 @@ const syncProduct = async (productId) => {
   return variants;
 };
 
-const attach = async (products) => {
+const attach = async (products, applyDiscount = true) => {
   const list = (Array.isArray(products) ? products : [products]).filter(Boolean);
   if (list.length === 0) return products;
   const rows = await Variant.find({
@@ -99,10 +101,13 @@ const attach = async (products) => {
     .lean();
 
   const grouped = new Map();
+  const discountById = new Map(
+    list.map((product) => [String(product._id), applyDiscount ? product.discount : null]),
+  );
   for (const row of rows) {
     const key = String(row.product);
     if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key).push(view(row));
+    grouped.get(key).push(view(row, discountById.get(key)));
   }
   for (const product of list) product.variants = grouped.get(String(product._id)) || [];
   return products;

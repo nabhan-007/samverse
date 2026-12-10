@@ -82,6 +82,11 @@ export default function ProductCard({ product }) {
           <span className="font-bold text-brand">{rupees(product.price)}</span>
           {product.mrp > product.price && <span className="ml-2 text-xs text-slate-500 line-through">{rupees(product.mrp)}</span>}
         </p>
+        {product.saleEndsAt && (
+          <p className="mt-0.5 text-[11px] font-medium text-rose-600">
+            Offer ends {new Date(product.saleEndsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+          </p>
+        )}
         {product.codEligible && <p className="mt-1 text-[10px] font-medium text-emerald-700">Cash on delivery</p>}
         <div className="mt-auto pt-3">
           {soldOut ? (

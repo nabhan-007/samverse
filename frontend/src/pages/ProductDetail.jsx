@@ -396,6 +396,11 @@ export default function ProductDetail() {
             )}
           </div>
           <p className="mt-1 text-xs text-slate-500">Inclusive of all taxes</p>
+          {product.saleEndsAt && (
+            <p className="mt-1 text-xs font-medium text-rose-600">
+              Offer ends {new Date(product.saleEndsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+            </p>
+          )}
 
           <p className={`mt-5 text-sm font-semibold ${soldOut ? "text-red-600" : stock <= 5 ? "text-amber-700" : "text-emerald-700"}`}>
             {soldOut ? "Out of stock" : stock <= 5 ? `Only ${stock} left in stock` : `In stock · ${stock} available`}
