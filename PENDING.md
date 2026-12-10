@@ -51,13 +51,13 @@ decision says the installed set is enough.
 Moved from `AGENTS.md` (added 30 Nov 2026, after the M16 review). Scope widened
 2 Dec 2026: not just avatars.
 
-- [ ] Every uploaded binary moves out: avatars, product images (M17 needs 3+ per
+- [x] Every uploaded binary moves out: avatars, product images (M17 needs 3+ per
       product), category images, and any future review photo. The DB keeps only
       `{ url, publicId }` - never bytes, never a local path.
-- [ ] Today avatars sit on local disk (`backend/uploads/avatars/`, multer
+- [x] Today avatars sit on local disk (`backend/uploads/avatars/`, multer
       diskStorage, served by Express `/uploads`); product art is inline SVG, so
       avatars are the only real upload to migrate.
-- [ ] Free-tier comparison, checked 2 Dec 2026:
+- [x] Free-tier comparison, checked 2 Dec 2026:
 
   | Provider | Free allowance | Catch |
   | --- | --- | --- |
