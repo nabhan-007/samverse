@@ -1,6 +1,7 @@
 const Cart = require("../models/cartModel");
 const User = require("../models/userModel");
 const Product = require("../models/productModel");
+const variantService = require("./variantService");
 
 const MAX_QTY = 10;
 
@@ -17,10 +18,15 @@ const keyFor = (userId, sessionId) => {
 };
 
 const findCart = (userId, sessionId) =>
-  Cart.findOne(keyFor(userId, sessionId)).populate({
-    path: "items.product",
-    select: "name slug images price mrp stock status",
-  });
+  Cart.findOne(keyFor(userId, sessionId))
+    .populate({
+      path: "items.product",
+      select: "name slug images price mrp stock status",
+    })
+    .populate({
+      path: "items.variant",
+      select: "price mrp stock status attributes isDefault images",
+    });
 
 const ensureCart = async (userId, sessionId) => {
   const key = keyFor(userId, sessionId);
@@ -29,23 +35,45 @@ const ensureCart = async (userId, sessionId) => {
   return Cart.create({ ...key, items: [] });
 };
 
+const itemVariantId = (item) => (item.variant?._id ? String(item.variant._id) : String(item.variant || ""));
+
+const sameLine = (item, productId, variantId) =>
+  String(item.product?._id || item.product) === String(productId) &&
+  itemVariantId(item) === String(variantId || "");
+
+const findLine = (cart, productId, variantId) => {
+  if (variantId) return cart.items.find((item) => sameLine(item, productId, variantId));
+  const matches = cart.items.filter(
+    (item) => String(item.product?._id || item.product) === String(productId),
+  );
+  if (matches.length > 1) fail("Choose which option you want to update", 400);
+  return matches[0];
+};
+
 const cartView = (cart) =>
   cart.items
     .filter((item) => item.product)
     .map((item) => {
       const p = item.product;
+      const v = item.variant;
+      const price = v?.price ?? p.price;
+      const mrp = v?.mrp ?? p.mrp;
+      const stock = v?.stock ?? p.stock;
+      const status = v && v.status !== "active" ? "unlisted" : p.status;
       return {
         productId: p._id,
+        variantId: v?._id || null,
+        variantLabel: v ? variantService.labelOf(v) : "",
         name: p.name,
         slug: p.slug,
-        image: p.images?.[0]?.url || null,
-        mrp: p.mrp,
-        price: p.price,
+        image: v?.images?.[0]?.url || p.images?.[0]?.url || null,
+        mrp,
+        price,
         quantity: item.quantity,
-        status: p.status,
-        stock: p.stock,
-        lineTotal: p.price * item.quantity,
-        available: p.status === "active" && p.stock > 0,
+        status,
+        stock,
+        lineTotal: price * item.quantity,
+        available: status === "active" && stock > 0,
       };
     });
 
@@ -70,23 +98,33 @@ const getCart = async (userId, sessionId) => {
 
 const checkProduct = async (productId) => {
   const product = await Product.findById(productId);
-  if (!product || product.status !== "active") fail("This product is not available", 404);
+  if (!product || product.status !== "active" || product.mergedInto)
+    fail("This product is not available", 404);
   return product;
 };
 
-const addToCart = async (userId, productId, quantity = 1, sessionId) => {
+const addToCart = async (userId, productId, quantity = 1, sessionId, variantId) => {
   const product = await checkProduct(productId);
+  const variant = await variantService.resolve(product._id, variantId);
   const cart = await ensureCart(userId, sessionId);
 
   const wanted = Math.max(Number(quantity) || 1, 1);
-  const existing = cart.items.find(
-    (item) => String(item.product) === String(product._id),
-  );
+  const existing = cart.items.find((item) => {
+    if (String(item.product?._id || item.product) !== String(product._id)) return false;
+    if (!variant) return true;
+    if (!item.variant) return Boolean(variant.isDefault);
+    return itemVariantId(item) === String(variant._id);
+  });
   const current = existing?.quantity || 0;
-  const next = Math.min(current + wanted, Math.min(product.stock, MAX_QTY));
+  const stock = variant ? variant.stock : product.stock;
+  const next = Math.min(current + wanted, Math.min(stock, MAX_QTY));
   if (next <= 0) fail("This product is out of stock", 400);
-  if (existing) existing.quantity = next;
-  else cart.items.push({ product: product._id, quantity: next });
+  if (existing) {
+    existing.quantity = next;
+    if (variant && !existing.variant) existing.variant = variant._id;
+  } else {
+    cart.items.push({ product: product._id, variant: variant?._id || null, quantity: next });
+  }
   await cart.save();
 
   if (userId) {
@@ -97,12 +135,10 @@ const addToCart = async (userId, productId, quantity = 1, sessionId) => {
   return getCart(userId, sessionId);
 };
 
-const setQuantity = async (userId, productId, quantity, sessionId) => {
+const setQuantity = async (userId, productId, quantity, sessionId, variantId) => {
   const cart = await findCart(userId, sessionId);
   if (!cart) fail("Cart is empty", 404);
-  const item = cart.items.find(
-    (entry) => String(entry.product?._id || entry.product) === String(productId),
-  );
+  const item = findLine(cart, productId, variantId);
   if (!item) fail("Product is not in your cart", 404);
 
   const n = Number(quantity);
@@ -110,23 +146,29 @@ const setQuantity = async (userId, productId, quantity, sessionId) => {
   if (n === 0) {
     cart.items.pull(item._id);
   } else {
-    const product = await Product.findById(productId);
-    if (!product || product.status !== "active") fail("This product is not available", 404);
-    const cap = Math.min(product.stock, MAX_QTY);
+    const product = await checkProduct(productId);
+    const variant = item.variant
+      ? await variantService.resolve(product._id, item.variant._id)
+      : item.variant;
+    if (item.variant && !variant) fail("This option is no longer available", 404);
+    const stock = variant ? variant.stock : product.stock;
+    const cap = Math.min(stock, MAX_QTY);
     if (cap <= 0) fail("This product is out of stock", 400);
-    if (n > cap) fail(product.stock <= MAX_QTY ? `Only ${cap} left in stock` : `Only ${MAX_QTY} allowed per order`, 400);
+    if (n > cap)
+      fail(
+        stock <= MAX_QTY ? `Only ${cap} left in stock` : `Only ${MAX_QTY} allowed per order`,
+        400,
+      );
     item.quantity = n;
   }
   await cart.save();
   return getCart(userId, sessionId);
 };
 
-const removeFromCart = async (userId, productId, sessionId) => {
+const removeFromCart = async (userId, productId, sessionId, variantId) => {
   const cart = await findCart(userId, sessionId);
   if (!cart) fail("Cart is empty", 404);
-  const item = cart.items.find(
-    (entry) => String(entry.product?._id || entry.product) === String(productId),
-  );
+  const item = findLine(cart, productId, variantId);
   if (!item) fail("Product is not in your cart", 404);
   cart.items.pull(item._id);
   await cart.save();
@@ -143,7 +185,7 @@ const mergeGuestCart = async (userId, items = [], sessionId) => {
     const id = item?.product || item?.productId || item?._id;
     if (!/^[0-9a-fA-F]{24}$/.test(String(id))) continue;
     try {
-      await addToCart(userId, id, Number(item.quantity) || 1);
+      await addToCart(userId, id, Number(item.quantity) || 1, undefined, item.variantId);
     } catch {
       // an unavailable product simply does not come across
     }

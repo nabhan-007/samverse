@@ -1,5 +1,6 @@
 const Product = require("../models/productModel");
 const Category = require("../models/categoryModel");
+const variantService = require("./variantService");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -31,6 +32,13 @@ const productView = (product) => ({
   rating: product.rating,
   specs: product.specs || {},
   codEligible: product.codEligible !== false,
+  variants: product.variants || [],
+  variantCount: product.variants?.length || 0,
+  priceFrom: (product.variants?.length || 0) > 1,
+  defaultVariantId:
+    product.variants?.find((variant) => variant.isDefault)?._id ||
+    product.variants?.[0]?._id ||
+    null,
   createdAt: product.createdAt,
 });
 
@@ -133,7 +141,11 @@ const listProducts = async (query = {}) => {
     maxPrice,
   } = query;
 
-  const base = { status: "active", category: { $in: await activeCategoryIds() } };
+  const base = {
+    status: "active",
+    mergedInto: null,
+    category: { $in: await activeCategoryIds() },
+  };
   const term = String(search ?? "").trim();
   if (term) base.name = new RegExp(escapeRx(term), "i");
   if (category) {
@@ -209,6 +221,7 @@ const listProducts = async (query = {}) => {
     ]);
   }
   const facets = await buildFacets(base, query);
+  await variantService.attach(products);
 
   return {
     products: products.map(productView),
@@ -224,8 +237,12 @@ const listProducts = async (query = {}) => {
 };
 
 const getProduct = async (id) => {
-  const product = await Product.findById(id).populate("category", "name slug status");
+  let product = await Product.findById(id).populate("category", "name slug status");
   if (!product || product.status === "deleted") fail("Product not found", 404);
+  if (product.mergedInto) {
+    const parent = await Product.findById(product.mergedInto).populate("category", "name slug status");
+    if (parent && parent.status === "active") product = parent;
+  }
   if (product.status === "unlisted" || (product.category && product.category.status !== "active")) {
     const error = new Error(`${product.name} is not available`);
     error.status = 409;
@@ -237,27 +254,29 @@ const getProduct = async (id) => {
     status: "active",
     category: product.category?._id || product.category,
     _id: { $ne: product._id },
+    mergedInto: null,
   })
     .populate("category", "name slug")
     .sort({ createdAt: -1 })
     .limit(4);
+
+  await variantService.attach([product, ...related]);
 
   return { product: productView(product), related: related.map(productView) };
 };
 
 const listHome = async () => {
   const inCategory = { category: { $in: await activeCategoryIds() } };
-  const pick = async (placement, limit) => {
-    const docs = await Product.find({ status: "active", homePlacement: placement, ...inCategory })
+  const pick = async (placement, limit) =>
+    Product.find({ status: "active", homePlacement: placement, mergedInto: null, ...inCategory })
       .populate("category", "name slug")
       .sort({ createdAt: -1 })
       .limit(limit);
-    return docs.map(productView);
-  };
   const now = new Date();
   const dealDocs = await Product.find({
     status: "active",
     homePlacement: "deal",
+    mergedInto: null,
     ...inCategory,
     $or: [{ dealEndsAt: null }, { dealEndsAt: { $gt: now } }],
   }).populate("category", "name slug");
@@ -271,7 +290,15 @@ const listHome = async () => {
   const [hero, featured, bestsellers, categories] = await Promise.all([
     pick("hero", 1), pick("featured", 4), pick("bestseller", 4), listCategories(),
   ]);
-  return { hero: hero[0] || null, featured, bestsellers, deal: dealDocs[0] ? productView(dealDocs[0]) : null, categories };
+  const deal = dealDocs[0] || null;
+  await variantService.attach([...hero, ...featured, ...bestsellers, ...[deal].filter(Boolean)]);
+  return {
+    hero: hero[0] ? productView(hero[0]) : null,
+    featured: featured.map(productView),
+    bestsellers: bestsellers.map(productView),
+    deal: deal ? productView(deal) : null,
+    categories,
+  };
 };
 
 module.exports = { listProducts, listCategories, getProduct, listHome };

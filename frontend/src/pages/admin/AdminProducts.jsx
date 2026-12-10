@@ -175,6 +175,28 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
   const [slots, setSlots] = useState(() =>
     (initial.images || []).map((image) => ({ ...image, kind: "kept" })),
   );
+  const [variantRows, setVariantRows] = useState(() => {
+    const rows = (initial.variants || []).map((variant) => ({
+      _id: variant._id,
+      storage: variant.attributes?.storage || "",
+      colour: variant.attributes?.colour || "",
+      mrp: variant.mrp,
+      price: variant.price,
+      stock: variant.stock,
+    }));
+    return rows.length
+      ? rows
+      : [{ storage: "", colour: "", mrp: initial.mrp ?? "", price: initial.price ?? "", stock: initial.stock ?? "" }];
+  });
+  const setVariant = (index, key, value) =>
+    setVariantRows((rows) => rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
+  const addVariant = () =>
+    setVariantRows((rows) => [
+      ...rows,
+      { storage: "", colour: "", mrp: rows[0]?.mrp ?? "", price: rows[0]?.price ?? "", stock: 0 },
+    ]);
+  const removeVariant = (index) =>
+    setVariantRows((rows) => (rows.length === 1 ? rows : rows.filter((_, i) => i !== index)));
   const [queue, setQueue] = useState([]);
   const [dragIndex, setDragIndex] = useState(null);
   const [hoverIndex, setHoverIndex] = useState(null);
@@ -295,7 +317,7 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
     data.append("specs", JSON.stringify(specs));
     slots.filter((slot) => slot.kind === "fresh").forEach((slot) => data.append("images", slot.file, slot.file.name));
 
-    const result = await onSave(data);
+    const result = await onSave(data, variantRows);
     if (result && !result.ok) {
       Object.entries(result.errors || {}).forEach(([field, message]) => {
         if (field === "specs") setError(message);
@@ -323,6 +345,33 @@ function ProductForm({ initial, categories, busy, onSave, onClose }) {
           <label className="text-sm font-medium text-slate-700">MRP<input type="number" inputMode="decimal" {...register("mrp", MRP_RULE)} aria-invalid={!!errors.mrp} className={input} />{fieldError("mrp")}</label>
           <label className="text-sm font-medium text-slate-700">Selling price<input type="number" inputMode="decimal" {...register("price", PRICE_RULE)} aria-invalid={!!errors.price} className={input} />{fieldError("price")}</label>
           <label className="text-sm font-medium text-slate-700">Stock<input type="number" inputMode="numeric" {...register("stock", STOCK_RULE)} aria-invalid={!!errors.stock} className={input} />{fieldError("stock")}</label>
+
+          <div className="sm:col-span-2">
+            <div className="flex items-baseline justify-between">
+              <p className="text-sm font-medium text-slate-700">Options</p>
+              <button type="button" onClick={addVariant} className="text-xs font-semibold text-brand hover:underline">+ Add option</button>
+            </div>
+            <p className="mt-0.5 text-xs text-slate-400">
+              Storage or colour rows a shopper picks from. Leave one row for a single-option product. With more than one, the price shown on cards becomes the cheapest option and stock becomes the total.
+            </p>
+            <div className="mt-2 space-y-2">
+              {variantRows.map((row, index) => (
+                <div key={row._id || index} className="rounded-xl border border-slate-200 p-2.5">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                    <label className="text-xs text-slate-500">Storage<input value={row.storage} onChange={(e) => setVariant(index, "storage", e.target.value)} placeholder="256GB" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                    <label className="text-xs text-slate-500">Colour<input value={row.colour} onChange={(e) => setVariant(index, "colour", e.target.value)} placeholder="Titanium" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                    <label className="text-xs text-slate-500">MRP<input type="number" inputMode="decimal" value={row.mrp} onChange={(e) => setVariant(index, "mrp", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                    <label className="text-xs text-slate-500">Price<input type="number" inputMode="decimal" value={row.price} onChange={(e) => setVariant(index, "price", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                    <label className="text-xs text-slate-500">Stock<input type="number" inputMode="numeric" value={row.stock} onChange={(e) => setVariant(index, "stock", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                  </div>
+                  {variantRows.length > 1 && (
+                    <button type="button" onClick={() => removeVariant(index)} className="mt-2 text-xs font-semibold text-red-600">Remove this option</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
           <label className="text-sm font-medium text-slate-700">Highlights <span className="font-normal text-slate-400">(one per line)</span><textarea {...register("highlights")} rows={3} placeholder={"Galaxy AI\nAMOLED display"} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand" /></label>
           <label className="text-sm font-medium text-slate-700 sm:col-span-2">Home page placement <span className="font-normal text-slate-400">(controls which section shows this product)</span><select {...register("homePlacement")} className={input}>
             <option value="none">Not on home page</option>
@@ -569,26 +618,34 @@ export default function AdminProducts() {
   };
   const categoryName = (id) => categories.find((c) => c._id === id)?.name || "No category";
 
-  const save = async (data) => {
+  const save = async (data, variantRows) => {
     setBusy(true);
     setError("");
     setNotice("");
     try {
+      let saved;
       if (editing._id) {
-        await adminApi.patch(`/admin/products/${editing._id}`, data);
-        setNotice("Product updated");
+        const response = await adminApi.patch(`/admin/products/${editing._id}`, data);
+        saved = response.data.product;
       } else {
-        await adminApi.post("/admin/products", data);
-        setNotice("Product created");
+        const response = await adminApi.post("/admin/products", data);
+        saved = response.data.product;
         setPage(1);
       }
+      const rows = (variantRows || []).filter(
+        (row) => String(row.mrp).trim() !== "" && String(row.price).trim() !== "",
+      );
+      if (saved?._id && rows.length > 0) {
+        await adminApi.patch(`/admin/products/${saved._id}/variants`, { variants: rows });
+      }
+      setNotice(editing._id ? "Product updated" : "Product created");
       setEditing(null);
       reload();
       return { ok: true };
     } catch (err) {
       const errors = err.response?.data?.errors;
       const message = err.response?.data?.message || "Could not save";
-      if (!errors) setError(message);
+      setError(message);
       return { ok: false, errors, message };
     } finally {
       setBusy(false);

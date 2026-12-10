@@ -3,6 +3,8 @@ const Coupon = require("../models/couponModel");
 const CouponUse = require("../models/couponUseModel");
 const Cart = require("../models/cartModel");
 const Product = require("../models/productModel");
+const Variant = require("../models/variantModel");
+const variantService = require("./variantService");
 const Address = require("../models/addressModel");
 const Order = require("../models/orderModel");
 
@@ -137,21 +139,38 @@ const toggle = async (id) => {
 };
 
 const cartLines = async (userId) => {
-  const cart = await Cart.findOne({ user: userId }).populate({
-    path: "items.product",
-    select: "name images price mrp stock status category",
-  });
+  const cart = await Cart.findOne({ user: userId })
+    .populate({
+      path: "items.product",
+      select: "name images price mrp stock status category",
+    })
+    .populate({
+      path: "items.variant",
+      select: "price mrp stock status attributes isDefault",
+    });
   const lines = (cart?.items || [])
-    .filter((line) => line.product && line.product.status === "active")
-    .map((line) => ({
-      productId: line.product._id,
-      name: line.product.name,
-      category: line.product.category,
-      price: line.product.price,
-      stock: line.product.stock,
-      quantity: line.quantity,
-      lineTotal: line.product.price * line.quantity,
-    }));
+    .filter(
+      (line) =>
+        line.product &&
+        line.product.status === "active" &&
+        (!line.variant || line.variant.status === "active"),
+    )
+    .map((line) => {
+      const variant = line.variant;
+      const price = variant?.price ?? line.product.price;
+      const label = variant ? variantService.labelOf(variant) : "";
+      return {
+        productId: line.product._id,
+        variantId: variant?._id || null,
+        variantLabel: label,
+        name: label ? `${line.product.name} (${label})` : line.product.name,
+        category: line.product.category,
+        price,
+        stock: variant?.stock ?? line.product.stock,
+        quantity: line.quantity,
+        lineTotal: price * line.quantity,
+      };
+    });
   if (lines.length === 0) fail("Your cart is empty", 400);
   const oversold = lines.find((line) => line.quantity > line.stock);
   if (oversold) fail(`${oversold.name} has only ${oversold.stock} left`, 400);
@@ -254,6 +273,26 @@ const checkout = async (userId, body) => {
 
   try {
     for (const line of result.items) {
+      if (line.variantId) {
+        const variant = await Variant.findOneAndUpdate(
+          { _id: line.variantId, stock: { $gte: line.quantity } },
+          { $inc: { stock: -line.quantity } },
+          { returnDocument: "after" },
+        );
+        if (!variant) fail(`${line.name} is out of stock`, 400);
+        const product = await Product.findOneAndUpdate(
+          { _id: line.productId, stock: { $gte: line.quantity } },
+          { $inc: { stock: -line.quantity } },
+          { returnDocument: "after" },
+        );
+        if (!product) {
+          await Variant.findByIdAndUpdate(line.variantId, { $inc: { stock: line.quantity } });
+          fail(`${line.name} is out of stock`, 400);
+        }
+        reservedLines.push(line);
+        continue;
+      }
+
       const updated = await Product.findOneAndUpdate(
         { _id: line.productId, stock: { $gte: line.quantity } },
         { $inc: { stock: -line.quantity } },
@@ -302,6 +341,8 @@ const checkout = async (userId, body) => {
       user: userId,
       items: result.items.map((line) => ({
         product: line.productId,
+        variant: line.variantId,
+        variantLabel: line.variantLabel,
         name: line.name,
         price: line.price,
         quantity: line.quantity,
@@ -323,6 +364,11 @@ const checkout = async (userId, body) => {
       await Coupon.findByIdAndUpdate(couponId, { $inc: { usedCount: -1 } }).catch(() => {});
     }
     for (const line of [...reservedLines].reverse()) {
+      if (line.variantId) {
+        await Variant.findByIdAndUpdate(line.variantId, {
+          $inc: { stock: line.quantity },
+        }).catch(() => {});
+      }
       await Product.findByIdAndUpdate(line.productId, { $inc: { stock: line.quantity } }).catch(() => {});
     }
     throw error;
@@ -358,6 +404,8 @@ const orderView = (order) => ({
   orderRef: order.orderRef,
   items: order.items.map((line) => ({
     productId: line.product,
+    variantId: line.variant || null,
+    variantLabel: line.variantLabel || "",
     name: line.name,
     price: line.price,
     quantity: line.quantity,

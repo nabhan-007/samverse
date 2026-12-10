@@ -6,10 +6,14 @@ import { rupees } from "../utils/money";
 
 export default function ProductCard({ product }) {
   const navigate = useNavigate();
-  const { user, cartQtyById, wishlistIds, addToCart, changeQuantity, toggleWishlist } = useShop();
+  const { user, cartItems, wishlistIds, addToCart, changeQuantity, toggleWishlist } = useShop();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const qty = cartQtyById[String(product._id)] || 0;
+  const defaultVariant = product.defaultVariantId ? String(product.defaultVariantId) : "";
+  const qty = cartItems.reduce((sum, item) => {
+    if (String(item.productId) !== String(product._id)) return sum;
+    return (item.variantId || defaultVariant) === defaultVariant ? sum + item.quantity : sum;
+  }, 0);
   const saved = wishlistIds.includes(String(product._id));
   const soldOut = product.stock === 0;
 
@@ -74,6 +78,7 @@ export default function ProductCard({ product }) {
           <p className="mt-1 text-xs text-slate-500">★ {product.rating.average} ({product.rating.count})</p>
         )}
         <p className="mt-1.5 text-sm">
+          {product.priceFrom && <span className="text-xs font-medium text-slate-500">From </span>}
           <span className="font-bold text-brand">{rupees(product.price)}</span>
           {product.mrp > product.price && <span className="ml-2 text-xs text-slate-500 line-through">{rupees(product.mrp)}</span>}
         </p>
@@ -85,12 +90,12 @@ export default function ProductCard({ product }) {
             </button>
           ) : qty > 0 ? (
             <div className="flex h-12 items-center justify-between rounded-lg border border-brand/40 bg-brand/5 px-1">
-              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty - 1))} aria-label={`Decrease quantity of ${product.name}`} className="grid h-11 w-12 place-items-center rounded-md text-xl font-bold text-brand disabled:opacity-40">−</button>
+              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty - 1, product.defaultVariantId))} aria-label={`Decrease quantity of ${product.name}`} className="grid h-11 w-12 place-items-center rounded-md text-xl font-bold text-brand disabled:opacity-40">−</button>
               <span className="text-sm font-bold text-ink" aria-label={`${qty} in cart`}>{qty} in cart</span>
-              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty + 1))} aria-label={`Increase quantity of ${product.name}`} className="grid h-11 w-12 place-items-center rounded-md text-xl font-bold text-brand disabled:opacity-40">+</button>
+              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty + 1, product.defaultVariantId))} aria-label={`Increase quantity of ${product.name}`} className="grid h-11 w-12 place-items-center rounded-md text-xl font-bold text-brand disabled:opacity-40">+</button>
             </div>
           ) : (
-            <button type="button" disabled={busy} onClick={(e) => run(e, () => addToCart(product, 1))} className="h-11 w-full rounded-lg bg-brand text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={(e) => run(e, () => addToCart(product, 1, product.defaultVariantId))} className="h-11 w-full rounded-lg bg-brand text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-50">
               Add to cart
             </button>
           )}

@@ -57,7 +57,20 @@ export default function Cart() {
           stored.map(async (item) => {
             try {
               const { data } = await api.get(`/products/${item.product}`);
-              return { ...data.product, quantity: item.quantity, available: data.product.stock > 0 };
+              const product = data.product;
+              const variant =
+                (product.variants || []).find((v) => String(v._id) === String(item.variantId)) || null;
+              return {
+                ...product,
+                price: variant?.price ?? product.price,
+                mrp: variant?.mrp ?? product.mrp,
+                stock: variant?.stock ?? product.stock,
+                images: variant?.images?.length ? variant.images : product.images,
+                variantId: item.variantId || null,
+                variantLabel: variant?.label || "",
+                quantity: item.quantity,
+                available: product.stock > 0 && (!variant || variant.status === "active"),
+              };
             } catch {
               return null;
             }
@@ -82,18 +95,22 @@ export default function Cart() {
     };
   }, [load]);
 
-  const changeQty = async (id, delta) => {
+  const changeQty = async (id, delta, variantId) => {
     const list = user ? items : guest;
-    const item = list.find((x) => (x.productId || x._id) === id);
+    const item = list.find(
+      (x) =>
+        String(x.productId || x._id) === String(id) &&
+        String(x.variantId || "") === String(variantId || ""),
+    );
     if (!item) return;
     try {
       if (user) {
-        const data = await setQuantity(id, item.quantity + delta);
+        const data = await setQuantity(id, item.quantity + delta, variantId);
         setItems(data.items);
       } else {
         const next = item.quantity + delta;
-        if (next <= 0) await removeGuestItem(id);
-        else await setGuestQuantity(id, next);
+        if (next <= 0) await removeGuestItem(id, variantId);
+        else await setGuestQuantity(id, next, variantId);
         await load();
       }
       setQuote(null);
@@ -103,13 +120,13 @@ export default function Cart() {
     }
   };
 
-  const drop = async (id) => {
+  const drop = async (id, variantId) => {
     try {
       if (user) {
-        const data = await removeFromCart(id);
+        const data = await removeFromCart(id, variantId);
         setItems(data.items);
       } else {
-        await removeGuestItem(id);
+        await removeGuestItem(id, variantId);
         await load();
       }
       setQuote(null);
@@ -220,7 +237,7 @@ export default function Cart() {
           {receipt.items?.length > 0 && (
             <div className="mt-5 space-y-3">
               {receipt.items.map((item) => (
-                <div key={item.productId} className="flex items-baseline justify-between gap-4 text-sm">
+                <div key={`${item.productId}-${item.variantId || ""}`} className="flex items-baseline justify-between gap-4 text-sm">
                   <span className="text-slate-700">{item.name} <span className="text-slate-400">× {item.quantity}</span></span>
                   <span className="font-medium text-ink">{rupees(item.lineTotal)}</span>
                 </div>
@@ -281,24 +298,28 @@ export default function Cart() {
       ) : (
         <div className="mt-6 grid gap-6 md:grid-cols-[1fr_340px]">
           <div className="min-w-0 space-y-3">
-            {shown.map((item) => (
-              <div key={item.productId || item._id} className="flex gap-4 rounded-2xl border border-slate-200/80 bg-white p-4">
+            {shown.map((item) => {
+              const lineKey = `${item.productId || item._id}-${item.variantId || ""}`;
+              return (
+              <div key={lineKey} className="flex gap-4 rounded-2xl border border-slate-200/80 bg-white p-4">
                 <img src={assetUrl(item.image || item.images?.[0]?.url)} alt={item.name} className="h-24 w-24 shrink-0 rounded-xl border border-slate-100 bg-white object-contain p-1" />
                 <div className="min-w-0 flex-1">
                   <Link to={`/products/${item.productId || item._id}`} className="truncate text-sm font-semibold text-ink hover:text-brand">{item.name}</Link>
+                  {item.variantLabel && <p className="mt-0.5 text-xs text-slate-500">{item.variantLabel}</p>}
                   <p className="mt-0.5 text-sm font-bold text-brand">{rupees(item.price)}</p>
                   {item.available === false && <p className="mt-1 text-xs font-semibold text-red-600">Unavailable. Cannot be purchased.</p>}
                 </div>
                 <div className="flex flex-col items-end justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <button onClick={() => changeQty(item.productId || item._id, -1)} aria-label="Decrease quantity" className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 text-xl font-bold">−</button>
+                    <button onClick={() => changeQty(item.productId || item._id, -1, item.variantId)} aria-label="Decrease quantity" className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 text-xl font-bold">−</button>
                     <span className="w-8 text-center text-base font-semibold">{item.quantity}</span>
-                    <button onClick={() => changeQty(item.productId || item._id, 1)} aria-label="Increase quantity" className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 text-xl font-bold">+</button>
+                    <button onClick={() => changeQty(item.productId || item._id, 1, item.variantId)} aria-label="Increase quantity" className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 text-xl font-bold">+</button>
                   </div>
-                  <button onClick={() => drop(item.productId || item._id)} className="py-1 text-sm font-semibold text-red-600">Remove</button>
+                  <button onClick={() => drop(item.productId || item._id, item.variantId)} className="py-1 text-sm font-semibold text-red-600">Remove</button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           <aside className="h-fit min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5">

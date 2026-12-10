@@ -4,6 +4,7 @@ const path = require("path");
 const mongoose = require("mongoose");
 const Category = require("../models/categoryModel");
 const Product = require("../models/productModel");
+const variantService = require("../services/variantService");
 
 const ASSETS = path.join(__dirname, "../../seed-assets/products");
 const SERVED = path.join(__dirname, "../../uploads/products/seed");
@@ -48,7 +49,10 @@ const CATEGORIES = [
       images.push(image);
     }
 
-    await Product.findOneAndUpdate(
+    const merged = await Product.findOne({ slug: item.slug }).select("mergedInto");
+    if (merged?.mergedInto) continue;
+
+    const product = await Product.findOneAndUpdate(
       { slug: item.slug },
       {
         $set: {
@@ -69,14 +73,20 @@ const CATEGORIES = [
           status: "active",
         },
       },
-      { upsert: true },
+      { upsert: true, new: true },
     );
+    if (Array.isArray(item.variants) && item.variants.length) {
+      await variantService.replaceVariants(product._id, item.variants);
+    } else {
+      await variantService.ensureDefault(product);
+      await variantService.syncProduct(product._id);
+    }
     count += 1;
   }
 
   const slugs = manifest.map((item) => item.slug);
   await Product.updateMany(
-    { slug: { $nin: slugs }, status: { $ne: "deleted" }, "images.publicId": { $regex: /^seed-/ } },
+    { slug: { $nin: slugs }, status: { $ne: "deleted" }, mergedInto: null, "images.publicId": { $regex: /^seed-/ } },
     { $set: { status: "deleted" } },
   );
 

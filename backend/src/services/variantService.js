@@ -1,0 +1,241 @@
+const Product = require("../models/productModel");
+const Variant = require("../models/variantModel");
+
+const MAX_VARIANTS = 10;
+
+const fail = (message, status) => {
+  const error = new Error(message);
+  error.status = status;
+  throw error;
+};
+
+const labelOf = (variant) => {
+  const { storage = "", colour = "" } = variant.attributes || {};
+  return [storage, colour].filter(Boolean).join(" / ") || "Default";
+};
+
+const view = (variant) => ({
+  _id: variant._id,
+  sku: variant.sku,
+  attributes: variant.attributes || {},
+  label: labelOf(variant),
+  mrp: variant.mrp,
+  price: variant.price,
+  discountPercent: variant.mrp
+    ? Math.round(((variant.mrp - variant.price) / variant.mrp) * 100)
+    : 0,
+  stock: variant.stock,
+  images: variant.images || [],
+  isDefault: Boolean(variant.isDefault),
+  status: variant.status,
+});
+
+const storageFromName = (product) => {
+  const match = String(product.name || "").match(/(\d+)\s*(GB|TB)\s*$/i);
+  if (match) return `${match[1]}${match[2].toUpperCase()}`;
+  const first = product.specs?.storageGB?.[0];
+  return first ? `${first}GB` : "";
+};
+
+const skuFor = (product, storage, fallback) =>
+  `sv-${product.slug}-${storage || fallback}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+const ensureDefault = async (product) => {
+  const existing = await Variant.findOne({ product: product._id }).sort({ createdAt: 1 });
+  if (existing) return existing;
+  const storage = storageFromName(product);
+  return Variant.create({
+    product: product._id,
+    sku: skuFor(product, storage, "default"),
+    attributes: { storage },
+    mrp: product.mrp,
+    price: product.price,
+    stock: product.stock,
+    images: product.images,
+    isDefault: true,
+  });
+};
+
+// Product.price, mrp and stock mirror the active variants: cheapest price,
+// its MRP, and total stock. Sorting and stock badges read those fields.
+const syncProduct = async (productId) => {
+  const variants = await Variant.find({ product: productId, status: "active" }).sort({
+    price: 1,
+    createdAt: 1,
+  });
+  if (variants.length === 0) return null;
+
+  const cheapest = variants[0];
+  await Variant.updateMany(
+    { product: productId, _id: { $ne: cheapest._id } },
+    { $set: { isDefault: false } },
+  );
+  if (!cheapest.isDefault) {
+    cheapest.isDefault = true;
+    await cheapest.save();
+  }
+
+  await Product.findByIdAndUpdate(productId, {
+    $set: {
+      price: cheapest.price,
+      mrp: cheapest.mrp,
+      stock: variants.reduce((sum, variant) => sum + variant.stock, 0),
+    },
+  });
+  return variants;
+};
+
+const attach = async (products) => {
+  const list = (Array.isArray(products) ? products : [products]).filter(Boolean);
+  if (list.length === 0) return products;
+  const rows = await Variant.find({
+    product: { $in: list.map((product) => product._id) },
+    status: "active",
+  })
+    .sort({ price: 1, createdAt: 1 })
+    .lean();
+
+  const grouped = new Map();
+  for (const row of rows) {
+    const key = String(row.product);
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(view(row));
+  }
+  for (const product of list) product.variants = grouped.get(String(product._id)) || [];
+  return products;
+};
+
+const resolve = async (productId, variantId) => {
+  const variants = await Variant.find({ product: productId, status: "active" }).sort({
+    price: 1,
+    createdAt: 1,
+  });
+  if (variants.length === 0) return null;
+  if (!variantId) return variants.find((variant) => variant.isDefault) || variants[0];
+  const found = variants.find((variant) => String(variant._id) === String(variantId));
+  if (!found) fail("Choose an available option for this product", 404);
+  return found;
+};
+
+const cleanText = (value, max = 40) => String(value ?? "").trim().slice(0, max);
+
+const rowNumber = (value, field) => {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) fail(`${field} must be zero or more`, 400);
+  return number;
+};
+
+const replaceVariants = async (productId, rows) => {
+  if (!Array.isArray(rows) || rows.length === 0) fail("A product needs at least one option", 400);
+  if (rows.length > MAX_VARIANTS) fail(`A product can have at most ${MAX_VARIANTS} options`, 400);
+
+  const product = await Product.findById(productId);
+  if (!product) fail("Product not found", 404);
+
+  const cleaned = rows.map((row) => {
+    const storage = cleanText(row.storage).toUpperCase();
+    const colour = cleanText(row.colour);
+    const mrp = rowNumber(row.mrp, "MRP");
+    const price = rowNumber(row.price, "Selling price");
+    const stock = rowNumber(row.stock, "Stock");
+    if (mrp <= 0) fail("MRP must be greater than zero", 400);
+    if (price <= 0) fail("Selling price must be greater than zero", 400);
+    if (price > mrp) fail("Selling price cannot be greater than MRP", 400);
+    if (!Number.isInteger(stock)) fail("Stock must be a whole number", 400);
+    return { _id: row._id ? String(row._id) : null, storage, colour, mrp, price, stock };
+  });
+
+  const seen = new Set();
+  for (const row of cleaned) {
+    const key = `${row.storage}|${row.colour}`.toLowerCase();
+    if (seen.has(key)) fail("Each option needs a unique storage or colour", 400);
+    seen.add(key);
+  }
+
+  const existing = await Variant.find({ product: productId });
+  const byId = new Map(existing.map((variant) => [String(variant._id), variant]));
+  const kept = new Set();
+
+  for (const row of cleaned) {
+    let variant = row._id ? byId.get(row._id) : null;
+    if (row._id && !variant) fail("One of the options no longer exists", 404);
+    if (!variant) {
+      variant = existing.find(
+        (candidate) =>
+          candidate.attributes?.storage === row.storage &&
+          candidate.attributes?.colour === row.colour,
+      );
+    }
+    if (variant) {
+      variant.attributes = { storage: row.storage, colour: row.colour };
+      variant.mrp = row.mrp;
+      variant.price = row.price;
+      variant.stock = row.stock;
+      variant.status = "active";
+      if (variant.images.length === 0) variant.images = product.images;
+      await variant.save();
+    } else {
+      variant = await Variant.create({
+        product: productId,
+        sku: skuFor(product, row.storage || row.colour, `v${existing.length + kept.size + 1}`),
+        attributes: { storage: row.storage, colour: row.colour },
+        mrp: row.mrp,
+        price: row.price,
+        stock: row.stock,
+        images: product.images,
+      });
+    }
+    kept.add(String(variant._id));
+  }
+
+  for (const variant of existing) {
+    if (kept.has(String(variant._id))) continue;
+    variant.status = "unlisted";
+    variant.isDefault = false;
+    await variant.save();
+  }
+
+  const active = await syncProduct(productId);
+  return (active || []).map(view);
+};
+
+const applyProductFields = async (product) => {
+  const variants = await Variant.find({ product: product._id, status: "active" }).sort({
+    price: 1,
+    createdAt: 1,
+  });
+  if (variants.length === 0) return ensureDefault(product);
+  if (variants.length > 1) return null;
+  const [variant] = variants;
+  variant.mrp = product.mrp;
+  variant.price = product.price;
+  variant.stock = product.stock;
+  if (variant.images.length === 0) variant.images = product.images;
+  await variant.save();
+  return variant;
+};
+
+const adminView = async (productId) => {
+  const rows = await Variant.find({ product: productId, status: "active" }).sort({
+    price: 1,
+    createdAt: 1,
+  });
+  return rows.map((row) => ({ ...view(row), stock: row.stock }));
+};
+
+module.exports = {
+  MAX_VARIANTS,
+  labelOf,
+  view,
+  storageFromName,
+  ensureDefault,
+  syncProduct,
+  attach,
+  resolve,
+  replaceVariants,
+  applyProductFields,
+  adminView,
+};

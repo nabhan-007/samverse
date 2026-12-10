@@ -10,7 +10,9 @@
     "seed:catalog": "node src/utils/seedCatalog.js",
     "seed:coupons": "node src/utils/seedCoupons.js",
     "migrate:r2": "node src/utils/migrateImagesToR2.js",
-    "migrate:r2:apply": "node src/utils/migrateImagesToR2.js --apply"
+    "migrate:r2:apply": "node src/utils/migrateImagesToR2.js --apply",
+    "migrate:variants": "node src/utils/migrateVariants.js",
+    "migrate:variants:apply": "node src/utils/migrateVariants.js --apply"
   },
   "license": "ISC",
   "type": "commonjs",

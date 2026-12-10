@@ -3,7 +3,7 @@
 Project backlog. Global agent tasks stay in `~/.config/opencode/AGENTS.md`;
 anything about Samverse lives here.
 
-Updated 9 Dec 2026.
+Updated 10 Dec 2026.
 
 ## Module 18 plan
 
@@ -211,20 +211,47 @@ model with a variant picker. Colour swatches change the photo but not the price;
 RAM/ROM options change the price and are expected to. A colour that is a special
 edition with a real price change is the only case that gets its own product row.
 
-- [ ] Add a `Variant` model: `product`, `sku`, `attributes` (e.g. colour and
+- [x] Add a `Variant` model: `product`, `sku`, `attributes` (e.g. colour and
       storage), `mrp`, `price`, `stock`, `images`, `status`.
-- [ ] Keep the first variant as the default so existing products and cart lines
+- [x] Keep the first variant as the default so existing products and cart lines
       keep working; migrate the 59 seeded products into one variant each, then
       merge the storage/size rows into their parent model.
-- [ ] Cart line gains `variantId`; stock decrement and coupon product/category
+- [x] Cart line gains `variantId`; stock decrement and coupon product/category
       scope follow the variant's parent product.
-- [ ] Detail page gets a variant picker that swaps gallery and price; the
+- [x] Detail page gets a variant picker that swaps gallery and price; the
       listing shows the lowest variant price as "From ₹x".
-- [ ] Decide whether `Product.price`, `stock` and `images` stay as denormalised
+- [x] Decide whether `Product.price`, `stock` and `images` stay as denormalised
       display fields or are derived from variants on read.
 
 Done when: two variants of one product hold different prices and stock, and
 adding either to the cart decrements the right row.
+
+10 Dec: shipped as `variantModel` + `variantService`. `Variant` has storage and
+colour attributes, per-variant MRP/price/stock/images and an `isDefault` flag.
+`Product.price`/`mrp`/`stock` stay as denormalised display fields, synced to
+cheapest active variant and summed stock after every variant or product write,
+so sorting, filters and the low-stock card read one place.
+
+`migrate:variants` created one default variant for all 60 products and merged
+the 12 storage groups (24 rows) into parent models with two options each; merged
+siblings are `unlisted` with `mergedInto`, never deleted, and their cart lines,
+reviews and home placements were repointed. Seeded manifest went 59 → 47 rows
+with a `variants[]` block, and a rerun updates options in place instead of
+duplicating them.
+
+Cart lines carry `variant` and every cart route takes `variantId`; guest carts
+store it too. Checkout reserves and rolls back variant stock alongside product
+stock, order items snapshot `variantLabel`, and coupons still scope to the
+parent product/category. Detail page picker swaps price, stock, gallery (when a
+variant has its own images) and cart line; cards show "From ₹x" on multi-option
+models and their stepper only edits the default option. Admin product form has
+an Options editor (storage, colour, MRP, price, stock, add/remove rows);
+`PATCH /admin/products/:id/variants` replaces rows and unlists removed ones.
+
+Backend tests 22/22 including "two options of one product keep their own stock
+and cart line". Verified headful at 1280 and 390: picker swaps ₹1,49,999 ↔
+₹1,64,999 with stock 5 ↔ 3, both lines sit in one cart with separate totals,
+admin save moved total stock 8 → 9 and back, no horizontal overflow.
 
 ## 10. `couponuses` collection — reviewed 7 Dec, keep it
 
@@ -298,8 +325,8 @@ double-count one of them.
       against the current cart/address; the cart modal lists applicable coupons
       first (with computed saving and one-tap apply), then ineligible ones with
       reasons.
-- [ ] Not yet used: `expiresAt`, abandoned-cart analysis, and variant ids inside
-      `items[]` — those arrive with the variants work in #9.
+- [ ] Not yet used: `expiresAt` and abandoned-cart analysis. Variant ids inside
+      `items[]` shipped with #9.
 
 ## 15. Audit pass — 7 Dec
 

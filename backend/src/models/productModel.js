@@ -48,6 +48,12 @@ const productSchema = new mongoose.Schema(
       default: "active",
       index: true,
     },
+    mergedInto: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+      default: null,
+      index: true,
+    },
     specs: {
       displaySize: Number,
       displayType: String,

@@ -1,6 +1,7 @@
 const Product = require("../models/productModel");
 const Category = require("../models/categoryModel");
 const imageStore = require("../utils/imageStore");
+const variantService = require("./variantService");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -33,6 +34,9 @@ const productView = (product) => ({
   specs: product.specs || {},
   rating: product.rating,
   status: product.status,
+  variants: product.variants || [],
+  variantCount: product.variants?.length || 0,
+  priceFrom: (product.variants?.length || 0) > 1,
   codEligible: product.codEligible !== false,
   homePlacement: product.homePlacement || "none",
   dealEndsAt: product.dealEndsAt || null,
@@ -133,7 +137,7 @@ const discard = (images) =>
   Promise.all(images.map((image) => imageStore.remove(image.publicId).catch(() => {})));
 
 const listProducts = async ({ search = "", page = 1, limit = 10, status = "active", category = "", stockMode = "" } = {}) => {
-  const filter = {};
+  const filter = { mergedInto: null };
   if (status !== "all") filter.status = status === "deleted" ? "deleted" : "active";
 
   const term = String(search ?? "").trim();
@@ -155,6 +159,8 @@ const listProducts = async ({ search = "", page = 1, limit = 10, status = "activ
     Product.find({ status: "active", homePlacement: "deal" }).select("name dealEndsAt").sort({ dealEndsAt: 1, createdAt: -1 }),
     Product.find({ status: "active", stock: { $lte: 5 } }).select("name stock").sort({ stock: 1, name: 1 }).limit(6),
   ]);
+
+  await variantService.attach(products);
 
   return {
     products: products.map(productView),
@@ -199,6 +205,8 @@ const createProduct = async (body, files) => {
     homePlacement: PLACEMENTS.includes(body.homePlacement) ? body.homePlacement : "none",
     dealEndsAt: PLACEMENTS.includes(body.homePlacement) && body.homePlacement === "deal" ? parseDealEndsAt(body.dealEndsAt) : null,
   });
+  await variantService.ensureDefault(product);
+  await variantService.attach(product);
   return productView(product);
 };
 
@@ -241,8 +249,13 @@ const updateProduct = async (id, body, files) => {
   product.dealEndsAt = product.homePlacement === "deal" ? parseDealEndsAt(body.dealEndsAt) : null;
   await product.save();
 
+  await variantService.applyProductFields(product);
+  await variantService.syncProduct(product._id);
+  const fresh = await Product.findById(product._id);
+  await variantService.attach(fresh);
+
   await Promise.all(removed.map((publicId) => imageStore.remove(publicId).catch(() => {})));
-  return productView(product);
+  return productView(fresh);
 };
 
 const setStatus = async (id, status) => {
@@ -251,13 +264,17 @@ const setStatus = async (id, status) => {
   if (!product) fail("Product not found", 404);
   product.status = status;
   await product.save();
+  await variantService.attach(product);
   return productView(product);
 };
+
+const replaceVariants = async (id, rows) => variantService.replaceVariants(id, rows);
 
 module.exports = {
   listProducts,
   createProduct,
   updateProduct,
+  replaceVariants,
   setStatus,
   deleteProduct: (id) => setStatus(id, "deleted"),
   restoreProduct: (id) => setStatus(id, "active"),

@@ -21,6 +21,7 @@ export const getGuestCart = async () => {
     const { data } = await api.get("/cart", config());
     return (data.data.items || []).map((item) => ({
       product: item.productId,
+      variantId: item.variantId || null,
       quantity: item.quantity,
     }));
   } catch {
@@ -28,18 +29,29 @@ export const getGuestCart = async () => {
   }
 };
 
-export const addGuestItem = async (product) => {
-  const { data } = await api.post(`/cart/${product._id}`, { quantity: 1 }, config());
+export const addGuestItem = async (product, variantId) => {
+  const { data } = await api.post(
+    `/cart/${product._id}`,
+    { quantity: 1, variantId },
+    config(),
+  );
   return data.data.items || [];
 };
 
-export const setGuestQuantity = async (productId, quantity) => {
-  const { data } = await api.patch(`/cart/${productId}`, { quantity }, config());
+export const setGuestQuantity = async (productId, quantity, variantId) => {
+  const { data } = await api.patch(
+    `/cart/${productId}`,
+    { quantity, variantId },
+    config(),
+  );
   return data.data.items || [];
 };
 
-export const removeGuestItem = async (productId) => {
-  const { data } = await api.delete(`/cart/${productId}`, config());
+export const removeGuestItem = async (productId, variantId) => {
+  const { data } = await api.delete(`/cart/${productId}`, {
+    ...config(),
+    params: { variantId },
+  });
   return data.data.items || [];
 };
 

@@ -53,4 +53,13 @@ const setStatus = async (req, res, next) => {
   }
 };
 
-module.exports = { list, create, update, remove, restore, setStatus };
+const variants = async (req, res, next) => {
+  try {
+    const list = await productService.replaceVariants(req.params.id, req.body?.variants);
+    res.json({ success: true, message: "Product options updated", variants: list });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { list, create, update, remove, restore, setStatus, variants };

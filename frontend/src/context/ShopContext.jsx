@@ -21,10 +21,22 @@ export function ShopProvider({ children }) {
     try {
       if (user) {
         const data = await getUserCart();
-        setCartItems((data.items || []).map((i) => ({ productId: String(i.productId), quantity: i.quantity })));
+        setCartItems(
+          (data.items || []).map((i) => ({
+            productId: String(i.productId),
+            variantId: i.variantId ? String(i.variantId) : null,
+            quantity: i.quantity,
+          })),
+        );
       } else {
         const items = await getGuestCart();
-        setCartItems(items.map((i) => ({ productId: String(i.product), quantity: i.quantity })));
+        setCartItems(
+          items.map((i) => ({
+            productId: String(i.product),
+            variantId: i.variantId ? String(i.variantId) : null,
+            quantity: i.quantity,
+          })),
+        );
       }
     } catch {
       setCartItems([]);
@@ -52,10 +64,10 @@ export function ShopProvider({ children }) {
   }, [refreshCart, refreshWishlist]);
 
   const addToCart = useCallback(
-    async (product, quantity = 1) => {
+    async (product, quantity = 1, variantId) => {
       const id = product?._id || product?.productId || product;
-      if (user) await addUserToCart(id, quantity);
-      else await addGuestItem({ _id: id });
+      if (user) await addUserToCart(id, quantity, variantId);
+      else await addGuestItem({ _id: id }, variantId);
       await refreshCart();
       if (user) await refreshWishlist();
     },
@@ -63,14 +75,14 @@ export function ShopProvider({ children }) {
   );
 
   const changeQuantity = useCallback(
-    async (productId, quantity) => {
+    async (productId, quantity, variantId) => {
       if (user) {
-        if (quantity <= 0) await removeUserFromCart(productId);
-        else await setUserQuantity(productId, quantity);
+        if (quantity <= 0) await removeUserFromCart(productId, variantId);
+        else await setUserQuantity(productId, quantity, variantId);
       } else if (quantity <= 0) {
-        await removeGuestItem(productId);
+        await removeGuestItem(productId, variantId);
       } else {
-        await setGuestQuantity(productId, quantity);
+        await setGuestQuantity(productId, quantity, variantId);
       }
       await refreshCart();
     },
@@ -78,9 +90,9 @@ export function ShopProvider({ children }) {
   );
 
   const removeFromCart = useCallback(
-    async (productId) => {
-      if (user) await removeUserFromCart(productId);
-      else await removeGuestItem(productId);
+    async (productId, variantId) => {
+      if (user) await removeUserFromCart(productId, variantId);
+      else await removeGuestItem(productId, variantId);
       await refreshCart();
     },
     [user, refreshCart],
@@ -100,7 +112,11 @@ export function ShopProvider({ children }) {
     () => ({
       user,
       cartItems,
-      cartQtyById: Object.fromEntries(cartItems.map((i) => [i.productId, i.quantity])),
+      cartQtyById: cartItems.reduce((map, item) => {
+        const key = String(item.productId);
+        map[key] = (map[key] || 0) + item.quantity;
+        return map;
+      }, {}),
       cartCount: cartItems.reduce((sum, i) => sum + i.quantity, 0),
       wishlistIds,
       wishlistCount: wishlistIds.length,
