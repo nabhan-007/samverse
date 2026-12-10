@@ -16,6 +16,10 @@ after the M17 pendings and the before-M18 backlog items close.
 - If a modal would run taller than 75% of the viewport, it becomes a page with
   its own route. Modals stay for confirms, pickers and one-screen forms.
   (10 Dec, user rule; the admin product editor is the first conversion.)
+- The admin product editor lives at `/admin/products/new` and
+  `/admin/products/:id`. The list page links to it and shows a notice from
+  `location.state` after a save. Editing loads the product fresh on every
+  visit, so a refresh never loses the form.
 
 ## 1. Research comparable e-commerce sites
 

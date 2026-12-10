@@ -306,8 +306,16 @@ const setStatus = async (id, status) => {
 
 const replaceVariants = async (id, rows) => variantService.replaceVariants(id, rows);
 
+const getProduct = async (id) => {
+  const product = await Product.findById(id);
+  if (!product) fail("Product not found", 404);
+  await variantService.attach(product, false);
+  return productView(product);
+};
+
 module.exports = {
   listProducts,
+  getProduct,
   createProduct,
   updateProduct,
   replaceVariants,

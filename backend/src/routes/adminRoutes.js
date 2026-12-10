@@ -68,6 +68,7 @@ router.patch(
 );
 
 router.get("/products", protect, adminOnly, productController.list);
+router.get("/products/:id", protect, adminOnly, productController.get);
 router.post(
   "/products",
   protect,
