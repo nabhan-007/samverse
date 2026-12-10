@@ -355,6 +355,25 @@ test("coupon quote applies valid discounts and rejects expired, scoped, stacked,
   assert.match(response.json.data.rejected[0].reason, /already used/i);
 });
 
+test("a state-restricted coupon reads the delivery address state, not the profile", async () => {
+  const { token, product, address } = await makeScenario({ price: 1000, stock: 5 });
+  await addToUserCart(token, product._id, 1);
+
+  const keralaOnly = await makeCoupon({ value: 100, eligibleStates: ["kerala"] });
+  let response = await quote(token, [keralaOnly.code], address._id);
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  assert.equal(response.json.data.discounts.length, 1, "Kerala address should match a Kerala coupon");
+
+  const tamilNaduOnly = await makeCoupon({
+    value: 100,
+    eligibleStates: ["tamil nadu"],
+    stackGroup: "payment",
+  });
+  response = await quote(token, [tamilNaduOnly.code], address._id);
+  assert.equal(response.json.data.discounts.length, 0);
+  assert.match(response.json.data.rejected[0].reason, /delivery state/i);
+});
+
 test("successful checkout decrements stock, records one coupon use, and clears the cart", async () => {
   const { user, token, product, address } = await makeScenario({ price: 1000, stock: 5 });
   await addToUserCart(token, product._id, 2);

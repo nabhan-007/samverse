@@ -113,13 +113,15 @@ const listAddresses = async (userId) =>
   Address.find({ userId }).sort({ isDefault: -1, createdAt: -1 });
 
 // Reject PIN codes the India Post directory does not know. Directory outages
-// fail open so a third-party hiccup never blocks saving an address.
+// fail open so a third-party hiccup never blocks saving an address; the state
+// then stays as it was instead of being wiped.
 const verifyPinOrOpen = async (pin) => {
-  if (!pin) return;
+  if (!pin) return null;
   try {
-    await pinService.lookupPin(pin);
+    return await pinService.lookupPin(pin);
   } catch (err) {
     if (err.status === 404) fail("That PIN code was not found", 400);
+    return null;
   }
 };
 
@@ -131,12 +133,14 @@ const normaliseDefault = async (userId, addressId) => {
 };
 
 const createAddress = async (userId, body) => {
-  await verifyPinOrOpen(body.pin);
+  const lookup = await verifyPinOrOpen(body.pin);
   const count = await Address.countDocuments({ userId });
   const isDefault = body.isDefault === true || count === 0;
 
   const address = await Address.create({
     ...body,
+    // the directory is the only source of state; coupons read it
+    state: lookup?.state || null,
     phone: normalizePhone(body.phone),
     userId,
     isDefault,
@@ -150,13 +154,15 @@ const updateAddress = async (userId, addressId, body) => {
   const address = await Address.findOne({ _id: addressId, userId });
   if (!address) fail("Address not found", 404);
 
-  if (body.pin !== undefined && body.pin !== address.pin) await verifyPinOrOpen(body.pin);
+  const pinChanged = body.pin !== undefined && body.pin !== address.pin;
+  const lookup = pinChanged ? await verifyPinOrOpen(body.pin) : null;
 
   // only these fields may change - body.userId must never be copied
   const fields = ["name", "label", "address", "city", "pin", "phone"];
   for (const key of fields)
     if (body[key] !== undefined)
       address[key] = key === "phone" ? normalizePhone(body[key]) : body[key];
+  if (lookup?.state) address.state = lookup.state;
   if (typeof body.isDefault === "boolean") address.isDefault = body.isDefault;
 
   await address.save();

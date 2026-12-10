@@ -111,22 +111,36 @@ deleted from the console, and its credentials rotate through `.env` + reseed.
 Done when: two staff accounts can exist, only the super admin can create or
 disable one, and a credential change revokes the old login.
 
-## 5. Address validation and state field
+## 5. Address validation and state field — done 10 Dec
 
 Decided 5 Dec 2026 as a follow-up to the M17 mentoring session.
 
-- [ ] Add `state` to `addressModel.js`. City/state coupon eligibility reads the
-      delivery address selected at checkout, not the profile.
-- [ ] Checkout requires at least one saved address. With none, prompt the user
-      to add one before coupons can be applied.
-- [ ] Research better address-validator APIs than the current India Post PIN
-      check. Free tier first. Record the choice and its limits here.
-- [ ] Make validation a gate: an address form cannot be submitted until the
-      address passes validation. Open: keep the Verify button and require it,
-      or validate automatically on submit?
+- [x] `state` is written from the PIN directory when an address is created, and
+      refreshed whenever the PIN changes. The client never supplies it, so a
+      crafted request cannot claim a state it does not deliver to.
+      `couponService` already checked `address.state` from the checkout address;
+      it just never had a value before. Existing rows were backfilled: 3 of 4
+      filled, the fourth (`670089`, "Kozhikode") is not a real PIN and both
+      directories agree, so it stays null until the owner corrects it.
+- [x] Checkout already required an address: the place-order button was disabled
+      and "View applicable coupons" refused to open without one. Left as is.
+- [x] Validator choice: India Post `api.postalpincode.in` stays primary, with
+      `api.dharun.dev/v1/pincode/<pin>` as the fallback only when India Post is
+      unreachable. Both keyless and free; no paid vendor. Limits: PIN-level
+      only, no street or building check; India Post answers HTTP 200 with
+      `Status: "Error"` for unknown PINs; the fallback is a small third-party
+      service and is never the first call.
+- [x] Gate: the Verify button stays. A 6-digit PIN verifies on its own, the
+      submit button is blocked while checking, and saving re-verifies if the
+      PIN changed. The server rejects any PIN the directory knows is invalid and
+      only fails open when the directory is unreachable, so a third-party
+      outage never blocks a real customer.
 
-Done when: a coupon can be checked against a selected address's city/state, and
-an invalid address cannot be saved.
+Covered by `tests/pin-service.test.js` (6 cases, stubbed network) and a new
+money-path case proving a state-restricted coupon reads the delivery address.
+
+Done: a coupon is checked against the selected address's state, and an invalid
+address cannot be saved.
 
 ## 6. Lazy loading and performance
 

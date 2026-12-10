@@ -227,7 +227,8 @@ export default function Profile() {
                   </p>
                   <p className="mt-1 text-sm text-slate-700">{address.name}</p>
                   <p className="text-sm text-slate-500">
-                    {address.address}, {address.city} {address.pin}
+                    {address.address}, {address.city}
+                    {address.state ? `, ${address.state}` : ""} {address.pin}
                   </p>
                   <p className="text-sm text-slate-500">{formatPhone(address.phone)}</p>
 
