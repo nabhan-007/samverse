@@ -37,4 +37,8 @@ const cartSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Guest carts expire 7 days after the last write. Mongo's TTL monitor ignores
+// null, so signed-in carts (expiresAt null) are never removed.
+cartSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
 module.exports = mongoose.model("Cart", cartSchema);

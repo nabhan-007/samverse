@@ -353,8 +353,13 @@ double-count one of them.
       against the current cart/address; the cart modal lists applicable coupons
       first (with computed saving and one-tap apply), then ineligible ones with
       reasons.
-- [ ] Not yet used: `expiresAt` and abandoned-cart analysis. Variant ids inside
-      `items[]` shipped with #9.
+- [x] 10 Dec: guest carts expire 7 days after the last write. `ensureCart`
+      stamps `expiresAt`, every guest mutation refreshes it, and a TTL index
+      (`expireAfterSeconds: 0`) deletes the row. Signed-in carts stay `null` and
+      are never touched. Five tests cover create, refresh, remove, user carts
+      and the index.
+- [x] Abandoned-cart analysis dropped 10 Dec: it is marketing reporting, not
+      cart behaviour.
 
 ## 15. Audit pass — 7 Dec
 

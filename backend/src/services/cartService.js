@@ -5,6 +5,7 @@ const pricing = require("../utils/pricing");
 const variantService = require("./variantService");
 
 const MAX_QTY = 10;
+const GUEST_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const fail = (message, status) => {
   const error = new Error(message);
@@ -33,7 +34,17 @@ const ensureCart = async (userId, sessionId) => {
   const key = keyFor(userId, sessionId);
   const cart = await Cart.findOne(key);
   if (cart) return cart;
-  return Cart.create({ ...key, items: [] });
+  return Cart.create({
+    ...key,
+    items: [],
+    expiresAt: userId ? null : new Date(Date.now() + GUEST_TTL_MS),
+  });
+};
+
+// Every guest write pushes the expiry out, so an active shopper never loses
+// the cart mid-session.
+const stampExpiry = (cart, userId) => {
+  if (!userId) cart.expiresAt = new Date(Date.now() + GUEST_TTL_MS);
 };
 
 const itemVariantId = (item) => (item.variant?._id ? String(item.variant._id) : String(item.variant || ""));
@@ -126,6 +137,7 @@ const addToCart = async (userId, productId, quantity = 1, sessionId, variantId) 
   } else {
     cart.items.push({ product: product._id, variant: variant?._id || null, quantity: next });
   }
+  stampExpiry(cart, userId);
   await cart.save();
 
   if (userId) {
@@ -162,6 +174,7 @@ const setQuantity = async (userId, productId, quantity, sessionId, variantId) =>
       );
     item.quantity = n;
   }
+  stampExpiry(cart, userId);
   await cart.save();
   return getCart(userId, sessionId);
 };
@@ -172,6 +185,7 @@ const removeFromCart = async (userId, productId, sessionId, variantId) => {
   const item = findLine(cart, productId, variantId);
   if (!item) fail("Product is not in your cart", 404);
   cart.items.pull(item._id);
+  stampExpiry(cart, userId);
   await cart.save();
   return getCart(userId, sessionId);
 };
