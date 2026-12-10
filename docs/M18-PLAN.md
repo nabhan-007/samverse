@@ -55,8 +55,9 @@ discounts change the order schema that Phase 1 builds on. Order of work:
 3. Address state (#5): save the India Post state in the address form, verify
    city/state coupons end to end.
 4. Transaction hardening (#15, #10): unique index on coupon + user + orderRef,
-   atomic claim for per-user coupon limits, transaction or verified rollback for
-   stock and coupon writes.
+   atomic claim for per-user coupon limits. Done 10 Dec: MongoDB moved to an
+   Atlas M0 replica set and checkout's stock, coupon and order writes run in one
+   `session.withTransaction`, replacing the compensating rollback.
 
 Each item gets the same treatment as Phase 0: tests first where the server owns
 the rule, headful verification, one commit per task.

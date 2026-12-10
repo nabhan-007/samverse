@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const mongoose = require("mongoose");
 const Coupon = require("../models/couponModel");
 const CouponUse = require("../models/couponUseModel");
 const Cart = require("../models/cartModel");
@@ -273,112 +274,97 @@ const checkout = async (userId, body) => {
   if (result.rejected.length) fail(result.rejected[0].reason, 400);
 
   const orderRef = `SV-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
-  const reservedLines = [];
-  const incrementedCouponIds = [];
 
+  // Stock, coupon counters, coupon-use rows, the order and the cart clear either
+  // all commit or all roll back. Needs a replica set; Atlas M0 is one.
+  const session = await mongoose.startSession();
   try {
-    for (const line of result.items) {
-      if (line.variantId) {
-        const variant = await Variant.findOneAndUpdate(
-          { _id: line.variantId, stock: { $gte: line.quantity } },
-          { $inc: { stock: -line.quantity } },
-          { returnDocument: "after" },
-        );
-        if (!variant) fail(`${line.name} is out of stock`, 400);
+    await session.withTransaction(async () => {
+      for (const line of result.items) {
+        if (line.variantId) {
+          const variant = await Variant.findOneAndUpdate(
+            { _id: line.variantId, stock: { $gte: line.quantity } },
+            { $inc: { stock: -line.quantity } },
+            { returnDocument: "after", session },
+          );
+          if (!variant) fail(`${line.name} is out of stock`, 400);
+        }
+
         const product = await Product.findOneAndUpdate(
           { _id: line.productId, stock: { $gte: line.quantity } },
           { $inc: { stock: -line.quantity } },
-          { returnDocument: "after" },
+          { returnDocument: "after", session },
         );
-        if (!product) {
-          await Variant.findByIdAndUpdate(line.variantId, { $inc: { stock: line.quantity } });
-          fail(`${line.name} is out of stock`, 400);
-        }
-        reservedLines.push(line);
-        continue;
+        if (!product) fail(`${line.name} is out of stock`, 400);
       }
 
-      const updated = await Product.findOneAndUpdate(
-        { _id: line.productId, stock: { $gte: line.quantity } },
-        { $inc: { stock: -line.quantity } },
-        { returnDocument: "after" },
-      );
-      if (!updated) fail(`${line.name} is out of stock`, 400);
-      reservedLines.push(line);
-    }
+      if (result.discounts.length) {
+        await CouponUse.insertMany(
+          result.discounts.map((discount) => ({
+            coupon: discount.couponId,
+            user: userId,
+            orderRef,
+          })),
+          { session },
+        );
+      }
 
-    if (result.discounts.length) {
-      await CouponUse.insertMany(
-        result.discounts.map((discount) => ({
-          coupon: discount.couponId,
-          user: userId,
-          orderRef,
-        })),
-      );
-    }
+      for (const discount of result.discounts) {
+        const coupon = await Coupon.findById(discount.couponId).select("maxUses").session(session);
+        if (!coupon) fail(`${discount.code} is no longer available`, 400);
+        const filter = { _id: discount.couponId };
+        if (coupon.maxUses !== null && coupon.maxUses !== undefined)
+          filter.usedCount = { $lt: coupon.maxUses };
+        const updated = await Coupon.findOneAndUpdate(filter, { $inc: { usedCount: 1 } }, {
+          returnDocument: "after",
+          session,
+        });
+        if (!updated) fail(`${discount.code} has reached its usage limit`, 400);
+      }
 
-    for (const discount of result.discounts) {
-      const coupon = await Coupon.findById(discount.couponId).select("maxUses");
-      if (!coupon) fail(`${discount.code} is no longer available`, 400);
-      const filter = { _id: discount.couponId };
-      if (coupon.maxUses !== null && coupon.maxUses !== undefined)
-        filter.usedCount = { $lt: coupon.maxUses };
-      const updated = await Coupon.findOneAndUpdate(filter, { $inc: { usedCount: 1 } }, { returnDocument: "after" });
-      if (!updated) fail(`${discount.code} has reached its usage limit`, 400);
-      incrementedCouponIds.push(discount.couponId);
-    }
-
-    const clearedCart = await Cart.findOneAndUpdate(
-      { user: userId },
-      {
-        $set: {
-          items: [],
-          couponCodes: (body.codes || []).map((code) => String(code).trim().toUpperCase()),
-          addressId: body.addressId || null,
+      const clearedCart = await Cart.findOneAndUpdate(
+        { user: userId },
+        {
+          $set: {
+            items: [],
+            couponCodes: (body.codes || []).map((code) => String(code).trim().toUpperCase()),
+            addressId: body.addressId || null,
+          },
         },
-      },
-      { returnDocument: "after" },
-    );
-    if (!clearedCart) fail("Your cart is empty", 400);
+        { returnDocument: "after", session },
+      );
+      if (!clearedCart) fail("Your cart is empty", 400);
 
-    await Order.create({
-      orderRef,
-      user: userId,
-      items: result.items.map((line) => ({
-        product: line.productId,
-        variant: line.variantId,
-        variantLabel: line.variantLabel,
-        name: line.name,
-        mrp: line.mrp ?? line.price,
-        price: line.price,
-        quantity: line.quantity,
-        lineTotal: line.lineTotal,
-      })),
-      address: result.address,
-      discounts: result.discounts.map((d) => ({ code: d.code, discount: d.discount })),
-      subtotal: result.subtotal,
-      totalDiscount: result.totalDiscount,
-      total: result.total,
+      await Order.create(
+        [
+          {
+            orderRef,
+            user: userId,
+            items: result.items.map((line) => ({
+              product: line.productId,
+              variant: line.variantId,
+              variantLabel: line.variantLabel,
+              name: line.name,
+              mrp: line.mrp ?? line.price,
+              price: line.price,
+              quantity: line.quantity,
+              lineTotal: line.lineTotal,
+            })),
+            address: result.address,
+            discounts: result.discounts.map((d) => ({ code: d.code, discount: d.discount })),
+            subtotal: result.subtotal,
+            totalDiscount: result.totalDiscount,
+            total: result.total,
+          },
+        ],
+        { session },
+      );
     });
-
-    return { orderRef, ...result };
-  } catch (error) {
-    if (result.discounts.length) {
-      await CouponUse.deleteMany({ orderRef }).catch(() => {});
-    }
-    for (const couponId of [...incrementedCouponIds].reverse()) {
-      await Coupon.findByIdAndUpdate(couponId, { $inc: { usedCount: -1 } }).catch(() => {});
-    }
-    for (const line of [...reservedLines].reverse()) {
-      if (line.variantId) {
-        await Variant.findByIdAndUpdate(line.variantId, {
-          $inc: { stock: line.quantity },
-        }).catch(() => {});
-      }
-      await Product.findByIdAndUpdate(line.productId, { $inc: { stock: line.quantity } }).catch(() => {});
-    }
-    throw error;
+  } finally {
+    await session.endSession();
   }
+
+  return { orderRef, ...result };
 };
 
 const listApplicable = async (userId, { addressId } = {}) => {

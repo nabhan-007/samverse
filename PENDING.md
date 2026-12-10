@@ -386,10 +386,13 @@ Done after the audit:
       coupon-use rows, usage counters and reserved stock if a later write fails.
 
 Still open:
-- [ ] Checkout is compensating-rollback safe, not a true transaction. A process
-      crash between writes or a concurrent per-user coupon claim can still leave
-      partial state. Move to a transaction when the MongoDB deployment supports
-      one, or add a dedicated atomic claim for `maxUsesPerUser`.
+- [x] 10 Dec: checkout writes are now one MongoDB transaction. The database moved
+      to an Atlas M0 cluster in Mumbai (`samverse.juo5bjf.mongodb.net`), which is
+      a replica set, so stock decrements, coupon-use rows, `usedCount` increments,
+      order creation and the cart clear commit or roll back together. The
+      compensating rollback is deleted. Guest cart expiry still works (TTL index
+      rebuilt on Atlas). Remaining from this item: a dedicated atomic claim for
+      `maxUsesPerUser` under concurrency.
 
 ## 16. Storefront listing foundations — done 7 Dec
 

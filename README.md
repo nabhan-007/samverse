@@ -25,14 +25,16 @@ to see and edit its details, block or unblock it, delete it.
 | -------- | -------------------------------------------------------- |
 | Frontend | React 19, Vite 8, Tailwind 4, React Router 7, axios      |
 | Backend  | Express 4, Mongoose 9, JWT, bcryptjs, nodemailer, multer |
-| Database | MongoDB, local at `127.0.0.1:27017/samverse`             |
+| Database | MongoDB Atlas M0, `ap-south-1` (replica set, so transactions work) |
+
+`MONGO_URI` in `backend/.env` points at the Atlas cluster; the old local
+`mongodb://127.0.0.1:27017/samverse` line stays commented as a rollback. Atlas
+refuses connections from an IP that is not on the project's IP Access List, so
+re-add your current address whenever the ISP changes it.
 
 ## Run it
 
 ```powershell
-# MongoDB must be running first
-Get-Service MongoDB
-
 cd backend
 npm install
 npm run dev            # http://localhost:5000
