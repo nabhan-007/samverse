@@ -35,9 +35,6 @@ before Module 18. The split:
 |---|---|
 | #1 Research references | Documentation only |
 | #2 UI/UX skills audit | Agent tooling, not the app |
-| #4 Superadmin | Explicitly deferred until a second staff account exists |
-| #7 Image licensing | Only before a public deployment |
-| #11 Optional settings entries | Needs payments and notifications modules |
 | #13 Home reorder screen | Optional admin convenience |
 | #18 Logo loader | Polish idea, not scheduled |
 | #20 Not-taken items | Hero carousel, Brands collection, dashboard widgets |

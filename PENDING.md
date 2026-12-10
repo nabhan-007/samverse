@@ -93,24 +93,6 @@ Moved from `AGENTS.md` (added 30 Nov 2026, after the M16 review). Scope widened
 Done when: uploads survive a redeploy with the local disk wiped, deleting a row
 deletes the object, and the chosen provider's free limit is written in `docs/`.
 
-## 4. Super admin / staff roles — deferred
-
-Decision 2 Dec 2026: one ENV-seeded admin is enough until a second staff account
-exists. The seeded account behaves as the super admin: it cannot be blocked or
-deleted from the console, and its credentials rotate through `.env` + reseed.
-
-- [ ] Add `role: "superadmin"` only when staff accounts are actually needed.
-- [ ] Then: guard admin-management routes with a role check, migrate the ENV seed
-      to `superadmin`, add create/disable admin flows, and an audit line per
-      action.
-- [ ] Keep the rotation rule: the seed script demotes every other admin.
-- [ ] Bring back `mustChangePassword` at the same time (removed 2 Dec 2026 as
-      dead code): an admin-created account gets a temp password, needs the flag,
-      and needs a first-login page in the same commit.
-
-Done when: two staff accounts can exist, only the super admin can create or
-disable one, and a credential change revokes the old login.
-
 ## 5. Address validation and state field — done 10 Dec
 
 Decided 5 Dec 2026 as a follow-up to the M17 mentoring session.
@@ -203,8 +185,6 @@ Decided 5 Dec: a seeded catalogue is acceptable for the review, and the mentor's
       for the left-side facet sidebar, the product detail layout, search, price
       presentation and discount badges. Skip Samsung's colour swatches and
       Compare control, which would make the storefront feel unlike Amazon.
-- [ ] Before any public deployment, replace the copyrighted Samsung photos with
-      licensed equivalents; the manifest is the single file to edit.
 
 Done: `npm run seed:catalog` produces a browsable 59-product catalogue; verified
 headful at 1440×900 and 390×844 with no broken images or horizontal overflow.
@@ -326,8 +306,6 @@ double-count one of them.
 - [x] Settings sections carry anchor ids (`#personal`, `#email`, `#password`,
       `#addresses`) and the rail scrolls to them. Save/Cancel behaviour on
       Edit Profile is unchanged.
-- [ ] Later passes if wanted: payments and notifications entries have no
-      Samverse backend yet, so they stay out until those modules exist.
 
 ## 12. Cash-on-delivery control in admin settings
 
