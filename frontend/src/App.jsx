@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Header from "./components/Header";
+import LogoLoader from "./components/LogoLoader";
 import Footer from "./components/Footer";
 import ScrollRestoration from "./components/ScrollRestoration";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -32,7 +33,7 @@ const AdminReviews = lazy(() => import("./pages/admin/AdminReviews"));
 const AdminCoupons = lazy(() => import("./pages/admin/AdminCoupons"));
 const AdminUserDetail = lazy(() => import("./pages/admin/AdminUserDetail"));
 
-const Loading = () => <p className="py-24 text-center text-sm text-slate-500">Loading page…</p>;
+const Loading = () => <LogoLoader />;
 
 function Storefront() {
   return (
@@ -40,6 +41,7 @@ function Storefront() {
       <Header />
       <main className="flex min-h-[calc(100dvh-57px)] flex-1 flex-col md:min-h-[calc(100dvh-105px)]">
         <ErrorBoundary>
+        <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<ProductListing />} />
@@ -58,6 +60,7 @@ function Storefront() {
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
         </ErrorBoundary>
       </main>
       <Footer />
@@ -68,6 +71,7 @@ function Storefront() {
 function Admin() {
   return (
     <ErrorBoundary>
+    <Suspense fallback={<Loading />}>
     <Routes>
       <Route path="login" element={<AdminSignIn />} />
       <Route path="users" element={<AdminUsers />} />
@@ -87,6 +91,7 @@ function Admin() {
         }
       />
     </Routes>
+    </Suspense>
     </ErrorBoundary>
   );
 }
@@ -96,12 +101,10 @@ export default function App() {
     <BrowserRouter>
       <ScrollRestoration />
       <ShopProvider>
-        <Suspense fallback={<Loading />}>
-          <Routes>
-            <Route path="/admin/*" element={<Admin />} />
-            <Route path="*" element={<Storefront />} />
-          </Routes>
-        </Suspense>
+        <Routes>
+          <Route path="/admin/*" element={<Admin />} />
+          <Route path="*" element={<Storefront />} />
+        </Routes>
       </ShopProvider>
     </BrowserRouter>
   );

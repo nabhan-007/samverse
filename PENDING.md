@@ -36,12 +36,18 @@ and at least one proposal is either built or rejected with a reason.
 
 ## 2. UI/UX skills for the agent
 
-- [ ] Audit the UI skills already installed (`design-taste-frontend`,
+- [x] Audit the UI skills already installed (`design-taste-frontend`,
       `impeccable`, `web-design-guidelines`, `redesign-existing-projects`) and
       note which ones actually apply to a React/Tailwind e-commerce storefront.
-- [ ] Look for gaps: checkout UX, form accessibility, motion, data-viz. Search
+- [x] Look for gaps: checkout UX, form accessibility, motion, data-viz. Search
       the OpenCode skill registry and GitHub before writing anything custom.
-- [ ] Install at most two new skills and run one on a real Samverse screen.
+- [x] Install at most two new skills and run one on a real Samverse screen.
+
+Done 10 Dec: findings, gaps and the two installs are in `docs/SKILLS-AUDIT.md`.
+`find-animation-opportunities` was run on the app shell; its top pick (the bare
+route fallback, which also wiped the header mid-navigation) is built as #18.
+`better-accessibility` has not been applied to checkout yet, because checkout is
+Module 18 scope.
 
 Done when: a skill has produced a reviewed change in this repo, or a written
 decision says the installed set is enough.
@@ -427,13 +433,22 @@ Still open:
 - [x] Categories list shows active product counts. Seeded admin phone is now
       `null` instead of a placeholder number.
 
-## 18. Animated logo loader — idea, not scheduled
+## 18. Animated logo loader - done 10 Dec
 
-- [ ] Explore turning the Samverse logo mark into a loading animation (SVG
+- [x] Explore turning the Samverse logo mark into a loading animation (SVG
       path draw / pulse) for the route `Suspense` fallback and busy buttons.
-- [ ] Keep it light: respect `prefers-reduced-motion`, keep text fallback for
-      screen readers, and avoid delaying perceived load. Revisit after the
-      8 Dec review; estimated half a day including polish.
+      Built as `components/LogoLoader.jsx`: the mark breathes. A drawn-outline
+      version was tried first and abandoned, because at 48 px a half-traced
+      outline reads as a broken glyph. Busy buttons keep their text swap.
+- [x] Keep it light: respect `prefers-reduced-motion`, keep text fallback for
+      screen readers, and avoid delaying perceived load.
+- [x] Also fixed while in there: the fallback boundary sat above `Header`, so
+      any slow route chunk blanked the whole page. It now sits inside `main`
+      (and inside the admin shell), so the header stays put.
+
+Reduced motion freezes the mark at full opacity. "Loading page…" fades in only
+after 700 ms, so a normal route change shows the mark alone and never flashes
+words. Screen readers get a `role="status"` announcement immediately.
 
 ## 19. Figma Phase A steals and storefront UX fixes — done 8 Dec
 
@@ -487,8 +502,10 @@ Still open:
       (company catalogue is single-brand today, so it reads Samsung 59).
 - [x] Admin products: low-stock banner (stock 5 or fewer, from the API) and
       brand suggestions in the editor.
-- [ ] Not taken: hero carousel, variant pickers (see #9), a separate Brands
-      collection, and dashboard widgets that need an orders module.
+- [x] Not taken, decided 10 Dec: hero carousel, a separate Brands collection,
+      and dashboard widgets. Variant pickers were built as #9. Brands would hold
+      one row while the catalogue is single-brand; widgets need the orders module
+      from Module 18. Revisit only if the catalogue becomes multi-brand.
 
 ## 21. Module 17 review pendings — done 9 Dec
 
