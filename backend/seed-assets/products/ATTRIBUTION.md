@@ -5,7 +5,7 @@ downloaded from Samsung Mobile Press media assets and Samsung India product page
 Samsung Electronics owns the copyright. Do not reuse them in a public or
 commercial deployment; replace them with licensed images before launch.
 
-The catalogue contains 59 products across four categories. Products that
+The catalogue contains 50 active products across four categories. Products that
 differ only by colour are not separate rows; storage and size variants with
 different prices share one family image set.
 
@@ -362,3 +362,27 @@ different prices share one family image set.
 - `gear-iconx-1.jpg` — 01-13.jpg — https://www.samsungmobilepress.com/media-assets/gear-iconx
 - `gear-iconx-2.jpg` — 01-14.jpg — https://www.samsungmobilepress.com/media-assets/gear-iconx
 - `gear-iconx-3.jpg` — 01-17.jpg — https://www.samsungmobilepress.com/media-assets/gear-iconx
+
+## Galaxy Tab S11
+
+- `tab-s11-1.jpg` - 001-galaxy-tabs11-gray-front.jpg - https://www.samsungmobilepress.com/media-assets/galaxy-tab-s11
+- `tab-s11-2.jpg` - 003-galaxy-tabs11-gray-back.jpg - https://www.samsungmobilepress.com/media-assets/galaxy-tab-s11
+- `tab-s11-3.jpg` - 008-galaxy-tabs11-gray-combo.jpg - https://www.samsungmobilepress.com/media-assets/galaxy-tab-s11
+
+## Galaxy Tab S11 Ultra
+
+- `tab-s11-ultra-1.jpg` - 001-galaxy-tabs11-ultra-gray-front.jpg - https://www.samsungmobilepress.com/media-assets/galaxy-tab-s11-ultra
+- `tab-s11-ultra-2.jpg` - 003-galaxy-tabs11-ultra-gray-back.jpg - https://www.samsungmobilepress.com/media-assets/galaxy-tab-s11-ultra
+- `tab-s11-ultra-3.jpg` - 008-galaxy-tabs11-ultra-gray-combo.jpg - https://www.samsungmobilepress.com/media-assets/galaxy-tab-s11-ultra
+
+## Galaxy Buds Core
+
+- `buds-core-1.jpg` - in-galaxy-buds-core-r410-sm-r410nzkainu-547798402 - https://www.samsung.com/in/audio-sound/galaxy-buds/galaxy-buds-core-black-sm-r410nzkainu/
+- `buds-core-2.jpg` - in-galaxy-buds-core-r410-sm-r410nzkainu-547798391 - https://www.samsung.com/in/audio-sound/galaxy-buds/galaxy-buds-core-black-sm-r410nzkainu/
+- `buds-core-3.jpg` - in-galaxy-buds-core-r410-sm-r410nzkainu-547798392 - https://www.samsung.com/in/audio-sound/galaxy-buds/galaxy-buds-core-black-sm-r410nzkainu/
+
+## Galaxy Buds2
+
+- `buds2-1.jpg` - in-galaxy-buds2-r177-sm-r177nzkainu-481740606 - https://www.samsung.com/in/audio-sound/galaxy-buds/galaxy-buds2-graphite-sm-r177nzkainu/
+- `buds2-2.jpg` - in-galaxy-buds2-r177-sm-r177nzkainu-481740589 - https://www.samsung.com/in/audio-sound/galaxy-buds/galaxy-buds2-graphite-sm-r177nzkainu/
+- `buds2-3.jpg` - in-galaxy-buds2-r177-sm-r177nzkainu-481740590 - https://www.samsung.com/in/audio-sound/galaxy-buds/galaxy-buds2-graphite-sm-r177nzkainu/

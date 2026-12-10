@@ -4146,5 +4146,377 @@
     },
     "codEligible": true,
     "homePlacement": "none"
+  },
+  {
+    "slug": "galaxy-tab-s11",
+    "name": "Galaxy Tab S11",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 74999,
+    "price": 64999,
+    "stock": 10,
+    "highlights": [
+      "11.0-inch 120 Hz AMOLED",
+      "S Pen included",
+      "Android 16 with Galaxy AI"
+    ],
+    "description": "An 11-inch Android tablet with a 120 Hz AMOLED screen, the S Pen in the box and a slim metal body.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-s11-1.jpg",
+        "publicId": "seed-tab-s11-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s11-2.jpg",
+        "publicId": "seed-tab-s11-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s11-3.jpg",
+        "publicId": "seed-tab-s11-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-s11-1.jpg",
+        "title": "001-galaxy-tabs11-gray-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s11"
+      },
+      {
+        "file": "tab-s11-2.jpg",
+        "title": "003-galaxy-tabs11-gray-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s11"
+      },
+      {
+        "file": "tab-s11-3.jpg",
+        "title": "008-galaxy-tabs11-gray-combo.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s11"
+      }
+    ],
+    "specs": {
+      "displaySize": 11,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "2560 x 1600",
+      "batteryMah": null,
+      "os": "Android 16",
+      "weightGrams": 469,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 6E",
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "mediatek",
+      "ramGB": [
+        12
+      ],
+      "storageGB": [
+        128,
+        256
+      ],
+      "cameraMP": [
+        13,
+        12
+      ],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "S Pen in box",
+        "IP68",
+        "Quad speakers"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true,
+    "homePlacement": "none",
+    "variants": [
+      {
+        "storage": "128GB",
+        "mrp": 74999,
+        "price": 64999,
+        "stock": 6
+      },
+      {
+        "storage": "256GB",
+        "mrp": 82999,
+        "price": 71999,
+        "stock": 4
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-tab-s11-ultra",
+    "name": "Galaxy Tab S11 Ultra",
+    "category": "tablets",
+    "brand": "Samsung",
+    "mrp": 124999,
+    "price": 109999,
+    "stock": 7,
+    "highlights": [
+      "14.6-inch 120 Hz AMOLED",
+      "Slim 5.1 mm body",
+      "S Pen included"
+    ],
+    "description": "A 14.6-inch Android tablet with a 120 Hz AMOLED screen, S Pen in the box and a 5.1 mm metal frame.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/tab-s11-ultra-1.jpg",
+        "publicId": "seed-tab-s11-ultra-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s11-ultra-2.jpg",
+        "publicId": "seed-tab-s11-ultra-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/tab-s11-ultra-3.jpg",
+        "publicId": "seed-tab-s11-ultra-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "tab-s11-ultra-1.jpg",
+        "title": "001-galaxy-tabs11-ultra-gray-front.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s11-ultra"
+      },
+      {
+        "file": "tab-s11-ultra-2.jpg",
+        "title": "003-galaxy-tabs11-ultra-gray-back.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s11-ultra"
+      },
+      {
+        "file": "tab-s11-ultra-3.jpg",
+        "title": "008-galaxy-tabs11-ultra-gray-combo.jpg",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsungmobilepress.com/media-assets/galaxy-tab-s11-ultra"
+      }
+    ],
+    "specs": {
+      "displaySize": 14.6,
+      "displayType": "Dynamic AMOLED 2X",
+      "refreshRate": 120,
+      "resolution": "2960 x 1848",
+      "batteryMah": null,
+      "os": "Android 16",
+      "weightGrams": 692,
+      "network5g": true,
+      "network4g": true,
+      "wifi": "Wi-Fi 7",
+      "bluetooth": null,
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": "mediatek",
+      "ramGB": [
+        12,
+        16
+      ],
+      "storageGB": [
+        256,
+        512
+      ],
+      "cameraMP": [
+        13,
+        8,
+        12
+      ],
+      "waterResistance": "IP68",
+      "specialFeatures": [
+        "S Pen in box",
+        "IP68",
+        "Quad speakers"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true,
+    "homePlacement": "none",
+    "variants": [
+      {
+        "storage": "256GB",
+        "mrp": 124999,
+        "price": 109999,
+        "stock": 4
+      },
+      {
+        "storage": "512GB",
+        "mrp": 139999,
+        "price": 124999,
+        "stock": 3
+      }
+    ]
+  },
+  {
+    "slug": "galaxy-buds-core",
+    "name": "Galaxy Buds Core",
+    "category": "earbuds",
+    "brand": "Samsung",
+    "mrp": 4999,
+    "price": 3999,
+    "stock": 24,
+    "highlights": [
+      "Active noise cancellation",
+      "Up to 35 hours playback",
+      "IP54"
+    ],
+    "description": "Everyday wireless earbuds with active noise cancellation, a comfortable in-ear fit and a pocketable charging case.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/buds-core-1.jpg",
+        "publicId": "seed-buds-core-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds-core-2.jpg",
+        "publicId": "seed-buds-core-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds-core-3.jpg",
+        "publicId": "seed-buds-core-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "buds-core-1.jpg",
+        "title": "in-galaxy-buds-core-r410-sm-r410nzkainu-547798402",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/audio-sound/galaxy-buds/galaxy-buds-core-black-sm-r410nzkainu/"
+      },
+      {
+        "file": "buds-core-2.jpg",
+        "title": "in-galaxy-buds-core-r410-sm-r410nzkainu-547798391",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/audio-sound/galaxy-buds/galaxy-buds-core-black-sm-r410nzkainu/"
+      },
+      {
+        "file": "buds-core-3.jpg",
+        "title": "in-galaxy-buds-core-r410-sm-r410nzkainu-547798392",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/audio-sound/galaxy-buds/galaxy-buds-core-black-sm-r410nzkainu/"
+      }
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 65,
+      "os": null,
+      "weightGrams": 5.3,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": "5.4",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": "IP54",
+      "specialFeatures": [
+        "Active Noise Cancellation",
+        "Up to 35 hours playback",
+        "IP54"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true,
+    "homePlacement": "none",
+    "variants": []
+  },
+  {
+    "slug": "galaxy-buds2",
+    "name": "Galaxy Buds2",
+    "category": "earbuds",
+    "brand": "Samsung",
+    "mrp": 13999,
+    "price": 9999,
+    "stock": 18,
+    "highlights": [
+      "Active noise cancellation",
+      "Lightweight 5 g buds",
+      "Wireless charging case"
+    ],
+    "description": "Lightweight wireless earbuds with active noise cancellation, clear calls and a compact wireless charging case.",
+    "images": [
+      {
+        "url": "/uploads/products/seed/buds2-1.jpg",
+        "publicId": "seed-buds2-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds2-2.jpg",
+        "publicId": "seed-buds2-2.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds2-3.jpg",
+        "publicId": "seed-buds2-3.jpg"
+      }
+    ],
+    "attribution": [
+      {
+        "file": "buds2-1.jpg",
+        "title": "in-galaxy-buds2-r177-sm-r177nzkainu-481740606",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/audio-sound/galaxy-buds/galaxy-buds2-graphite-sm-r177nzkainu/"
+      },
+      {
+        "file": "buds2-2.jpg",
+        "title": "in-galaxy-buds2-r177-sm-r177nzkainu-481740589",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/audio-sound/galaxy-buds/galaxy-buds2-graphite-sm-r177nzkainu/"
+      },
+      {
+        "file": "buds2-3.jpg",
+        "title": "in-galaxy-buds2-r177-sm-r177nzkainu-481740590",
+        "author": "Samsung Electronics",
+        "licence": "Samsung official imagery",
+        "source": "https://www.samsung.com/in/audio-sound/galaxy-buds/galaxy-buds2-graphite-sm-r177nzkainu/"
+      }
+    ],
+    "specs": {
+      "displaySize": null,
+      "displayType": null,
+      "refreshRate": null,
+      "resolution": null,
+      "batteryMah": 61,
+      "os": null,
+      "weightGrams": 5,
+      "network5g": false,
+      "network4g": false,
+      "wifi": null,
+      "bluetooth": "5.2",
+      "nfc": null,
+      "dualSim": null,
+      "fingerprint": null,
+      "chipset": null,
+      "ramGB": [],
+      "storageGB": [],
+      "cameraMP": [],
+      "waterResistance": "IPX2",
+      "specialFeatures": [
+        "Active Noise Cancellation",
+        "Up to 20 hours with case",
+        "IPX2"
+      ],
+      "codEligible": true
+    },
+    "codEligible": true,
+    "homePlacement": "none",
+    "variants": []
   }
 ]

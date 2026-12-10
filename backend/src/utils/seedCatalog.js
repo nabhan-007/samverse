@@ -18,8 +18,11 @@ const CATEGORIES = [
 ];
 
 // Idempotent: a second run updates the same rows instead of duplicating them.
+// Pass slugs to reseed only those rows; the delete sweep then stays off.
+const ONLY = process.argv.slice(2);
 (async () => {
-  const manifest = JSON.parse(await fs.readFile(path.join(ASSETS, "manifest.json"), "utf8"));
+  const full = JSON.parse(await fs.readFile(path.join(ASSETS, "manifest.json"), "utf8"));
+  const manifest = ONLY.length ? full.filter((item) => ONLY.includes(item.slug)) : full;
   await fs.mkdir(SERVED, { recursive: true });
 
   await mongoose.connect(process.env.MONGO_URI);
@@ -84,11 +87,13 @@ const CATEGORIES = [
     count += 1;
   }
 
-  const slugs = manifest.map((item) => item.slug);
-  await Product.updateMany(
-    { slug: { $nin: slugs }, status: { $ne: "deleted" }, mergedInto: null, "images.publicId": { $regex: /^seed-/ } },
-    { $set: { status: "deleted" } },
-  );
+  const slugs = full.map((item) => item.slug);
+  if (!ONLY.length) {
+    await Product.updateMany(
+      { slug: { $nin: slugs }, status: { $ne: "deleted" }, mergedInto: null, "images.publicId": { $regex: /^seed-/ } },
+      { $set: { status: "deleted" } },
+    );
+  }
 
   console.log(`${count} products seeded from ${manifest.length} manifest entries`);
   console.log(`images served from ${useR2 ? process.env.R2_PUBLIC_URL : "/uploads/products/seed/"}`);

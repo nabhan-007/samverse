@@ -180,9 +180,15 @@ Decided 5 Dec: a seeded catalogue is acceptable for the review, and the mentor's
 - [x] 7 Dec: colour-only rows were collapsed. Final rule (7 Dec, after review):
       one product per model with a variant picker — colour swatches do not
       change price, RAM/ROM options do, and a special-edition colour with a
-      real price change gets its own product. Earbuds stop at 8 distinct models
-      — Samsung has no more with usable official press images, so the earlier
-      10-per-category target is not met there on purpose.
+      real price change gets its own product. Earbuds stopped at 8 at the time
+      — Samsung had no more with usable official press images, so the earlier
+      10-per-category target was not met on purpose. See the 10 Dec fix below.
+- [x] 10 Dec: 10-per-category floor met. Added Galaxy Tab S11 and Tab S11 Ultra
+      (Tablets 8 → 10) and Galaxy Buds Core and Buds2 (Earbuds 8 → 10), three
+      images each, uploaded to R2 under their seed keys. Buds Core and Buds2
+      photos come from Samsung India product pages because the press library
+      has no new earbud sets. Counts now: Phones 17, Watches 13, Tablets 10,
+      Earbuds 10. Prices on the four new rows are demo values, not live retail.
 - [x] 7 Dec: product images use `object-contain` on a light panel in the grid,
       detail gallery, thumbnails and related strip, so the whole device is
       visible instead of being cropped. Rating appears only once reviews exist.
@@ -525,6 +531,30 @@ Still open:
 - [x] Found while verifying: footer categories were hardcoded (a blocked
       category still showed there) and are now read from the API; the cart page
       no longer overflows at 390px.
+
+## 22. Auth: short-lived access token + refresh token
+
+Asked 30 Nov 2026, only ever written down as "Planned" in
+`docs/PROJECT-GUIDE.md`. Today `signToken` mints one JWT with a 7-day expiry and
+the client keeps it in `localStorage` (`userToken`, `adminToken`). A stolen token
+stays valid for a week and cannot be revoked.
+
+- [ ] Access token: 15 minutes, same `{ id, role }` payload.
+- [ ] Refresh token: 7 days, random 256-bit value, stored hashed in a
+      `RefreshToken` collection (`user`, `tokenHash`, `expiresAt`, `revokedAt`,
+      `replacedBy`). Delivered as an httpOnly cookie (`SameSite=Lax`, `Secure`
+      in production) scoped to the refresh route.
+- [ ] `POST /auth/refresh` and `/admin/auth/refresh`: rotate on every use. Reuse
+      of an already-rotated token revokes the whole family and forces sign-in.
+- [ ] Logout revokes the presented token. Password change, admin block and
+      admin delete revoke every token for that user.
+- [ ] Clients: axios response interceptor retries once after a 401 from the
+      refresh route. Access token lives in memory, rehydrated on load for both
+      storefront and admin `AuthContext`.
+- [ ] Tests: rotation, reuse detection, expiry, logout, block cascade.
+- [ ] Branch `auth-refresh-tokens`, cut from `main` after Module 18 lands, so
+      the auth rewrite does not mix into the checkout module. Then replace the
+      "Planned" section in `docs/PROJECT-GUIDE.md`.
 
 ## Cart and wishlist wiring — done 5 Dec
 
