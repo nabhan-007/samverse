@@ -23,13 +23,19 @@ after the M17 pendings and the before-M18 backlog items close.
 
 ## 1. Research comparable e-commerce sites
 
-- [ ] Collect 8–10 references for the screens we have (home, product listing,
+- [x] Collect 8-10 references for the screens we have (home, product listing,
       product detail, cart, checkout, profile, admin) plus 2 premium outliers.
       Start with Amazon, Flipkart, Myntra, Nykaa, Zara, Apple, Samsung, Nike, IKEA.
-- [ ] For each, record the URL, a screenshot, and two lines: what to borrow and
+- [x] For each, record the URL, a screenshot, and two lines: what to borrow and
       what to avoid. Note mobile behaviour separately.
-- [ ] Turn the notes into at most five concrete changes for Samverse, ranked by
+- [x] Turn the notes into at most five concrete changes for Samverse, ranked by
       effort vs impact.
+
+Done 10 Dec: `docs/RESEARCH.md` plus 45 screenshots in `docs/research/shots/`.
+Nine sites, four to five screens each, and a 390 px mobile pass on five.
+Three screens could not be reached without an account: Nykaa cart, Zara cart and
+checkout, Nike product page. Proposal 1 (low-stock badge on variant chips) is
+built; proposal 4 (accordion checkout) is assigned to Module 18.
 
 Done when: `docs/RESEARCH.md` exists with the reference set and five proposals,
 and at least one proposal is either built or rejected with a reason.

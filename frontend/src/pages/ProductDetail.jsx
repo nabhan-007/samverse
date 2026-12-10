@@ -377,7 +377,7 @@ export default function ProductDetail() {
                       <span className="block text-sm font-semibold text-ink">{variant.label}</span>
                       <span className="mt-0.5 block text-xs text-slate-500">
                         {rupees(variant.price)}
-                        {gone ? " · Sold out" : ""}
+                        {gone ? " · Sold out" : variant.stock <= 5 ? ` · Only ${variant.stock} left` : ""}
                       </span>
                     </button>
                   );
