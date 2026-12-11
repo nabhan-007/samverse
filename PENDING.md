@@ -71,11 +71,11 @@ Moved from `AGENTS.md` (added 30 Nov 2026, after the M16 review). Scope widened
       avatars are the only real upload to migrate.
 - [x] Free-tier comparison, checked 2 Dec 2026:
 
-  | Provider | Free allowance | Catch |
-  | --- | --- | --- |
-  | AWS S3 | No permanent free tier. New accounts get the Free plan: $100 credits plus up to $100 more, and the account closes after 6 months | The old 12-month 5 GB tier no longer exists for accounts opened after 15 Jul 2025 |
-  | Cloudinary | 25 credits/month, forever, no card. 1 credit = 1 GB stored, 1 GB delivered, or 1,000 transformations | Transformations, storage and bandwidth share the same 25 credits; not an S3 API |
-  | Cloudflare R2 | 10 GB stored, 1M Class A (writes), 10M Class B (reads) per month, free egress, permanent | S3-compatible API, so the same SDK code works |
+  | Provider      | Free allowance                                                                                                                   | Catch                                                                             |
+  | ------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+  | AWS S3        | No permanent free tier. New accounts get the Free plan: $100 credits plus up to $100 more, and the account closes after 6 months | The old 12-month 5 GB tier no longer exists for accounts opened after 15 Jul 2025 |
+  | Cloudinary    | 25 credits/month, forever, no card. 1 credit = 1 GB stored, 1 GB delivered, or 1,000 transformations                             | Transformations, storage and bandwidth share the same 25 credits; not an S3 API   |
+  | Cloudflare R2 | 10 GB stored, 1M Class A (writes), 10M Class B (reads) per month, free egress, permanent                                         | S3-compatible API, so the same SDK code works                                     |
 
 - [x] Decision 4 Dec 2026: the mentor approved Cloudflare R2. Crop and resize in
       the browser before upload; Cloudinary not needed.
@@ -143,8 +143,7 @@ Raised 5 Dec 2026; this also closes the "React perf" item left over from M15
 nothing to split until the product, cart and listing pages are built.
 
 - [x] 7 Dec: all routes except Home are `React.lazy` with one `Suspense`
-      fallback. Initial JS fell from 512.19 kB to 341.97 kB and the Vite
-      >500 kB warning is gone. Headful pass on home, products, cart and admin
+      fallback. Initial JS fell from 512.19 kB to 341.97 kB and the Vite >500 kB warning is gone. Headful pass on home, products, cart and admin
       login loaded each route correctly.
 - [x] Product images use `loading="lazy"` in grids, thumbnails and related
       strips; the primary product image stays eager.
@@ -379,6 +378,7 @@ Checked: public API health, build, lint, git state, R2 objects, cart/coupon/
 checkout flows, avatar upload, home/products/detail/cart/admin screens.
 
 Fixed in the same pass:
+
 - `AdminUsers.jsx` called a non-existent `setTick` after deleting a user not on
   the last page — that crashed the action. It now removes the row locally.
 - Avatar upload and deletion bypassed R2; both use `imageStore` now.
@@ -389,6 +389,7 @@ Fixed in the same pass:
 - Seed log no longer claims local images while R2 is active.
 
 Done after the audit:
+
 - [x] 7 Dec: `backend/tests/money-path.test.js` now covers the server guest
       cart, login merge, coupon quote rules, successful checkout side effects,
       simulated coupon-write failure, and insufficient-stock checkout. Run it
@@ -398,6 +399,7 @@ Done after the audit:
       coupon-use rows, usage counters and reserved stock if a later write fails.
 
 Still open:
+
 - [x] 10 Dec: checkout writes are now one MongoDB transaction. The database moved
       to an Atlas M0 cluster in Mumbai (`samverse.juo5bjf.mongodb.net`), which is
       a replica set, so stock decrements, coupon-use rows, `usedCount` increments,
@@ -564,6 +566,12 @@ stays valid for a week and cannot be revoked.
 - [ ] Branch `auth-refresh-tokens`, cut from `main` after Module 18 lands, so
       the auth rewrite does not mix into the checkout module. Then replace the
       "Planned" section in `docs/PROJECT-GUIDE.md`.
+
+## 23. Remove unwanted files and folders
+
+- [ ] Remove unwanted files and folders like `C:\Users\mhodn\Desktop\Essentials\NAABO\Codes\Brototype-1yr-Course\Projects\First-Project\Samverse\frontend\src\assets`
+- [ ] Find others like the above and remove them
+- [ ] Remove all stale/unwanted data
 
 ## Cart and wishlist wiring — done 5 Dec
 
