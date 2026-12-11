@@ -2,7 +2,7 @@
 
 Written 9 Dec 2026. Module 18 work does not start until Nabhan confirms.
 
-**Base:** `week-2` @ `f8d321d`, `main` @ `25d80fe`.
+**Base:** `week-2` @ `2b65aab`, `main` @ `aa65644` as of 11 Dec.
 
 **Branches:** Phase 0 on `week-2`. Module 18 on `module-18`, cut from `main`
 after Phase 0 merges. Never cut `module-18` from `week-2`.
@@ -11,9 +11,15 @@ after Phase 0 merges. Never cut `module-18` from `week-2`.
 
 - [ ] Nabhan forks this chat.
 - [ ] Nabhan confirms the decisions below, or overrides them.
-- [ ] Phase 0 is closed, verified, and merged to `main`.
-- [ ] Every PENDING.md item marked "before Module 18" below is closed.
-- [ ] Only then: create `module-18` from `main` and start Phase 1.
+- [x] Phase 0 is closed, verified, and merged to `main` (11 Dec).
+- [x] Every PENDING.md item marked "before Module 18" below is closed
+      (#9, #8, #5, #15, #10), plus every "after" item done ahead of time
+      (#1, #2, #13, #18, #20) and #22 refresh tokens (11 Dec).
+- [ ] Only then: merge `week-2` to `main`, create `module-18` from `main`, and
+      start Phase 1.
+
+Remaining backlog: #23 "remove unwanted files and folders" only. It touches no
+cart, price, address or order code, so it can land on `main` after Module 18.
 
 ## PENDING.md backlog gate
 
@@ -40,8 +46,9 @@ before Module 18. The split:
 | #20 Not-taken items | Hero carousel, Brands collection, dashboard widgets |
 
 Already complete or no code left: #3, #6, #12, #14, #16, #17, #19, and the
-cart/wishlist wiring section. If any "after" item must also land before
-Module 18, say so before Phase 1 starts.
+cart/wishlist wiring section. Every row in both tables above is now closed
+except #23, which stays out of the gate. If any of those must land before
+Module 18 anyway, say so before Phase 1 starts.
 
 ## Phase 0.5: PENDING.md blockers before Module 18
 
@@ -394,12 +401,13 @@ filters match the product manager counts.
 
 | # | Decision | Recommended default |
 |---|---|---|
-| 1 | Adopt `react-hook-form` now for the product form? | Yes. One dependency, field-level errors, sets the pattern for later forms |
+| 1 | ~~Adopt `react-hook-form`~~ | Done in Phase 0, `7.93.0` is in the product form |
 | 2 | Invoice generation | Server-side `pdfkit`, real download endpoint, testable |
 | 3 | Return restock timing | On admin approval, not on request |
 | 4 | Blocked category scope | Hide the category and its products from the storefront; admin still sees both |
-| 5 | Branch name | `module-18`, cut from `main` after Phase 0 |
-| 6 | Start Phase 0 in this chat now? | Yes, it is M17 feedback and does not touch M18 |
+| 5 | Branch name | `module-18`, cut from `main` after `week-2` merges |
+| 6 | Checkout layout | Accordion (address, then payment, then review) like IKEA, deferred here from the research pass. Alternative: one page with three steps |
+| 7 | Order status ladder | `placed → packed → shipped → delivered`, with `cancelled` and `returned` as terminal side states. Does that match what Module 18 asks for? |
 
 ## Out of scope
 
@@ -410,7 +418,8 @@ filters match the product manager counts.
 
 ## Estimates
 
-All assumed, to be corrected after Task 0.2 is diagnosed:
+All assumed, to be corrected after Task 0.2 is diagnosed. Phases 0 and 0.5 are
+done; the Module 18 rows below still stand.
 
 | Phase | Estimate |
 |---|---|
