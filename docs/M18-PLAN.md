@@ -1,6 +1,7 @@
 # Samverse: M17 pendings and Module 18 plan
 
-Written 9 Dec 2026. Module 18 work does not start until Nabhan confirms.
+Written 9 Dec 2026. Confirmed by Nabhan 11 Dec 2026, decisions 1 to 7 as
+recommended, no overrides.
 
 **Base:** `week-2` @ `2b65aab`, `main` @ `aa65644` as of 11 Dec.
 
@@ -9,8 +10,9 @@ after Phase 0 merges. Never cut `module-18` from `week-2`.
 
 ## Gate
 
-- [ ] Nabhan forks this chat.
-- [ ] Nabhan confirms the decisions below, or overrides them.
+- [x] Nabhan forks this chat (11 Dec, "Module 18" chat).
+- [x] Nabhan confirms the decisions below, or overrides them (11 Dec, all
+      seven as recommended, no overrides).
 - [x] Phase 0 is closed, verified, and merged to `main` (11 Dec).
 - [x] Every PENDING.md item marked "before Module 18" below is closed
       (#9, #8, #5, #15, #10), plus every "after" item done ahead of time
@@ -216,7 +218,9 @@ Branch `module-18` from `main`.
 new `backend/src/services/orderService.js`, migration script.
 
 Add:
-- `status`: `pending | shipped | out_for_delivery | delivered | cancelled`.
+- `status`: `placed | packed | shipped | delivered | cancelled | returned`
+  (decision 7, confirmed 11 Dec; this replaces the earlier
+  `pending | shipped | out_for_delivery` ladder).
 - `paymentMethod`: `cod` only for now.
 - Per item: `status` (`active | cancelled | return_requested | returned`),
   `cancelReason`, `returnReason`, `returnStatus` (`none | requested | approved | rejected`),
@@ -225,7 +229,7 @@ Add:
 - `deliveredAt`, `cancelledAt`.
 
 Keep `orderRef` as the public order ID. Migrate existing orders to
-`status: "pending"`, `paymentMethod: "cod"`, every item `active`.
+`status: "placed"`, `paymentMethod: "cod"`, every item `active`.
 
 **Acceptance:** existing order loads, new fields default correctly, migration
 is idempotent.
@@ -295,7 +299,7 @@ invoice button, cancel and return controls per the rules below.
 **Files:** `orderService.js`, `orderController.js`, `OrderDetail.jsx`,
 `backend/tests/orders.test.js`.
 
-- Allowed while `pending` or `shipped`, not after `out_for_delivery`.
+- Allowed while `placed` or `packed`, not once `shipped` or later.
 - Whole order or selected items. Reason optional.
 - On cancel: increment stock once per item, guarded by `stockRestored`.
 - If every item is cancelled, order status becomes `cancelled`.
@@ -352,8 +356,8 @@ all, page 2 keeps filters.
 `orderService.js`, `adminRoutes.js`.
 
 - Full order, user, address, items, totals, history.
-- Allowed transitions: `pending -> shipped -> out_for_delivery -> delivered`,
-  plus cancel before `delivered`.
+- Allowed transitions: `placed -> packed -> shipped -> delivered`, plus
+  `cancelled` before `shipped`. `returned` is set by an approved return.
 - Invalid transitions are rejected server-side.
 - Cancel restores stock once, same guard as user cancel.
 - Delivered enables return review; returns queue is a filter on the order list
@@ -407,7 +411,7 @@ filters match the product manager counts.
 | 4 | Blocked category scope | Hide the category and its products from the storefront; admin still sees both |
 | 5 | Branch name | `module-18`, cut from `main` after `week-2` merges |
 | 6 | Checkout layout | Accordion (address, then payment, then review) like IKEA, deferred here from the research pass. Alternative: one page with three steps |
-| 7 | Order status ladder | `placed → packed → shipped → delivered`, with `cancelled` and `returned` as terminal side states. Does that match what Module 18 asks for? |
+| 7 | Order status ladder | `placed → packed → shipped → delivered`, with `cancelled` and `returned` as terminal side states. Confirmed 11 Dec |
 
 ## Out of scope
 
