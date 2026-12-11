@@ -52,25 +52,28 @@ Browser
 - The frontend is a single-page app. It never renders HTML on the server; it
   fetches JSON and draws the result.
 - The backend is a JSON API only. It has no views and no templating engine.
-- MongoDB runs on the same machine. Only 5173 ever needs to leave the laptop;
-  Express stays on localhost and the Vite proxy reaches it.
+- MongoDB runs in Atlas. Only 5173 ever needs to leave the laptop; Express stays
+  on localhost and the Vite proxy reaches it over TLS.
 
 ### Dev database
 
-Dev runs on a local MongoDB copy, not Atlas. Atlas rejects TLS from any IP that
-is not on its Network Access list, and the laptop moves between networks, so
-the cluster is kept as a snapshot instead of the working database.
+Dev runs on Atlas, because transactions need a replica set and the local
+standalone cannot do them. Atlas rejects TLS from any IP that is not on its
+Network Access list, so after joining a new network run:
 
-- Data lives in `C:\Users\mhodn\AppData\Local\MongoDB\data`, copied from the
-  installed service on 11 Dec 2026. It matches the Atlas snapshot: 64 products,
-  same admin id, 2 users.
-- The user task `Samverse MongoDB` starts `mongod` at logon, no admin rights
-  needed. Manual start: `Start-ScheduledTask -TaskName "Samverse MongoDB"`.
-- `backend/.env` keeps the Atlas URI commented. To refresh the copy, add the
-  current IP in Atlas Network Access, point `MONGO_URI` at Atlas, dump and
-  restore into the local database, then point it back.
-- This is dev only. A deployed backend cannot reach this database; it needs
-  Atlas with the host's IP allowlisted.
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\atlas-allow-ip.ps1
+```
+
+The script reads `MONGODB_ATLAS_PUBLIC_API_KEY`, `MONGODB_ATLAS_PRIVATE_API_KEY`
+and `MONGODB_ATLAS_PROJECT_ID` from the user environment (set 11 Dec 2026,
+never committed) and adds the current public IP. The access list allows 200
+entries per project and costs nothing; prune old ones in the Atlas UI now and
+then.
+
+The local MongoDB copy at `C:\Users\mhodn\AppData\Local\MongoDB\data` is the
+offline fallback. The user task `Samverse MongoDB` starts it at logon; switch
+`.env` to the commented local URI to use it.
 
 Why two apps instead of server-rendered pages: the exam asks for a separate
 admin surface and a mobile-reachable link. A JSON API can be consumed by both
