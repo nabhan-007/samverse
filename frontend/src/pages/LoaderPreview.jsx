@@ -1,56 +1,71 @@
 import { useState } from "react";
+import InfinityLoader from "../components/InfinityLoader";
 import LogoLoader from "../components/LogoLoader";
 
-// Dev preview for the route fallback. Not linked from anywhere; open
-// /loader-preview to watch it on demand.
+// Dev preview for route loaders. Not linked from anywhere; open
+// /loader-preview to watch them on demand.
 export default function LoaderPreview() {
   const [run, setRun] = useState(0);
 
+  const variants = [
+    {
+      key: "current",
+      title: "Current",
+      note: "The mark breathes. Words fade in if the wait passes 700ms.",
+      render: () => <LogoLoader />,
+    },
+    {
+      key: "flow",
+      title: "Infinity, flow",
+      note: "The mark folds away, the figure-eight traces in, then a bright dash runs the loop.",
+      render: () => <InfinityLoader mode="flow" />,
+    },
+    {
+      key: "breathe",
+      title: "Infinity, breathe",
+      note: "Same fold, then the finished figure-eight pulses in place.",
+      render: () => <InfinityLoader mode="breathe" />,
+    },
+  ];
+
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-10">
+    <div className="mx-auto w-full max-w-4xl px-4 py-10">
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
         Dev preview
       </p>
       <h1 className="mt-2 text-2xl font-semibold text-slate-900">Route loader</h1>
       <p className="mt-2 text-sm text-slate-600">
-        This is what the router shows while a page chunk is downloading. The mark
-        breathes; the words fade in only if the wait passes 700ms, so a fast
-        route change never flashes text.
+        Shown while a page chunk is downloading. Blue disc stays put in every
+        variant. The fold and trace take 900ms, so a fast route change still
+        catches the start of the movement.
       </p>
 
-      <div
-        key={run}
-        className="mt-6 rounded-2xl border border-slate-200 bg-white p-6"
+      <button
+        type="button"
+        onClick={() => setRun((n) => n + 1)}
+        className="mt-5 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark"
       >
-        <LogoLoader />
-      </div>
+        Replay
+      </button>
 
-      <div className="mt-4 flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => setRun((n) => n + 1)}
-          className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark"
-        >
-          Replay
-        </button>
-        <span className="text-sm text-slate-500">
-          {run === 0 ? "First run" : `Run ${run + 1}`}
-        </span>
-      </div>
-
-      <dl className="mt-8 divide-y divide-slate-100 border-y border-slate-100 text-sm">
-        {[
-          ["Mark", "Opacity 0.45 to 1 and scale 0.96 to 1, 1.4s, loops"],
-          ["Words", "Fade in at 700ms, 200ms"],
-          ["Reduced motion", "Both animations off, mark and words fully visible"],
-          ["Where it appears", "Inside the shell, below the header, so the page keeps its frame"],
-        ].map(([k, v]) => (
-          <div key={k} className="flex gap-4 py-3">
-            <dt className="w-36 shrink-0 font-medium text-slate-900">{k}</dt>
-            <dd className="text-slate-600">{v}</dd>
+      <div key={run} className="mt-6 grid gap-4 sm:grid-cols-3">
+        {variants.map((v) => (
+          <div
+            key={v.key}
+            className="flex flex-col rounded-2xl border border-slate-200 bg-white"
+          >
+            <div className="grid flex-1 place-items-center px-4 py-8">
+              {v.render()}
+            </div>
+            <div className="border-t border-slate-100 px-4 py-3">
+              <p className="text-sm font-semibold text-slate-900">{v.title}</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                {v.note}
+              </p>
+            </div>
           </div>
         ))}
-      </dl>
+      </div>
 
       <p className="mt-6 text-sm text-slate-500">
         To see it for real, hard reload with the network throttled, then open any
