@@ -589,6 +589,10 @@ not rediscovered later:
 - [ ] Remove unwanted files and folders like `C:\Users\mhodn\Desktop\Essentials\NAABO\Codes\Brototype-1yr-Course\Projects\First-Project\Samverse\frontend\src\assets`
 - [ ] Find others like the above and remove them
 - [ ] Remove all stale/unwanted data
+- [ ] `frontend/public/brand/` holds four handoff copies made on 11 Dec (mark and
+      loader, SVG and PNG). The app never references them; the sources are
+      `Logo.jsx`, `InfinityLoader.jsx` and `index.css`. Delete the folder unless
+      the assets are wanted for a store press kit.
 
 ## Cart and wishlist wiring — done 5 Dec
 
