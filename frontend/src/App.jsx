@@ -23,7 +23,6 @@ const Cart = lazy(() => import("./pages/Cart"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const Coupons = lazy(() => import("./pages/Coupons"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const LoaderPreview = lazy(() => import("./pages/LoaderPreview"));
 const Support = lazy(() => import("./pages/Support"));
 const AdminSignIn = lazy(() => import("./pages/admin/AdminSignIn"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
@@ -60,7 +59,6 @@ function Storefront() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/edit" element={<EditProfile />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/loader-preview" element={<LoaderPreview />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
