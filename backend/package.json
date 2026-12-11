@@ -13,7 +13,9 @@
     "migrate:r2": "node src/utils/migrateImagesToR2.js",
     "migrate:r2:apply": "node src/utils/migrateImagesToR2.js --apply",
     "migrate:variants": "node src/utils/migrateVariants.js",
-    "migrate:variants:apply": "node src/utils/migrateVariants.js --apply"
+    "migrate:variants:apply": "node src/utils/migrateVariants.js --apply",
+    "migrate:orders": "node src/utils/migrateOrders.js",
+    "migrate:orders:apply": "node src/utils/migrateOrders.js --apply"
   },
   "license": "ISC",
   "type": "commonjs",

@@ -355,6 +355,9 @@ const checkout = async (userId, body) => {
             subtotal: result.subtotal,
             totalDiscount: result.totalDiscount,
             total: result.total,
+            // shortcut: COD only until online payments land (out of scope for M18)
+            paymentMethod: "cod",
+            statusHistory: [{ status: "placed", at: new Date(), by: userId }],
           },
         ],
         { session },

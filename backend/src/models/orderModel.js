@@ -10,6 +10,21 @@ const orderItemSchema = new mongoose.Schema(
     price: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: 1 },
     lineTotal: { type: Number, required: true, min: 0 },
+    // Lifecycle per line (M18 Task 1.1): cancel/return move stock once, guarded
+    // by stockRestored; decision 3 restocks only on admin return approval.
+    status: {
+      type: String,
+      enum: ["active", "cancelled", "return_requested", "returned"],
+      default: "active",
+    },
+    cancelReason: { type: String, default: "", trim: true },
+    returnReason: { type: String, default: "", trim: true },
+    returnStatus: {
+      type: String,
+      enum: ["none", "requested", "approved", "rejected"],
+      default: "none",
+    },
+    stockRestored: { type: Boolean, default: false },
   },
   { _id: false },
 );
@@ -41,6 +56,34 @@ const orderSchema = new mongoose.Schema(
     subtotal: { type: Number, required: true, min: 0 },
     totalDiscount: { type: Number, required: true, min: 0 },
     total: { type: Number, required: true, min: 0 },
+    // Decision 7 ladder (confirmed 11 Dec): placed -> packed -> shipped ->
+    // delivered, with cancelled and returned as terminal side states.
+    status: {
+      type: String,
+      enum: ["placed", "packed", "shipped", "delivered", "cancelled", "returned"],
+      default: "placed",
+      index: true,
+    },
+    paymentMethod: { type: String, enum: ["cod"], default: "cod" },
+    statusHistory: {
+      type: [
+        new mongoose.Schema(
+          {
+            status: { type: String, required: true },
+            at: { type: Date, default: Date.now },
+            by: {
+              type: mongoose.Schema.Types.ObjectId,
+              ref: "User",
+              default: null,
+            },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
+    deliveredAt: { type: Date, default: null },
+    cancelledAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
