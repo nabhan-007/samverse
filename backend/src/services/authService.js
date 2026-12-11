@@ -2,7 +2,7 @@ const bcrypt = require("bcryptjs");
 const User = require("../models/userModel");
 const { normalizePhone } = require("../utils/phone");
 const otpService = require("./otpService");
-const { signToken } = require("../utils/token");
+const tokenService = require("./tokenService");
 
 const fail = (message, status) => {
   const err = new Error(message);
@@ -36,7 +36,7 @@ const verifySignup = async ({ email, code }) => {
   });
 
   return {
-    token: signToken(user),
+    ...(await tokenService.issue(user)),
     user: {
       id: user._id,
       name: user.name,
@@ -73,8 +73,11 @@ const resetPassword = async ({ email, code, password }) => {
   user.passwordHash = await bcrypt.hash(password, 10);
   await user.save();
 
+  // Changing the password ends every other session.
+  await tokenService.revokeAll(user._id);
+
   return {
-    token: signToken(user),
+    ...(await tokenService.issue(user)),
     user: {
       id: user._id,
       name: user.name,
@@ -94,7 +97,7 @@ const login = async ({ email, password }) => {
   if (!matches) fail("Invalid email or password", 401);
 
   return {
-    token: signToken(user),
+    ...(await tokenService.issue(user)),
     user: {
       id: user._id,
       name: user.name,
