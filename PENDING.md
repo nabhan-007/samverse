@@ -340,8 +340,12 @@ double-count one of them.
 - [x] 7 Dec: dedicated Deal of the Day is a product placement (`deal`) with an
       optional admin-set `dealEndsAt`; the home section shows one hero deal
       with a live countdown and hides itself when no active deal exists.
-- [ ] Optional later: a dedicated admin "Home" screen to reorder picks and set
-      section limits without editing each product one by one.
+- [x] 11 Dec: admin "Home page" screen at `/admin/home`. Picks are reordered by
+      hand per section (hero, deal, featured, bestsellers), added from a product
+      dropdown, and removed with one click. `HomeConfig` holds the featured and
+      bestseller slot counts so the owner can change them without touching a
+      product. One `bulkWrite` saves the whole page, including clearing products
+      that left it, so a partial save cannot leave one product in two sections.
 
 ## 14. Separate `Cart` collection — done 7 Dec
 

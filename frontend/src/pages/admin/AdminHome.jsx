@@ -252,7 +252,7 @@ export default function AdminHome() {
           </p>
         )}
 
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:pl-64">
+        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:left-64">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
             <p className="text-xs text-slate-500">{dirty ? "Unsaved changes" : "Everything saved"}</p>
             <button
