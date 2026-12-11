@@ -600,3 +600,21 @@ not rediscovered later:
       four login paths and the guest row is deleted afterwards (7 Dec).
 - [x] Product detail uses the server cart for signed-in users and the guest cart
       otherwise; wishlist toggle and move-to-cart are wired.
+
+## 24. User-facing errors: no raw text, always on top
+
+Reported 11 Dec from a Mongo Atlas outage: the products page printed the raw
+driver error `0C0C0000:error:0A000438:SSL routines::ssl3_read_bytes...` into a
+red banner, and on some screens the error renders behind an open modal.
+
+- [ ] Never render backend, driver or stack text in the storefront. Map every
+      failure to one short sentence ("Something went wrong. Please try again.")
+      and keep the detail for the console, the network tab and the server logs.
+- [ ] Audit every `catch` that copies `err.response.data.message` or
+      `err.message` into UI state, storefront and admin.
+- [ ] Toasts and error banners must paint above open modals and drawers: render
+      them in a portal on `document.body` with a z-index above the modal layer.
+- [ ] Add a request timeout so a hung API call cannot leave a page stuck on
+      "Loading..." forever; fail into the normal error state instead.
+- [ ] Check the same on the admin side, where the raw message is also useful to
+      the owner but must not leak to customer screens.
