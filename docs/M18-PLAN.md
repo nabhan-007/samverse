@@ -17,8 +17,8 @@ after Phase 0 merges. Never cut `module-18` from `week-2`.
 - [x] Every PENDING.md item marked "before Module 18" below is closed
       (#9, #8, #5, #15, #10), plus every "after" item done ahead of time
       (#1, #2, #13, #18, #20) and #22 refresh tokens (11 Dec).
-- [ ] Only then: merge `week-2` to `main`, create `module-18` from `main`, and
-      start Phase 1.
+- [x] Only then: merge `week-2` to `main`, create `module-18` from `main`, and
+      start Phase 1. (11 Dec: merge `ef8da21`, branch `module-18` cut.)
 
 Remaining backlog: #23 "remove unwanted files and folders" only. It touches no
 cart, price, address or order code, so it can land on `main` after Module 18.
