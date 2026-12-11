@@ -1,11 +1,9 @@
 import { useId } from "react";
-import { MARK_PATH } from "./Logo";
+import { MARK_PATH, MARK_LEG, RETURN_LEG } from "./Logo";
 
 // The mark is one leg of a closed route. A light runs the whole loop: along the
 // mark, then across the blue disc on a return leg with no track under it, diving
 // under the long diagonal. Three dash layers on the mark make one comet.
-const MARK_LEG = "M37 29.2L25.3 50L37.1 70.8L62.9 29.2L74.7 50L63 70.8";
-const RETURN_LEG = "M63 70.8L37 29.2";
 
 // pathLength 75/25 mirrors the real leg lengths (144.5 and 49.1), so one dash
 // pace covers both legs and the hand-off at each junction has no seam.
