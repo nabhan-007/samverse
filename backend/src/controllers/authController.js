@@ -1,4 +1,14 @@
 const authService = require("../services/authService");
+const tokenService = require("../services/tokenService");
+const cookies = require("../utils/authCookies");
+
+// The raw refresh token goes into an httpOnly cookie and never into the JSON
+// body, so page scripts cannot read it.
+const sendSession = (res, message, result) => {
+  const { refreshToken, ...data } = result;
+  cookies.setRefresh(res, "user", refreshToken);
+  res.json({ success: true, message, ...data });
+};
 
 const register = async (req, res, next) => {
   try {
@@ -21,7 +31,7 @@ const verifyOtp = async (req, res, next) => {
   try {
     const { email, code } = req.body;
     const data = await authService.verifySignup({ email, code });
-    res.json({ success: true, message: "Email verified", ...data });
+    sendSession(res, "Email verified", data);
   } catch (err) {
     next(err);
   }
@@ -49,7 +59,7 @@ const newPassword = async (req, res, next) => {
   try {
     const { email, code, password } = req.body;
     const result = await authService.resetPassword({ email, code, password });
-    res.json({ success: true, message: "Password updated", ...result });
+    sendSession(res, "Password updated", result);
   } catch (err) {
     next(err);
   }
@@ -69,7 +79,33 @@ const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
     const result = await authService.login({ email, password });
-    res.json({ success: true, message: "Login success", ...result });
+    sendSession(res, "Login success", result);
+  } catch (err) {
+    next(err);
+  }
+};
+
+const refresh = async (req, res, next) => {
+  const scope = cookies.scopeOf(req.body);
+  try {
+    const result = await tokenService.rotate(
+      cookies.readRefresh(req, scope),
+    );
+    cookies.setRefresh(res, scope, result.refreshToken);
+    res.json({ success: true, token: result.token });
+  } catch (err) {
+    // The cookie is dead either way; clearing it stops the browser resending it.
+    cookies.clearRefresh(res, scope);
+    next(err);
+  }
+};
+
+const logout = async (req, res, next) => {
+  const scope = cookies.scopeOf(req.body);
+  try {
+    await tokenService.revoke(cookies.readRefresh(req, scope));
+    cookies.clearRefresh(res, scope);
+    res.json({ success: true });
   } catch (err) {
     next(err);
   }
@@ -83,4 +119,6 @@ module.exports = {
   newPassword,
   verifyResetCode,
   login,
+  refresh,
+  logout,
 };

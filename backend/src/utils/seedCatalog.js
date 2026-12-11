@@ -4,6 +4,7 @@ const path = require("path");
 const mongoose = require("mongoose");
 const Category = require("../models/categoryModel");
 const Product = require("../models/productModel");
+const variantService = require("../services/variantService");
 
 const ASSETS = path.join(__dirname, "../../seed-assets/products");
 const SERVED = path.join(__dirname, "../../uploads/products/seed");
@@ -17,8 +18,11 @@ const CATEGORIES = [
 ];
 
 // Idempotent: a second run updates the same rows instead of duplicating them.
+// Pass slugs to reseed only those rows; the delete sweep then stays off.
+const ONLY = process.argv.slice(2);
 (async () => {
-  const manifest = JSON.parse(await fs.readFile(path.join(ASSETS, "manifest.json"), "utf8"));
+  const full = JSON.parse(await fs.readFile(path.join(ASSETS, "manifest.json"), "utf8"));
+  const manifest = ONLY.length ? full.filter((item) => ONLY.includes(item.slug)) : full;
   await fs.mkdir(SERVED, { recursive: true });
 
   await mongoose.connect(process.env.MONGO_URI);
@@ -48,7 +52,10 @@ const CATEGORIES = [
       images.push(image);
     }
 
-    await Product.findOneAndUpdate(
+    const merged = await Product.findOne({ slug: item.slug }).select("mergedInto");
+    if (merged?.mergedInto) continue;
+
+    const product = await Product.findOneAndUpdate(
       { slug: item.slug },
       {
         $set: {
@@ -69,16 +76,24 @@ const CATEGORIES = [
           status: "active",
         },
       },
-      { upsert: true },
+      { upsert: true, new: true },
     );
+    if (Array.isArray(item.variants) && item.variants.length) {
+      await variantService.replaceVariants(product._id, item.variants);
+    } else {
+      await variantService.ensureDefault(product);
+      await variantService.syncProduct(product._id);
+    }
     count += 1;
   }
 
-  const slugs = manifest.map((item) => item.slug);
-  await Product.updateMany(
-    { slug: { $nin: slugs }, status: { $ne: "deleted" }, "images.publicId": { $regex: /^seed-/ } },
-    { $set: { status: "deleted" } },
-  );
+  const slugs = full.map((item) => item.slug);
+  if (!ONLY.length) {
+    await Product.updateMany(
+      { slug: { $nin: slugs }, status: { $ne: "deleted" }, mergedInto: null, "images.publicId": { $regex: /^seed-/ } },
+      { $set: { status: "deleted" } },
+    );
+  }
 
   console.log(`${count} products seeded from ${manifest.length} manifest entries`);
   console.log(`images served from ${useR2 ? process.env.R2_PUBLIC_URL : "/uploads/products/seed/"}`);

@@ -203,7 +203,7 @@ the code is sent, so the plain password never touches the database or the mail.
 | Question | Answer |
 |---|---|
 | Why bcrypt, not SHA? | bcrypt is deliberately slow and salted per hash; SHA is fast and unsalted. Cost 10 here. |
-| Where is the token stored? | `localStorage`, sent as `Bearer`. The API is stateless, so there is no session store. It is readable by JS, so an XSS bug would expose it; React escapes output and we render no raw HTML. httpOnly cookie + CSRF token is the hardening step, listed with the gaps. |
+| Where is the token stored? | The 15-minute access token is in `localStorage`, sent as `Bearer`. The 30-day refresh token is in an **httpOnly SameSite=Lax cookie**, so page scripts never see it; rotation with reuse detection revokes every session if a rotated cookie is replayed. |
 | Why is the blocked check inside `protect`? | A blocked user must lose access **immediately**, even with a token still valid for 7 days. So `protect` re-reads the user and returns 403 if `isBlocked`. |
 | Why does `adminOnly` exist separately? | Authentication ≠ authorisation. `protect` says who you are; `adminOnly` says you may touch `/admin`. |
 | Where does the admin change email/password? | Nowhere - there is no self-service page. Edit `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `backend/.env` and run `npm run seed:admin`; it demotes every other admin, so the old login loses access. |

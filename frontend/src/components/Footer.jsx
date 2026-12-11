@@ -38,7 +38,7 @@ export default function Footer() {
           <div>
             <p className="text-lg font-bold text-white">Samverse</p>
             <p className="mt-4 max-w-[240px] text-sm leading-relaxed text-slate-400">
-              Premium Samsung Universe. Phones, Tablets, Watches, Buds
+              Phones, tablets, watches and buds, all in one place.
             </p>
           </div>
 

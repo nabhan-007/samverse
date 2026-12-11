@@ -3,7 +3,7 @@
 Project backlog. Global agent tasks stay in `~/.config/opencode/AGENTS.md`;
 anything about Samverse lives here.
 
-Updated 9 Dec 2026.
+Updated 10 Dec 2026.
 
 ## Module 18 plan
 
@@ -11,27 +11,49 @@ Full build plan: `docs/M18-PLAN.md`. Module 18 starts only after explicit
 confirmation, a forked chat, and a new `module-18` branch cut from `main`
 after the M17 pendings and the before-M18 backlog items close.
 
+## UI conventions
+
+- If a modal would run taller than 75% of the viewport, it becomes a page with
+  its own route. Modals stay for confirms, pickers and one-screen forms.
+  (10 Dec, user rule; the admin product editor is the first conversion.)
+- The admin product editor lives at `/admin/products/new` and
+  `/admin/products/:id`. The list page links to it and shows a notice from
+  `location.state` after a save. Editing loads the product fresh on every
+  visit, so a refresh never loses the form.
+
 ## 1. Research comparable e-commerce sites
 
-- [ ] Collect 8–10 references for the screens we have (home, product listing,
+- [x] Collect 8-10 references for the screens we have (home, product listing,
       product detail, cart, checkout, profile, admin) plus 2 premium outliers.
       Start with Amazon, Flipkart, Myntra, Nykaa, Zara, Apple, Samsung, Nike, IKEA.
-- [ ] For each, record the URL, a screenshot, and two lines: what to borrow and
+- [x] For each, record the URL, a screenshot, and two lines: what to borrow and
       what to avoid. Note mobile behaviour separately.
-- [ ] Turn the notes into at most five concrete changes for Samverse, ranked by
+- [x] Turn the notes into at most five concrete changes for Samverse, ranked by
       effort vs impact.
+
+Done 10 Dec: `docs/RESEARCH.md` plus 45 screenshots in `docs/research/shots/`.
+Nine sites, four to five screens each, and a 390 px mobile pass on five.
+Three screens could not be reached without an account: Nykaa cart, Zara cart and
+checkout, Nike product page. Proposal 1 (low-stock badge on variant chips) is
+built; proposal 4 (accordion checkout) is assigned to Module 18.
 
 Done when: `docs/RESEARCH.md` exists with the reference set and five proposals,
 and at least one proposal is either built or rejected with a reason.
 
 ## 2. UI/UX skills for the agent
 
-- [ ] Audit the UI skills already installed (`design-taste-frontend`,
+- [x] Audit the UI skills already installed (`design-taste-frontend`,
       `impeccable`, `web-design-guidelines`, `redesign-existing-projects`) and
       note which ones actually apply to a React/Tailwind e-commerce storefront.
-- [ ] Look for gaps: checkout UX, form accessibility, motion, data-viz. Search
+- [x] Look for gaps: checkout UX, form accessibility, motion, data-viz. Search
       the OpenCode skill registry and GitHub before writing anything custom.
-- [ ] Install at most two new skills and run one on a real Samverse screen.
+- [x] Install at most two new skills and run one on a real Samverse screen.
+
+Done 10 Dec: findings, gaps and the two installs are in `docs/SKILLS-AUDIT.md`.
+`find-animation-opportunities` was run on the app shell; its top pick (the bare
+route fallback, which also wiped the header mid-navigation) is built as #18.
+`better-accessibility` has not been applied to checkout yet, because checkout is
+Module 18 scope.
 
 Done when: a skill has produced a reviewed change in this repo, or a written
 decision says the installed set is enough.
@@ -41,19 +63,19 @@ decision says the installed set is enough.
 Moved from `AGENTS.md` (added 30 Nov 2026, after the M16 review). Scope widened
 2 Dec 2026: not just avatars.
 
-- [ ] Every uploaded binary moves out: avatars, product images (M17 needs 3+ per
+- [x] Every uploaded binary moves out: avatars, product images (M17 needs 3+ per
       product), category images, and any future review photo. The DB keeps only
       `{ url, publicId }` - never bytes, never a local path.
-- [ ] Today avatars sit on local disk (`backend/uploads/avatars/`, multer
+- [x] Today avatars sit on local disk (`backend/uploads/avatars/`, multer
       diskStorage, served by Express `/uploads`); product art is inline SVG, so
       avatars are the only real upload to migrate.
-- [ ] Free-tier comparison, checked 2 Dec 2026:
+- [x] Free-tier comparison, checked 2 Dec 2026:
 
-  | Provider | Free allowance | Catch |
-  | --- | --- | --- |
-  | AWS S3 | No permanent free tier. New accounts get the Free plan: $100 credits plus up to $100 more, and the account closes after 6 months | The old 12-month 5 GB tier no longer exists for accounts opened after 15 Jul 2025 |
-  | Cloudinary | 25 credits/month, forever, no card. 1 credit = 1 GB stored, 1 GB delivered, or 1,000 transformations | Transformations, storage and bandwidth share the same 25 credits; not an S3 API |
-  | Cloudflare R2 | 10 GB stored, 1M Class A (writes), 10M Class B (reads) per month, free egress, permanent | S3-compatible API, so the same SDK code works |
+  | Provider      | Free allowance                                                                                                                   | Catch                                                                             |
+  | ------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+  | AWS S3        | No permanent free tier. New accounts get the Free plan: $100 credits plus up to $100 more, and the account closes after 6 months | The old 12-month 5 GB tier no longer exists for accounts opened after 15 Jul 2025 |
+  | Cloudinary    | 25 credits/month, forever, no card. 1 credit = 1 GB stored, 1 GB delivered, or 1,000 transformations                             | Transformations, storage and bandwidth share the same 25 credits; not an S3 API   |
+  | Cloudflare R2 | 10 GB stored, 1M Class A (writes), 10M Class B (reads) per month, free egress, permanent                                         | S3-compatible API, so the same SDK code works                                     |
 
 - [x] Decision 4 Dec 2026: the mentor approved Cloudflare R2. Crop and resize in
       the browser before upload; Cloudinary not needed.
@@ -83,40 +105,36 @@ Moved from `AGENTS.md` (added 30 Nov 2026, after the M16 review). Scope widened
 Done when: uploads survive a redeploy with the local disk wiped, deleting a row
 deletes the object, and the chosen provider's free limit is written in `docs/`.
 
-## 4. Super admin / staff roles — deferred
-
-Decision 2 Dec 2026: one ENV-seeded admin is enough until a second staff account
-exists. The seeded account behaves as the super admin: it cannot be blocked or
-deleted from the console, and its credentials rotate through `.env` + reseed.
-
-- [ ] Add `role: "superadmin"` only when staff accounts are actually needed.
-- [ ] Then: guard admin-management routes with a role check, migrate the ENV seed
-      to `superadmin`, add create/disable admin flows, and an audit line per
-      action.
-- [ ] Keep the rotation rule: the seed script demotes every other admin.
-- [ ] Bring back `mustChangePassword` at the same time (removed 2 Dec 2026 as
-      dead code): an admin-created account gets a temp password, needs the flag,
-      and needs a first-login page in the same commit.
-
-Done when: two staff accounts can exist, only the super admin can create or
-disable one, and a credential change revokes the old login.
-
-## 5. Address validation and state field
+## 5. Address validation and state field — done 10 Dec
 
 Decided 5 Dec 2026 as a follow-up to the M17 mentoring session.
 
-- [ ] Add `state` to `addressModel.js`. City/state coupon eligibility reads the
-      delivery address selected at checkout, not the profile.
-- [ ] Checkout requires at least one saved address. With none, prompt the user
-      to add one before coupons can be applied.
-- [ ] Research better address-validator APIs than the current India Post PIN
-      check. Free tier first. Record the choice and its limits here.
-- [ ] Make validation a gate: an address form cannot be submitted until the
-      address passes validation. Open: keep the Verify button and require it,
-      or validate automatically on submit?
+- [x] `state` is written from the PIN directory when an address is created, and
+      refreshed whenever the PIN changes. The client never supplies it, so a
+      crafted request cannot claim a state it does not deliver to.
+      `couponService` already checked `address.state` from the checkout address;
+      it just never had a value before. Existing rows were backfilled: 3 of 4
+      filled, the fourth (`670089`, "Kozhikode") is not a real PIN and both
+      directories agree, so it stays null until the owner corrects it.
+- [x] Checkout already required an address: the place-order button was disabled
+      and "View applicable coupons" refused to open without one. Left as is.
+- [x] Validator choice: India Post `api.postalpincode.in` stays primary, with
+      `api.dharun.dev/v1/pincode/<pin>` as the fallback only when India Post is
+      unreachable. Both keyless and free; no paid vendor. Limits: PIN-level
+      only, no street or building check; India Post answers HTTP 200 with
+      `Status: "Error"` for unknown PINs; the fallback is a small third-party
+      service and is never the first call.
+- [x] Gate: the Verify button stays. A 6-digit PIN verifies on its own, the
+      submit button is blocked while checking, and saving re-verifies if the
+      PIN changed. The server rejects any PIN the directory knows is invalid and
+      only fails open when the directory is unreachable, so a third-party
+      outage never blocks a real customer.
 
-Done when: a coupon can be checked against a selected address's city/state, and
-an invalid address cannot be saved.
+Covered by `tests/pin-service.test.js` (6 cases, stubbed network) and a new
+money-path case proving a state-restricted coupon reads the delivery address.
+
+Done: a coupon is checked against the selected address's state, and an invalid
+address cannot be saved.
 
 ## 6. Lazy loading and performance
 
@@ -125,8 +143,7 @@ Raised 5 Dec 2026; this also closes the "React perf" item left over from M15
 nothing to split until the product, cart and listing pages are built.
 
 - [x] 7 Dec: all routes except Home are `React.lazy` with one `Suspense`
-      fallback. Initial JS fell from 512.19 kB to 341.97 kB and the Vite
-      >500 kB warning is gone. Headful pass on home, products, cart and admin
+      fallback. Initial JS fell from 512.19 kB to 341.97 kB and the Vite >500 kB warning is gone. Headful pass on home, products, cart and admin
       login loaded each route correctly.
 - [x] Product images use `loading="lazy"` in grids, thumbnails and related
       strips; the primary product image stays eager.
@@ -156,9 +173,15 @@ Decided 5 Dec: a seeded catalogue is acceptable for the review, and the mentor's
 - [x] 7 Dec: colour-only rows were collapsed. Final rule (7 Dec, after review):
       one product per model with a variant picker — colour swatches do not
       change price, RAM/ROM options do, and a special-edition colour with a
-      real price change gets its own product. Earbuds stop at 8 distinct models
-      — Samsung has no more with usable official press images, so the earlier
-      10-per-category target is not met there on purpose.
+      real price change gets its own product. Earbuds stopped at 8 at the time
+      — Samsung had no more with usable official press images, so the earlier
+      10-per-category target was not met on purpose. See the 10 Dec fix below.
+- [x] 10 Dec: 10-per-category floor met. Added Galaxy Tab S11 and Tab S11 Ultra
+      (Tablets 8 → 10) and Galaxy Buds Core and Buds2 (Earbuds 8 → 10), three
+      images each, uploaded to R2 under their seed keys. Buds Core and Buds2
+      photos come from Samsung India product pages because the press library
+      has no new earbud sets. Counts now: Phones 17, Watches 13, Tablets 10,
+      Earbuds 10. Prices on the four new rows are demo values, not live retail.
 - [x] 7 Dec: product images use `object-contain` on a light panel in the grid,
       detail gallery, thumbnails and related strip, so the whole device is
       visible instead of being cropped. Rating appears only once reviews exist.
@@ -173,8 +196,6 @@ Decided 5 Dec: a seeded catalogue is acceptable for the review, and the mentor's
       for the left-side facet sidebar, the product detail layout, search, price
       presentation and discount badges. Skip Samsung's colour swatches and
       Compare control, which would make the storefront feel unlike Amazon.
-- [ ] Before any public deployment, replace the copyrighted Samsung photos with
-      licensed equivalents; the manifest is the single file to edit.
 
 Done: `npm run seed:catalog` produces a browsable 59-product catalogue; verified
 headful at 1440×900 and 390×844 with no broken images or horizontal overflow.
@@ -185,21 +206,41 @@ The MRP strike-through is already shown, but `Product.price` is a fixed number;
 every promotion today is a coupon applied at checkout. A product cannot go on
 sale by itself.
 
-- [ ] Decide the shape: a `discount: { type, value, startsAt, endsAt }` block on
+- [x] Decide the shape: a `discount: { type, value, startsAt, endsAt }` block on
       `Product`, or a separate `ProductDiscount` collection for history and
       scheduling.
-- [ ] Decide stacking: the product discount changes the effective price before
+- [x] Decide stacking: the product discount changes the effective price before
       coupons; cap the combined discount at the cart value and never go below a
       floor.
-- [ ] Store the effective price and discount on the order line. The demo order
+- [x] Store the effective price and discount on the order line. The demo order
       currently keeps no line items, so a later price change rewrites history.
-- [ ] Show savings on listing and detail cards: MRP, effective price, % off and
+- [x] Show savings on listing and detail cards: MRP, effective price, % off and
       an "offer ends" label when a window is set.
-- [ ] Admin form to set or clear a discount, with validation (percent ≤ 100,
+- [x] Admin form to set or clear a discount, with validation (percent ≤ 100,
       effective price ≤ MRP).
 
 Done when: a product can go on sale without a coupon, the storefront reflects it,
 and a coupon still stacks on top without a negative total.
+
+10 Dec: `Product.discount` holds `{ type: percent|flat, value, startsAt, endsAt }`
+and is a schedule, not a stored price. `utils/pricing.js` decides if a window is
+live and computes the effective price on every read, so a sale starts and ends
+without a write job; a flat discount can never take an item below ₹1. Catalog,
+cart, coupon quote and checkout all read the same helper, so listing, detail,
+cart line, quote and order line agree. Order items now keep `mrp` beside `price`,
+so a later price change cannot rewrite what was paid. Cards show the sale price,
+% off and "Offer ends 12 Dec" when an end date is set. Admin form gets a Sale
+discount block (none / percent / flat, value, optional start and end) with
+validation; the list marks "On sale at ₹x".
+
+Regression caught in review: admin reads had returned the discounted price, so
+saving the edit form wrote the sale into the base price and into every variant
+row. Admin views (`productService` and `variantService.attach(products, false)`)
+now return base prices plus a `salePrice` field; only storefront views apply the
+window. Verified: 10% on Fold6 shows ₹1,34,999 in shop with "Offer ends 12 Dec",
+admin keeps ₹1,49,999 and "On sale at ₹1,34,999", an unchanged resave leaves the
+base at ₹1,49,999, clearing the block restores ₹1,49,999. Coupon stacked to a
+zero total, never negative. Tests 23/23.
 
 ## 9. Separate variants collection in MongoDB
 
@@ -211,20 +252,47 @@ model with a variant picker. Colour swatches change the photo but not the price;
 RAM/ROM options change the price and are expected to. A colour that is a special
 edition with a real price change is the only case that gets its own product row.
 
-- [ ] Add a `Variant` model: `product`, `sku`, `attributes` (e.g. colour and
+- [x] Add a `Variant` model: `product`, `sku`, `attributes` (e.g. colour and
       storage), `mrp`, `price`, `stock`, `images`, `status`.
-- [ ] Keep the first variant as the default so existing products and cart lines
+- [x] Keep the first variant as the default so existing products and cart lines
       keep working; migrate the 59 seeded products into one variant each, then
       merge the storage/size rows into their parent model.
-- [ ] Cart line gains `variantId`; stock decrement and coupon product/category
+- [x] Cart line gains `variantId`; stock decrement and coupon product/category
       scope follow the variant's parent product.
-- [ ] Detail page gets a variant picker that swaps gallery and price; the
+- [x] Detail page gets a variant picker that swaps gallery and price; the
       listing shows the lowest variant price as "From ₹x".
-- [ ] Decide whether `Product.price`, `stock` and `images` stay as denormalised
+- [x] Decide whether `Product.price`, `stock` and `images` stay as denormalised
       display fields or are derived from variants on read.
 
 Done when: two variants of one product hold different prices and stock, and
 adding either to the cart decrements the right row.
+
+10 Dec: shipped as `variantModel` + `variantService`. `Variant` has storage and
+colour attributes, per-variant MRP/price/stock/images and an `isDefault` flag.
+`Product.price`/`mrp`/`stock` stay as denormalised display fields, synced to
+cheapest active variant and summed stock after every variant or product write,
+so sorting, filters and the low-stock card read one place.
+
+`migrate:variants` created one default variant for all 60 products and merged
+the 12 storage groups (24 rows) into parent models with two options each; merged
+siblings are `unlisted` with `mergedInto`, never deleted, and their cart lines,
+reviews and home placements were repointed. Seeded manifest went 59 → 47 rows
+with a `variants[]` block, and a rerun updates options in place instead of
+duplicating them.
+
+Cart lines carry `variant` and every cart route takes `variantId`; guest carts
+store it too. Checkout reserves and rolls back variant stock alongside product
+stock, order items snapshot `variantLabel`, and coupons still scope to the
+parent product/category. Detail page picker swaps price, stock, gallery (when a
+variant has its own images) and cart line; cards show "From ₹x" on multi-option
+models and their stepper only edits the default option. Admin product form has
+an Options editor (storage, colour, MRP, price, stock, add/remove rows);
+`PATCH /admin/products/:id/variants` replaces rows and unlists removed ones.
+
+Backend tests 22/22 including "two options of one product keep their own stock
+and cart line". Verified headful at 1280 and 390: picker swaps ₹1,49,999 ↔
+₹1,64,999 with stock 5 ↔ 3, both lines sit in one cart with separate totals,
+admin save moved total stock 8 → 9 and back, no horizontal overflow.
 
 ## 10. `couponuses` collection — reviewed 7 Dec, keep it
 
@@ -249,8 +317,6 @@ double-count one of them.
 - [x] Settings sections carry anchor ids (`#personal`, `#email`, `#password`,
       `#addresses`) and the rail scrolls to them. Save/Cancel behaviour on
       Edit Profile is unchanged.
-- [ ] Later passes if wanted: payments and notifications entries have no
-      Samverse backend yet, so they stay out until those modules exist.
 
 ## 12. Cash-on-delivery control in admin settings
 
@@ -274,8 +340,12 @@ double-count one of them.
 - [x] 7 Dec: dedicated Deal of the Day is a product placement (`deal`) with an
       optional admin-set `dealEndsAt`; the home section shows one hero deal
       with a live countdown and hides itself when no active deal exists.
-- [ ] Optional later: a dedicated admin "Home" screen to reorder picks and set
-      section limits without editing each product one by one.
+- [x] 11 Dec: admin "Home page" screen at `/admin/home`. Picks are reordered by
+      hand per section (hero, deal, featured, bestsellers), added from a product
+      dropdown, and removed with one click. `HomeConfig` holds the featured and
+      bestseller slot counts so the owner can change them without touching a
+      product. One `bulkWrite` saves the whole page, including clearing products
+      that left it, so a partial save cannot leave one product in two sections.
 
 ## 14. Separate `Cart` collection — done 7 Dec
 
@@ -298,8 +368,13 @@ double-count one of them.
       against the current cart/address; the cart modal lists applicable coupons
       first (with computed saving and one-tap apply), then ineligible ones with
       reasons.
-- [ ] Not yet used: `expiresAt`, abandoned-cart analysis, and variant ids inside
-      `items[]` — those arrive with the variants work in #9.
+- [x] 10 Dec: guest carts expire 7 days after the last write. `ensureCart`
+      stamps `expiresAt`, every guest mutation refreshes it, and a TTL index
+      (`expireAfterSeconds: 0`) deletes the row. Signed-in carts stay `null` and
+      are never touched. Five tests cover create, refresh, remove, user carts
+      and the index.
+- [x] Abandoned-cart analysis dropped 10 Dec: it is marketing reporting, not
+      cart behaviour.
 
 ## 15. Audit pass — 7 Dec
 
@@ -307,6 +382,7 @@ Checked: public API health, build, lint, git state, R2 objects, cart/coupon/
 checkout flows, avatar upload, home/products/detail/cart/admin screens.
 
 Fixed in the same pass:
+
 - `AdminUsers.jsx` called a non-existent `setTick` after deleting a user not on
   the last page — that crashed the action. It now removes the row locally.
 - Avatar upload and deletion bypassed R2; both use `imageStore` now.
@@ -317,6 +393,7 @@ Fixed in the same pass:
 - Seed log no longer claims local images while R2 is active.
 
 Done after the audit:
+
 - [x] 7 Dec: `backend/tests/money-path.test.js` now covers the server guest
       cart, login merge, coupon quote rules, successful checkout side effects,
       simulated coupon-write failure, and insufficient-stock checkout. Run it
@@ -326,10 +403,14 @@ Done after the audit:
       coupon-use rows, usage counters and reserved stock if a later write fails.
 
 Still open:
-- [ ] Checkout is compensating-rollback safe, not a true transaction. A process
-      crash between writes or a concurrent per-user coupon claim can still leave
-      partial state. Move to a transaction when the MongoDB deployment supports
-      one, or add a dedicated atomic claim for `maxUsesPerUser`.
+
+- [x] 10 Dec: checkout writes are now one MongoDB transaction. The database moved
+      to an Atlas M0 cluster in Mumbai (`samverse.juo5bjf.mongodb.net`), which is
+      a replica set, so stock decrements, coupon-use rows, `usedCount` increments,
+      order creation and the cart clear commit or roll back together. The
+      compensating rollback is deleted. Guest cart expiry still works (TTL index
+      rebuilt on Atlas). Remaining from this item: a dedicated atomic claim for
+      `maxUsesPerUser` under concurrency.
 
 ## 16. Storefront listing foundations — done 7 Dec
 
@@ -364,13 +445,22 @@ Still open:
 - [x] Categories list shows active product counts. Seeded admin phone is now
       `null` instead of a placeholder number.
 
-## 18. Animated logo loader — idea, not scheduled
+## 18. Animated logo loader - done 10 Dec
 
-- [ ] Explore turning the Samverse logo mark into a loading animation (SVG
+- [x] Explore turning the Samverse logo mark into a loading animation (SVG
       path draw / pulse) for the route `Suspense` fallback and busy buttons.
-- [ ] Keep it light: respect `prefers-reduced-motion`, keep text fallback for
-      screen readers, and avoid delaying perceived load. Revisit after the
-      8 Dec review; estimated half a day including polish.
+      Built as `components/LogoLoader.jsx`: the mark breathes. A drawn-outline
+      version was tried first and abandoned, because at 48 px a half-traced
+      outline reads as a broken glyph. Busy buttons keep their text swap.
+- [x] Keep it light: respect `prefers-reduced-motion`, keep text fallback for
+      screen readers, and avoid delaying perceived load.
+- [x] Also fixed while in there: the fallback boundary sat above `Header`, so
+      any slow route chunk blanked the whole page. It now sits inside `main`
+      (and inside the admin shell), so the header stays put.
+
+Reduced motion freezes the mark at full opacity. "Loading page…" fades in only
+after 700 ms, so a normal route change shows the mark alone and never flashes
+words. Screen readers get a `role="status"` announcement immediately.
 
 ## 19. Figma Phase A steals and storefront UX fixes — done 8 Dec
 
@@ -424,8 +514,10 @@ Still open:
       (company catalogue is single-brand today, so it reads Samsung 59).
 - [x] Admin products: low-stock banner (stock 5 or fewer, from the API) and
       brand suggestions in the editor.
-- [ ] Not taken: hero carousel, variant pickers (see #9), a separate Brands
-      collection, and dashboard widgets that need an orders module.
+- [x] Not taken, decided 10 Dec: hero carousel, a separate Brands collection,
+      and dashboard widgets. Variant pickers were built as #9. Brands would hold
+      one row while the catalogue is single-brand; widgets need the orders module
+      from Module 18. Revisit only if the catalogue becomes multi-brand.
 
 ## 21. Module 17 review pendings — done 9 Dec
 
@@ -455,9 +547,81 @@ Still open:
       category still showed there) and are now read from the API; the cart page
       no longer overflows at 390px.
 
+## 22. Auth: short-lived access token + refresh token - done 11 Dec
+
+Asked 30 Nov 2026, only ever written down as "Planned" in
+`docs/PROJECT-GUIDE.md`. A single 7-day JWT in `localStorage` could not be
+revoked, so a stolen copy stayed valid for a week.
+
+- [x] Access token: 15 minutes, same `{ id, role }` payload.
+- [x] Refresh token: 30 days, random 256-bit value, stored as a SHA-256 hash in
+      `RefreshToken` (`user`, `tokenHash`, `expiresAt`, `revokedAt`,
+      `replacedBy`) with a TTL index. Every sign-in writes its own row, so a
+      second device does not end the first.
+- [x] `POST /user/auth/refresh` rotates on every use. Replaying a rotated token
+      revokes every live row for that user, not just the one presented.
+- [x] `POST /user/auth/logout` deletes the presented row; the header and the
+      admin shell call it before clearing local state.
+- [x] A blocked account is refused at refresh; a deleted one no longer resolves,
+      so both cascades happen without a separate revoke hook.
+- [x] Password reset revokes every session for that user before issuing a new one.
+- [x] Clients: both axios instances (`api/axios.js`, `api/admin.js`) retry once
+      after a 401, sharing one in-flight renewal so parallel requests do not
+      race. A failed renewal clears the session and redirects to the right sign-in.
+- [x] Tests: `backend/tests/refresh-token.test.js` covers rotation, reuse
+      detection, logout, the two-cookie split and the OAuth exchange. Full
+      suite 43/43.
+- [x] Branch `auth-refresh-tokens` cut from `week-2`; merged back with `--no-ff`.
+
+Design notes, recorded here so they are not rediscovered later:
+
+- The refresh token lives in an **httpOnly SameSite=Lax cookie**, not
+  `localStorage`: shoppers use `refreshToken`, staff use `adminRefresh`, so page
+  scripts never see either value and a shopper session and an admin session can
+  coexist in one browser. The API has an explicit origin list plus
+  `credentials: true`; the SPA reaches `/api` on its own origin.
+- Two refresh routes (`/auth/refresh` and `/admin/auth/refresh`) collapsed into
+  one public route. The body carries `scope: "admin"` to pick the staff cookie;
+  the access token still carries the role, and admin routes still run
+  `adminOnly`.
+- Rotation runs in a MongoDB transaction: revoking the old row and inserting the
+  new one commit together, so a crash cannot leave a user with a dead token and
+  no replacement.
+- OAuth no longer puts tokens in the redirect URL. The callback stores a hashed,
+  single-use code that expires in two minutes; `POST /user/auth/oauth/exchange`
+  swaps it for a session.
+
+## 23. Remove unwanted files and folders
+
+- [ ] Remove unwanted files and folders like `C:\Users\mhodn\Desktop\Essentials\NAABO\Codes\Brototype-1yr-Course\Projects\First-Project\Samverse\frontend\src\assets`
+- [ ] Find others like the above and remove them
+- [ ] Remove all stale/unwanted data
+- [ ] `frontend/public/brand/` holds four handoff copies made on 11 Dec (mark and
+      loader, SVG and PNG). The app never references them; the sources are
+      `Logo.jsx`, `InfinityLoader.jsx` and `index.css`. Delete the folder unless
+      the assets are wanted for a store press kit.
+
 ## Cart and wishlist wiring — done 5 Dec
 
 - [x] The server-side guest cart merges into the user's `Cart` document on all
       four login paths and the guest row is deleted afterwards (7 Dec).
 - [x] Product detail uses the server cart for signed-in users and the guest cart
       otherwise; wishlist toggle and move-to-cart are wired.
+
+## 24. User-facing errors: no raw text, always on top
+
+Reported 11 Dec from a Mongo Atlas outage: the products page printed the raw
+driver error `0C0C0000:error:0A000438:SSL routines::ssl3_read_bytes...` into a
+red banner, and on some screens the error renders behind an open modal.
+
+- [ ] Never render backend, driver or stack text in the storefront. Map every
+      failure to one short sentence ("Something went wrong. Please try again.")
+      and keep the detail for the console, the network tab and the server logs.
+- [ ] Audit every `catch` that copies `err.response.data.message` or
+      `err.message` into UI state, storefront and admin.
+- [ ] Toasts and error banners must paint above open modals and drawers: render
+      them in a portal on `document.body` with a z-index above the modal layer.
+- [ ] Add a request timeout so a hung API call cannot leave a page stuck on
+      "Loading..." forever; fail into the normal error state instead.
+- [ ] Check the same on the admin side, where the raw message is also useful to
+      the owner but must not leak to customer screens.

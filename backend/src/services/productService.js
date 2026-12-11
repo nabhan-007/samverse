@@ -1,6 +1,8 @@
 const Product = require("../models/productModel");
 const Category = require("../models/categoryModel");
 const imageStore = require("../utils/imageStore");
+const pricing = require("../utils/pricing");
+const variantService = require("./variantService");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -17,27 +19,45 @@ const slugify = (name) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-const productView = (product) => ({
-  _id: product._id,
-  name: product.name,
-  slug: product.slug,
-  description: product.description,
-  brand: product.brand,
-  category: product.category,
-  images: product.images,
-  mrp: product.mrp,
-  price: product.price,
-  discountPercent: product.mrp ? Math.round(((product.mrp - product.price) / product.mrp) * 100) : 0,
-  stock: product.stock,
-  highlights: product.highlights,
-  specs: product.specs || {},
-  rating: product.rating,
-  status: product.status,
-  codEligible: product.codEligible !== false,
-  homePlacement: product.homePlacement || "none",
-  dealEndsAt: product.dealEndsAt || null,
-  createdAt: product.createdAt,
-});
+const productView = (product) => {
+  const saleLive = pricing.isLive(product.discount);
+  return {
+    _id: product._id,
+    name: product.name,
+    slug: product.slug,
+    description: product.description,
+    brand: product.brand,
+    category: product.category,
+    images: product.images,
+    mrp: product.mrp,
+    // Admin reads base prices: a sale is a window, not a new base price.
+    price: product.price,
+    salePrice: saleLive ? pricing.effectivePrice(product.price, product.discount) : null,
+    discountPercent: pricing.percentOff(product.mrp, pricing.effectivePrice(product.price, product.discount)),
+    saleEndsAt: saleLive ? product.discount.endsAt || null : null,
+    discount: product.discount?.type
+      ? {
+          type: product.discount.type,
+          value: product.discount.value,
+          startsAt: product.discount.startsAt || null,
+          endsAt: product.discount.endsAt || null,
+          live: saleLive,
+        }
+      : null,
+    stock: product.stock,
+    highlights: product.highlights,
+    specs: product.specs || {},
+    rating: product.rating,
+    status: product.status,
+    variants: product.variants || [],
+    variantCount: product.variants?.length || 0,
+    priceFrom: (product.variants?.length || 0) > 1,
+    codEligible: product.codEligible !== false,
+    homePlacement: product.homePlacement || "none",
+    dealEndsAt: product.dealEndsAt || null,
+    createdAt: product.createdAt,
+  };
+};
 
 const parseImages = (raw) => {
   if (!raw) return [];
@@ -122,6 +142,24 @@ const parseDealEndsAt = (raw) => {
   return date;
 };
 
+const parseDiscount = (body) => {
+  const type = ["percent", "flat"].includes(body.discountType) ? body.discountType : null;
+  if (!type) return { type: null, value: 0, startsAt: null, endsAt: null };
+  const value = Number(body.discountValue);
+  if (!Number.isFinite(value) || value <= 0) fail("Discount value must be greater than zero", 400);
+  if (type === "percent" && value > 100) fail("Discount percent cannot be more than 100", 400);
+  const read = (raw, label) => {
+    if (!raw) return null;
+    const date = new Date(raw);
+    if (Number.isNaN(date.getTime())) fail(`${label} is invalid`, 400);
+    return date;
+  };
+  const startsAt = read(body.discountStartsAt, "Discount start date");
+  const endsAt = read(body.discountEndsAt, "Discount end date");
+  if (startsAt && endsAt && endsAt <= startsAt) fail("Discount end must be after its start", 400);
+  return { type, value, startsAt, endsAt };
+};
+
 const saveFiles = (files = []) =>
   Promise.all(
     files.map((file) =>
@@ -133,7 +171,7 @@ const discard = (images) =>
   Promise.all(images.map((image) => imageStore.remove(image.publicId).catch(() => {})));
 
 const listProducts = async ({ search = "", page = 1, limit = 10, status = "active", category = "", stockMode = "" } = {}) => {
-  const filter = {};
+  const filter = { mergedInto: null };
   if (status !== "all") filter.status = status === "deleted" ? "deleted" : "active";
 
   const term = String(search ?? "").trim();
@@ -155,6 +193,8 @@ const listProducts = async ({ search = "", page = 1, limit = 10, status = "activ
     Product.find({ status: "active", homePlacement: "deal" }).select("name dealEndsAt").sort({ dealEndsAt: 1, createdAt: -1 }),
     Product.find({ status: "active", stock: { $lte: 5 } }).select("name stock").sort({ stock: 1, name: 1 }).limit(6),
   ]);
+
+  await variantService.attach(products, false);
 
   return {
     products: products.map(productView),
@@ -196,9 +236,12 @@ const createProduct = async (body, files) => {
     highlights: parseHighlights(body.highlights),
     specs: parseSpecs(body.specs),
     codEligible: body.codEligible === true || body.codEligible === "true",
+    discount: parseDiscount(body),
     homePlacement: PLACEMENTS.includes(body.homePlacement) ? body.homePlacement : "none",
     dealEndsAt: PLACEMENTS.includes(body.homePlacement) && body.homePlacement === "deal" ? parseDealEndsAt(body.dealEndsAt) : null,
   });
+  await variantService.ensureDefault(product);
+  await variantService.attach(product, false);
   return productView(product);
 };
 
@@ -237,12 +280,18 @@ const updateProduct = async (id, body, files) => {
   product.highlights = parseHighlights(body.highlights);
   if (body.specs !== undefined) product.specs = parseSpecs(body.specs);
   product.codEligible = body.codEligible === true || body.codEligible === "true";
+  product.discount = parseDiscount(body);
   product.homePlacement = PLACEMENTS.includes(body.homePlacement) ? body.homePlacement : "none";
   product.dealEndsAt = product.homePlacement === "deal" ? parseDealEndsAt(body.dealEndsAt) : null;
   await product.save();
 
+  await variantService.applyProductFields(product);
+  await variantService.syncProduct(product._id);
+  const fresh = await Product.findById(product._id);
+  await variantService.attach(fresh, false);
+
   await Promise.all(removed.map((publicId) => imageStore.remove(publicId).catch(() => {})));
-  return productView(product);
+  return productView(fresh);
 };
 
 const setStatus = async (id, status) => {
@@ -251,13 +300,25 @@ const setStatus = async (id, status) => {
   if (!product) fail("Product not found", 404);
   product.status = status;
   await product.save();
+  await variantService.attach(product, false);
+  return productView(product);
+};
+
+const replaceVariants = async (id, rows) => variantService.replaceVariants(id, rows);
+
+const getProduct = async (id) => {
+  const product = await Product.findById(id);
+  if (!product) fail("Product not found", 404);
+  await variantService.attach(product, false);
   return productView(product);
 };
 
 module.exports = {
   listProducts,
+  getProduct,
   createProduct,
   updateProduct,
+  replaceVariants,
   setStatus,
   deleteProduct: (id) => setStatus(id, "deleted"),
   restoreProduct: (id) => setStatus(id, "active"),

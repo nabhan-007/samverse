@@ -1,19 +1,27 @@
 # Samverse: M17 pendings and Module 18 plan
 
-Written 9 Dec 2026. Module 18 work does not start until Nabhan confirms.
+Written 9 Dec 2026. Confirmed by Nabhan 11 Dec 2026, decisions 1 to 7 as
+recommended, no overrides.
 
-**Base:** `week-2` @ `f8d321d`, `main` @ `25d80fe`.
+**Base:** `week-2` @ `2b65aab`, `main` @ `aa65644` as of 11 Dec.
 
 **Branches:** Phase 0 on `week-2`. Module 18 on `module-18`, cut from `main`
 after Phase 0 merges. Never cut `module-18` from `week-2`.
 
 ## Gate
 
-- [ ] Nabhan forks this chat.
-- [ ] Nabhan confirms the decisions below, or overrides them.
-- [ ] Phase 0 is closed, verified, and merged to `main`.
-- [ ] Every PENDING.md item marked "before Module 18" below is closed.
-- [ ] Only then: create `module-18` from `main` and start Phase 1.
+- [x] Nabhan forks this chat (11 Dec, "Module 18" chat).
+- [x] Nabhan confirms the decisions below, or overrides them (11 Dec, all
+      seven as recommended, no overrides).
+- [x] Phase 0 is closed, verified, and merged to `main` (11 Dec).
+- [x] Every PENDING.md item marked "before Module 18" below is closed
+      (#9, #8, #5, #15, #10), plus every "after" item done ahead of time
+      (#1, #2, #13, #18, #20) and #22 refresh tokens (11 Dec).
+- [ ] Only then: merge `week-2` to `main`, create `module-18` from `main`, and
+      start Phase 1.
+
+Remaining backlog: #23 "remove unwanted files and folders" only. It touches no
+cart, price, address or order code, so it can land on `main` after Module 18.
 
 ## PENDING.md backlog gate
 
@@ -35,16 +43,14 @@ before Module 18. The split:
 |---|---|
 | #1 Research references | Documentation only |
 | #2 UI/UX skills audit | Agent tooling, not the app |
-| #4 Superadmin | Explicitly deferred until a second staff account exists |
-| #7 Image licensing | Only before a public deployment |
-| #11 Optional settings entries | Needs payments and notifications modules |
 | #13 Home reorder screen | Optional admin convenience |
 | #18 Logo loader | Polish idea, not scheduled |
 | #20 Not-taken items | Hero carousel, Brands collection, dashboard widgets |
 
 Already complete or no code left: #3, #6, #12, #14, #16, #17, #19, and the
-cart/wishlist wiring section. If any "after" item must also land before
-Module 18, say so before Phase 1 starts.
+cart/wishlist wiring section. Every row in both tables above is now closed
+except #23, which stays out of the gate. If any of those must land before
+Module 18 anyway, say so before Phase 1 starts.
 
 ## Phase 0.5: PENDING.md blockers before Module 18
 
@@ -58,8 +64,9 @@ discounts change the order schema that Phase 1 builds on. Order of work:
 3. Address state (#5): save the India Post state in the address form, verify
    city/state coupons end to end.
 4. Transaction hardening (#15, #10): unique index on coupon + user + orderRef,
-   atomic claim for per-user coupon limits, transaction or verified rollback for
-   stock and coupon writes.
+   atomic claim for per-user coupon limits. Done 10 Dec: MongoDB moved to an
+   Atlas M0 replica set and checkout's stock, coupon and order writes run in one
+   `session.withTransaction`, replacing the compensating rollback.
 
 Each item gets the same treatment as Phase 0: tests first where the server owns
 the rule, headful verification, one commit per task.
@@ -211,7 +218,9 @@ Branch `module-18` from `main`.
 new `backend/src/services/orderService.js`, migration script.
 
 Add:
-- `status`: `pending | shipped | out_for_delivery | delivered | cancelled`.
+- `status`: `placed | packed | shipped | delivered | cancelled | returned`
+  (decision 7, confirmed 11 Dec; this replaces the earlier
+  `pending | shipped | out_for_delivery` ladder).
 - `paymentMethod`: `cod` only for now.
 - Per item: `status` (`active | cancelled | return_requested | returned`),
   `cancelReason`, `returnReason`, `returnStatus` (`none | requested | approved | rejected`),
@@ -220,7 +229,7 @@ Add:
 - `deliveredAt`, `cancelledAt`.
 
 Keep `orderRef` as the public order ID. Migrate existing orders to
-`status: "pending"`, `paymentMethod: "cod"`, every item `active`.
+`status: "placed"`, `paymentMethod: "cod"`, every item `active`.
 
 **Acceptance:** existing order loads, new fields default correctly, migration
 is idempotent.
@@ -290,7 +299,7 @@ invoice button, cancel and return controls per the rules below.
 **Files:** `orderService.js`, `orderController.js`, `OrderDetail.jsx`,
 `backend/tests/orders.test.js`.
 
-- Allowed while `pending` or `shipped`, not after `out_for_delivery`.
+- Allowed while `placed` or `packed`, not once `shipped` or later.
 - Whole order or selected items. Reason optional.
 - On cancel: increment stock once per item, guarded by `stockRestored`.
 - If every item is cancelled, order status becomes `cancelled`.
@@ -347,8 +356,8 @@ all, page 2 keeps filters.
 `orderService.js`, `adminRoutes.js`.
 
 - Full order, user, address, items, totals, history.
-- Allowed transitions: `pending -> shipped -> out_for_delivery -> delivered`,
-  plus cancel before `delivered`.
+- Allowed transitions: `placed -> packed -> shipped -> delivered`, plus
+  `cancelled` before `shipped`. `returned` is set by an approved return.
 - Invalid transitions are rejected server-side.
 - Cancel restores stock once, same guard as user cancel.
 - Delivered enables return review; returns queue is a filter on the order list
@@ -396,12 +405,13 @@ filters match the product manager counts.
 
 | # | Decision | Recommended default |
 |---|---|---|
-| 1 | Adopt `react-hook-form` now for the product form? | Yes. One dependency, field-level errors, sets the pattern for later forms |
+| 1 | ~~Adopt `react-hook-form`~~ | Done in Phase 0, `7.93.0` is in the product form |
 | 2 | Invoice generation | Server-side `pdfkit`, real download endpoint, testable |
 | 3 | Return restock timing | On admin approval, not on request |
 | 4 | Blocked category scope | Hide the category and its products from the storefront; admin still sees both |
-| 5 | Branch name | `module-18`, cut from `main` after Phase 0 |
-| 6 | Start Phase 0 in this chat now? | Yes, it is M17 feedback and does not touch M18 |
+| 5 | Branch name | `module-18`, cut from `main` after `week-2` merges |
+| 6 | Checkout layout | Accordion (address, then payment, then review) like IKEA, deferred here from the research pass. Alternative: one page with three steps |
+| 7 | Order status ladder | `placed → packed → shipped → delivered`, with `cancelled` and `returned` as terminal side states. Confirmed 11 Dec |
 
 ## Out of scope
 
@@ -412,7 +422,8 @@ filters match the product manager counts.
 
 ## Estimates
 
-All assumed, to be corrected after Task 0.2 is diagnosed:
+All assumed, to be corrected after Task 0.2 is diagnosed. Phases 0 and 0.5 are
+done; the Module 18 rows below still stand.
 
 | Phase | Estimate |
 |---|---|

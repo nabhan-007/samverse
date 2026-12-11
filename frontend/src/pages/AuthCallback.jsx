@@ -1,50 +1,44 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
-import { setAuth } from "../api/auth";
+import { getToken, setAuth } from "../api/auth";
 import { mergeGuestCart } from "../api/cart";
 
 export default function AuthCallback() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const token = params.get("token");
-  const paramError = token ? null : params.get("error");
-  const storedToken = token || localStorage.getItem("token");
+  // The provider redirect carries a one-time code, never a token.
+  const code = params.get("code");
+  const paramError = params.get("error");
   const [error, setError] = useState(() =>
-    token || (paramError && storedToken)
-      ? ""
-      : paramError || "No sign-in token received",
+    code ? "" : paramError || "No sign-in code received",
   );
 
   useEffect(() => {
-    if (token) {
-      localStorage.setItem("token", token);
+    if (code) {
       api
-        .get("/user/profile")
+        .post("/user/auth/oauth/exchange", { code })
         .then(async ({ data }) => {
-          setAuth(token, data.data);
+          setAuth(data.token, data.user);
           await mergeGuestCart();
           navigate("/", { replace: true });
         })
-        .catch(() => {
-          localStorage.removeItem("token");
-          setError("Could not finish sign-in. Try again.");
-        });
+        .catch(() => setError("Could not finish sign-in. Try again."));
       return;
     }
 
     // A stale provider error (for example an expired state cookie) must not
     // punish someone who is already signed in on this device.
-    if (paramError && storedToken) {
+    if (paramError && getToken()) {
       api
         .get("/user/profile")
         .then(({ data }) => {
-          setAuth(storedToken, data.data);
+          setAuth(getToken(), data.data);
           navigate("/", { replace: true });
         })
         .catch(() => setError(paramError));
     }
-  }, [token, paramError, storedToken, navigate]);
+  }, [code, paramError, navigate]);
 
   return (
     <section className="flex flex-1 items-center justify-center bg-[#f4f7fd] px-4 py-16">

@@ -242,7 +242,7 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
       <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-4 px-4 md:h-16 md:gap-10 md:px-12">
-        <Link to="/" className="flex shrink-0 items-center gap-2">
+        <Link to="/" className="brand-link flex shrink-0 items-center gap-2">
           <Logo />
           <span className="text-xl font-bold tracking-tight text-brand md:text-2xl">
             Samverse
@@ -297,6 +297,9 @@ export default function Header() {
                     <button
                       type="button"
                       onClick={() => {
+                        // Best effort: the local session goes either way. The
+                        // refresh cookie is cleared by the endpoint itself.
+                        api.post("/user/auth/logout").catch(() => {});
                         clearAuth();
                         setMenuOpen(false);
                         navigate("/");

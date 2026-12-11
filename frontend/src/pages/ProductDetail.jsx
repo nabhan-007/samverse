@@ -19,7 +19,7 @@ export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const user = useAuth();
-  const { cartQtyById, wishlistIds, addToCart: shopAddToCart, changeQuantity, toggleWishlist } = useShop();
+  const { cartItems, wishlistIds, addToCart: shopAddToCart, changeQuantity, toggleWishlist } = useShop();
   const [data, setData] = useState(null);
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState(false);
@@ -31,6 +31,7 @@ export default function ProductDetail() {
   const [descOpen, setDescOpen] = useState(false);
   const [coupons, setCoupons] = useState([]);
   const [copied, setCopied] = useState("");
+  const [selectedVariantId, setSelectedVariantId] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -56,6 +57,7 @@ export default function ProductDetail() {
         if (alive) {
           setData(result);
           setActive(0);
+          setSelectedVariantId("");
         }
       } catch (err) {
         if (!alive) return;
@@ -101,8 +103,20 @@ export default function ProductDetail() {
   }
 
   const product = data.product;
-  const imageUrl = assetUrl(product.images[active]?.url);
-  const soldOut = product.stock === 0;
+  const variants = product.variants || [];
+  const selected =
+    variants.find((variant) => String(variant._id) === String(selectedVariantId)) ||
+    variants.find((variant) => variant.isDefault) ||
+    variants[0] ||
+    null;
+  const variantId = selected?._id || null;
+  const price = selected?.price ?? product.price;
+  const mrp = selected?.mrp ?? product.mrp;
+  const stock = selected?.stock ?? product.stock;
+  const offer = mrp > price && mrp ? Math.round(((mrp - price) / mrp) * 100) : 0;
+  const images = selected?.images?.length ? selected.images : product.images;
+  const imageUrl = assetUrl(images[active]?.url);
+  const soldOut = stock === 0;
 
   const onMove = (event) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -111,23 +125,33 @@ export default function ProductDetail() {
     setOrigin(`${x}% ${y}%`);
   };
 
-  const qty = cartQtyById[String(product._id)] || 0;
+  const qty = cartItems.reduce((sum, item) => {
+    if (String(item.productId) !== String(product._id)) return sum;
+    const lineVariant = item.variantId || String(product.defaultVariantId || "");
+    return lineVariant === String(variantId || "") ? sum + item.quantity : sum;
+  }, 0);
   const saved = wishlistIds.includes(String(product._id));
+
+  const chooseVariant = (nextId) => {
+    setSelectedVariantId(String(nextId));
+    setActive(0);
+    setZoom(false);
+  };
 
   const addToCart = async () => {
     if (soldOut) return;
     try {
-      await shopAddToCart(product, 1);
-    } catch {
-      setNotice({ text: "Could not add to your cart", error: true });
+      await shopAddToCart(product, 1, variantId);
+    } catch (err) {
+      setNotice({ text: err.response?.data?.message || "Could not add to your cart", error: true });
       return;
     }
-    setNotice({ text: `${product.name} added to your cart`, error: false });
+    setNotice({ text: `${product.name}${selected?.label ? ` (${selected.label})` : ""} added to your cart`, error: false });
   };
 
   const changeQty = async (next) => {
     try {
-      await changeQuantity(product._id, next);
+      await changeQuantity(product._id, next, variantId);
     } catch (err) {
       setNotice({ text: err.response?.data?.message || "Could not update quantity", error: true });
     }
@@ -136,9 +160,9 @@ export default function ProductDetail() {
   const buyNow = async () => {
     if (soldOut) return;
     try {
-      if (qty === 0) await shopAddToCart(product, 1);
-    } catch {
-      setNotice({ text: "Could not add to your cart", error: true });
+      if (qty === 0) await shopAddToCart(product, 1, variantId);
+    } catch (err) {
+      setNotice({ text: err.response?.data?.message || "Could not add to your cart", error: true });
       return;
     }
     navigate("/cart");
@@ -244,7 +268,7 @@ export default function ProductDetail() {
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-2">
         <div className="flex items-start gap-3 lg:sticky lg:top-24">
           <div className="flex max-h-[340px] shrink-0 flex-col gap-2 overflow-y-auto pb-1 pr-0.5 sm:max-h-[520px] lg:max-h-[660px]" aria-label="Product images">
-            {product.images.map((image, index) => (
+            {images.map((image, index) => (
               <button
                 key={image.publicId}
                 onClick={() => setActive(index)}
@@ -286,18 +310,18 @@ export default function ProductDetail() {
               {product.homePlacement === "featured" && (
                 <span className="rounded-full bg-brand px-3 py-1 text-xs font-bold text-white shadow-sm">Featured</span>
               )}
-              {product.discountPercent > 0 && (
-                <span className="rounded-full bg-[#c1121f] px-3 py-1 text-xs font-bold text-white shadow-sm">{product.discountPercent}% off</span>
+              {offer > 0 && (
+                <span className="rounded-full bg-[#c1121f] px-3 py-1 text-xs font-bold text-white shadow-sm">{offer}% off</span>
               )}
             </div>
-            {product.images.length > 1 && (
+            {images.length > 1 && (
               <>
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     setZoom(false);
-                    setActive((a) => (a - 1 + product.images.length) % product.images.length);
+                    setActive((a) => (a - 1 + images.length) % images.length);
                   }}
                   aria-label="Previous image"
                   className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow transition hover:bg-white"
@@ -309,7 +333,7 @@ export default function ProductDetail() {
                   onClick={(e) => {
                     e.stopPropagation();
                     setZoom(false);
-                    setActive((a) => (a + 1) % product.images.length);
+                    setActive((a) => (a + 1) % images.length);
                   }}
                   aria-label="Next image"
                   className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow transition hover:bg-white"
@@ -318,7 +342,7 @@ export default function ProductDetail() {
                 </button>
               </>
             )}
-            <span className="absolute bottom-3 left-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">{active + 1} / {product.images.length}</span>
+            <span className="absolute bottom-3 left-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">{active + 1} / {images.length}</span>
             <span className="absolute bottom-3 right-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">{zoom ? "Click to zoom out" : "Click to zoom"}</span>
           </div>
         </div>
@@ -331,19 +355,55 @@ export default function ProductDetail() {
             <span className="text-slate-500">{product.rating?.count || 0} ratings</span>
           </div>
 
+          {variants.length > 1 && (
+            <div className="mt-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Choose an option</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {variants.map((variant) => {
+                  const chosen = String(variant._id) === String(variantId);
+                  const gone = variant.stock === 0;
+                  return (
+                    <button
+                      key={variant._id}
+                      type="button"
+                      onClick={() => chooseVariant(variant._id)}
+                      aria-pressed={chosen}
+                      className={`min-w-[92px] rounded-xl border px-4 py-2.5 text-left transition ${
+                        chosen
+                          ? "border-brand bg-brand/5 ring-1 ring-brand"
+                          : "border-slate-200 bg-white hover:border-slate-400"
+                      } ${gone ? "opacity-60" : ""}`}
+                    >
+                      <span className="block text-sm font-semibold text-ink">{variant.label}</span>
+                      <span className="mt-0.5 block text-xs text-slate-500">
+                        {rupees(variant.price)}
+                        {gone ? " · Sold out" : variant.stock <= 5 ? ` · Only ${variant.stock} left` : ""}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="mt-5 flex flex-wrap items-baseline gap-3">
-            <span className="text-3xl font-bold text-ink">{rupees(product.price)}</span>
-            {product.mrp > product.price && (
+            <span className="text-3xl font-bold text-ink">{rupees(price)}</span>
+            {mrp > price && (
               <>
-                <span className="text-lg text-slate-400 line-through">{rupees(product.mrp)}</span>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">You save {rupees(product.mrp - product.price)}</span>
+                <span className="text-lg text-slate-400 line-through">{rupees(mrp)}</span>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">You save {rupees(mrp - price)}</span>
               </>
             )}
           </div>
           <p className="mt-1 text-xs text-slate-500">Inclusive of all taxes</p>
+          {product.saleEndsAt && (
+            <p className="mt-1 text-xs font-medium text-rose-600">
+              Offer ends {new Date(product.saleEndsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+            </p>
+          )}
 
-          <p className={`mt-5 text-sm font-semibold ${soldOut ? "text-red-600" : product.stock <= 5 ? "text-amber-700" : "text-emerald-700"}`}>
-            {soldOut ? "Out of stock" : product.stock <= 5 ? `Only ${product.stock} left in stock` : `In stock · ${product.stock} available`}
+          <p className={`mt-5 text-sm font-semibold ${soldOut ? "text-red-600" : stock <= 5 ? "text-amber-700" : "text-emerald-700"}`}>
+            {soldOut ? "Out of stock" : stock <= 5 ? `Only ${stock} left in stock` : `In stock · ${stock} available`}
           </p>
 
           {notice && <p role="status" className={`mt-3 rounded-lg px-3 py-2 text-sm ${notice.error ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{notice.text}</p>}

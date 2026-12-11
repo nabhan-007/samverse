@@ -1,5 +1,5 @@
 import { Link, Navigate, NavLink, useNavigate } from "react-router-dom";
-import { clearAdmin, getAdminToken } from "../../api/admin";
+import adminApi, { clearAdmin, getAdminToken } from "../../api/admin";
 import Logo from "../Logo";
 import initials from "../../utils/initials";
 
@@ -14,6 +14,14 @@ const iconProps = {
   strokeLinejoin: "round",
   "aria-hidden": true,
 };
+
+const HomeIcon = () => (
+  <svg {...iconProps}>
+    <path d="M3 10.5 12 3l9 7.5" />
+    <path d="M5.5 9.5V20h13V9.5" />
+    <path d="M10 20v-5.5h4V20" />
+  </svg>
+);
 
 const UsersIcon = () => (
   <svg {...iconProps}>
@@ -76,6 +84,7 @@ export default function AdminShell({ title, subtitle, children }) {
   if (!getAdminToken()) return <Navigate to="/admin/login" replace />;
 
   const signOut = () => {
+    adminApi.post("/user/auth/logout", { scope: "admin" }).catch(() => {});
     clearAdmin();
     navigate("/admin/login");
   };
@@ -97,6 +106,10 @@ export default function AdminShell({ title, subtitle, children }) {
           </span>
         </Link>
         <nav className="mt-10 space-y-1">
+          <NavLink to="/admin/home" className={navClass}>
+            <HomeIcon />
+            Home page
+          </NavLink>
           <NavLink to="/admin/users" className={navClass}>
             <UsersIcon />
             Users

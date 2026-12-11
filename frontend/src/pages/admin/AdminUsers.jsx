@@ -108,6 +108,7 @@ export default function AdminUsers() {
   });
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("latest");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [loading, setLoading] = useState(true);
@@ -132,7 +133,7 @@ export default function AdminUsers() {
       setError("");
       try {
         const { data } = await adminApi.get("/admin/users", {
-          params: { search: query, page, limit },
+          params: { search: query, sort, page, limit },
         });
         if (!alive) return;
         setUsers(data.users);
@@ -148,7 +149,7 @@ export default function AdminUsers() {
     return () => {
       alive = false;
     };
-  }, [query, page, limit]);
+  }, [query, sort, page, limit]);
 
   const runAction = async () => {
     const { user, action } = target;
@@ -222,38 +223,54 @@ export default function AdminUsers() {
 
       <div className="rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="flex flex-col gap-3 border-b border-slate-200/80 p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
-          <div className="relative w-full sm:max-w-[480px]">
-            <svg
-              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, email or phone"
-              className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-10 text-[15px] outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
-            />
-            {search && (
-              <button
-                onClick={() => {
-                  setSearch("");
-                  setQuery("");
-                  setPage(1);
-                }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                aria-label="Clear search"
+          <div className="flex w-full items-center gap-2 sm:max-w-[620px]">
+            <div className="relative w-full">
+              <svg
+                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
               >
-                ✕
-              </button>
-            )}
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by name, email or phone"
+                className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-10 text-[15px] outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+              />
+              {search && (
+                <button
+                  onClick={() => {
+                    setSearch("");
+                    setQuery("");
+                    setPage(1);
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                  aria-label="Clear search"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            <select
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Sort users"
+              className="h-11 shrink-0 rounded-xl border border-slate-200 bg-white pl-3 pr-8 text-sm font-medium text-slate-700 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+            >
+              <option value="latest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="name">Name A to Z</option>
+            </select>
           </div>
 
           {pager}

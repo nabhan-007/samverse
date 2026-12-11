@@ -1,0 +1,122 @@
+import { useId } from "react";
+import { MARK_PATH, MARK_LEG, RETURN_LEG } from "./Logo";
+
+// The mark is one leg of a closed route. A light runs the whole loop: along the
+// mark, then across the blue disc on a return leg with no track under it, diving
+// under the long diagonal. Three dash layers on the mark make one comet.
+
+// pathLength 75/25 mirrors the real leg lengths (144.5 and 49.1), so one dash
+// pace covers both legs and the hand-off at each junction has no seam.
+export default function RouteLoader({ className = "h-14 w-14" }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const ribbon = `rl-ribbon-${uid}`;
+  const under = `rl-under-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <style>{`
+        .rl-run{stroke-linecap:round;stroke-linejoin:round;animation:rl-travel 1230ms linear infinite}
+        @keyframes rl-travel{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+        .rl-mark-glow{stroke-width:8.6;stroke-dasharray:30 70;opacity:.16;animation-delay:-898ms}
+        .rl-mark-mid{stroke-width:8;stroke-dasharray:20 80;opacity:.45;animation-delay:-959ms}
+        .rl-mark-core{stroke-width:7;stroke-dasharray:12 88;animation-delay:-1082ms}
+        .rl-return-glow{stroke-width:8.6;stroke-dasharray:30 70;opacity:.16;animation-delay:-1205ms}
+        .rl-return-mid{stroke-width:8;stroke-dasharray:20 80;opacity:.45;animation-delay:-37ms}
+        .rl-return-core{stroke-width:7;stroke-dasharray:12 88;animation-delay:-160ms}
+        @media (prefers-reduced-motion: reduce){
+          .rl-run{display:none}
+          .rl-base{opacity:1}
+        }
+      `}</style>
+
+      <defs>
+        <clipPath id={ribbon}>
+          <path d={MARK_PATH} transform="scale(3.125)" />
+        </clipPath>
+        {/* The return light is the only thing allowed on the blue, so it passes
+            under the mark and under two small caps at the junction: nothing of
+            it can show beside the logo's ends. */}
+        <mask
+          id={under}
+          maskUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          width="100"
+          height="100"
+        >
+          <rect x="0" y="0" width="100" height="100" fill="#FFFFFF" />
+          <path d={MARK_PATH} transform="scale(3.125)" fill="#000000" />
+          <circle cx="37" cy="29.2" r="4.4" fill="#000000" />
+          <circle cx="63" cy="70.8" r="4.4" fill="#000000" />
+        </mask>
+      </defs>
+
+      <circle cx="50" cy="50" r="48" fill="#0055FF" />
+
+      {/* The base is the real mark, not a stroked centreline, so it matches the
+          logo at every size. */}
+      <path
+        className="rl-base"
+        d={MARK_PATH}
+        transform="scale(3.125)"
+        fill="#FFFFFF"
+        opacity={0.3}
+      />
+
+      <g mask={`url(#${under})`}>
+        <path
+          className="rl-run rl-return-glow"
+          d={RETURN_LEG}
+          pathLength={25}
+          stroke="#FFFFFF"
+          fill="none"
+        />
+        <path
+          className="rl-run rl-return-mid"
+          d={RETURN_LEG}
+          pathLength={25}
+          stroke="#FFFFFF"
+          fill="none"
+        />
+        <path
+          className="rl-run rl-return-core"
+          d={RETURN_LEG}
+          pathLength={25}
+          stroke="#FFFFFF"
+          fill="none"
+        />
+      </g>
+
+      {/* Widths stay inside the 9.1-wide ribbon with round caps, so the sharp
+          tips are rounded by the stroke instead of being clipped flat. */}
+      <g clipPath={`url(#${ribbon})`}>
+        <path
+          className="rl-run rl-mark-glow"
+          d={MARK_LEG}
+          pathLength={75}
+          stroke="#FFFFFF"
+          fill="none"
+        />
+        <path
+          className="rl-run rl-mark-mid"
+          d={MARK_LEG}
+          pathLength={75}
+          stroke="#FFFFFF"
+          fill="none"
+        />
+        <path
+          className="rl-run rl-mark-core"
+          d={MARK_LEG}
+          pathLength={75}
+          stroke="#FFFFFF"
+          fill="none"
+        />
+      </g>
+    </svg>
+  );
+}

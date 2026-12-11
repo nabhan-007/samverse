@@ -12,6 +12,8 @@ export const getUser = () => {
   }
 };
 
+// The refresh token lives in an httpOnly cookie, so only the access token and
+// the public user object are stored here.
 export const setAuth = (token, user) => {
   localStorage.setItem("token", token);
   localStorage.setItem("user", JSON.stringify(user));

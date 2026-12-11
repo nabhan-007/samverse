@@ -8,6 +8,14 @@ const list = async (req, res, next) => {
   }
 };
 
+const get = async (req, res, next) => {
+  try {
+    res.json({ success: true, product: await productService.getProduct(req.params.id) });
+  } catch (err) {
+    next(err);
+  }
+};
+
 const create = async (req, res, next) => {
   try {
     const product = await productService.createProduct(req.body, req.files);
@@ -53,4 +61,13 @@ const setStatus = async (req, res, next) => {
   }
 };
 
-module.exports = { list, create, update, remove, restore, setStatus };
+const variants = async (req, res, next) => {
+  try {
+    const list = await productService.replaceVariants(req.params.id, req.body?.variants);
+    res.json({ success: true, message: "Product options updated", variants: list });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { list, get, create, update, remove, restore, setStatus, variants };

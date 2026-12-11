@@ -48,6 +48,12 @@ const productSchema = new mongoose.Schema(
       default: "active",
       index: true,
     },
+    mergedInto: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+      default: null,
+      index: true,
+    },
     specs: {
       displaySize: Number,
       displayType: String,
@@ -71,6 +77,12 @@ const productSchema = new mongoose.Schema(
       specialFeatures: [String],
     },
     codEligible: { type: Boolean, default: true },
+    discount: {
+      type: { type: String, enum: ["percent", "flat"], default: null },
+      value: { type: Number, default: 0, min: 0 },
+      startsAt: { type: Date, default: null },
+      endsAt: { type: Date, default: null },
+    },
     homePlacement: {
       type: String,
       enum: ["none", "hero", "featured", "bestseller", "deal"],
@@ -78,6 +90,8 @@ const productSchema = new mongoose.Schema(
       index: true,
     },
     dealEndsAt: { type: Date, default: null },
+    // Higher rank shows first inside a home section. 0 means never ranked.
+    homeRank: { type: Number, default: 0 },
   },
   { timestamps: true },
 );

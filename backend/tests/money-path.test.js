@@ -13,10 +13,12 @@ const Category = require("../src/models/categoryModel");
 const Coupon = require("../src/models/couponModel");
 const CouponUse = require("../src/models/couponUseModel");
 const Product = require("../src/models/productModel");
+const Variant = require("../src/models/variantModel");
 const User = require("../src/models/userModel");
 const Order = require("../src/models/orderModel");
 const Review = require("../src/models/reviewModel");
 const productService = require("../src/services/productService");
+const variantService = require("../src/services/variantService");
 const categoryService = require("../src/services/categoryService");
 const reviewService = require("../src/services/reviewService");
 const { signToken } = require("../src/utils/token");
@@ -180,6 +182,7 @@ const cleanupFixtures = async () => {
     Order.deleteMany({ user: { $in: fixtureIds.users } }),
     Review.deleteMany({ product: { $in: fixtureIds.products } }),
     Address.deleteMany({ userId: { $in: fixtureIds.users } }),
+    Variant.deleteMany({ product: { $in: fixtureIds.products } }),
     Product.deleteMany({ _id: { $in: fixtureIds.products } }),
     Category.deleteMany({ _id: { $in: fixtureIds.categories } }),
     User.deleteMany({ _id: { $in: fixtureIds.users } }),
@@ -350,6 +353,25 @@ test("coupon quote applies valid discounts and rejects expired, scoped, stacked,
 
   response = await quote(token, [exhaustedForUser.code], address._id);
   assert.match(response.json.data.rejected[0].reason, /already used/i);
+});
+
+test("a state-restricted coupon reads the delivery address state, not the profile", async () => {
+  const { token, product, address } = await makeScenario({ price: 1000, stock: 5 });
+  await addToUserCart(token, product._id, 1);
+
+  const keralaOnly = await makeCoupon({ value: 100, eligibleStates: ["kerala"] });
+  let response = await quote(token, [keralaOnly.code], address._id);
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  assert.equal(response.json.data.discounts.length, 1, "Kerala address should match a Kerala coupon");
+
+  const tamilNaduOnly = await makeCoupon({
+    value: 100,
+    eligibleStates: ["tamil nadu"],
+    stackGroup: "payment",
+  });
+  response = await quote(token, [tamilNaduOnly.code], address._id);
+  assert.equal(response.json.data.discounts.length, 0);
+  assert.match(response.json.data.rejected[0].reason, /delivery state/i);
 });
 
 test("successful checkout decrements stock, records one coupon use, and clears the cart", async () => {
@@ -650,4 +672,69 @@ test("cart edits never touch product stock, only checkout does", async () => {
   const placed = await checkout(token, [], address._id);
   assert.equal(placed.status, 200, JSON.stringify(placed.json));
   assert.equal(await stockNow(), 2);
+});
+
+test("two options of one product keep their own stock and cart line", async () => {
+  const { token, product, address } = await makeScenario({ price: 1000, stock: 9 });
+  const variants = await variantService.replaceVariants(product._id, [
+    { storage: "128GB", mrp: 1000, price: 900, stock: 4 },
+    { storage: "256GB", mrp: 1200, price: 1100, stock: 5 },
+  ]);
+  assert.equal(variants.length, 2);
+  const cheap = variants.find((variant) => variant.label === "128GB");
+  const rich = variants.find((variant) => variant.label === "256GB");
+
+  let response = await request(`/user/cart/${product._id}`, {
+    method: "POST",
+    token,
+    body: { quantity: 1, variantId: cheap._id },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  response = await request(`/user/cart/${product._id}`, {
+    method: "POST",
+    token,
+    body: { quantity: 2, variantId: rich._id },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  assert.equal(response.json.data.items.length, 2);
+  assert.equal(response.json.data.items.find((item) => item.variantLabel === "128GB").price, 900);
+  assert.equal(response.json.data.items.find((item) => item.variantLabel === "256GB").lineTotal, 2200);
+
+  const placed = await checkout(token, [], address._id);
+  assert.equal(placed.status, 200, JSON.stringify(placed.json));
+  assert.equal((await Variant.findById(cheap._id)).stock, 3);
+  assert.equal((await Variant.findById(rich._id)).stock, 3);
+  assert.equal((await Product.findById(product._id).select("stock")).stock, 6);
+});
+
+test("a live discount lowers the price, a coupon cannot pass zero, and an ended sale restores it", async () => {
+  const { token, product, address } = await makeScenario({ price: 1000, stock: 3 });
+  await Product.updateOne(
+    { _id: product._id },
+    { $set: { discount: { type: "percent", value: 25, startsAt: null, endsAt: null } } },
+  );
+
+  const cart = await addToUserCart(token, product._id);
+  assert.equal(cart.items[0].price, 750);
+  assert.equal(cart.items[0].mrp, 1000);
+
+  const coupon = await makeCoupon({ type: "flat", value: 5000 });
+  const quoted = await quote(token, [coupon.code], address._id);
+  assert.equal(quoted.status, 200, JSON.stringify(quoted.json));
+  assert.equal(quoted.json.data.total, 0);
+
+  const placed = await checkout(token, [coupon.code], address._id);
+  assert.equal(placed.status, 200, JSON.stringify(placed.json));
+  assert.equal(placed.json.data.items[0].price, 750);
+  assert.equal(placed.json.data.items[0].mrp, 1000);
+  assert.equal(placed.json.data.total, 0);
+
+  await Product.updateOne(
+    { _id: product._id },
+    { $set: { "discount.endsAt": new Date(Date.now() - 1000) } },
+  );
+  const after = await request(`/products/${product._id}`);
+  assert.equal(after.status, 200, JSON.stringify(after.json));
+  assert.equal(after.json.product.price, 1000);
+  assert.equal(after.json.product.discountPercent, 0);
 });

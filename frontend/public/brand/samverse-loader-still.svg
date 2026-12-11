@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="512" height="512" role="img" aria-label="Samverse loading mark">
+  <!-- Static frame: the figure-eight alone, ready to import into a design tool. -->
+  <rect width="32" height="32" rx="16" fill="#0055FF" />
+  <path
+    d="M16 16 C11 7 5 7.5 5 16 C5 24.5 11 25 16 16 C21 7 27 7.5 27 16 C27 24.5 21 25 16 16 Z"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="3"
+    stroke-linecap="round"
+  />
+</svg>

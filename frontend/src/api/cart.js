@@ -2,12 +2,12 @@ import api from "./axios";
 import { clearGuestCart, getGuestCart, getSessionId } from "../utils/guestCart";
 
 export const getCart = () => api.get("/user/cart").then((r) => r.data.data);
-export const addToCart = (id, quantity = 1) =>
-  api.post(`/user/cart/${id}`, { quantity }).then((r) => r.data.data);
-export const setQuantity = (id, quantity) =>
-  api.patch(`/user/cart/${id}`, { quantity }).then((r) => r.data.data);
-export const removeFromCart = (id) =>
-  api.delete(`/user/cart/${id}`).then((r) => r.data.data);
+export const addToCart = (id, quantity = 1, variantId) =>
+  api.post(`/user/cart/${id}`, { quantity, variantId }).then((r) => r.data.data);
+export const setQuantity = (id, quantity, variantId) =>
+  api.patch(`/user/cart/${id}`, { quantity, variantId }).then((r) => r.data.data);
+export const removeFromCart = (id, variantId) =>
+  api.delete(`/user/cart/${id}`, { params: { variantId } }).then((r) => r.data.data);
 
 export const quoteCoupons = (codes, addressId) =>
   api.post("/user/coupons/quote", { codes, addressId }).then((r) => r.data.data);

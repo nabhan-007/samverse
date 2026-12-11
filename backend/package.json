@@ -4,13 +4,16 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "node --watch src/server.js",
+    "predev": "powershell -NoProfile -ExecutionPolicy Bypass -File ..\\scripts\\atlas-allow-ip.ps1 || exit 0",
     "test": "node --test \"tests/*.test.js\"",
     "seed:admin": "node src/utils/seedAdmin.js",
     "seed:categories": "node src/utils/seedCategories.js",
     "seed:catalog": "node src/utils/seedCatalog.js",
     "seed:coupons": "node src/utils/seedCoupons.js",
     "migrate:r2": "node src/utils/migrateImagesToR2.js",
-    "migrate:r2:apply": "node src/utils/migrateImagesToR2.js --apply"
+    "migrate:r2:apply": "node src/utils/migrateImagesToR2.js --apply",
+    "migrate:variants": "node src/utils/migrateVariants.js",
+    "migrate:variants:apply": "node src/utils/migrateVariants.js --apply"
   },
   "license": "ISC",
   "type": "commonjs",

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Header from "./components/Header";
+import LogoLoader from "./components/LogoLoader";
 import Footer from "./components/Footer";
 import ScrollRestoration from "./components/ScrollRestoration";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -22,16 +23,19 @@ const Cart = lazy(() => import("./pages/Cart"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const Coupons = lazy(() => import("./pages/Coupons"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const LoaderPreview = lazy(() => import("./pages/LoaderPreview"));
 const Support = lazy(() => import("./pages/Support"));
 const AdminSignIn = lazy(() => import("./pages/admin/AdminSignIn"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
 const AdminCategories = lazy(() => import("./pages/admin/AdminCategories"));
 const AdminProducts = lazy(() => import("./pages/admin/AdminProducts"));
+const AdminProductForm = lazy(() => import("./pages/admin/AdminProductForm"));
 const AdminReviews = lazy(() => import("./pages/admin/AdminReviews"));
 const AdminCoupons = lazy(() => import("./pages/admin/AdminCoupons"));
+const AdminHome = lazy(() => import("./pages/admin/AdminHome"));
 const AdminUserDetail = lazy(() => import("./pages/admin/AdminUserDetail"));
 
-const Loading = () => <p className="py-24 text-center text-sm text-slate-500">Loading page…</p>;
+const Loading = () => <LogoLoader />;
 
 function Storefront() {
   return (
@@ -39,6 +43,7 @@ function Storefront() {
       <Header />
       <main className="flex min-h-[calc(100dvh-57px)] flex-1 flex-col md:min-h-[calc(100dvh-105px)]">
         <ErrorBoundary>
+        <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<ProductListing />} />
@@ -55,8 +60,10 @@ function Storefront() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/edit" element={<EditProfile />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/loader-preview" element={<LoaderPreview />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
         </ErrorBoundary>
       </main>
       <Footer />
@@ -67,12 +74,16 @@ function Storefront() {
 function Admin() {
   return (
     <ErrorBoundary>
+    <Suspense fallback={<Loading />}>
     <Routes>
       <Route path="login" element={<AdminSignIn />} />
+      <Route path="home" element={<AdminHome />} />
       <Route path="users" element={<AdminUsers />} />
       <Route path="users/:id" element={<AdminUserDetail />} />
       <Route path="categories" element={<AdminCategories />} />
       <Route path="products" element={<AdminProducts />} />
+      <Route path="products/new" element={<AdminProductForm />} />
+      <Route path="products/:id" element={<AdminProductForm />} />
       <Route path="reviews" element={<AdminReviews />} />
       <Route path="coupons" element={<AdminCoupons />} />
       <Route
@@ -84,6 +95,7 @@ function Admin() {
         }
       />
     </Routes>
+    </Suspense>
     </ErrorBoundary>
   );
 }
@@ -93,12 +105,10 @@ export default function App() {
     <BrowserRouter>
       <ScrollRestoration />
       <ShopProvider>
-        <Suspense fallback={<Loading />}>
-          <Routes>
-            <Route path="/admin/*" element={<Admin />} />
-            <Route path="*" element={<Storefront />} />
-          </Routes>
-        </Suspense>
+        <Routes>
+          <Route path="/admin/*" element={<Admin />} />
+          <Route path="*" element={<Storefront />} />
+        </Routes>
       </ShopProvider>
     </BrowserRouter>
   );
