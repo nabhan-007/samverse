@@ -165,7 +165,7 @@ export default function ProductDetail() {
       setNotice({ text: err.response?.data?.message || "Could not add to your cart", error: true });
       return;
     }
-    navigate("/cart");
+    navigate("/checkout");
   };
 
   const copyCode = async (code) => {

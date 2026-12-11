@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import useAuth from "../api/auth";
 import api, { assetUrl } from "../api/axios";
-import { getCart, removeFromCart, setQuantity, quoteCoupons, checkout, listApplicableCoupons, getOrderByRef } from "../api/cart";
+import { getCart, removeFromCart, setQuantity, quoteCoupons, listApplicableCoupons } from "../api/cart";
 import { getGuestCart, setGuestQuantity, removeGuestItem } from "../utils/guestCart";
 import { useShop } from "../context/ShopContext";
 import { rupees } from "../utils/money";
 
 export default function Cart() {
   const user = useAuth();
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const navNotice = location.state?.notice || "";
   const [items, setItems] = useState([]);
   const [guest, setGuest] = useState([]);
   const [addresses, setAddresses] = useState([]);
@@ -18,7 +18,6 @@ export default function Cart() {
   const [code, setCode] = useState("");
   const [codes, setCodes] = useState([]);
   const [quote, setQuote] = useState(null);
-  const [receipt, setReceipt] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -44,13 +43,6 @@ export default function Cart() {
         setAddresses(addr.addresses || addr || []);
         const def = (addr.addresses || addr || []).find((a) => a.isDefault);
         setAddressId((current) => current || def?._id || (addr.addresses || addr || [])[0]?._id || "");
-        const ref = searchParams.get("order");
-        if (ref) {
-          try {
-            const order = await getOrderByRef(ref);
-            if (alive()) setReceipt(order);
-          } catch { /* a stale receipt link just shows the cart */ }
-        }
       } else {
         const stored = await getGuestCart();
         const details = await Promise.all(
@@ -83,7 +75,7 @@ export default function Cart() {
     } finally {
       if (alive()) setLoading(false);
     }
-  }, [user, searchParams]);
+  }, [user]);
 
   useEffect(() => {
     let alive = true;
@@ -191,88 +183,11 @@ export default function Cart() {
     }
   };
 
-  const placeOrder = async () => {
-    setBusy(true);
-    setNotice("");
-    try {
-      const result = await checkout(codes, addressId);
-      setReceipt(result);
-      navigate(`/cart?order=${result.orderRef}`, { replace: true });
-      setItems([]);
-      setQuote(null);
-      setCodes([]);
-      await refreshCart();
-    } catch (err) {
-      setNotice(err.response?.data?.message || "Checkout failed");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const shown = user ? items : guest;
   const subtotal = quote ? quote.subtotal : (user ? items.filter((i) => i.available).reduce((s, i) => s + i.lineTotal, 0) : guest.reduce((s, p) => s + p.price * p.quantity, 0));
   const discount = quote?.totalDiscount || 0;
   const total = quote ? quote.total : subtotal;
   const blocked = shown.some((item) => item.available === false);
-  const unavailableAddress = user && !addressId;
-
-  if (receipt) {
-    return (
-      <div className="mx-auto w-full max-w-[760px] px-4 py-10 md:px-8">
-        <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm md:p-8">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
-            <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 place-items-center rounded-full bg-emerald-50 text-xl font-bold text-emerald-600">✓</span>
-              <div>
-                <h1 className="text-2xl font-bold text-ink">Order placed</h1>
-                <p className="mt-0.5 text-sm text-slate-500">Demo order. No payment was taken.</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-slate-500">Order reference</p>
-              <p className="font-mono text-sm font-bold text-brand">{receipt.orderRef}</p>
-            </div>
-          </div>
-
-          {receipt.items?.length > 0 && (
-            <div className="mt-5 space-y-3">
-              {receipt.items.map((item) => (
-                <div key={`${item.productId}-${item.variantId || ""}`} className="flex items-baseline justify-between gap-4 text-sm">
-                  <span className="text-slate-700">{item.name} <span className="text-slate-400">× {item.quantity}</span></span>
-                  <span className="font-medium text-ink">{rupees(item.lineTotal)}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="mt-6 space-y-2 border-t border-slate-100 pt-4 text-sm">
-            <div className="flex justify-between"><span className="text-slate-500">Subtotal</span><span>{rupees(receipt.subtotal)}</span></div>
-            {receipt.discounts?.map((d) => (
-              <div key={d.code} className="flex justify-between text-emerald-700"><span>Coupon {d.code}</span><span>−{rupees(d.discount)}</span></div>
-            ))}
-            {!receipt.discounts?.length && receipt.totalDiscount > 0 && (
-              <div className="flex justify-between text-emerald-700"><span>Discount</span><span>−{rupees(receipt.totalDiscount)}</span></div>
-            )}
-            <div className="flex justify-between border-t border-slate-100 pt-2 font-bold text-ink"><span>Total</span><span>{rupees(receipt.total)}</span></div>
-          </div>
-
-          {receipt.address && (
-            <div className="mt-6 rounded-xl bg-slate-50 px-4 py-3 text-sm">
-              <p className="font-semibold text-ink">Delivery address</p>
-              <p className="mt-1 text-slate-600">
-                {receipt.address.name}
-                {receipt.address.city ? `, ${receipt.address.city}` : ""}
-                {receipt.address.state ? `, ${receipt.address.state}` : ""}
-                {receipt.address.pin ? ` ${receipt.address.pin}` : ""}
-              </p>
-            </div>
-          )}
-
-          <Link to="/products" className="mt-7 inline-block rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark">Continue shopping</Link>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 py-8 md:px-8 xl:px-10">
@@ -287,6 +202,7 @@ export default function Cart() {
       )}
       {error && <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>}
       {notice && <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{notice}</p>}
+      {navNotice && !error && !notice && <p className="mt-4 rounded-lg bg-blue-50 px-4 py-2.5 text-sm text-blue-700">{navNotice}</p>}
 
       {loading ? (
         <p className="py-20 text-center text-sm text-slate-500">Loading cart...</p>
@@ -368,14 +284,22 @@ export default function Cart() {
             <div className="mt-4 flex justify-between border-t border-slate-100 pt-4 text-base font-bold text-ink">
               <span>Total</span><span>{rupees(total)}</span>
             </div>
-            <button
-              onClick={placeOrder}
-              disabled={!user || blocked || unavailableAddress || busy}
-              className="mt-5 h-11 w-full rounded-lg bg-brand text-sm font-semibold text-white disabled:bg-slate-300"
-            >
-              {busy ? "Working..." : user ? "Place demo order" : "Sign in to checkout"}
-            </button>
-            <p className="mt-2 text-center text-xs text-slate-400">No payment is taken in this demo.</p>
+            {user ? (
+              blocked ? (
+                <button disabled className="mt-5 h-11 w-full rounded-lg bg-slate-300 text-sm font-semibold text-white">
+                  Some items are unavailable
+                </button>
+              ) : (
+                <Link to="/checkout" className="mt-5 flex h-11 w-full items-center justify-center rounded-lg bg-brand text-sm font-semibold text-white hover:bg-brand-dark">
+                  Proceed to checkout
+                </Link>
+              )
+            ) : (
+              <Link to="/signin?next=/checkout" className="mt-5 flex h-11 w-full items-center justify-center rounded-lg bg-brand text-sm font-semibold text-white hover:bg-brand-dark">
+                Sign in to checkout
+              </Link>
+            )}
+            <p className="mt-2 text-center text-xs text-slate-400">Cash on delivery available at checkout.</p>
           </aside>
         </div>
       )}

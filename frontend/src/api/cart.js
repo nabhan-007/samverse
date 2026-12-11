@@ -11,8 +11,8 @@ export const removeFromCart = (id, variantId) =>
 
 export const quoteCoupons = (codes, addressId) =>
   api.post("/user/coupons/quote", { codes, addressId }).then((r) => r.data.data);
-export const checkout = (codes, addressId) =>
-  api.post("/user/checkout", { codes, addressId }).then((r) => r.data.data);
+export const checkout = (codes, addressId, paymentMethod = "cod") =>
+  api.post("/user/checkout", { codes, addressId, paymentMethod }).then((r) => r.data.data);
 export const getOrderByRef = (orderRef) =>
   api.get(`/user/orders/${orderRef}`).then((r) => r.data.data);
 export const listApplicableCoupons = (addressId) =>

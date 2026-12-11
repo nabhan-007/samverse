@@ -1,0 +1,554 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import useAuth from "../api/auth";
+import api, { assetUrl } from "../api/axios";
+import { checkout, getCart, listApplicableCoupons, quoteCoupons } from "../api/cart";
+import AddressForm from "../components/profile/AddressForm";
+import { useShop } from "../context/ShopContext";
+import { rupees } from "../utils/money";
+
+function Section({ step, title, summary, open, canOpen, onOpen, children }) {
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white">
+      <button
+        type="button"
+        disabled={!canOpen}
+        onClick={onOpen}
+        aria-expanded={open}
+        className="flex w-full items-center gap-3 px-5 py-4 text-left disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <span
+          className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold ${
+            open ? "bg-brand text-white" : "bg-slate-100 text-slate-600"
+          }`}
+        >
+          {step}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-bold text-ink">{title}</span>
+          {!open && summary && (
+            <span className="block truncate text-sm text-slate-500">{summary}</span>
+          )}
+        </span>
+        {!open && canOpen && (
+          <span className="shrink-0 text-sm font-semibold text-brand">Change</span>
+        )}
+      </button>
+      {open && (
+        <div className="border-t border-slate-100 px-5 py-4">{children}</div>
+      )}
+    </section>
+  );
+}
+
+export default function Checkout() {
+  const user = useAuth();
+  const navigate = useNavigate();
+  const { refreshCart } = useShop();
+
+  const [items, setItems] = useState([]);
+  const [addresses, setAddresses] = useState([]);
+  const [addressId, setAddressId] = useState("");
+  const [editing, setEditing] = useState(null);
+  const [open, setOpen] = useState("address");
+
+  const [code, setCode] = useState("");
+  const [codes, setCodes] = useState([]);
+  const [quote, setQuote] = useState(null);
+  const [applicable, setApplicable] = useState([]);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [placing, setPlacing] = useState(false);
+
+  const load = useCallback(
+    async (isAlive) => {
+      const alive = () => !isAlive || isAlive();
+      setLoading(true);
+      setError("");
+      try {
+        const [cart, addr] = await Promise.all([
+          getCart(),
+          api.get("/user/addresses").then((r) => r.data.data),
+        ]);
+        if (!alive()) return;
+        if (!cart.items?.length) {
+          navigate("/cart", {
+            replace: true,
+            state: { notice: "Your cart is empty. Add something before checking out." },
+          });
+          return;
+        }
+        const list = addr.addresses || addr || [];
+        setItems(cart.items);
+        setAddresses(list);
+        const def = list.find((a) => a.isDefault);
+        setAddressId(def?._id || list[0]?._id || "");
+        if (list.length === 0) setEditing("new");
+      } catch (err) {
+        if (alive())
+          setError(err.response?.data?.message || "Could not load checkout");
+      } finally {
+        if (alive()) setLoading(false);
+      }
+    },
+    [navigate],
+  );
+
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    queueMicrotask(() => {
+      if (alive) load(() => alive);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [user, load]);
+
+  // Applicable coupons depend on the chosen address (state and city rules).
+  useEffect(() => {
+    if (!user || !addressId) {
+      setApplicable([]);
+      return;
+    }
+    let alive = true;
+    listApplicableCoupons(addressId)
+      .then((data) => {
+        if (alive) setApplicable(data.applicable || []);
+      })
+      .catch(() => {
+        if (alive) setApplicable([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user, addressId]);
+
+  const applyCodes = async (next, forAddressId = addressId) => {
+    setBusy(true);
+    setNotice("");
+    try {
+      const result = await quoteCoupons(next, forAddressId);
+      setCodes(next);
+      setQuote(result);
+      return true;
+    } catch (err) {
+      setNotice(err.response?.data?.message || "Could not apply that code");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const requoteFor = async (nextAddressId) => {
+    if (!codes.length) return setQuote(null);
+    try {
+      setQuote(await quoteCoupons(codes, nextAddressId));
+    } catch {
+      setQuote(null);
+    }
+  };
+
+  const selectAddress = (id) => {
+    setAddressId(id);
+    void requoteFor(id);
+  };
+
+  const onAddressSaved = async (saved) => {
+    setEditing(null);
+    try {
+      const addr = await api.get("/user/addresses").then((r) => r.data.data);
+      setAddresses(addr.addresses || addr || []);
+    } catch {
+      /* the saved address below still advances the flow */
+    }
+    setAddressId(saved._id);
+    if (codes.length) {
+      try {
+        setQuote(await quoteCoupons(codes, saved._id));
+      } catch {
+        setQuote(null);
+      }
+    }
+    setOpen("payment");
+  };
+
+  const applyCoupon = async (e) => {
+    e.preventDefault();
+    if (!code.trim()) return;
+    if (await applyCodes([...codes, code.trim().toUpperCase()])) setCode("");
+  };
+
+  const toggleCoupon = async (value) => {
+    const next = codes.includes(value)
+      ? codes.filter((c) => c !== value)
+      : [...codes, value];
+    if (next.length === 0) {
+      setCodes([]);
+      setQuote(null);
+      return;
+    }
+    await applyCodes(next);
+  };
+
+  const removeCoupon = async (value) => {
+    const next = codes.filter((c) => c !== value);
+    setCodes(next);
+    if (next.length === 0) return setQuote(null);
+    try {
+      setQuote(await quoteCoupons(next, addressId));
+    } catch {
+      setQuote(null);
+    }
+  };
+
+  const placeOrder = async () => {
+    setPlacing(true);
+    setNotice("");
+    try {
+      const result = await checkout(codes, addressId, "cod");
+      await refreshCart();
+      navigate(`/order-success/${result.orderRef}`, { replace: true });
+    } catch (err) {
+      setNotice(err.response?.data?.message || "Could not place your order");
+      setOpen("review");
+    } finally {
+      setPlacing(false);
+    }
+  };
+
+  if (!user) return <Navigate to="/signin?next=/checkout" replace />;
+
+  const selected = addresses.find((a) => a._id === addressId);
+  const subtotal = quote
+    ? quote.subtotal
+    : items.filter((i) => i.available).reduce((s, i) => s + i.lineTotal, 0);
+  const discount = quote?.totalDiscount || 0;
+  const total = quote ? quote.total : subtotal;
+  const blocked = items.some((item) => item.available === false);
+  const itemCount = items.reduce((s, i) => s + i.quantity, 0);
+
+  const addressSummary = selected
+    ? [
+        selected.name,
+        [selected.city, selected.state, selected.pin].filter(Boolean).join(", "),
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+
+  return (
+    <div className="mx-auto w-full max-w-[880px] px-4 py-8 md:px-8">
+      <h1 className="text-2xl font-bold text-ink md:text-3xl">Checkout</h1>
+      <p className="mt-1 text-sm text-slate-500">
+        Address, payment, then review. Your order is confirmed on the last step.
+      </p>
+
+      {error && (
+        <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>
+      )}
+      {notice && (
+        <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{notice}</p>
+      )}
+
+      {loading ? (
+        <p className="py-20 text-center text-sm text-slate-500">Loading checkout...</p>
+      ) : error ? null : (
+        <div className="mt-6 space-y-4">
+          <Section
+            step={1}
+            title="Delivery address"
+            summary={addressSummary}
+            open={open === "address"}
+            canOpen
+            onOpen={() => setOpen("address")}
+          >
+            {editing ? (
+              <AddressForm
+                initial={editing === "new" ? undefined : editing}
+                onSaved={onAddressSaved}
+                onCancel={() => setEditing(null)}
+              />
+            ) : (
+              <>
+                {addresses.length === 0 && (
+                  <p className="text-sm text-slate-500">
+                    No saved address yet. Add one to continue.
+                  </p>
+                )}
+                <div className="space-y-2.5">
+                  {addresses.map((a) => (
+                    <label
+                      key={a._id}
+                      className={`flex cursor-pointer gap-3 rounded-xl border p-4 ${
+                        a._id === addressId
+                          ? "border-brand bg-brand/5"
+                          : "border-slate-200"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="delivery-address"
+                        checked={a._id === addressId}
+                        onChange={() => selectAddress(a._id)}
+                        className="mt-1 accent-brand"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-ink">{a.name}</span>
+                          {a.label && (
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                              {a.label}
+                            </span>
+                          )}
+                          {a.isDefault && (
+                            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                              Default
+                            </span>
+                          )}
+                        </span>
+                        <span className="mt-0.5 block text-sm text-slate-600">{a.address}</span>
+                        <span className="block text-sm text-slate-600">
+                          {[a.city, a.state, a.pin].filter(Boolean).join(", ")}
+                        </span>
+                        {a.phone && (
+                          <span className="block text-sm text-slate-500">{a.phone}</span>
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setEditing(a);
+                        }}
+                        className="h-fit shrink-0 text-sm font-semibold text-brand hover:underline"
+                      >
+                        Edit
+                      </button>
+                    </label>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditing("new")}
+                  className="mt-3 text-sm font-semibold text-brand hover:underline"
+                >
+                  + Add a new address
+                </button>
+                <div className="mt-5">
+                  <button
+                    disabled={!addressId}
+                    onClick={() => setOpen("payment")}
+                    className="h-11 rounded-lg bg-brand px-6 text-sm font-semibold text-white disabled:bg-slate-300"
+                  >
+                    Deliver to this address
+                  </button>
+                </div>
+              </>
+            )}
+          </Section>
+
+          <Section
+            step={2}
+            title="Payment"
+            summary="Cash on delivery · Pay on delivery"
+            open={open === "payment"}
+            canOpen={Boolean(addressId)}
+            onOpen={() => setOpen("payment")}
+          >
+            <label className="flex cursor-pointer gap-3 rounded-xl border border-brand bg-brand/5 p-4">
+              <input
+                type="radio"
+                name="payment"
+                checked
+                readOnly
+                className="mt-1 accent-brand"
+              />
+              <span>
+                <span className="block font-semibold text-ink">Cash on delivery</span>
+                <span className="mt-0.5 block text-sm text-slate-600">
+                  Pay on delivery when your order arrives. Cash or UPI accepted at
+                  your door.
+                </span>
+              </span>
+            </label>
+            <p className="mt-3 text-sm text-slate-500">
+              No online payment is taken now. Double-check the amount in the
+              review step.
+            </p>
+            <div className="mt-5">
+              <button
+                onClick={() => setOpen("review")}
+                className="h-11 rounded-lg bg-brand px-6 text-sm font-semibold text-white"
+              >
+                Continue to review
+              </button>
+            </div>
+          </Section>
+
+          <Section
+            step={3}
+            title="Review & place order"
+            summary={`${itemCount} item${itemCount === 1 ? "" : "s"} · ${rupees(total)}`}
+            open={open === "review"}
+            canOpen={Boolean(addressId)}
+            onOpen={() => setOpen("review")}
+          >
+            <div className="divide-y divide-slate-100">
+              {items.map((item) => (
+                <div
+                  key={`${item.productId || item._id}-${item.variantId || ""}`}
+                  className="flex items-center gap-3 py-3"
+                >
+                  <img
+                    src={assetUrl(item.image || item.images?.[0]?.url)}
+                    alt={item.name}
+                    className="h-14 w-14 shrink-0 rounded-lg border border-slate-100 bg-white object-contain p-1"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      to={`/products/${item.productId || item._id}`}
+                      className="truncate text-sm font-semibold text-ink hover:text-brand"
+                    >
+                      {item.name}
+                    </Link>
+                    {item.variantLabel && (
+                      <p className="mt-0.5 text-xs text-slate-500">{item.variantLabel}</p>
+                    )}
+                    {item.available === false && (
+                      <p className="mt-0.5 text-xs font-semibold text-red-600">
+                        Unavailable. Cannot be ordered.
+                      </p>
+                    )}
+                  </div>
+                  <span className="text-sm text-slate-500">× {item.quantity}</span>
+                  <span className="w-24 text-right text-sm font-semibold text-ink">
+                    {rupees(item.lineTotal)}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <form onSubmit={applyCoupon} className="mt-5 max-w-[420px]">
+              <label className="text-xs font-medium text-slate-500">
+                Coupon code
+                <div className="mt-1 flex gap-2">
+                  <input
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="e.g. EID50"
+                    className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-sm uppercase outline-none focus:border-brand"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busy || !code.trim()}
+                    className="h-10 rounded-lg border border-brand px-3 text-xs font-semibold text-brand disabled:opacity-40"
+                  >
+                    Apply
+                  </button>
+                </div>
+              </label>
+            </form>
+
+            {applicable.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium text-slate-500">
+                  Available for this address:
+                </span>
+                {applicable.map((c) => {
+                  const applied = codes.includes(c.code);
+                  return (
+                    <button
+                      key={c.code}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => toggleCoupon(c.code)}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold disabled:opacity-50 ${
+                        applied
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                      }`}
+                    >
+                      {c.code} · saves {rupees(c.discount)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {quote && (
+              <div className="mt-3 space-y-1">
+                {quote.discounts.map((d) => (
+                  <div
+                    key={d.code}
+                    className="flex items-center justify-between text-xs text-emerald-700"
+                  >
+                    <span>
+                      {d.code}{" "}
+                      <button onClick={() => removeCoupon(d.code)} className="text-slate-400">
+                        ✕
+                      </button>
+                    </span>
+                    <span>−{rupees(d.discount)}</span>
+                  </div>
+                ))}
+                {quote.rejected.map((r) => (
+                  <p key={r.code} className="text-xs text-red-600">
+                    {r.code}: {r.reason}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-5 space-y-2 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+              <div className="flex justify-between">
+                <span>Subtotal</span>
+                <span>{rupees(subtotal)}</span>
+              </div>
+              {discount > 0 && (
+                <div className="flex justify-between text-emerald-700">
+                  <span>Coupon savings</span>
+                  <span>−{rupees(discount)}</span>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <span>Delivery</span>
+                <span className="text-emerald-700">Free</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Taxes</span>
+                <span>Included</span>
+              </div>
+              <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-ink">
+                <span>Total</span>
+                <span>{rupees(total)}</span>
+              </div>
+            </div>
+
+            {blocked && (
+              <p className="mt-3 text-sm font-medium text-red-600">
+                One or more items are unavailable. Remove them from your cart to
+                continue.
+              </p>
+            )}
+
+            <button
+              onClick={placeOrder}
+              disabled={placing || busy || blocked || !addressId}
+              className="mt-5 h-12 w-full rounded-lg bg-brand text-sm font-semibold text-white disabled:bg-slate-300"
+            >
+              {placing ? "Placing your order..." : "Place order"}
+            </button>
+            <p className="mt-2 text-center text-xs text-slate-400">
+              Pay {rupees(total)} on delivery. Cash on delivery, no payment taken
+              now.
+            </p>
+          </Section>
+        </div>
+      )}
+    </div>
+  );
+}
