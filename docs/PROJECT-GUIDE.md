@@ -55,6 +55,23 @@ Browser
 - MongoDB runs on the same machine. Only 5173 ever needs to leave the laptop;
   Express stays on localhost and the Vite proxy reaches it.
 
+### Dev database
+
+Dev runs on a local MongoDB copy, not Atlas. Atlas rejects TLS from any IP that
+is not on its Network Access list, and the laptop moves between networks, so
+the cluster is kept as a snapshot instead of the working database.
+
+- Data lives in `C:\Users\mhodn\AppData\Local\MongoDB\data`, copied from the
+  installed service on 11 Dec 2026. It matches the Atlas snapshot: 64 products,
+  same admin id, 2 users.
+- The user task `Samverse MongoDB` starts `mongod` at logon, no admin rights
+  needed. Manual start: `Start-ScheduledTask -TaskName "Samverse MongoDB"`.
+- `backend/.env` keeps the Atlas URI commented. To refresh the copy, add the
+  current IP in Atlas Network Access, point `MONGO_URI` at Atlas, dump and
+  restore into the local database, then point it back.
+- This is dev only. A deployed backend cannot reach this database; it needs
+  Atlas with the host's IP allowlisted.
+
 Why two apps instead of server-rendered pages: the exam asks for a separate
 admin surface and a mobile-reachable link. A JSON API can be consumed by both
 surfaces and by a phone through a forwarded port without rewriting anything.
