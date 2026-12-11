@@ -1,5 +1,6 @@
 const authService = require("../services/authService");
 const adminService = require("../services/adminService");
+const cookies = require("../utils/authCookies");
 
 const login = async (req, res, next) => {
   try {
@@ -9,7 +10,11 @@ const login = async (req, res, next) => {
         .status(403)
         .json({ success: false, message: "Admin access only" });
     }
-    res.json({ success: true, message: "Admin login success", ...result });
+    // Admins get their own cookie, so a shopper session in the same browser
+    // keeps working.
+    const { refreshToken, ...data } = result;
+    cookies.setRefresh(res, "admin", refreshToken);
+    res.json({ success: true, message: "Admin login success", ...data });
   } catch (err) {
     next(err);
   }

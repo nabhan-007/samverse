@@ -3,19 +3,18 @@ import { API_BASE } from "./axios";
 
 export const getAdminToken = () => localStorage.getItem("adminToken");
 
-export const setAdmin = (token, user, refreshToken) => {
+// The admin refresh token lives in its own httpOnly cookie.
+export const setAdmin = (token, user) => {
   localStorage.setItem("adminToken", token);
-  if (refreshToken) localStorage.setItem("adminRefresh", refreshToken);
   localStorage.setItem("adminUser", JSON.stringify(user));
 };
 
 export const clearAdmin = () => {
   localStorage.removeItem("adminToken");
-  localStorage.removeItem("adminRefresh");
   localStorage.removeItem("adminUser");
 };
 
-const adminApi = axios.create({ baseURL: API_BASE });
+const adminApi = axios.create({ baseURL: API_BASE, withCredentials: true });
 
 adminApi.interceptors.request.use((config) => {
   const token = getAdminToken();
@@ -25,16 +24,20 @@ adminApi.interceptors.request.use((config) => {
 
 let renewal = null;
 
+const hasAdmin = () => Boolean(localStorage.getItem("adminUser"));
+
 const renew = () => {
-  const refreshToken = localStorage.getItem("adminRefresh");
-  if (!refreshToken) return Promise.reject(new Error("No admin session"));
+  if (!hasAdmin()) return Promise.reject(new Error("No admin session"));
 
   if (!renewal) {
     renewal = axios
-      .post(`${API_BASE}/user/auth/refresh`, { refreshToken })
+      .post(
+        `${API_BASE}/user/auth/refresh`,
+        { scope: "admin" },
+        { withCredentials: true },
+      )
       .then(({ data }) => {
         localStorage.setItem("adminToken", data.token);
-        localStorage.setItem("adminRefresh", data.refreshToken);
         return data.token;
       })
       .finally(() => {
@@ -54,7 +57,7 @@ adminApi.interceptors.response.use(
       res?.status === 401 &&
       config &&
       !config._retried &&
-      localStorage.getItem("adminRefresh") &&
+      hasAdmin() &&
       !String(config.url).includes("/auth/")
     ) {
       config._retried = true;

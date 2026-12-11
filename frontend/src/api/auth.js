@@ -4,8 +4,6 @@ const EVENT = "samverse-auth";
 
 export const getToken = () => localStorage.getItem("token");
 
-export const getRefreshToken = () => localStorage.getItem("refreshToken");
-
 export const getUser = () => {
   try {
     return JSON.parse(localStorage.getItem("user"));
@@ -14,16 +12,16 @@ export const getUser = () => {
   }
 };
 
-export const setAuth = (token, user, refreshToken) => {
+// The refresh token lives in an httpOnly cookie, so only the access token and
+// the public user object are stored here.
+export const setAuth = (token, user) => {
   localStorage.setItem("token", token);
-  if (refreshToken) localStorage.setItem("refreshToken", refreshToken);
   localStorage.setItem("user", JSON.stringify(user));
   window.dispatchEvent(new Event(EVENT));
 };
 
 export const clearAuth = () => {
   localStorage.removeItem("token");
-  localStorage.removeItem("refreshToken");
   localStorage.removeItem("user");
   window.dispatchEvent(new Event(EVENT));
 };

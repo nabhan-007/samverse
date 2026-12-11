@@ -9,7 +9,7 @@ export const assetUrl = (path) => {
   return /^https?:\/\//.test(path) ? path : `${API_BASE}${path}`;
 };
 
-const api = axios.create({ baseURL: API_BASE });
+const api = axios.create({ baseURL: API_BASE, withCredentials: true });
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
@@ -21,16 +21,18 @@ api.interceptors.request.use((config) => {
 // the same second, and they must all wait for the same new pair.
 let renewal = null;
 
+// The refresh token is an httpOnly cookie, invisible to JavaScript. The user
+// object is the non-secret marker that a session exists.
+const hasSession = () => Boolean(localStorage.getItem("user"));
+
 const renew = () => {
-  const refreshToken = localStorage.getItem("refreshToken");
-  if (!refreshToken) return Promise.reject(new Error("No session to renew"));
+  if (!hasSession()) return Promise.reject(new Error("No session to renew"));
 
   if (!renewal) {
     renewal = axios
-      .post(`${API_BASE}/user/auth/refresh`, { refreshToken })
+      .post(`${API_BASE}/user/auth/refresh`, {}, { withCredentials: true })
       .then(({ data }) => {
         localStorage.setItem("token", data.token);
-        localStorage.setItem("refreshToken", data.refreshToken);
         return data.token;
       })
       .finally(() => {
@@ -46,12 +48,12 @@ api.interceptors.response.use(
     const res = error.response;
     const config = error.config;
 
-    // A guest has no refresh token, so a 401 there is final, not a renewal.
+    // A guest has no session marker, so a 401 there is final, not a renewal.
     if (
       res?.status === 401 &&
       config &&
       !config._retried &&
-      localStorage.getItem("refreshToken") &&
+      hasSession() &&
       !String(config.url).includes("/auth/")
     ) {
       config._retried = true;

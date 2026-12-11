@@ -38,7 +38,7 @@ export default function VerifyOtp() {
     setInfo("");
     try {
       const { data } = await api.post("/user/auth/verifyotp", { email, code });
-      setAuth(data.token, data.user, data.refreshToken);
+      setAuth(data.token, data.user);
       await mergeGuestCart();
       setDone(true);
     } catch (err) {

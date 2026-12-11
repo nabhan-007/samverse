@@ -569,20 +569,27 @@ revoked, so a stolen copy stayed valid for a week.
       after a 401, sharing one in-flight renewal so parallel requests do not
       race. A failed renewal clears the session and redirects to the right sign-in.
 - [x] Tests: `backend/tests/refresh-token.test.js` covers rotation, reuse
-      detection, logout and junk input. Full suite 40/40.
+      detection, logout, the two-cookie split and the OAuth exchange. Full
+      suite 43/43.
 - [x] Branch `auth-refresh-tokens` cut from `week-2`; merged back with `--no-ff`.
 
-Two deliberate departures from the sketch above, both recorded here so they are
-not rediscovered later:
+Design notes, recorded here so they are not rediscovered later:
 
-- The refresh token lives in `localStorage`, not an httpOnly cookie. A cookie
-  would need `credentials`, an explicit origin list and `SameSite=None` across
-  the `5173` → `5000` split, and the access token is already in `localStorage`,
-  so a cookie would not close the XSS hole on its own. Worth revisiting if the
-  app and API ever share an origin.
+- The refresh token lives in an **httpOnly SameSite=Lax cookie**, not
+  `localStorage`: shoppers use `refreshToken`, staff use `adminRefresh`, so page
+  scripts never see either value and a shopper session and an admin session can
+  coexist in one browser. The API has an explicit origin list plus
+  `credentials: true`; the SPA reaches `/api` on its own origin.
 - Two refresh routes (`/auth/refresh` and `/admin/auth/refresh`) collapsed into
-  one public route. The token already carries the role, and admin routes still
-  run `adminOnly`.
+  one public route. The body carries `scope: "admin"` to pick the staff cookie;
+  the access token still carries the role, and admin routes still run
+  `adminOnly`.
+- Rotation runs in a MongoDB transaction: revoking the old row and inserting the
+  new one commit together, so a crash cannot leave a user with a dead token and
+  no replacement.
+- OAuth no longer puts tokens in the redirect URL. The callback stores a hashed,
+  single-use code that expires in two minutes; `POST /user/auth/oauth/exchange`
+  swaps it for a session.
 
 ## 23. Remove unwanted files and folders
 

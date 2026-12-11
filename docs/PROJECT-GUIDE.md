@@ -127,8 +127,8 @@ frontend/src/
 ├── App.jsx                two routers: /admin/* and everything else
 ├── index.css              Tailwind entry + brand tokens
 ├── api/
-│   ├── axios.js           base URL, attaches the user token
-│   ├── auth.js            token + user in localStorage, useAuth() hook
+│   ├── axios.js           base URL, attaches the user token, renews via cookie
+│   ├── auth.js            access token + user in localStorage, useAuth() hook
 │   └── admin.js           separate axios instance with the admin token
 ├── components/
 │   ├── Header.jsx         storefront header, reflects signed-in state
@@ -277,9 +277,10 @@ and for feature work, commit and push regularly.
 that `role === "admin"`, otherwise `403 Admin access only`.
 
 The admin token is stored under a **different localStorage key** (`adminToken`,
-`adminUser`) and sent by a **separate axios instance** (`api/admin.js`). That
-means signing into the console does not sign you into the store, and the two
-sessions can coexist while you demo.
+`adminUser`) and sent by a **separate axios instance** (`api/admin.js`). The
+admin refresh token has its **own httpOnly cookie** (`adminRefresh`), so signing
+into the console does not sign you out of the store, and the two sessions can
+coexist while you demo.
 
 ### User management
 
@@ -380,8 +381,10 @@ No Passport. The code flow is done by hand in `services/oauthService.js` and
 4. The account is resolved in this order: match `provider + providerId` → match
    by email (and link the provider onto the existing row) → otherwise create a
    new user with a random password hash and `emailVerified: true`.
-5. The API redirects to `${FRONTEND_URL}/auth/callback?token=…`. `AuthCallback.jsx`
-   stores the token, loads the profile and goes home.
+5. The API stores a hashed, single-use code (two minutes) and redirects to
+   `${FRONTEND_URL}/auth/callback?code=…`, never with a token.
+   `AuthCallback.jsx` posts the code to `/user/auth/oauth/exchange`, receives the
+   access token, and the response sets the refresh cookie.
 
 The provider's profile photo is copied into `avatar.url` only when the account
 has no photo of its own, so an upload always wins. Provider URLs can expire; the
@@ -581,7 +584,7 @@ role, and `adminOnly` guards only the admin user routes.
 | Layered backend, no logic in controllers | One rule, one place — `authService.login` serves both shopper and admin sign-in |
 | OTP stored in its own collection | Signup, reset and email-change codes must not collide; a unique index on `email + purpose` guarantees it |
 | Password hashed before the code is sent | The plain password never touches the database or an email |
-| JWT in `localStorage` | The API is stateless JSON, so the SPA holds the token and axios sends `Authorization: Bearer`. It is readable by JavaScript, so an XSS bug would expose it; React escapes by default and the app renders no raw HTML. An httpOnly cookie would remove that exposure, at the cost of CSRF protection and cookie handling — the next hardening step, listed with the other gaps |
+| JWT access token in `localStorage`, refresh token in an httpOnly cookie | The API is stateless JSON, so the SPA holds the short-lived access token and axios sends `Authorization: Bearer`. The refresh token never touches JavaScript, which removes the long-lived XSS exposure; `SameSite=Lax` covers CSRF for the refresh POST, and rotation with reuse detection limits a stolen cookie |
 | Blocking re-checked on every request | A block must bite immediately, not when the access token expires |
 | Raw OAuth instead of Passport | Two providers, one redirect; the flow is ~120 lines and can be explained line by line |
 | Avatars on local disk, not Cloudinary | No third-party account, no key to leak, and `express.static` is one line |
@@ -609,7 +612,7 @@ Listed here so nobody has to guess whether something is missing or skipped.
   regardless so the form cannot be used to discover accounts.
 - **Cloud image storage** — product images and avatars live in Cloudflare R2; only
   URLs are stored in Mongo.
-- **Tests** — `backend/tests` holds 40 tests run with `npm test`.
+- **Tests** - `backend/tests` holds 43 tests run with `npm test`.
 
 ### Short-lived access tokens
 
@@ -617,13 +620,13 @@ Listed here so nobody has to guess whether something is missing or skipped.
 |---|---|
 | Access token | 15-minute JWT, same `{ id, role }` claims |
 | Refresh token | 32 random bytes, only its SHA-256 stored in Mongo, 30 days |
-| Transport | refresh token in `localStorage` beside the access token, sent in the request body of the refresh call |
-| Rotation | every refresh revokes the old row and points it at the new hash |
+| Transport | **httpOnly SameSite=Lax cookie** (`refreshToken`, or `adminRefresh` for staff); the body of the refresh call only says which scope to read |
+| Rotation | revoke and reissue run in **one MongoDB transaction**, so a crash cannot orphan the session |
 | Reuse | presenting a rotated token revokes every live session for that user |
-| Endpoints | `POST /user/auth/refresh`, `POST /user/auth/logout` |
+| Endpoints | `POST /user/auth/refresh`, `POST /user/auth/logout`, `POST /user/auth/oauth/exchange` |
 | Axios | on 401, one shared refresh for all waiting requests, each retried once, then sign out |
-| Admin | separate `adminRefresh` key so a shopper and a staff session can coexist in one browser |
-| OAuth | the callback redirects with both tokens in the query string; the SPA stores them and calls `/user/profile` |
+| Admin | separate `adminRefresh` cookie and `scope: "admin"` refresh call, so a shopper and a staff session can coexist in one browser |
+| OAuth | the callback redirects with a hashed, single-use code (two minutes); the exchange route sets the cookie and returns only the access token |
 | Revocation | logout and password reset delete rows; block and delete are re-checked when the token is rotated |
 
 Blocked users are still re-checked on every request, so a refresh cannot revive a

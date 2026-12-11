@@ -36,5 +36,6 @@ router.get("/google", oauth.start("google"));
 router.get("/google/callback", oauth.callback("google"));
 router.get("/facebook", oauth.start("facebook"));
 router.get("/facebook/callback", oauth.callback("facebook"));
+router.post("/oauth/exchange", oauth.exchange);
 
 module.exports = router;

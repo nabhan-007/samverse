@@ -297,12 +297,9 @@ export default function Header() {
                     <button
                       type="button"
                       onClick={() => {
-                        // Best effort: the local session goes either way.
-                        api
-                          .post("/user/auth/logout", {
-                            refreshToken: localStorage.getItem("refreshToken"),
-                          })
-                          .catch(() => {});
+                        // Best effort: the local session goes either way. The
+                        // refresh cookie is cleared by the endpoint itself.
+                        api.post("/user/auth/logout").catch(() => {});
                         clearAuth();
                         setMenuOpen(false);
                         navigate("/");

@@ -84,11 +84,7 @@ export default function AdminShell({ title, subtitle, children }) {
   if (!getAdminToken()) return <Navigate to="/admin/login" replace />;
 
   const signOut = () => {
-    adminApi
-      .post("/user/auth/logout", {
-        refreshToken: localStorage.getItem("adminRefresh"),
-      })
-      .catch(() => {});
+    adminApi.post("/user/auth/logout", { scope: "admin" }).catch(() => {});
     clearAdmin();
     navigate("/admin/login");
   };

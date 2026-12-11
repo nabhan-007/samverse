@@ -10,7 +10,16 @@ const guestCartRoutes = require("./routes/guestCartRoutes");
 
 const app = express();
 
-app.use(cors());
+// Cookies need credentials, so the allowed origins are explicit. The SPA talks
+// to /api on its own origin; this list covers direct calls from the dev server
+// and from the public tunnel URL.
+const webOrigins = [
+  process.env.FRONTEND_URL,
+  "http://localhost:5173",
+].filter(Boolean);
+app.use(
+  cors({ origin: webOrigins.length ? webOrigins : true, credentials: true }),
+);
 app.use(express.json());
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 

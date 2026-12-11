@@ -25,7 +25,7 @@ export default function AdminSignIn() {
     setError("");
     try {
       const { data } = await adminApi.post("/admin/auth/login", form);
-      setAdmin(data.token, data.user, data.refreshToken);
+      setAdmin(data.token, data.user);
       navigate("/admin/users");
     } catch (err) {
       const fieldErrors = err.response?.data?.errors;

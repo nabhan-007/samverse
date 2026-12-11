@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const RefreshToken = require("../models/refreshTokenModel");
 const User = require("../models/userModel");
 const {
@@ -35,40 +36,60 @@ const issue = async (user) => ({
 const rotate = async (raw) => {
   if (!raw || typeof raw !== "string") fail("Sign in again", 401);
 
-  const record = await RefreshToken.findOne({ tokenHash: hashToken(raw) });
-  if (!record) fail("Sign in again", 401);
-
-  // The same token arriving twice means one of the two copies is stolen.
-  // Kill every live session for that user rather than guess which one.
-  if (record.revokedAt || record.replacedBy) {
-    await RefreshToken.updateMany(
-      { user: record.user, revokedAt: null },
-      { $set: { revokedAt: new Date() } },
-    );
-    fail("Sign in again", 401);
-  }
-
-  // The TTL index removes expired rows eventually, not on time.
-  if (record.expiresAt <= new Date()) {
-    await RefreshToken.deleteOne({ _id: record._id });
-    fail("Sign in again", 401);
-  }
-
-  const user = await User.findById(record.user).select("-passwordHash");
-  if (!user) fail("Sign in again", 401);
-  if (user.isBlocked) fail("Account blocked", 403);
-
+  const tokenHash = hashToken(raw);
+  const now = new Date();
   const next = newRefreshToken();
-  record.revokedAt = new Date();
-  record.replacedBy = hashToken(next);
-  await record.save();
-  await RefreshToken.create({
-    tokenHash: record.replacedBy,
-    user: user._id,
-    expiresAt: expiresAt(),
-  });
+  const nextHash = hashToken(next);
 
-  return { token: signToken(user), refreshToken: next };
+  let payload;
+  const session = await mongoose.startSession();
+  try {
+    // Revoke and reissue in one transaction: a crash can never leave the user
+    // with a dead token and no replacement.
+    await session.withTransaction(async () => {
+      const record = await RefreshToken.findOneAndUpdate(
+        { tokenHash, revokedAt: null, expiresAt: { $gt: now } },
+        { $set: { revokedAt: now, replacedBy: nextHash } },
+        { returnDocument: "after", session },
+      );
+
+      if (!record)
+        throw Object.assign(new Error("Sign in again"), { status: 401 });
+
+      const user = await User.findById(record.user)
+        .select("-passwordHash")
+        .session(session);
+      if (!user)
+        throw Object.assign(new Error("Sign in again"), { status: 401 });
+      if (user.isBlocked)
+        throw Object.assign(new Error("Account blocked"), { status: 403 });
+
+      await RefreshToken.create(
+        [{ tokenHash: nextHash, user: user._id, expiresAt: expiresAt() }],
+        { session },
+      );
+
+      payload = { token: signToken(user), refreshToken: next };
+    });
+  } catch (err) {
+    // The transaction rolled back, so this read sees the state before it. A
+    // row that is already revoked means the same token arrived twice: assume
+    // one copy was stolen and end every live session for that user.
+    const stored = await RefreshToken.findOne({ tokenHash });
+    if (stored && (stored.revokedAt || stored.replacedBy)) {
+      await RefreshToken.updateMany(
+        { user: stored.user, revokedAt: null },
+        { $set: { revokedAt: new Date() } },
+      );
+    } else if (stored && stored.expiresAt <= new Date()) {
+      await RefreshToken.deleteOne({ _id: stored._id });
+    }
+    throw err;
+  } finally {
+    await session.endSession();
+  }
+
+  return payload;
 };
 
 const revoke = async (raw) => {
