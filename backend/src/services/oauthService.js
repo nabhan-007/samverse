@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const User = require("../models/userModel");
-const { signToken } = require("../utils/token");
+const tokenService = require("./tokenService");
 
 const API_URL = () => process.env.API_URL || "http://localhost:5000";
 const FRONTEND_URL = () => process.env.FRONTEND_URL || "http://localhost:5173";
@@ -135,7 +135,7 @@ const signIn = async (provider, accessToken) => {
   }
 
   return {
-    token: signToken(user),
+    ...(await tokenService.issue(user)),
     user: {
       id: user._id,
       name: user.name,

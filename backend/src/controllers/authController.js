@@ -1,4 +1,5 @@
 const authService = require("../services/authService");
+const tokenService = require("../services/tokenService");
 
 const register = async (req, res, next) => {
   try {
@@ -75,6 +76,24 @@ const login = async (req, res, next) => {
   }
 };
 
+const refresh = async (req, res, next) => {
+  try {
+    const result = await tokenService.rotate(req.body?.refreshToken);
+    res.json({ success: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const logout = async (req, res, next) => {
+  try {
+    await tokenService.revoke(req.body?.refreshToken);
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   register,
   verifyOtp,
@@ -83,4 +102,6 @@ module.exports = {
   newPassword,
   verifyResetCode,
   login,
+  refresh,
+  logout,
 };

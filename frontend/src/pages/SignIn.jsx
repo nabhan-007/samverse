@@ -24,7 +24,7 @@ export default function SignIn() {
     setLoading(true);
     try {
       const { data } = await api.post("/user/auth/login", form);
-      setAuth(data.token, data.user);
+      setAuth(data.token, data.user, data.refreshToken);
       await mergeGuestCart();
       navigate(next || "/");
     } catch (err) {

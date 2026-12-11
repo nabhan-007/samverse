@@ -1,5 +1,5 @@
 import { Link, Navigate, NavLink, useNavigate } from "react-router-dom";
-import { clearAdmin, getAdminToken } from "../../api/admin";
+import adminApi, { clearAdmin, getAdminToken } from "../../api/admin";
 import Logo from "../Logo";
 import initials from "../../utils/initials";
 
@@ -84,6 +84,11 @@ export default function AdminShell({ title, subtitle, children }) {
   if (!getAdminToken()) return <Navigate to="/admin/login" replace />;
 
   const signOut = () => {
+    adminApi
+      .post("/user/auth/logout", {
+        refreshToken: localStorage.getItem("adminRefresh"),
+      })
+      .catch(() => {});
     clearAdmin();
     navigate("/admin/login");
   };

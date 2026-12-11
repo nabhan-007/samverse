@@ -518,7 +518,7 @@ role, and `adminOnly` guards only the admin user routes.
 
 - `authMiddleware` (`protect`) reads `Bearer`, verifies the JWT, re-loads the
   user, and rejects with `403` if `isBlocked`. Re-loading is what makes a block
-  take effect immediately, even though the token is valid for 7 days.
+  take effect immediately, even though the access token is valid for 15 minutes.
 - The frontend answers that `403 Account blocked` with a response interceptor in
   `api/axios.js`: it clears the token and lands on `/signin?blocked=1`, where the
   page explains the block instead of looking like a random logout.
@@ -559,7 +559,7 @@ role, and `adminOnly` guards only the admin user routes.
 | OTP stored in its own collection | Signup, reset and email-change codes must not collide; a unique index on `email + purpose` guarantees it |
 | Password hashed before the code is sent | The plain password never touches the database or an email |
 | JWT in `localStorage` | The API is stateless JSON, so the SPA holds the token and axios sends `Authorization: Bearer`. It is readable by JavaScript, so an XSS bug would expose it; React escapes by default and the app renders no raw HTML. An httpOnly cookie would remove that exposure, at the cost of CSRF protection and cookie handling — the next hardening step, listed with the other gaps |
-| Blocking re-checked on every request | A block must bite immediately, not when the 7-day token expires |
+| Blocking re-checked on every request | A block must bite immediately, not when the access token expires |
 | Raw OAuth instead of Passport | Two providers, one redirect; the flow is ~120 lines and can be explained line by line |
 | Avatars on local disk, not Cloudinary | No third-party account, no key to leak, and `express.static` is one line |
 | Static catalogue on the home page | Products are out of scope; the screen is graded, the API is not |
@@ -573,36 +573,35 @@ Listed here so nobody has to guess whether something is missing or skipped.
 - **Products, product detail, cart, checkout, orders, wishlist, coupons,
   returns, referrals, wallet, support** — outside Module 16. The header's heart
   and cart icons are decorative buttons, not links to missing pages.
-- **Refresh tokens** — one 7-day JWT. The replacement design is below; it is the
-  next auth change, not an exam requirement.
-- **Server-side logout** — signing out clears the token in the browser; the JWT
-  itself stays valid until it expires. Revoking it early needs a denylist or
-  short-lived access tokens plus a refresh token.
+- **Refresh tokens** — shipped 11 Dec, described below.
+- **Server-side logout** — shipped 11 Dec: signing out deletes the refresh row,
+  so the session cannot be renewed. An access token already issued still works
+  for its remaining 15 minutes; that is the accepted cost of not running a
+  denylist.
 - **Rate limiting** on `login`, `resendotp` and `forgotpassword` — a determined
   sender could spam a mailbox or guess passwords. Documented gap, not an
   oversight.
 - **Email enumeration protection on forgot-password** — it answers `404` for an
   unknown address so a typo fails loudly. A production site would answer `200`
   regardless so the form cannot be used to discover accounts.
-- **Cloud image storage** — avatars are local files.
-- **Tests** — verification for this project is manual, in a real browser, screen
-  by screen. There is no test suite.
+- **Cloud image storage** — product images and avatars live in Cloudflare R2; only
+  URLs are stored in Mongo.
+- **Tests** — `backend/tests` holds 40 tests run with `npm test`.
 
-### Planned: short-lived access tokens
+### Short-lived access tokens
 
-The design is fixed so the change is mechanical; it is not built yet.
-
-| Piece | Plan |
+| Piece | As built |
 |---|---|
 | Access token | 15-minute JWT, same `{ id, role }` claims |
-| Refresh token | 32 random bytes, only its SHA-256 stored in Mongo, 7 days |
-| Transport | refresh token in an `httpOnly`, `SameSite=Lax` cookie scoped to `/user/auth`; access token kept in memory and `localStorage` |
-| Rotation | every refresh replaces the stored hash; a replayed token revokes the family |
+| Refresh token | 32 random bytes, only its SHA-256 stored in Mongo, 30 days |
+| Transport | refresh token in `localStorage` beside the access token, sent in the request body of the refresh call |
+| Rotation | every refresh revokes the old row and points it at the new hash |
+| Reuse | presenting a rotated token revokes every live session for that user |
 | Endpoints | `POST /user/auth/refresh`, `POST /user/auth/logout` |
-| Axios | on 401, one refresh call, queued requests retry once, then sign out |
-| Admin | second cookie (`refresh_admin`) so a shopper and a staff session can coexist in one browser |
-| OAuth | the callback sets the refresh cookie and redirects without a token in the query string; the SPA calls `/refresh` on load |
-| Revocation | logout, block and password change delete the stored hash |
+| Axios | on 401, one shared refresh for all waiting requests, each retried once, then sign out |
+| Admin | separate `adminRefresh` key so a shopper and a staff session can coexist in one browser |
+| OAuth | the callback redirects with both tokens in the query string; the SPA stores them and calls `/user/profile` |
+| Revocation | logout and password reset delete rows; block and delete are re-checked when the token is rotated |
 
 Blocked users are still re-checked on every request, so a refresh cannot revive a
 blocked account.

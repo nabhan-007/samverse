@@ -17,16 +17,63 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// a block must explain itself instead of looking like a random logout
+// One renewal at a time: several requests can hit an expired access token in
+// the same second, and they must all wait for the same new pair.
+let renewal = null;
+
+const renew = () => {
+  const refreshToken = localStorage.getItem("refreshToken");
+  if (!refreshToken) return Promise.reject(new Error("No session to renew"));
+
+  if (!renewal) {
+    renewal = axios
+      .post(`${API_BASE}/user/auth/refresh`, { refreshToken })
+      .then(({ data }) => {
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("refreshToken", data.refreshToken);
+        return data.token;
+      })
+      .finally(() => {
+        renewal = null;
+      });
+  }
+  return renewal;
+};
+
 api.interceptors.response.use(
   (res) => res,
-  (error) => {
+  async (error) => {
     const res = error.response;
+    const config = error.config;
+
+    // A guest has no refresh token, so a 401 there is final, not a renewal.
+    if (
+      res?.status === 401 &&
+      config &&
+      !config._retried &&
+      localStorage.getItem("refreshToken") &&
+      !String(config.url).includes("/auth/")
+    ) {
+      config._retried = true;
+      try {
+        const token = await renew();
+        config.headers = { ...config.headers, Authorization: `Bearer ${token}` };
+        return api(config);
+      } catch {
+        clearAuth();
+        if (!["/signin", "/admin/login"].includes(window.location.pathname))
+          window.location.replace("/signin");
+        return Promise.reject(error);
+      }
+    }
+
+    // a block must explain itself instead of looking like a random logout
     if (res?.status === 403 && res.data?.message === "Account blocked") {
       clearAuth();
       if (window.location.pathname !== "/signin")
         window.location.replace("/signin?blocked=1");
     }
+
     return Promise.reject(error);
   },
 );

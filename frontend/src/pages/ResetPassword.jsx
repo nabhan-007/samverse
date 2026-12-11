@@ -76,7 +76,7 @@ export default function ResetPassword() {
         password,
         confirmPassword,
       });
-      setAuth(data.token, data.user);
+      setAuth(data.token, data.user, data.refreshToken);
       await mergeGuestCart();
       setDone(true);
     } catch (err) {

@@ -45,10 +45,14 @@ const callback = (provider) => async (req, res, next) => {
     res.clearCookie(STATE_COOKIE);
 
     const accessToken = await oauthService.exchangeCode(provider, code);
-    const { token } = await oauthService.signIn(provider, accessToken);
+    const { token, refreshToken } = await oauthService.signIn(
+      provider,
+      accessToken,
+    );
 
+    // Same-origin redirect, so the refresh token is not sent to a third party.
     res.redirect(
-      `${oauthService.FRONTEND_URL()}/auth/callback?token=${token}`,
+      `${oauthService.FRONTEND_URL()}/auth/callback?token=${token}&refresh=${refreshToken}`,
     );
   } catch (err) {
     console.error(`[oauth:${provider}]`, err.cause || err);

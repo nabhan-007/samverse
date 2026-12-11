@@ -8,6 +8,7 @@ export default function AuthCallback() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const token = params.get("token");
+  const refresh = params.get("refresh");
   const paramError = token ? null : params.get("error");
   const storedToken = token || localStorage.getItem("token");
   const [error, setError] = useState(() =>
@@ -19,15 +20,17 @@ export default function AuthCallback() {
   useEffect(() => {
     if (token) {
       localStorage.setItem("token", token);
+      if (refresh) localStorage.setItem("refreshToken", refresh);
       api
         .get("/user/profile")
         .then(async ({ data }) => {
-          setAuth(token, data.data);
+          setAuth(token, data.data, refresh);
           await mergeGuestCart();
           navigate("/", { replace: true });
         })
         .catch(() => {
           localStorage.removeItem("token");
+          localStorage.removeItem("refreshToken");
           setError("Could not finish sign-in. Try again.");
         });
       return;
