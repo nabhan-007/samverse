@@ -12,7 +12,6 @@ const RETURN_LEG = "M63 70.8L37 29.2";
 export default function RouteLoader({ className = "h-14 w-14" }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const ribbon = `rl-ribbon-${uid}`;
-  const disc = `rl-disc-${uid}`;
   const under = `rl-under-${uid}`;
 
   return (
@@ -41,11 +40,9 @@ export default function RouteLoader({ className = "h-14 w-14" }) {
         <clipPath id={ribbon}>
           <path d={MARK_PATH} transform="scale(3.125)" />
         </clipPath>
-        <clipPath id={disc}>
-          <circle cx="50" cy="50" r="48" />
-        </clipPath>
-        {/* only the return light is cut by the diagonal, so it reads as passing
-            under the mark */}
+        {/* The return light is the only thing allowed on the blue, so it passes
+            under the mark and under two small caps at the junction: nothing of
+            it can show beside the logo's ends. */}
         <mask
           id={under}
           maskUnits="userSpaceOnUse"
@@ -55,12 +52,9 @@ export default function RouteLoader({ className = "h-14 w-14" }) {
           height="100"
         >
           <rect x="0" y="0" width="100" height="100" fill="#FFFFFF" />
-          <path
-            d="M37.1 70.8L62.9 29.2"
-            stroke="#000000"
-            strokeWidth="9.4"
-            fill="none"
-          />
+          <path d={MARK_PATH} transform="scale(3.125)" fill="#000000" />
+          <circle cx="37" cy="29.2" r="4.4" fill="#000000" />
+          <circle cx="63" cy="70.8" r="4.4" fill="#000000" />
         </mask>
       </defs>
 
@@ -76,7 +70,7 @@ export default function RouteLoader({ className = "h-14 w-14" }) {
         opacity={0.3}
       />
 
-      <g clipPath={`url(#${disc})`} mask={`url(#${under})`}>
+      <g mask={`url(#${under})`}>
         <path
           className="rl-run rl-return-glow"
           d={RETURN_LEG}
