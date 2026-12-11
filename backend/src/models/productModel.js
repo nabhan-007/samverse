@@ -90,6 +90,8 @@ const productSchema = new mongoose.Schema(
       index: true,
     },
     dealEndsAt: { type: Date, default: null },
+    // Higher rank shows first inside a home section. 0 means never ranked.
+    homeRank: { type: Number, default: 0 },
   },
   { timestamps: true },
 );

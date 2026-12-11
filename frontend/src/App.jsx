@@ -31,6 +31,7 @@ const AdminProducts = lazy(() => import("./pages/admin/AdminProducts"));
 const AdminProductForm = lazy(() => import("./pages/admin/AdminProductForm"));
 const AdminReviews = lazy(() => import("./pages/admin/AdminReviews"));
 const AdminCoupons = lazy(() => import("./pages/admin/AdminCoupons"));
+const AdminHome = lazy(() => import("./pages/admin/AdminHome"));
 const AdminUserDetail = lazy(() => import("./pages/admin/AdminUserDetail"));
 
 const Loading = () => <LogoLoader />;
@@ -74,6 +75,7 @@ function Admin() {
     <Suspense fallback={<Loading />}>
     <Routes>
       <Route path="login" element={<AdminSignIn />} />
+      <Route path="home" element={<AdminHome />} />
       <Route path="users" element={<AdminUsers />} />
       <Route path="users/:id" element={<AdminUserDetail />} />
       <Route path="categories" element={<AdminCategories />} />

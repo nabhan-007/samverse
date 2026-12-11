@@ -18,6 +18,7 @@ const {
 } = require("../controllers/adminController");
 const categoryController = require("../controllers/categoryController");
 const productController = require("../controllers/productController");
+const homeController = require("../controllers/homeController");
 const reviewController = require("../controllers/reviewController");
 const couponController = require("../controllers/couponController");
 const { validateCoupon } = require("../validators/couponValidator");
@@ -67,8 +68,10 @@ router.patch(
   categoryController.setStatus,
 );
 
-router.get("/products", protect, adminOnly, productController.list);
-router.get("/products/:id", protect, adminOnly, productController.get);
+router.get("/home", protect, adminOnly, homeController.get);
+router.put("/home", protect, adminOnly, homeController.save);
+
+router.get("/products", protect, adminOnly, productController.list);router.get("/products/:id", protect, adminOnly, productController.get);
 router.post(
   "/products",
   protect,

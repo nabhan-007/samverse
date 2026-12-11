@@ -15,6 +15,14 @@ const iconProps = {
   "aria-hidden": true,
 };
 
+const HomeIcon = () => (
+  <svg {...iconProps}>
+    <path d="M3 10.5 12 3l9 7.5" />
+    <path d="M5.5 9.5V20h13V9.5" />
+    <path d="M10 20v-5.5h4V20" />
+  </svg>
+);
+
 const UsersIcon = () => (
   <svg {...iconProps}>
     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -97,6 +105,10 @@ export default function AdminShell({ title, subtitle, children }) {
           </span>
         </Link>
         <nav className="mt-10 space-y-1">
+          <NavLink to="/admin/home" className={navClass}>
+            <HomeIcon />
+            Home page
+          </NavLink>
           <NavLink to="/admin/users" className={navClass}>
             <UsersIcon />
             Users

@@ -1,6 +1,7 @@
 const Product = require("../models/productModel");
 const Category = require("../models/categoryModel");
 const variantService = require("./variantService");
+const homeService = require("./homeService");
 const pricing = require("../utils/pricing");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -271,10 +272,11 @@ const getProduct = async (id) => {
 
 const listHome = async () => {
   const inCategory = { category: { $in: await activeCategoryIds() } };
+  const sizes = await homeService.limits();
   const pick = async (placement, limit) =>
     Product.find({ status: "active", homePlacement: placement, mergedInto: null, ...inCategory })
       .populate("category", "name slug")
-      .sort({ createdAt: -1 })
+      .sort({ homeRank: -1, createdAt: -1 })
       .limit(limit);
   const now = new Date();
   const dealDocs = await Product.find({
@@ -285,6 +287,7 @@ const listHome = async () => {
     $or: [{ dealEndsAt: null }, { dealEndsAt: { $gt: now } }],
   }).populate("category", "name slug");
   dealDocs.sort((a, b) => {
+    if (a.homeRank !== b.homeRank) return b.homeRank - a.homeRank;
     if (!a.dealEndsAt && !b.dealEndsAt) return b.createdAt - a.createdAt;
     if (!a.dealEndsAt) return 1;
     if (!b.dealEndsAt) return -1;
@@ -292,7 +295,7 @@ const listHome = async () => {
   });
 
   const [hero, featured, bestsellers, categories] = await Promise.all([
-    pick("hero", 1), pick("featured", 4), pick("bestseller", 4), listCategories(),
+    pick("hero", 1), pick("featured", sizes.featured), pick("bestseller", sizes.bestseller), listCategories(),
   ]);
   const deal = dealDocs[0] || null;
   await variantService.attach([...hero, ...featured, ...bestsellers, ...[deal].filter(Boolean)]);
