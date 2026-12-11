@@ -570,7 +570,7 @@ revoked, so a stolen copy stayed valid for a week.
       race. A failed renewal clears the session and redirects to the right sign-in.
 - [x] Tests: `backend/tests/refresh-token.test.js` covers rotation, reuse
       detection, logout and junk input. Full suite 40/40.
-- [x] Branch `auth-refresh-tokens` cut from `week-2`; squash-merged back.
+- [x] Branch `auth-refresh-tokens` cut from `week-2`; merged back with `--no-ff`.
 
 Two deliberate departures from the sketch above, both recorded here so they are
 not rediscovered later:
