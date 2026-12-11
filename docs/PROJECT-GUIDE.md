@@ -65,6 +65,9 @@ Network Access list, so after joining a new network run:
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\atlas-allow-ip.ps1
 ```
 
+`npm run dev` in `backend/` runs the same script as a `predev` step, and a
+failure there is ignored so the API still starts.
+
 The script reads `MONGODB_ATLAS_PUBLIC_API_KEY`, `MONGODB_ATLAS_PRIVATE_API_KEY`
 and `MONGODB_ATLAS_PROJECT_ID` from the user environment (set 11 Dec 2026,
 never committed) and adds the current public IP. The access list allows 200
