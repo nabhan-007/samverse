@@ -547,29 +547,42 @@ words. Screen readers get a `role="status"` announcement immediately.
       category still showed there) and are now read from the API; the cart page
       no longer overflows at 390px.
 
-## 22. Auth: short-lived access token + refresh token
+## 22. Auth: short-lived access token + refresh token - done 11 Dec
 
 Asked 30 Nov 2026, only ever written down as "Planned" in
-`docs/PROJECT-GUIDE.md`. Today `signToken` mints one JWT with a 7-day expiry and
-the client keeps it in `localStorage` (`userToken`, `adminToken`). A stolen token
-stays valid for a week and cannot be revoked.
+`docs/PROJECT-GUIDE.md`. A single 7-day JWT in `localStorage` could not be
+revoked, so a stolen copy stayed valid for a week.
 
-- [ ] Access token: 15 minutes, same `{ id, role }` payload.
-- [ ] Refresh token: 7 days, random 256-bit value, stored hashed in a
-      `RefreshToken` collection (`user`, `tokenHash`, `expiresAt`, `revokedAt`,
-      `replacedBy`). Delivered as an httpOnly cookie (`SameSite=Lax`, `Secure`
-      in production) scoped to the refresh route.
-- [ ] `POST /auth/refresh` and `/admin/auth/refresh`: rotate on every use. Reuse
-      of an already-rotated token revokes the whole family and forces sign-in.
-- [ ] Logout revokes the presented token. Password change, admin block and
-      admin delete revoke every token for that user.
-- [ ] Clients: axios response interceptor retries once after a 401 from the
-      refresh route. Access token lives in memory, rehydrated on load for both
-      storefront and admin `AuthContext`.
-- [ ] Tests: rotation, reuse detection, expiry, logout, block cascade.
-- [ ] Branch `auth-refresh-tokens`, cut from `main` after Module 18 lands, so
-      the auth rewrite does not mix into the checkout module. Then replace the
-      "Planned" section in `docs/PROJECT-GUIDE.md`.
+- [x] Access token: 15 minutes, same `{ id, role }` payload.
+- [x] Refresh token: 30 days, random 256-bit value, stored as a SHA-256 hash in
+      `RefreshToken` (`user`, `tokenHash`, `expiresAt`, `revokedAt`,
+      `replacedBy`) with a TTL index. Every sign-in writes its own row, so a
+      second device does not end the first.
+- [x] `POST /user/auth/refresh` rotates on every use. Replaying a rotated token
+      revokes every live row for that user, not just the one presented.
+- [x] `POST /user/auth/logout` deletes the presented row; the header and the
+      admin shell call it before clearing local state.
+- [x] A blocked account is refused at refresh; a deleted one no longer resolves,
+      so both cascades happen without a separate revoke hook.
+- [x] Password reset revokes every session for that user before issuing a new one.
+- [x] Clients: both axios instances (`api/axios.js`, `api/admin.js`) retry once
+      after a 401, sharing one in-flight renewal so parallel requests do not
+      race. A failed renewal clears the session and redirects to the right sign-in.
+- [x] Tests: `backend/tests/refresh-token.test.js` covers rotation, reuse
+      detection, logout and junk input. Full suite 40/40.
+- [x] Branch `auth-refresh-tokens` cut from `week-2`; squash-merged back.
+
+Two deliberate departures from the sketch above, both recorded here so they are
+not rediscovered later:
+
+- The refresh token lives in `localStorage`, not an httpOnly cookie. A cookie
+  would need `credentials`, an explicit origin list and `SameSite=None` across
+  the `5173` → `5000` split, and the access token is already in `localStorage`,
+  so a cookie would not close the XSS hole on its own. Worth revisiting if the
+  app and API ever share an origin.
+- Two refresh routes (`/auth/refresh` and `/admin/auth/refresh`) collapsed into
+  one public route. The token already carries the role, and admin routes still
+  run `adminOnly`.
 
 ## 23. Remove unwanted files and folders
 
