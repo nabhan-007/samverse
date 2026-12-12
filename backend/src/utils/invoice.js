@@ -1,0 +1,217 @@
+const PDFDocument = require("pdfkit");
+
+// Standard PDF fonts have no rupee glyph, so amounts print as "Rs.".
+const BRAND = "#1a44d6";
+const INK = "#0f172a";
+const MUTED = "#64748b";
+const RULE = "#e2e8f0";
+const LEFT = 50;
+const RIGHT = 545;
+const WIDTH = RIGHT - LEFT;
+
+const STATUS_LABEL = {
+  placed: "Placed",
+  packed: "Packed",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+  returned: "Returned",
+};
+
+const rupees = (value) => `Rs. ${Number(value || 0).toLocaleString("en-IN")}`;
+
+const formatDate = (value) =>
+  new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+const paymentLine = (order) => {
+  if (order.status === "cancelled") return ["Payment", "No payment was taken for this order."];
+  if (order.status === "returned") return ["Payment", "Refund arranged by support after inspection."];
+  if (order.status === "delivered") return ["Payment", `Collected on delivery ${rupees(order.amountDue)}`];
+  return ["Payment", `Cash on delivery ${rupees(order.amountDue)}`];
+};
+
+const drawHeader = (doc, order) => {
+  doc.font("Helvetica-Bold").fontSize(22).fillColor(BRAND).text("Samverse", LEFT, 50);
+  doc
+    .font("Helvetica")
+    .fontSize(8)
+    .fillColor(MUTED)
+    .text("Phones, tablets, watches and earbuds", LEFT, 78, { width: 240 });
+
+  doc
+    .font("Helvetica-Bold")
+    .fontSize(9)
+    .fillColor(MUTED)
+    .text("INVOICE", LEFT, 50, { width: WIDTH, align: "right" });
+  doc
+    .font("Helvetica-Bold")
+    .fontSize(13)
+    .fillColor(INK)
+    .text(order.orderRef, LEFT, 64, { width: WIDTH, align: "right" });
+  doc
+    .font("Helvetica")
+    .fontSize(9)
+    .fillColor(MUTED)
+    .text(`Order date ${formatDate(order.createdAt)}`, LEFT, 84, { width: WIDTH, align: "right" });
+
+  doc.moveTo(LEFT, 108).lineTo(RIGHT, 108).strokeColor(RULE).lineWidth(1).stroke();
+
+  const [payLabel, payValue] = paymentLine(order);
+  doc.font("Helvetica-Bold").fontSize(8).fillColor(MUTED).text("BILLED TO", LEFT, 124);
+  doc
+    .font("Helvetica-Bold")
+    .fontSize(11)
+    .fillColor(INK)
+    .text(order.address?.name || "Customer", LEFT, 138, { width: 230 });
+  doc
+    .font("Helvetica")
+    .fontSize(9)
+    .fillColor(MUTED)
+    .text(
+      [order.address?.city, order.address?.state, order.address?.pin].filter(Boolean).join(", ") || "Address not recorded",
+      LEFT,
+      154,
+      { width: 230 },
+    );
+
+  doc.font("Helvetica-Bold").fontSize(8).fillColor(MUTED).text("STATUS", 330, 124);
+  doc
+    .font("Helvetica-Bold")
+    .fontSize(11)
+    .fillColor(INK)
+    .text(STATUS_LABEL[order.status] || order.status, 330, 138);
+  doc.font("Helvetica-Bold").fontSize(8).fillColor(MUTED).text(payLabel.toUpperCase(), 330, 160);
+  doc.font("Helvetica").fontSize(9).fillColor(MUTED).text(payValue, 330, 174, { width: 215 });
+};
+
+const drawTableHead = (doc, y) => {
+  doc.rect(LEFT, y, WIDTH, 22).fill("#f1f5f9");
+  doc.font("Helvetica-Bold").fontSize(8).fillColor(MUTED);
+  doc.text("ITEM", LEFT + 10, y + 7, { width: 290 });
+  doc.text("QTY", 360, y + 7, { width: 40, align: "right" });
+  doc.text("PRICE", 410, y + 7, { width: 65, align: "right" });
+  doc.text("AMOUNT", 480, y + 7, { width: 55, align: "right" });
+  return y + 32;
+};
+
+const drawItems = (doc, order) => {
+  let y = drawTableHead(doc, 210);
+
+  for (const line of order.items) {
+    if (y > 700) {
+      doc.addPage();
+      y = drawTableHead(doc, 60);
+    }
+
+    const cancelled = line.status === "cancelled";
+    const returned = line.status === "returned";
+    const label = cancelled ? " (cancelled)" : returned ? " (returned)" : "";
+
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(10)
+      .fillColor(cancelled || returned ? MUTED : INK)
+      .text(`${line.name}${label}`, LEFT + 10, y, { width: 290 });
+    doc
+      .font("Helvetica")
+      .fontSize(9)
+      .fillColor(cancelled || returned ? MUTED : INK)
+      .text(String(line.quantity), 360, y, { width: 40, align: "right" });
+    doc
+      .font("Helvetica")
+      .fontSize(9)
+      .fillColor(cancelled || returned ? MUTED : INK)
+      .text(rupees(line.price), 410, y, { width: 65, align: "right" });
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(9)
+      .fillColor(cancelled || returned ? MUTED : INK)
+      .text(rupees(line.lineTotal), 480, y, { width: 55, align: "right" });
+
+    y += 15;
+    if (line.variantLabel) {
+      doc.font("Helvetica").fontSize(8).fillColor(MUTED).text(line.variantLabel, LEFT + 10, y, { width: 290 });
+      y += 12;
+    }
+    y += 10;
+    doc.moveTo(LEFT, y - 6).lineTo(RIGHT, y - 6).strokeColor("#f1f5f9").lineWidth(1).stroke();
+  }
+
+  return y + 6;
+};
+
+const drawTotals = (doc, order, y) => {
+  if (y > 620) {
+    doc.addPage();
+    y = 60;
+  }
+
+  const rows = [["Subtotal", order.activeSubtotal ?? order.subtotal]];
+  if (order.subtotal > order.activeSubtotal) {
+    rows.push(["Cancelled items", -(order.subtotal - order.activeSubtotal)]);
+  }
+  for (const discount of order.discounts || []) {
+    rows.push([`Coupon ${discount.code}`, -discount.discount]);
+  }
+  if (!order.discounts?.length && order.totalDiscount > 0) {
+    rows.push(["Discount", -order.totalDiscount]);
+  }
+  rows.push(["Delivery", 0]);
+
+  for (const [label, value] of rows) {
+    doc.font("Helvetica").fontSize(9).fillColor(MUTED).text(label, 330, y, { width: 130, align: "right" });
+    const printed = value === 0 ? "Free" : `${value < 0 ? "-" : ""}${rupees(Math.abs(value))}`;
+    doc
+      .font("Helvetica")
+      .fontSize(9)
+      .fillColor(value < 0 ? "#047857" : INK)
+      .text(printed, 470, y, { width: 65, align: "right" });
+    y += 16;
+  }
+
+  y += 4;
+  doc.moveTo(330, y).lineTo(RIGHT, y).strokeColor(RULE).lineWidth(1).stroke();
+  y += 10;
+  doc.font("Helvetica-Bold").fontSize(11).fillColor(INK).text("Total", 330, y, { width: 130, align: "right" });
+  doc.font("Helvetica-Bold").fontSize(11).fillColor(INK).text(rupees(order.amountDue), 470, y, { width: 65, align: "right" });
+
+  return y + 30;
+};
+
+const drawFooter = (doc) => {
+  const y = 760;
+  doc.moveTo(LEFT, y - 12).lineTo(RIGHT, y - 12).strokeColor(RULE).lineWidth(1).stroke();
+  doc
+    .font("Helvetica")
+    .fontSize(8)
+    .fillColor(MUTED)
+    .text("Questions about this order? support@samverse.in  |  +91 98765 43210", LEFT, y, { width: WIDTH });
+  doc
+    .font("Helvetica")
+    .fontSize(8)
+    .fillColor(MUTED)
+    .text("This is a computer-generated invoice and needs no signature.", LEFT, y + 12, { width: WIDTH });
+};
+
+const buildInvoice = (order) =>
+  new Promise((resolve, reject) => {
+    const doc = new PDFDocument({
+      size: "A4",
+      margin: 50,
+      info: { Title: `Invoice ${order.orderRef}`, Author: "Samverse" },
+    });
+
+    const chunks = [];
+    doc.on("data", (chunk) => chunks.push(chunk));
+    doc.on("end", () => resolve(Buffer.concat(chunks)));
+    doc.on("error", reject);
+
+    drawHeader(doc, order);
+    const afterItems = drawItems(doc, order);
+    drawTotals(doc, order, afterItems);
+    drawFooter(doc);
+
+    doc.end();
+  });
+
+module.exports = { buildInvoice };

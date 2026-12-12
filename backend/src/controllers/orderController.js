@@ -1,9 +1,26 @@
 const orderService = require("../services/orderService");
+const { buildInvoice } = require("../utils/invoice");
 
 const send = (fn) => async (req, res, next) => {
   try {
     const data = await fn(req);
     res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const invoice = async (req, res, next) => {
+  try {
+    const order = await orderService.getOrderByRef(req.user.id, req.params.orderRef);
+    const pdf = await buildInvoice(order);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Length", pdf.length);
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="samverse-invoice-${order.orderRef}.pdf"`,
+    );
+    res.end(pdf);
   } catch (err) {
     next(err);
   }
@@ -15,4 +32,5 @@ module.exports = {
   cancel: send((req) => orderService.cancelItems(req.user.id, req.params.orderRef, req.body)),
   requestReturn: send((req) => orderService.requestReturn(req.user.id, req.params.orderRef, req.body)),
   review: send((req) => orderService.reviewReturn(req.params.orderRef, req.body, req.user.id)),
+  invoice,
 };

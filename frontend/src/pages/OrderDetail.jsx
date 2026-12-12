@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import useAuth from "../api/auth";
 import { assetUrl } from "../api/axios";
-import { getOrderByRef, cancelOrderItems, requestReturn } from "../api/cart";
+import { getOrderByRef, cancelOrderItems, requestReturn, getInvoice } from "../api/cart";
 import { rupees } from "../utils/money";
 import { statusMeta } from "../utils/orderStatus";
 
@@ -92,6 +92,8 @@ export default function OrderDetail() {
   const [returnReason, setReturnReason] = useState("");
   const [returnBusy, setReturnBusy] = useState(false);
   const [returnError, setReturnError] = useState("");
+  const [invoiceBusy, setInvoiceBusy] = useState(false);
+  const [invoiceError, setInvoiceError] = useState("");
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -202,6 +204,27 @@ export default function OrderDetail() {
       setCancelBusy(false);
     }
   };
+
+  const downloadInvoice = async () => {
+    setInvoiceBusy(true);
+    setInvoiceError("");
+    try {
+      const file = await getInvoice(order.orderRef);
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `samverse-invoice-${order.orderRef}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setInvoiceError("Could not prepare the invoice. Try again.");
+    } finally {
+      setInvoiceBusy(false);
+    }
+  };
+
   const paymentNote =
     order.status === "cancelled"
       ? { title: "Order cancelled", body: "No payment was taken for this order." }
@@ -476,6 +499,16 @@ export default function OrderDetail() {
               <p className="text-sm font-semibold text-ink">{paymentNote.title}</p>
               <p className="mt-0.5 text-sm text-slate-600">{paymentNote.body}</p>
             </div>
+
+            <button
+              type="button"
+              onClick={downloadInvoice}
+              disabled={invoiceBusy}
+              className="mt-3 h-10 w-full rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400"
+            >
+              {invoiceBusy ? "Preparing invoice..." : "Download invoice"}
+            </button>
+            {invoiceError && <p className="mt-2 text-xs font-medium text-red-600">{invoiceError}</p>}
           </section>
 
           <section className={`${card} bg-slate-50`}>

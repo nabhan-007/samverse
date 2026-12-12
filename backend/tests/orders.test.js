@@ -447,3 +447,24 @@ test("rejecting a return keeps the item active with the reason", async () => {
   assert.equal(json.data.items[0].returnReason, "Changed my mind about the colour");
   assert.equal(await stockOf(Product, stockProduct._id), 10);
 });
+
+test("invoice downloads as a pdf for the owner only", async () => {
+  const { order } = await makeCancelScenario("delivered");
+  const res = await fetch(`${baseUrl}/user/orders/${order.orderRef}/invoice`, {
+    headers: { Authorization: `Bearer ${ownerToken}` },
+  });
+  const pdf = Buffer.from(await res.arrayBuffer());
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type"), /application\/pdf/);
+  assert.match(
+    res.headers.get("content-disposition"),
+    new RegExp(`samverse-invoice-${order.orderRef}\\.pdf`),
+  );
+  assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+  assert.ok(pdf.length > 1000);
+
+  const stranger = await fetch(`${baseUrl}/user/orders/${order.orderRef}/invoice`, {
+    headers: { Authorization: `Bearer ${otherToken}` },
+  });
+  assert.equal(stranger.status, 404);
+});
