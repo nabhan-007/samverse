@@ -17,6 +17,8 @@ export const getOrderByRef = (orderRef) =>
   api.get(`/user/orders/${orderRef}`).then((r) => r.data.data);
 export const cancelOrderItems = (orderRef, itemIndexes, reason = "") =>
   api.post(`/user/orders/${orderRef}/cancel`, { itemIndexes, reason }).then((r) => r.data.data);
+export const requestReturn = (orderRef, itemIndexes, reason) =>
+  api.post(`/user/orders/${orderRef}/return`, { itemIndexes, reason }).then((r) => r.data.data);
 export const listOrders = ({ search = "", page = 1, limit = 10 } = {}) =>
   api.get("/user/orders", { params: { search, page, limit } }).then((r) => r.data.data);
 export const listApplicableCoupons = (addressId) =>

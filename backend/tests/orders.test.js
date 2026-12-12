@@ -19,8 +19,10 @@ let server;
 let baseUrl;
 let owner;
 let other;
+let admin;
 let ownerToken;
 let otherToken;
+let adminToken;
 let product;
 const orderIds = [];
 const productIds = [];
@@ -143,6 +145,16 @@ before(async () => {
   );
   ownerToken = signToken(owner);
   otherToken = signToken(other);
+
+  admin = await User.create({
+    name: "Order Admin",
+    email: `order-admin-${suffix}@samverse.test`,
+    phone: null,
+    passwordHash: "not-a-real-hash",
+    emailVerified: true,
+    role: "admin",
+  });
+  adminToken = signToken(admin);
 
   product = await Product.create({
     name: `Order List Product ${suffix}`,
@@ -329,5 +341,109 @@ test("another user cannot cancel an order", async () => {
     body: { itemIndexes: [0] },
   });
   assert.equal(status, 404);
+  assert.equal(await stockOf(Product, stockProduct._id), 10);
+});
+
+test("a return needs a reason of at least 10 characters", async () => {
+  const { stockProduct, order } = await makeCancelScenario("delivered");
+  const path = `/user/orders/${order.orderRef}/return`;
+  const missing = await request(path, { method: "POST", token: ownerToken, body: { itemIndexes: [0] } });
+  assert.equal(missing.status, 400);
+  const short = await request(path, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "too short" },
+  });
+  assert.equal(short.status, 400);
+  assert.equal(await stockOf(Product, stockProduct._id), 10);
+  const stored = await Order.findById(order._id);
+  assert.equal(stored.items[0].status, "active");
+});
+
+test("a non-delivered item cannot be returned", async () => {
+  const { order } = await makeCancelScenario("shipped");
+  const { status } = await request(`/user/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "Arrived scratched on the frame" },
+  });
+  assert.equal(status, 409);
+});
+
+test("a return request marks the item return_requested", async () => {
+  const { stockProduct, order } = await makeCancelScenario("delivered");
+  const { status, json } = await request(`/user/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "Screen has a dead pixel" },
+  });
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.equal(json.data.items[0].status, "return_requested");
+  assert.equal(json.data.items[0].returnStatus, "requested");
+  assert.equal(json.data.items[0].returnReason, "Screen has a dead pixel");
+  assert.equal(json.data.status, "delivered");
+  assert.equal(await stockOf(Product, stockProduct._id), 10);
+});
+
+test("only an admin can review a return", async () => {
+  const { order } = await makeCancelScenario("delivered");
+  const { status } = await request(`/admin/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], decision: "approve" },
+  });
+  assert.equal(status, 403);
+});
+
+test("approving a return restocks once and closes the order", async () => {
+  const { stockProduct, variant, order } = await makeCancelScenario("delivered");
+  const path = `/user/orders/${order.orderRef}/return`;
+  for (const index of [0, 1]) {
+    const res = await request(path, {
+      method: "POST",
+      token: ownerToken,
+      body: { itemIndexes: [index], reason: "Item did not fit my needs" },
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+  }
+
+  const approved = await request(`/admin/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: adminToken,
+    body: { itemIndexes: [0, 1], decision: "approve" },
+  });
+  assert.equal(approved.status, 200, JSON.stringify(approved.json));
+  assert.equal(approved.json.data.items.every((item) => item.status === "returned"), true);
+  assert.equal(approved.json.data.status, "returned");
+  assert.equal(approved.json.data.statusHistory.at(-1).status, "returned");
+  assert.equal(await stockOf(Product, stockProduct._id), 13);
+  assert.equal(await stockOf(Variant, variant._id), 6);
+
+  const again = await request(`/admin/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: adminToken,
+    body: { itemIndexes: [0, 1], decision: "approve" },
+  });
+  assert.equal(again.status, 409);
+  assert.equal(await stockOf(Product, stockProduct._id), 13);
+  assert.equal(await stockOf(Variant, variant._id), 6);
+});
+
+test("rejecting a return keeps the item active with the reason", async () => {
+  const { stockProduct, order } = await makeCancelScenario("delivered");
+  await request(`/user/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "Changed my mind about the colour" },
+  });
+  const { status, json } = await request(`/admin/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: adminToken,
+    body: { itemIndexes: [0], decision: "reject" },
+  });
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.equal(json.data.items[0].status, "active");
+  assert.equal(json.data.items[0].returnStatus, "rejected");
+  assert.equal(json.data.items[0].returnReason, "Changed my mind about the colour");
   assert.equal(await stockOf(Product, stockProduct._id), 10);
 });

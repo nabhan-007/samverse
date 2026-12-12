@@ -70,6 +70,7 @@ router.post("/checkout", couponController.checkout);
 router.get("/orders", orderController.list);
 router.get("/orders/:orderRef", orderController.byRef);
 router.post("/orders/:orderRef/cancel", orderController.cancel);
+router.post("/orders/:orderRef/return", orderController.requestReturn);
 
 router.get("/wishlist", cartController.getWishlist);
 router.post("/wishlist/:id", cartController.toggleWishlist);

@@ -21,6 +21,7 @@ const productController = require("../controllers/productController");
 const homeController = require("../controllers/homeController");
 const reviewController = require("../controllers/reviewController");
 const couponController = require("../controllers/couponController");
+const orderController = require("../controllers/orderController");
 const { validateCoupon } = require("../validators/couponValidator");
 
 const router = express.Router();
@@ -118,5 +119,7 @@ router.patch(
   couponController.update,
 );
 router.patch("/coupons/:id/toggle", protect, adminOnly, couponController.toggle);
+
+router.post("/orders/:orderRef/return", protect, adminOnly, orderController.review);
 
 module.exports = router;

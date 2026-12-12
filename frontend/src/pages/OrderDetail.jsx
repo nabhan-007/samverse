@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import useAuth from "../api/auth";
 import { assetUrl } from "../api/axios";
-import { getOrderByRef, cancelOrderItems } from "../api/cart";
+import { getOrderByRef, cancelOrderItems, requestReturn } from "../api/cart";
 import { rupees } from "../utils/money";
 import { statusMeta } from "../utils/orderStatus";
 
@@ -21,6 +21,16 @@ const formatDateTime = (value) =>
 
 const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6";
 const eyebrow = "text-xs font-bold uppercase tracking-[0.14em] text-slate-400";
+
+const ITEM_CHIP = {
+  cancelled: { label: "Cancelled", cls: "bg-red-50 text-red-600" },
+  return_requested: { label: "Return requested", cls: "bg-amber-50 text-amber-700" },
+  returned: { label: "Returned", cls: "bg-slate-100 text-slate-600" },
+};
+
+const itemChip = (item) =>
+  ITEM_CHIP[item.status] ||
+  (item.returnStatus === "rejected" ? { label: "Return declined", cls: "bg-slate-100 text-slate-600" } : null);
 
 function Timeline({ order }) {
   const history = order.statusHistory || [];
@@ -78,6 +88,10 @@ export default function OrderDetail() {
   const [reason, setReason] = useState("");
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelError, setCancelError] = useState("");
+  const [returnTarget, setReturnTarget] = useState(null);
+  const [returnReason, setReturnReason] = useState("");
+  const [returnBusy, setReturnBusy] = useState(false);
+  const [returnError, setReturnError] = useState("");
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -134,13 +148,43 @@ export default function OrderDetail() {
   const status = statusMeta(order.status);
   const totalItems = order.items.reduce((sum, item) => (item.status === "cancelled" ? sum : sum + item.quantity), 0);
   const canCancel = ["placed", "packed"].includes(order.status);
+  const canReturn = order.status === "delivered";
   const activeIndexes = order.items.map((item, index) => (item.status === "active" ? index : -1)).filter((index) => index >= 0);
 
   const openCancel = (indexes, label, all = false) => {
     setCancelTarget({ indexes, label, all });
+    setReturnTarget(null);
     setReason("");
     setCancelError("");
     setNotice("");
+  };
+
+  const openReturn = (index, label) => {
+    setReturnTarget({ index, label });
+    setCancelTarget(null);
+    setReturnReason("");
+    setReturnError("");
+    setNotice("");
+  };
+
+  const submitReturn = async () => {
+    if (returnReason.trim().length < 10) {
+      setReturnError("Add at least 10 characters so the team can review it.");
+      return;
+    }
+    setReturnBusy(true);
+    setReturnError("");
+    try {
+      const updated = await requestReturn(order.orderRef, [returnTarget.index], returnReason);
+      setOrder(updated);
+      setNotice("Return requested. Our team reviews it and gets back to you.");
+      setReturnTarget(null);
+      setReturnReason("");
+    } catch (err) {
+      setReturnError(err.response?.data?.message || "Could not request a return. Try again.");
+    } finally {
+      setReturnBusy(false);
+    }
   };
 
   const submitCancel = async () => {
@@ -163,10 +207,15 @@ export default function OrderDetail() {
       ? { title: "Order cancelled", body: "No payment was taken for this order." }
       : order.status === "returned"
         ? { title: "Order returned", body: "Support arranges the refund after the return is inspected." }
-        : {
-            title: "Cash on delivery",
-            body: `Pay ${rupees(order.amountDue)} when the order arrives. Cash or UPI at your door.`,
-          };
+        : order.status === "delivered"
+          ? {
+              title: "Paid on delivery",
+              body: `${rupees(order.amountDue)} was collected in cash or UPI when this order arrived.`,
+            }
+          : {
+              title: "Cash on delivery",
+              body: `Pay ${rupees(order.amountDue)} when the order arrives. Cash or UPI at your door.`,
+            };
 
   return (
     <div className="mx-auto w-full max-w-[1000px] px-4 py-8 md:px-8 md:py-12">
@@ -205,6 +254,7 @@ export default function OrderDetail() {
             <ul className="mt-4 divide-y divide-slate-100">
               {order.items.map((item, index) => {
                 const cancelled = item.status === "cancelled";
+                const chip = itemChip(item);
                 return (
                   <li key={`${item.productId}-${item.variantId || ""}-${index}`} className="flex gap-4 py-4 first:pt-0 last:pb-0">
                     <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-slate-50">
@@ -226,8 +276,8 @@ export default function OrderDetail() {
                       <p className="mt-1 text-xs text-slate-500">
                         Qty {item.quantity} × {rupees(item.price)}
                       </p>
-                      {cancelled && (
-                        <span className="mt-1.5 inline-block rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">Cancelled</span>
+                      {chip && (
+                        <span className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${chip.cls}`}>{chip.label}</span>
                       )}
                     </div>
                     <div className="text-right">
@@ -239,6 +289,15 @@ export default function OrderDetail() {
                           className="mt-1 text-xs font-semibold text-red-600 hover:underline"
                         >
                           Cancel item
+                        </button>
+                      )}
+                      {canReturn && item.status === "active" && item.returnStatus !== "rejected" && (
+                        <button
+                          type="button"
+                          onClick={() => openReturn(index, `Return ${item.name}?`)}
+                          className="mt-1 text-xs font-semibold text-brand hover:underline"
+                        >
+                          Return item
                         </button>
                       )}
                     </div>
@@ -305,6 +364,54 @@ export default function OrderDetail() {
                 </div>
               </div>
             )}
+            {returnTarget && (
+              <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                <p className="text-sm font-semibold text-ink">{returnTarget.label}</p>
+                <p className="mt-1 text-xs text-slate-600">
+                  Tell us what went wrong. The team reviews the request, then confirms the pickup.
+                </p>
+                <label htmlFor="return-reason" className="mt-3 block text-xs font-semibold text-slate-600">
+                  Reason
+                </label>
+                <textarea
+                  id="return-reason"
+                  value={returnReason}
+                  onChange={(event) => setReturnReason(event.target.value)}
+                  rows={3}
+                  maxLength={500}
+                  placeholder="What is wrong with the item?"
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {returnReason.trim().length < 10
+                    ? `${10 - returnReason.trim().length} more characters needed`
+                    : "Ready to send"}
+                </p>
+                {returnError && <p className="mt-2 text-xs font-medium text-red-600">{returnError}</p>}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={submitReturn}
+                    disabled={returnBusy}
+                    className="h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark disabled:bg-slate-300"
+                  >
+                    {returnBusy ? "Sending..." : "Request return"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReturnTarget(null);
+                      setReturnReason("");
+                      setReturnError("");
+                    }}
+                    disabled={returnBusy}
+                    className="h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-white"
+                  >
+                    Keep it
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
 
           {order.address && (
@@ -360,7 +467,7 @@ export default function OrderDetail() {
                 <dd className="text-slate-500">Included</dd>
               </div>
               <div className="mt-2 flex justify-between border-t border-slate-200 pt-3 text-base font-bold text-ink">
-                <dt>Total due</dt>
+                <dt>{order.status === "delivered" ? "Order total" : "Total due"}</dt>
                 <dd>{rupees(order.amountDue)}</dd>
               </div>
             </dl>
