@@ -337,7 +337,9 @@ export default function AdminOrders() {
                         <td className="px-4 py-3 text-slate-600">{placedOn(order.createdAt)}</td>
                         <td className="px-4 py-3">
                           <p className="font-medium text-slate-900">{order.user.name || "Guest"}</p>
-                          <p className="text-xs text-slate-500">{order.user.email}</p>
+                          {order.user.email && (
+                            <p className="text-xs text-slate-500">{order.user.email}</p>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-right font-semibold text-slate-900">
                           {rupees(order.total)}
@@ -384,7 +386,8 @@ export default function AdminOrders() {
                           {order.orderRef}
                         </p>
                         <p className="truncate text-sm text-slate-600">
-                          {order.user.name || "Guest"} · {order.user.email}
+                          {order.user.name || "Guest"}
+                          {order.user.email ? ` · ${order.user.email}` : ""}
                         </p>
                         <p className="text-xs text-slate-500">{placedOn(order.createdAt)}</p>
                       </div>
