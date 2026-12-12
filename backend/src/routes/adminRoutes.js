@@ -90,6 +90,7 @@ router.patch(
   productController.update,
 );
 router.patch("/products/:id/status", protect, adminOnly, productController.setStatus);
+router.patch("/products/:id/stock", protect, adminOnly, productController.setStock);
 router.patch("/products/:id/variants", protect, adminOnly, productController.variants);
 router.delete("/products/:id", protect, adminOnly, productController.remove);
 router.patch(
