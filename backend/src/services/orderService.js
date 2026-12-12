@@ -85,7 +85,8 @@ const listAllOrders = async ({
   const term = String(search ?? "").trim();
   if (term) {
     const rx = new RegExp(escapeRx(term), "i");
-    const shoppers = await User.find({ email: rx }).select("_id").limit(50);
+    // No cap: an email search must cover every shopper, not the first 50.
+    const shoppers = await User.find({ email: rx }).select("_id");
     filter.$or = [{ orderRef: rx }, { user: { $in: shoppers.map((user) => user._id) } }];
   }
   if (status) filter.status = status;

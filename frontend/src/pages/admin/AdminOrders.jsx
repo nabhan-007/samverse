@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
 import { rupees } from "../../utils/money";
@@ -83,25 +83,48 @@ function Pager({ limit, onLimit, page, totalPages, total, from, to, loading, onP
 
 export default function AdminOrders() {
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const [orders, setOrders] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("");
-  const [sort, setSort] = useState("date_desc");
-  const [returns, setReturns] = useState(false);
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  // Deep links win on first render: /admin/orders?return=requested.
+  const [search, setSearch] = useState(() => params.get("search") || "");
+  const [query, setQuery] = useState(() => params.get("search") || "");
+  const [status, setStatus] = useState(() => (STATUSES.includes(params.get("status")) ? params.get("status") : ""));
+  const [sort, setSort] = useState(() =>
+    SORTS.some((option) => option.value === params.get("sort")) ? params.get("sort") : "date_desc",
+  );
+  const [returns, setReturns] = useState(() => params.get("return") === "requested");
+  const [page, setPage] = useState(() => Math.max(Number(params.get("page")) || 1, 1));
+  const [limit, setLimit] = useState(() =>
+    PAGE_SIZES.includes(Number(params.get("limit"))) ? Number(params.get("limit")) : 10,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const firstSearch = useRef(true);
 
   useEffect(() => {
+    // The first run would reset a page number that came from the URL.
+    if (firstSearch.current) {
+      firstSearch.current = false;
+      return;
+    }
     const id = setTimeout(() => {
       setQuery(search.trim());
       setPage(1);
     }, 350);
     return () => clearTimeout(id);
   }, [search]);
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (query) next.set("search", query);
+    if (status) next.set("status", status);
+    if (sort !== "date_desc") next.set("sort", sort);
+    if (returns) next.set("return", "requested");
+    if (page > 1) next.set("page", String(page));
+    if (limit !== 10) next.set("limit", String(limit));
+    setParams(next, { replace: true });
+  }, [query, status, sort, returns, page, limit, setParams]);
 
   useEffect(() => {
     let alive = true;
@@ -318,6 +341,11 @@ export default function AdminOrders() {
                         </td>
                         <td className="px-4 py-3 text-right font-semibold text-slate-900">
                           {rupees(order.total)}
+                          {order.amountDue !== order.total && (
+                            <p className="text-xs font-medium text-amber-700">
+                              Due {rupees(order.amountDue)}
+                            </p>
+                          )}
                         </td>
                         <td className="px-4 py-3">
                           <span
@@ -367,7 +395,14 @@ export default function AdminOrders() {
                         {meta.label}
                       </span>
                     </div>
-                    <p className="mt-2 text-sm font-semibold text-slate-900">{rupees(order.total)}</p>
+                    <p className="mt-2 text-sm font-semibold text-slate-900">
+                      {rupees(order.total)}
+                      {order.amountDue !== order.total && (
+                        <span className="ml-2 text-xs font-medium text-amber-700">
+                          Due {rupees(order.amountDue)}
+                        </span>
+                      )}
+                    </p>
                   </Link>
                 );
               })}

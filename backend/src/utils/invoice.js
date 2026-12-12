@@ -122,11 +122,19 @@ const drawItems = (doc, order) => {
       .fontSize(9)
       .fillColor(cancelled || returned ? MUTED : INK)
       .text(rupees(line.price), 410, y, { width: 65, align: "right" });
+    const amountText = rupees(line.lineTotal);
     doc
       .font("Helvetica-Bold")
       .fontSize(9)
       .fillColor(cancelled || returned ? MUTED : INK)
-      .text(rupees(line.lineTotal), 480, y, { width: 55, align: "right" });
+      .text(amountText, 480, y, { width: 55, align: "right" });
+
+    // A cancelled or returned line was never charged; the totals already
+    // deduct it, so the row must not read as money due.
+    if (cancelled || returned) {
+      const width = doc.widthOfString(amountText);
+      doc.moveTo(535 - width, y + 6.5).lineTo(535, y + 6.5).strokeColor(MUTED).lineWidth(0.75).stroke();
+    }
 
     y += 15;
     if (line.variantLabel) {
