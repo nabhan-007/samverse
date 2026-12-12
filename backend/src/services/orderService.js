@@ -269,8 +269,7 @@ const reviewReturn = async (orderRef, { itemIndexes = [], decision } = {}, admin
     await session.endSession();
   }
 
-  const order = await Order.findOne({ orderRef }).populate({ path: "items.product", select: "images" });
-  return detailView(order);
+  return adminOrderDetail(orderRef);
 };
 
 const adminOrderDetail = async (orderRef) => {

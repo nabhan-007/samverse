@@ -84,6 +84,26 @@ export default function AdminOrderDetail() {
     }
   };
 
+  const reviewReturn = async (index, decision) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { data } = await adminApi.post(`/admin/orders/${orderRef}/return`, {
+        itemIndexes: [index],
+        decision,
+      });
+      setOrder(data.data);
+      setNotice(
+        decision === "approve" ? "Return approved. Stock is back on sale." : "Return declined.",
+      );
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not review this return");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (state === "loading") {
     return (
       <AdminShell title="Order" subtitle={orderRef}>
@@ -112,6 +132,9 @@ export default function AdminOrderDetail() {
   const meta = statusMeta(order.status);
   const next = NEXT_STEP[order.status];
   const canCancel = CANCELLABLE.includes(order.status);
+  const pendingReturns = order.items
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => item.status === "return_requested");
   const paymentNote =
     order.status === "cancelled"
       ? { title: "Order cancelled", body: "No payment was taken for this order." }
@@ -203,6 +226,54 @@ export default function AdminOrderDetail() {
               })}
             </ol>
           </section>
+
+          {pendingReturns.length > 0 && (
+            <section
+              className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-6"
+              aria-labelledby="returns-heading"
+            >
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="returns-heading" className={eyebrow}>
+                  Return requests
+                </h2>
+                <p className="text-xs font-semibold text-amber-700">
+                  {pendingReturns.length} waiting
+                </p>
+              </div>
+              <ul className="mt-4 divide-y divide-amber-200/70">
+                {pendingReturns.map(({ item, index }) => (
+                  <li
+                    key={`${item.productId}-${index}`}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900">{item.name}</p>
+                      <p className="text-xs text-slate-600">
+                        Qty {item.quantity} · {rupees(item.lineTotal)}
+                      </p>
+                      <p className="mt-1 text-xs text-amber-800">“{item.returnReason}”</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => reviewReturn(index, "approve")}
+                        disabled={busy}
+                        className="h-9 rounded-lg bg-brand px-3 text-xs font-semibold text-white hover:bg-brand-dark disabled:bg-slate-300"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        onClick={() => reviewReturn(index, "reject")}
+                        disabled={busy}
+                        className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        Decline
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className={card} aria-labelledby="items-heading">
             <div className="flex items-baseline justify-between gap-3">
