@@ -29,21 +29,21 @@ const Chevron = ({ dir }) => (
 );
 
 function StockCell({ product, onSaved, onError }) {
-  const [value, setValue] = useState(String(product.stock));
+  const [draft, setDraft] = useState(null);
   const [state, setState] = useState("idle");
-
-  useEffect(() => {
-    setValue(String(product.stock));
-  }, [product.stock]);
+  const value = draft ?? String(product.stock);
 
   const save = async () => {
-    const next = Number(value);
-    if (!Number.isInteger(next) || next < 0) {
-      setValue(String(product.stock));
+    if (draft === null || draft === String(product.stock)) {
+      setDraft(null);
+      return;
+    }
+    const next = Number(draft);
+    if (draft.trim() === "" || !Number.isInteger(next) || next < 0) {
+      setDraft(null);
       onError("Stock must be a whole number, 0 or more");
       return;
     }
-    if (next === product.stock) return;
 
     setState("saving");
     try {
@@ -52,10 +52,11 @@ function StockCell({ product, onSaved, onError }) {
       });
       onSaved(data.product);
       setState("saved");
+      setDraft(null);
       setTimeout(() => setState("idle"), 1500);
     } catch (err) {
       setState("idle");
-      setValue(String(product.stock));
+      setDraft(null);
       onError(err.response?.data?.message || "Could not save that stock");
     }
   };
@@ -78,7 +79,7 @@ function StockCell({ product, onSaved, onError }) {
         min="0"
         step="1"
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={(e) => setDraft(e.target.value)}
         onBlur={save}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();

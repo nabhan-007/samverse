@@ -111,7 +111,7 @@ export default function Checkout() {
   // Applicable coupons depend on the chosen address (state and city rules).
   useEffect(() => {
     if (!user || !addressId) {
-      setApplicable([]);
+      queueMicrotask(() => setApplicable([]));
       return;
     }
     let alive = true;

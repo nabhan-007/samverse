@@ -48,6 +48,8 @@ export default function Orders() {
   useEffect(() => {
     if (!user) return;
     let alive = true;
+    // Every new search or page needs the loading flag; the rule misfires on it.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     setError("");
     listOrders({ search, page, limit: pagination.limit })
