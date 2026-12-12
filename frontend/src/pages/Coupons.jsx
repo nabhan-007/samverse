@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/axios";
+import PageLoader from "../components/PageLoader";
 import { rupees } from "../utils/money";
 
 export default function Coupons() {
@@ -37,7 +38,7 @@ export default function Coupons() {
       <p className="mt-1 text-sm text-slate-500">Copy a code and apply it in your cart. Offers shown on products apply to everyone and need no code.</p>
 
       {loading ? (
-        <p className="py-20 text-center text-sm text-slate-500">Loading coupons...</p>
+        <PageLoader label="Loading coupons" />
       ) : coupons.length === 0 ? (
         <p className="mt-8 rounded-2xl border border-slate-200 bg-white py-20 text-center text-sm text-slate-500">No live coupons right now</p>
       ) : (

@@ -5,6 +5,7 @@ import { assetUrl } from "../api/axios";
 import { getOrderByRef, cancelOrderItems, requestReturn, getInvoice } from "../api/cart";
 import { rupees } from "../utils/money";
 import { statusMeta } from "../utils/orderStatus";
+import PageLoader from "../components/PageLoader";
 
 const LADDER = ["placed", "packed", "shipped", "delivered"];
 
@@ -119,7 +120,7 @@ export default function OrderDetail() {
   if (state === "loading") {
     return (
       <div className="mx-auto w-full max-w-[1000px] px-4 py-16 text-center md:px-8">
-        <p className="text-sm text-slate-500">Loading your order...</p>
+        <PageLoader label="Loading your order" className="py-2" />
       </div>
     );
   }

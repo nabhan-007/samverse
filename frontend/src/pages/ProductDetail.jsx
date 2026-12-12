@@ -5,6 +5,7 @@ import useAuth from "../api/auth";
 import { useShop } from "../context/ShopContext";
 import ProductCard from "../components/ProductCard";
 import Reviews from "../components/Reviews";
+import PageLoader from "../components/PageLoader";
 import NotAvailable from "./NotAvailable";
 import { rupees } from "../utils/money";
 
@@ -91,7 +92,7 @@ export default function ProductDetail() {
     } catch { /* storage is optional */ }
   }, [data, id]);
 
-  if (loading) return <p className="py-24 text-center text-sm text-slate-500">Loading product...</p>;
+  if (loading) return <PageLoader label="Loading product" className="py-24" />;
   if (unavailable) return <NotAvailable message={unavailable} />;
   if (error || !data) {
     return (

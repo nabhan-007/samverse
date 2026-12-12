@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
 import ProductCard from "../components/ProductCard";
 import SortDropdown from "../components/SortDropdown";
+import PageLoader from "../components/PageLoader";
 
 const SORTS = [
   { value: "featured", label: "Featured" },
@@ -320,7 +321,7 @@ export default function ProductListing() {
           {error && <p className="mb-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>}
 
           {loading ? (
-            <p className="py-20 text-center text-sm text-slate-500">Loading products...</p>
+            <PageLoader label="Loading products" />
           ) : products.length === 0 ? (
             <p className="py-20 text-center text-sm text-slate-500">
               {query ? `No products match "${query}"` : "No products match these filters"}

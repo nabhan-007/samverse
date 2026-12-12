@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
+import PageLoader from "../../components/PageLoader";
 import { rupees } from "../../utils/money";
 import { statusMeta } from "../../utils/orderStatus";
 
@@ -293,7 +294,7 @@ export default function AdminOrders() {
         </div>
 
         {loading ? (
-          <p className="px-4 py-16 text-center text-sm text-slate-500">Loading orders...</p>
+          <PageLoader label="Loading orders" className="px-4 py-16" />
         ) : orders.length === 0 ? (
           <div className="px-4 py-16 text-center">
             <p className="text-sm text-slate-500">

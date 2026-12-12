@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getOrderByRef } from "../api/cart";
 import { rupees } from "../utils/money";
+import PageLoader from "../components/PageLoader";
 
 function DeliveryArt() {
   return (
@@ -50,7 +51,7 @@ export default function OrderSuccess() {
   if (state === "loading") {
     return (
       <div className="mx-auto w-full max-w-[640px] px-4 py-16 text-center">
-        <p className="text-sm text-slate-500">Loading your order...</p>
+        <PageLoader label="Loading your order" className="py-2" />
       </div>
     );
   }

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
+import PageLoader from "../../components/PageLoader";
 import { rupees } from "../../utils/money";
 
 const PAGE_SIZES = [10, 25, 50];
@@ -308,7 +309,7 @@ export default function AdminInventory() {
         </div>
 
         {loading ? (
-          <p className="px-4 py-16 text-center text-sm text-slate-500">Loading inventory...</p>
+          <PageLoader label="Loading inventory" className="px-4 py-16" />
         ) : products.length === 0 ? (
           <div className="px-4 py-16 text-center">
             <p className="text-sm text-slate-500">

@@ -5,6 +5,7 @@ import { assetUrl } from "../api/axios";
 import { listOrders } from "../api/cart";
 import { rupees } from "../utils/money";
 import { statusMeta } from "../utils/orderStatus";
+import PageLoader from "../components/PageLoader";
 
 const formatDate = (value) =>
   new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -121,7 +122,7 @@ export default function Orders() {
       {error && <p className="mt-5 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>}
 
       {loading ? (
-        <p className="mt-10 text-center text-sm text-slate-500">Loading your orders...</p>
+        <PageLoader label="Loading your orders" className="mt-8" />
       ) : orders.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
           <p className="text-lg font-semibold text-ink">{search ? "No orders match that reference" : "No orders yet"}</p>

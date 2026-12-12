@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import adminApi from "../../api/admin";
 import { assetUrl } from "../../api/axios";
 import AdminShell from "../../components/admin/AdminShell";
+import PageLoader from "../../components/PageLoader";
 
 const SECTIONS = [
   { key: "hero", title: "Hero banner", hint: "The single largest block on the home page.", max: 1 },
@@ -100,7 +101,7 @@ export default function AdminHome() {
     <AdminShell title="Home page" subtitle="Choose and order what shoppers see first">
       <div className="mx-auto max-w-6xl pb-24">
         {loading ? (
-          <p className="py-16 text-center text-sm text-slate-500">Loading the home page…</p>
+          <PageLoader label="Loading the home page" />
         ) : (
           <>
             <div className="mb-4 grid gap-3 sm:grid-cols-2">

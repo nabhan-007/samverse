@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { assetUrl } from "../api/axios";
 import ProductCard from "../components/ProductCard";
+import PageLoader from "../components/PageLoader";
 import { useShop } from "../context/ShopContext";
 import { rupees } from "../utils/money";
 
@@ -108,7 +109,7 @@ export default function Home() {
     .filter((c) => c.slug !== "uncategorized")
     .sort((a, b) => (order.indexOf(a.slug) + 1 || 99) - (order.indexOf(b.slug) + 1 || 99));
 
-  if (loading) return <p className="py-24 text-center text-sm text-slate-500">Loading home page...</p>;
+  if (loading) return <PageLoader label="Loading home page" className="py-24" />;
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 py-6 md:px-12 md:py-8">

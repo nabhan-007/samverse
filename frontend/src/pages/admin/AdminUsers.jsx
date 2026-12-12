@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
+import PageLoader from "../../components/PageLoader";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import Avatar from "../../components/Avatar";
 import { formatPhone } from "../../utils/phone";
@@ -277,9 +278,7 @@ export default function AdminUsers() {
         </div>
 
         {loading ? (
-          <p className="px-4 py-16 text-center text-sm text-slate-500">
-            Loading users...
-          </p>
+          <PageLoader label="Loading users" className="px-4 py-16" />
         ) : users.length === 0 ? (
           <p className="px-4 py-16 text-center text-sm text-slate-500">
             {query ? `No users match "${query}"` : "No users yet"}

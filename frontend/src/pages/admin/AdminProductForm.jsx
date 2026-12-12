@@ -4,6 +4,7 @@ import { useForm, useWatch } from "react-hook-form";
 import Cropper from "react-easy-crop";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
+import PageLoader from "../../components/PageLoader";
 import { getCroppedBlob } from "../../utils/cropImage";
 
 const NAME_PATTERN = /^[\p{L}\p{N} .,&+()-]+$/u;
@@ -570,7 +571,7 @@ export default function AdminProductForm() {
   if (loading) {
     return (
       <AdminShell title={id ? "Edit product" : "New product"}>
-        <p className="text-sm text-slate-500">Loading...</p>
+        <PageLoader label="Loading product" className="py-2" />
       </AdminShell>
     );
   }

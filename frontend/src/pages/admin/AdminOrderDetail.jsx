@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
+import PageLoader from "../../components/PageLoader";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import { assetUrl } from "../../api/axios";
 import { rupees } from "../../utils/money";
@@ -107,7 +108,7 @@ export default function AdminOrderDetail() {
   if (state === "loading") {
     return (
       <AdminShell title="Order" subtitle={orderRef}>
-        <p className="px-4 py-16 text-center text-sm text-slate-500">Loading order...</p>
+        <PageLoader label="Loading order" className="px-4 py-16" />
       </AdminShell>
     );
   }

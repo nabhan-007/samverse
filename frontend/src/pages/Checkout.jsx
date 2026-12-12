@@ -4,6 +4,7 @@ import useAuth from "../api/auth";
 import api, { assetUrl } from "../api/axios";
 import { checkout, getCart, listApplicableCoupons, quoteCoupons } from "../api/cart";
 import AddressForm from "../components/profile/AddressForm";
+import PageLoader from "../components/PageLoader";
 import { useShop } from "../context/ShopContext";
 import { rupees } from "../utils/money";
 
@@ -255,7 +256,7 @@ export default function Checkout() {
       )}
 
       {loading ? (
-        <p className="py-20 text-center text-sm text-slate-500">Loading checkout...</p>
+        <PageLoader label="Loading checkout" />
       ) : error ? null : (
         <div className="mt-6 space-y-4">
           <Section

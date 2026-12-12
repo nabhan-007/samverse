@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
+import PageLoader from "../../components/PageLoader";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import Avatar from "../../components/Avatar";
 import { formatPhone, localPhone } from "../../utils/phone";
@@ -103,9 +104,7 @@ export default function AdminUserDetail() {
   if (loading) {
     return (
       <AdminShell title="User details">
-        <p className="py-16 text-center text-sm text-slate-500">
-          Loading user...
-        </p>
+        <PageLoader label="Loading user" />
       </AdminShell>
     );
   }

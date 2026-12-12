@@ -6,6 +6,7 @@ import { getCart, removeFromCart, setQuantity, quoteCoupons, listApplicableCoupo
 import { getGuestCart, setGuestQuantity, removeGuestItem } from "../utils/guestCart";
 import { useShop } from "../context/ShopContext";
 import { toast } from "../utils/toast";
+import PageLoader from "../components/PageLoader";
 import { rupees } from "../utils/money";
 
 export default function Cart() {
@@ -206,7 +207,7 @@ export default function Cart() {
       {navNotice && !error && !notice && <p className="mt-4 rounded-lg bg-blue-50 px-4 py-2.5 text-sm text-blue-700">{navNotice}</p>}
 
       {loading ? (
-        <p className="py-20 text-center text-sm text-slate-500">Loading cart...</p>
+        <PageLoader label="Loading cart" />
       ) : shown.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-slate-200 bg-white py-20 text-center">
           <p className="text-sm text-slate-500">Your cart is empty</p>
@@ -319,7 +320,7 @@ export default function Cart() {
             {couponError && <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{couponError}</p>}
 
             {couponLoading ? (
-              <p className="py-10 text-center text-sm text-slate-500">Loading coupons...</p>
+              <PageLoader label="Loading coupons" className="py-6" size="h-10 w-10" />
             ) : couponData && (
               <>
                 <h3 className="mt-6 text-xs font-bold uppercase tracking-wide text-emerald-700">Can apply now</h3>

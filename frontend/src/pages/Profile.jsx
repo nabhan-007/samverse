@@ -5,6 +5,7 @@ import { clearAuth, getToken, getUser, setAuth } from "../api/auth";
 import Avatar from "../components/Avatar";
 import AddressModal from "../components/profile/AddressModal";
 import SettingsNav from "../components/profile/SettingsNav";
+import PageLoader from "../components/PageLoader";
 import { formatPhone } from "../utils/phone";
 
 export default function Profile() {
@@ -51,7 +52,7 @@ export default function Profile() {
   if (!profile) {
     return (
       <section className="flex flex-1 items-center justify-center bg-[#f4f7fd]">
-        <p className="text-sm text-slate-500">Loading your profile...</p>
+        <PageLoader label="Loading your profile" className="py-2" />
       </section>
     );
   }

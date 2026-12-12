@@ -5,6 +5,7 @@ import { assetUrl } from "../api/axios";
 import { getWishlist, removeFromWishlist } from "../api/cart";
 import { useShop } from "../context/ShopContext";
 import { rupees } from "../utils/money";
+import PageLoader from "../components/PageLoader";
 
 const discountPercent = (item) =>
   item.mrp > item.price ? Math.round((1 - item.price / item.mrp) * 100) : 0;
@@ -103,7 +104,7 @@ export default function Wishlist() {
       )}
 
       {loading ? (
-        <p className="py-20 text-center text-sm text-slate-500">Loading wishlist...</p>
+        <PageLoader label="Loading wishlist" />
       ) : items.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" className="mx-auto h-14 w-14 text-slate-300" aria-hidden="true">

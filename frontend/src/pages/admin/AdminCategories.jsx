@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
+import PageLoader from "../../components/PageLoader";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 
 const PAGE_SIZES = [10, 25, 50];
@@ -372,9 +373,7 @@ export default function AdminCategories() {
         </div>
 
         {loading ? (
-          <p className="px-4 py-16 text-center text-sm text-slate-500">
-            Loading categories...
-          </p>
+          <PageLoader label="Loading categories" className="px-4 py-16" />
         ) : categories.length === 0 ? (
           <p className="px-4 py-16 text-center text-sm text-slate-500">
             {query ? `No categories match "${query}"` : "No categories here"}
