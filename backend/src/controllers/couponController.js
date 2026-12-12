@@ -18,5 +18,4 @@ module.exports = {
   quote: send((req) => couponService.quote(req.user.id, req.body)),
   applicable: send((req) => couponService.listApplicable(req.user.id, req.body)),
   checkout: send((req) => couponService.checkout(req.user.id, req.body)),
-  orderByRef: send((req) => couponService.getOrderByRef(req.user.id, req.params.orderRef)),
 };

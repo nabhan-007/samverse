@@ -18,6 +18,7 @@ export default function SettingsNav({ profile, active, onSignOut }) {
       </div>
       <nav className="flex gap-1 overflow-x-auto border-t border-slate-100 pt-3 lg:flex-col lg:overflow-visible" aria-label="Account settings">
         <Link to="/profile" className={linkCls(active === "profile")}>My Profile</Link>
+        <Link to="/orders" className={linkCls(false)}>My orders</Link>
         <Link to="/profile/edit#personal" className={linkCls(active === "edit")}>Personal information</Link>
         <Link to="/profile/edit#email" className={linkCls(false)}>Change email</Link>
         <Link to="/profile/edit#password" className={linkCls(false)}>Security settings</Link>

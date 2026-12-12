@@ -1,0 +1,172 @@
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const path = require("node:path");
+require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
+
+const { after, before, test } = require("node:test");
+const mongoose = require("mongoose");
+
+const app = require("../src/app");
+const Order = require("../src/models/orderModel");
+const Product = require("../src/models/productModel");
+const User = require("../src/models/userModel");
+const { signToken } = require("../src/utils/token");
+
+const suffix = `${Date.now().toString(36)}${crypto.randomUUID().replace(/-/g, "").slice(0, 6)}`.toLowerCase();
+
+let server;
+let baseUrl;
+let owner;
+let other;
+let ownerToken;
+let otherToken;
+let product;
+const orderIds = [];
+
+const request = async (pathname, { token } = {}) => {
+  const response = await fetch(`${baseUrl}${pathname}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  const json = await response.json().catch(() => ({}));
+  return { status: response.status, json };
+};
+
+const makeOrder = async (user, ref, createdAt) => {
+  const order = await Order.create({
+    orderRef: ref,
+    user: user._id,
+    items: [
+      {
+        product: product._id,
+        name: product.name,
+        mrp: 500,
+        price: 400,
+        quantity: 1,
+        lineTotal: 400,
+      },
+    ],
+    address: { name: "List Test", city: "Kochi", state: "Kerala", pin: "682001" },
+    subtotal: 400,
+    totalDiscount: 0,
+    total: 400,
+    createdAt,
+    updatedAt: createdAt,
+  });
+  orderIds.push(order._id);
+  return order;
+};
+
+before(async () => {
+  assert.ok(process.env.MONGO_URI, "MONGO_URI is required");
+  assert.ok(process.env.JWT_SECRET, "JWT_SECRET is required");
+
+  await mongoose.connect(process.env.MONGO_URI);
+  await Promise.all([User.init(), Product.init(), Order.init()]);
+
+  [owner, other] = await Promise.all(
+    ["owner", "other"].map((tag, index) =>
+      User.create({
+        name: `Order List ${tag}`,
+        email: `order-list-${tag}-${suffix}@samverse.test`,
+        phone: null,
+        passwordHash: "not-a-real-hash",
+        emailVerified: true,
+      }),
+    ),
+  );
+  ownerToken = signToken(owner);
+  otherToken = signToken(other);
+
+  product = await Product.create({
+    name: `Order List Product ${suffix}`,
+    slug: `order-list-${suffix}`,
+    description: "Disposable product created by the order list test suite.",
+    brand: "Samverse Test",
+    category: new mongoose.Types.ObjectId(),
+    images: [1, 2, 3].map((index) => ({
+      url: `https://example.com/order-list/${suffix}-${index}.jpg`,
+      publicId: `order-list-${suffix}-${index}`,
+    })),
+    mrp: 500,
+    price: 400,
+    stock: 10,
+    status: "active",
+  });
+
+  const base = new Date("2026-12-01T10:00:00.000Z").getTime();
+  // Newest first, and both share the suffix so search must still be partial.
+  await makeOrder(owner, `SV-LIST-${suffix}-OLD`, new Date(base));
+  await makeOrder(owner, `SV-LIST-${suffix}-MID`, new Date(base + 60_000));
+  await makeOrder(owner, `SV-LIST-${suffix}-NEW`, new Date(base + 120_000));
+  await makeOrder(other, `SV-LIST-${suffix}-OTHER`, new Date(base + 180_000));
+
+  server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve, reject) => {
+    server.once("listening", resolve);
+    server.once("error", reject);
+  });
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(async () => {
+  if (server) {
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+  }
+  await Order.deleteMany({ _id: { $in: orderIds } });
+  await User.deleteMany({ email: new RegExp(suffix) });
+  await Product.deleteMany({ _id: product?._id });
+  if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
+});
+
+test("order list returns only the caller's orders, newest first", async () => {
+  const { status, json } = await request("/user/orders", { token: ownerToken });
+  assert.equal(status, 200, JSON.stringify(json));
+
+  const refs = json.data.orders.map((order) => order.orderRef);
+  assert.deepEqual(refs, [`SV-LIST-${suffix}-NEW`, `SV-LIST-${suffix}-MID`, `SV-LIST-${suffix}-OLD`]);
+  assert.ok(!refs.includes(`SV-LIST-${suffix}-OTHER`), "another user's order leaked");
+
+  const [first] = json.data.orders;
+  assert.equal(first.status, "placed");
+  assert.equal(first.total, 400);
+  assert.equal(first.items[0].image, `https://example.com/order-list/${suffix}-1.jpg`);
+});
+
+test("order search matches a partial reference regardless of case", async () => {
+  const hit = await request(`/user/orders?search=${suffix.slice(-4).toUpperCase()}-mid`, { token: ownerToken });
+  assert.equal(hit.status, 200, JSON.stringify(hit.json));
+  assert.deepEqual(hit.json.data.orders.map((order) => order.orderRef), [`SV-LIST-${suffix}-MID`]);
+
+  const miss = await request("/user/orders?search=no-such-ref", { token: ownerToken });
+  assert.equal(miss.status, 200, JSON.stringify(miss.json));
+  assert.deepEqual(miss.json.data.orders, []);
+  assert.equal(miss.json.data.pagination.total, 0);
+});
+
+test("order list paginates with stable totals", async () => {
+  const first = await request("/user/orders?page=1&limit=2", { token: ownerToken });
+  assert.equal(first.status, 200, JSON.stringify(first.json));
+  assert.equal(first.json.data.orders.length, 2);
+  assert.equal(first.json.data.pagination.total, 3);
+  assert.equal(first.json.data.pagination.totalPages, 2);
+  assert.deepEqual(
+    first.json.data.orders.map((order) => order.orderRef),
+    [`SV-LIST-${suffix}-NEW`, `SV-LIST-${suffix}-MID`],
+  );
+
+  const second = await request("/user/orders?page=2&limit=2", { token: ownerToken });
+  assert.equal(second.status, 200, JSON.stringify(second.json));
+  assert.deepEqual(second.json.data.orders.map((order) => order.orderRef), [`SV-LIST-${suffix}-OLD`]);
+});
+
+test("order search cannot read another user's orders", async () => {
+  const { status, json } = await request(`/user/orders?search=${suffix}-other`, { token: ownerToken });
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.deepEqual(json.data.orders, []);
+});
+
+test("order list requires a signed-in user", async () => {
+  const { status } = await request("/user/orders");
+  assert.equal(status, 401);
+});

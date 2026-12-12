@@ -15,6 +15,8 @@ export const checkout = (codes, addressId, paymentMethod = "cod") =>
   api.post("/user/checkout", { codes, addressId, paymentMethod }).then((r) => r.data.data);
 export const getOrderByRef = (orderRef) =>
   api.get(`/user/orders/${orderRef}`).then((r) => r.data.data);
+export const listOrders = ({ search = "", page = 1, limit = 10 } = {}) =>
+  api.get("/user/orders", { params: { search, page, limit } }).then((r) => r.data.data);
 export const listApplicableCoupons = (addressId) =>
   api.post("/user/coupons/applicable", { addressId }).then((r) => r.data.data);
 
