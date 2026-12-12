@@ -306,8 +306,8 @@ export default function Cart() {
       )}
 
       {showCoupons && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label="Applicable coupons">
-          <div className="mx-auto w-full max-w-[640px] rounded-2xl bg-white p-6 shadow-xl">
+        <div className="overlay-in fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label="Applicable coupons">
+          <div className="panel-in mx-auto w-full max-w-[640px] rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-lg font-bold text-ink">Coupons for this cart</h2>

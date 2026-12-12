@@ -41,7 +41,7 @@ export default function ProductCard({ product }) {
     });
 
   return (
-    <Link to={`/products/${product._id}`} className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+    <Link to={`/products/${product._id}`} className="press group flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]">
       <div className="relative rounded-xl bg-white p-2">
         <img src={assetUrl(product.images?.[0]?.url)} alt={product.name} loading="lazy" className="mx-auto aspect-square w-full object-contain" />
         <div className="absolute left-2 top-2 flex flex-col items-start gap-1.5">

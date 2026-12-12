@@ -8,8 +8,8 @@ export default function ConfirmDialog({
   onClose,
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="w-full max-w-[420px] rounded-2xl bg-white p-6 shadow-xl">
+    <div className="overlay-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+      <div className="dialog-in w-full max-w-[420px] rounded-2xl bg-white p-6 shadow-xl">
         <div className="flex items-start gap-4">
           <span
             className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-lg ${

@@ -230,7 +230,7 @@ export default function Header() {
 
   const badge = (n) =>
     n > 0 ? (
-      <span className="absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+      <span key={n} className="badge-pop absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
         {n}
       </span>
     ) : null;
