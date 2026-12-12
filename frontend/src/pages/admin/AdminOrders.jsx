@@ -89,6 +89,7 @@ export default function AdminOrders() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState("date_desc");
+  const [returns, setReturns] = useState(false);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [loading, setLoading] = useState(true);
@@ -110,7 +111,7 @@ export default function AdminOrders() {
       setError("");
       try {
         const { data } = await adminApi.get("/admin/orders", {
-          params: { search: query, status, sort, page, limit },
+          params: { search: query, status, sort, page, limit, return: returns ? "requested" : "" },
         });
         if (!alive) return;
         setOrders(data.orders);
@@ -126,15 +127,16 @@ export default function AdminOrders() {
     return () => {
       alive = false;
     };
-  }, [query, status, sort, page, limit]);
+  }, [query, status, sort, page, limit, returns]);
 
-  const filtered = Boolean(query || status || sort !== "date_desc");
+  const filtered = Boolean(query || status || sort !== "date_desc" || returns);
 
   const clearFilters = () => {
     setSearch("");
     setQuery("");
     setStatus("");
     setSort("date_desc");
+    setReturns(false);
     setPage(1);
   };
 
@@ -234,6 +236,22 @@ export default function AdminOrders() {
                 </option>
               ))}
             </select>
+
+            <button
+              type="button"
+              onClick={() => {
+                setReturns((value) => !value);
+                setPage(1);
+              }}
+              aria-pressed={returns}
+              className={`h-11 shrink-0 rounded-xl border px-4 text-sm font-semibold transition ${
+                returns
+                  ? "border-brand bg-brand text-white"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              Returns queue
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">

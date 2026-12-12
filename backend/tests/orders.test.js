@@ -537,3 +537,111 @@ test("admin order list is admin only", async () => {
   const { status } = await request("/admin/orders", { token: ownerToken });
   assert.equal(status, 403);
 });
+
+test("admin order detail returns the customer, history and totals", async () => {
+  const { order } = await makeCancelScenario("packed");
+  const { status, json } = await request(`/admin/orders/${order.orderRef}`, {
+    token: adminToken,
+  });
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.equal(json.data.orderRef, order.orderRef);
+  assert.equal(json.data.user.email, owner.email);
+  assert.equal(json.data.user.name, owner.name);
+  assert.equal(json.data.items.length, 2);
+  assert.deepEqual(
+    json.data.statusHistory.map((entry) => entry.status),
+    ["placed"],
+  );
+  assert.equal(typeof json.data.total, "number");
+
+  const missing = await request("/admin/orders/SV-NOT-A-REAL-ORDER", { token: adminToken });
+  assert.equal(missing.status, 404);
+});
+
+test("admin status moves follow the ladder and grow the history", async () => {
+  const { order } = await makeCancelScenario("placed");
+  const path = `/admin/orders/${order.orderRef}/status`;
+
+  for (const next of ["packed", "shipped", "delivered"]) {
+    const { status, json } = await request(path, {
+      method: "PATCH",
+      token: adminToken,
+      body: { status: next },
+    });
+    assert.equal(status, 200, JSON.stringify(json));
+    assert.equal(json.data.status, next);
+    assert.equal(json.data.statusHistory.at(-1).status, next);
+  }
+
+  const stored = await Order.findById(order._id);
+  assert.ok(stored.deliveredAt);
+  assert.deepEqual(
+    stored.statusHistory.map((entry) => entry.status),
+    ["placed", "packed", "shipped", "delivered"],
+  );
+});
+
+test("an invalid status jump is rejected with a readable message", async () => {
+  const { order } = await makeCancelScenario("placed");
+  const { status, json } = await request(`/admin/orders/${order.orderRef}/status`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "delivered" },
+  });
+  assert.equal(status, 400);
+  assert.match(json.message, /Placed/);
+  assert.equal((await Order.findById(order._id)).status, "placed");
+});
+
+test("admin cancel restores stock once before shipping", async () => {
+  const { stockProduct, variant, order } = await makeCancelScenario("packed");
+  const path = `/admin/orders/${order.orderRef}/status`;
+  const first = await request(path, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "cancelled" },
+  });
+  assert.equal(first.status, 200, JSON.stringify(first.json));
+  assert.equal(first.json.data.status, "cancelled");
+  assert.equal(first.json.data.items.every((item) => item.status === "cancelled"), true);
+  assert.equal(first.json.data.statusHistory.at(-1).status, "cancelled");
+  assert.equal(await stockOf(Product, stockProduct._id), 13);
+  assert.equal(await stockOf(Variant, variant._id), 6);
+
+  const again = await request(path, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "cancelled" },
+  });
+  assert.equal(again.status, 400);
+  assert.equal(await stockOf(Product, stockProduct._id), 13);
+  assert.equal(await stockOf(Variant, variant._id), 6);
+});
+
+test("admin status tools are admin only", async () => {
+  const { order } = await makeCancelScenario("placed");
+  const detail = await request(`/admin/orders/${order.orderRef}`, { token: ownerToken });
+  assert.equal(detail.status, 403);
+  const move = await request(`/admin/orders/${order.orderRef}/status`, {
+    method: "PATCH",
+    token: ownerToken,
+    body: { status: "packed" },
+  });
+  assert.equal(move.status, 403);
+});
+
+test("the returns queue shows only orders with a requested return", async () => {
+  const { order } = await makeCancelScenario("delivered");
+  await request(`/user/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "The box arrived crushed" },
+  });
+  const { status, json } = await request(
+    `/admin/orders?search=${order.orderRef}&return=requested`,
+    { token: adminToken },
+  );
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.equal(json.pagination.total, 1);
+  assert.equal(json.orders[0].orderRef, order.orderRef);
+});

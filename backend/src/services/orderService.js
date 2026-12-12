@@ -79,6 +79,7 @@ const listAllOrders = async ({
   sort = "date_desc",
   page = 1,
   limit = 10,
+  return: returns = "",
 } = {}) => {
   const filter = {};
   const term = String(search ?? "").trim();
@@ -88,6 +89,7 @@ const listAllOrders = async ({
     filter.$or = [{ orderRef: rx }, { user: { $in: shoppers.map((user) => user._id) } }];
   }
   if (status) filter.status = status;
+  if (returns === "requested") filter["items.returnStatus"] = "requested";
 
   const sortMap = {
     date_desc: { createdAt: -1 },
@@ -153,6 +155,16 @@ const resolveIndexes = (order, itemIndexes) => {
 
 const CANCELLABLE = ["placed", "packed"];
 
+// Stock moves back once per line; the flag makes retries idempotent.
+const restoreItemStock = async (item, session) => {
+  if (item.stockRestored) return;
+  item.stockRestored = true;
+  await Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } }, { session });
+  if (item.variant) {
+    await Variant.updateOne({ _id: item.variant }, { $inc: { stock: item.quantity } }, { session });
+  }
+};
+
 const cancelItems = async (userId, orderRef, { itemIndexes = [], reason = "" } = {}) => {
   const session = await mongoose.startSession();
   try {
@@ -173,11 +185,7 @@ const cancelItems = async (userId, orderRef, { itemIndexes = [], reason = "" } =
         if (item.status === "cancelled" || item.stockRestored) continue;
         item.status = "cancelled";
         item.cancelReason = cancelledReason;
-        item.stockRestored = true;
-        await Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } }, { session });
-        if (item.variant) {
-          await Variant.updateOne({ _id: item.variant }, { $inc: { stock: item.quantity } }, { session });
-        }
+        await restoreItemStock(item, session);
       }
 
       if (order.items.every((item) => item.status === "cancelled")) {
@@ -242,14 +250,7 @@ const reviewReturn = async (orderRef, { itemIndexes = [], decision } = {}, admin
         if (decision === "approve") {
           item.status = "returned";
           item.returnStatus = "approved";
-          // Stock moves once even if the same approval is replayed.
-          if (!item.stockRestored) {
-            item.stockRestored = true;
-            await Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } }, { session });
-            if (item.variant) {
-              await Variant.updateOne({ _id: item.variant }, { $inc: { stock: item.quantity } }, { session });
-            }
-          }
+          await restoreItemStock(item, session);
         } else {
           item.status = "active";
           item.returnStatus = "rejected";
@@ -272,4 +273,82 @@ const reviewReturn = async (orderRef, { itemIndexes = [], decision } = {}, admin
   return detailView(order);
 };
 
-module.exports = { listOrders, listAllOrders, getOrderByRef, cancelItems, requestReturn, reviewReturn };
+const adminOrderDetail = async (orderRef) => {
+  const order = await Order.findOne({ orderRef })
+    .populate({ path: "items.product", select: "images" })
+    .populate({ path: "user", select: "name email phone" });
+  if (!order) fail("Order not found", 404);
+  return {
+    ...detailView(order),
+    user: {
+      name: order.user?.name || "",
+      email: order.user?.email || "",
+      phone: order.user?.phone || "",
+    },
+  };
+};
+
+const STATUS_LABEL = {
+  placed: "Placed",
+  packed: "Packed",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+  returned: "Returned",
+};
+
+// Returns are driven by the return review, not by a manual status pick.
+const NEXT_STATUS = {
+  placed: ["packed", "cancelled"],
+  packed: ["shipped", "cancelled"],
+  shipped: ["delivered"],
+};
+
+const setStatus = async (orderRef, status, adminId) => {
+  if (!STATUS_LABEL[status]) fail("Unknown order status", 400);
+
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const order = await Order.findOne({ orderRef }).session(session);
+      if (!order) fail("Order not found", 404);
+
+      const allowed = NEXT_STATUS[order.status] || [];
+      if (!allowed.includes(status)) {
+        fail(
+          `Cannot move this order from ${STATUS_LABEL[order.status] || order.status} to ${STATUS_LABEL[status]}.`,
+          400,
+        );
+      }
+
+      if (status === "cancelled") {
+        for (const item of order.items) {
+          if (item.status === "cancelled") continue;
+          item.status = "cancelled";
+          await restoreItemStock(item, session);
+        }
+        order.cancelledAt = new Date();
+      }
+      if (status === "delivered") order.deliveredAt = new Date();
+
+      order.status = status;
+      order.statusHistory.push({ status, at: new Date(), by: adminId });
+      await order.save({ session });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return adminOrderDetail(orderRef);
+};
+
+module.exports = {
+  listOrders,
+  listAllOrders,
+  getOrderByRef,
+  adminOrderDetail,
+  setStatus,
+  cancelItems,
+  requestReturn,
+  reviewReturn,
+};

@@ -35,6 +35,28 @@ const adminList = async (req, res, next) => {
   }
 };
 
+const adminByRef = async (req, res, next) => {
+  try {
+    const data = await orderService.adminOrderDetail(req.params.orderRef);
+    res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const adminStatus = async (req, res, next) => {
+  try {
+    const data = await orderService.setStatus(
+      req.params.orderRef,
+      req.body?.status,
+      req.user.id,
+    );
+    res.json({ success: true, message: "Order status updated", data });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   list: send((req) => orderService.listOrders(req.user.id, req.query)),
   byRef: send((req) => orderService.getOrderByRef(req.user.id, req.params.orderRef)),
@@ -43,4 +65,6 @@ module.exports = {
   review: send((req) => orderService.reviewReturn(req.params.orderRef, req.body, req.user.id)),
   invoice,
   adminList,
+  adminByRef,
+  adminStatus,
 };
