@@ -288,6 +288,7 @@ export default function Header() {
                     <p className="truncate px-3 pb-2 pt-2 text-sm text-slate-500">{user.email}</p>
                     {[
                       ["My Profile", "/profile"],
+                      ["My orders", "/orders"],
                       ["Saved addresses", "/profile#addresses"],
                       ["My wishlist", "/wishlist"],
                       ["Coupons", "/coupons"],

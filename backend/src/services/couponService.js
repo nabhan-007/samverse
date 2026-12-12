@@ -355,6 +355,9 @@ const checkout = async (userId, body) => {
             subtotal: result.subtotal,
             totalDiscount: result.totalDiscount,
             total: result.total,
+            // shortcut: COD only until online payments land (out of scope for M18)
+            paymentMethod: "cod",
+            statusHistory: [{ status: "placed", at: new Date(), by: userId }],
           },
         ],
         { session },
@@ -392,32 +395,6 @@ const listApplicable = async (userId, { addressId } = {}) => {
   return { applicable, ineligible };
 };
 
-const orderView = (order) => ({
-  orderRef: order.orderRef,
-  items: order.items.map((line) => ({
-    productId: line.product,
-    variantId: line.variant || null,
-    variantLabel: line.variantLabel || "",
-    name: line.name,
-    mrp: line.mrp ?? line.price,
-    price: line.price,
-    quantity: line.quantity,
-    lineTotal: line.lineTotal,
-  })),
-  address: order.address,
-  discounts: order.discounts,
-  subtotal: order.subtotal,
-  totalDiscount: order.totalDiscount,
-  total: order.total,
-  createdAt: order.createdAt,
-});
-
-const getOrderByRef = async (userId, orderRef) => {
-  const order = await Order.findOne({ orderRef, user: userId });
-  if (!order) fail("Order not found", 404);
-  return orderView(order);
-};
-
 module.exports = {
   listForAdmin,
   listLive,
@@ -427,5 +404,4 @@ module.exports = {
   quote,
   checkout,
   listApplicable,
-  getOrderByRef,
 };

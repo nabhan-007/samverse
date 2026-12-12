@@ -1,0 +1,353 @@
+const mongoose = require("mongoose");
+const Order = require("../models/orderModel");
+const Product = require("../models/productModel");
+const User = require("../models/userModel");
+const Variant = require("../models/variantModel");
+
+const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const fail = (message, status) => {
+  const error = new Error(message);
+  error.status = status;
+  throw error;
+};
+
+const activeSubtotal = (items) =>
+  items.filter((line) => line.status !== "cancelled").reduce((sum, line) => sum + line.lineTotal, 0);
+
+// Cancelled lines leave the amount due, and a coupon can never push it below zero.
+const dueAfterDiscount = (items, totalDiscount) => Math.max(activeSubtotal(items) - totalDiscount, 0);
+
+const orderView = (order) => ({
+  orderRef: order.orderRef,
+  status: order.status,
+  items: order.items.map((line) => ({
+    productId: String(line.product?._id ?? line.product ?? ""),
+    image: line.product?.images?.[0]?.url || "",
+    variantId: line.variant || null,
+    variantLabel: line.variantLabel || "",
+    name: line.name,
+    mrp: line.mrp ?? line.price,
+    price: line.price,
+    quantity: line.quantity,
+    lineTotal: line.lineTotal,
+    status: line.status,
+    cancelReason: line.cancelReason || "",
+    returnStatus: line.returnStatus || "none",
+    returnReason: line.returnReason || "",
+  })),
+  address: order.address,
+  discounts: order.discounts,
+  subtotal: order.subtotal,
+  activeSubtotal: activeSubtotal(order.items),
+  totalDiscount: order.totalDiscount,
+  total: order.total,
+  amountDue: dueAfterDiscount(order.items, order.totalDiscount),
+  createdAt: order.createdAt,
+});
+
+const listOrders = async (userId, { search = "", page = 1, limit = 10 } = {}) => {
+  const filter = { user: userId };
+  const term = String(search ?? "").trim();
+  if (term) filter.orderRef = new RegExp(escapeRx(term), "i");
+  const pageNum = Math.max(Number(page) || 1, 1);
+  const limitNum = Math.min(Math.max(Number(limit) || 10, 1), 50);
+
+  const [orders, total] = await Promise.all([
+    Order.find(filter)
+      .populate({ path: "items.product", select: "images" })
+      .sort({ createdAt: -1 })
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum),
+    Order.countDocuments(filter),
+  ]);
+
+  return {
+    orders: orders.map(orderView),
+    pagination: {
+      page: pageNum,
+      limit: limitNum,
+      total,
+      totalPages: Math.max(Math.ceil(total / limitNum), 1),
+    },
+  };
+};
+
+const listAllOrders = async ({
+  search = "",
+  status = "",
+  sort = "date_desc",
+  page = 1,
+  limit = 10,
+  return: returns = "",
+} = {}) => {
+  const filter = {};
+  const term = String(search ?? "").trim();
+  if (term) {
+    const rx = new RegExp(escapeRx(term), "i");
+    const shoppers = await User.find({ email: rx }).select("_id").limit(50);
+    filter.$or = [{ orderRef: rx }, { user: { $in: shoppers.map((user) => user._id) } }];
+  }
+  if (status) filter.status = status;
+  if (returns === "requested") filter["items.returnStatus"] = "requested";
+
+  const sortMap = {
+    date_desc: { createdAt: -1 },
+    date_asc: { createdAt: 1 },
+    total_desc: { total: -1, createdAt: -1 },
+    total_asc: { total: 1, createdAt: -1 },
+  };
+  const pageNum = Math.max(Number(page) || 1, 1);
+  const limitNum = Math.min(Math.max(Number(limit) || 10, 1), 50);
+
+  const [orders, total] = await Promise.all([
+    Order.find(filter)
+      .populate({ path: "user", select: "name email" })
+      .sort(sortMap[sort] || sortMap.date_desc)
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum),
+    Order.countDocuments(filter),
+  ]);
+
+  return {
+    orders: orders.map((order) => ({
+      ...orderView(order),
+      user: { name: order.user?.name || "", email: order.user?.email || "" },
+    })),
+    pagination: {
+      page: pageNum,
+      limit: limitNum,
+      total,
+      totalPages: Math.max(Math.ceil(total / limitNum), 1),
+    },
+  };
+};
+
+const detailView = (order) => ({
+  ...orderView(order),
+  paymentMethod: order.paymentMethod,
+  statusHistory: order.statusHistory.map((entry) => ({ status: entry.status, at: entry.at })),
+});
+
+const getOrderByRef = async (userId, orderRef) => {
+  const order = await Order.findOne({ orderRef, user: userId }).populate({
+    path: "items.product",
+    select: "images",
+  });
+  if (!order) fail("Order not found", 404);
+  return detailView(order);
+};
+
+// Item lines carry no _id, so the API addresses them by their position in the
+// stored order. Empty means every line.
+const resolveIndexes = (order, itemIndexes) => {
+  const requested =
+    Array.isArray(itemIndexes) && itemIndexes.length
+      ? itemIndexes
+      : order.items.map((_, index) => index);
+  for (const index of requested) {
+    if (!Number.isInteger(index) || index < 0 || index >= order.items.length) {
+      fail("Invalid item selection", 400);
+    }
+  }
+  return [...new Set(requested)];
+};
+
+const CANCELLABLE = ["placed", "packed"];
+
+// Stock moves back once per line; the flag makes retries idempotent.
+const restoreItemStock = async (item, session) => {
+  if (item.stockRestored) return;
+  item.stockRestored = true;
+  await Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } }, { session });
+  if (item.variant) {
+    await Variant.updateOne({ _id: item.variant }, { $inc: { stock: item.quantity } }, { session });
+  }
+};
+
+const cancelItems = async (userId, orderRef, { itemIndexes = [], reason = "" } = {}) => {
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const order = await Order.findOne({ orderRef, user: userId }).session(session);
+      if (!order) fail("Order not found", 404);
+      if (!CANCELLABLE.includes(order.status)) {
+        fail("This order can no longer be cancelled", 409);
+      }
+
+      const requested = resolveIndexes(order, itemIndexes);
+
+      const cancelledReason = String(reason ?? "").trim().slice(0, 200);
+      for (const index of requested) {
+        const item = order.items[index];
+        // Already cancelled (or restored) lines are skipped, so a repeated
+        // request can never restock the same unit twice.
+        if (item.status === "cancelled" || item.stockRestored) continue;
+        item.status = "cancelled";
+        item.cancelReason = cancelledReason;
+        await restoreItemStock(item, session);
+      }
+
+      if (order.items.every((item) => item.status === "cancelled")) {
+        order.status = "cancelled";
+        order.cancelledAt = new Date();
+        order.statusHistory.push({ status: "cancelled", at: order.cancelledAt, by: userId });
+      }
+      await order.save({ session });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return getOrderByRef(userId, orderRef);
+};
+
+const MIN_RETURN_REASON = 10;
+
+const requestReturn = async (userId, orderRef, { itemIndexes = [], reason = "" } = {}) => {
+  const text = String(reason ?? "").trim().slice(0, 500);
+  if (text.length < MIN_RETURN_REASON) {
+    fail("Tell us why you are returning this, in at least 10 characters", 400);
+  }
+
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const order = await Order.findOne({ orderRef, user: userId }).session(session);
+      if (!order) fail("Order not found", 404);
+      if (order.status !== "delivered") fail("Returns open after the order is delivered", 409);
+
+      for (const index of resolveIndexes(order, itemIndexes)) {
+        const item = order.items[index];
+        if (item.status !== "active") fail("Only active items can be returned", 409);
+        item.status = "return_requested";
+        item.returnStatus = "requested";
+        item.returnReason = text;
+      }
+      await order.save({ session });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return getOrderByRef(userId, orderRef);
+};
+
+const reviewReturn = async (orderRef, { itemIndexes = [], decision } = {}, adminId = null) => {
+  if (!["approve", "reject"].includes(decision)) fail("Decision must be approve or reject", 400);
+
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const order = await Order.findOne({ orderRef }).session(session);
+      if (!order) fail("Order not found", 404);
+
+      let reviewed = 0;
+      for (const index of resolveIndexes(order, itemIndexes)) {
+        const item = order.items[index];
+        if (item.status !== "return_requested") continue;
+
+        if (decision === "approve") {
+          item.status = "returned";
+          item.returnStatus = "approved";
+          await restoreItemStock(item, session);
+        } else {
+          item.status = "active";
+          item.returnStatus = "rejected";
+        }
+        reviewed += 1;
+      }
+      if (reviewed === 0) fail("No pending return in that selection", 409);
+
+      if (order.items.every((item) => item.status === "returned")) {
+        order.status = "returned";
+        order.statusHistory.push({ status: "returned", at: new Date(), by: adminId });
+      }
+      await order.save({ session });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return adminOrderDetail(orderRef);
+};
+
+const adminOrderDetail = async (orderRef) => {
+  const order = await Order.findOne({ orderRef })
+    .populate({ path: "items.product", select: "images" })
+    .populate({ path: "user", select: "name email phone" });
+  if (!order) fail("Order not found", 404);
+  return {
+    ...detailView(order),
+    user: {
+      name: order.user?.name || "",
+      email: order.user?.email || "",
+      phone: order.user?.phone || "",
+    },
+  };
+};
+
+const STATUS_LABEL = {
+  placed: "Placed",
+  packed: "Packed",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+  returned: "Returned",
+};
+
+// Returns are driven by the return review, not by a manual status pick.
+const NEXT_STATUS = {
+  placed: ["packed", "cancelled"],
+  packed: ["shipped", "cancelled"],
+  shipped: ["delivered"],
+};
+
+const setStatus = async (orderRef, status, adminId) => {
+  if (!STATUS_LABEL[status]) fail("Unknown order status", 400);
+
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const order = await Order.findOne({ orderRef }).session(session);
+      if (!order) fail("Order not found", 404);
+
+      const allowed = NEXT_STATUS[order.status] || [];
+      if (!allowed.includes(status)) {
+        fail(
+          `Cannot move this order from ${STATUS_LABEL[order.status] || order.status} to ${STATUS_LABEL[status]}.`,
+          400,
+        );
+      }
+
+      if (status === "cancelled") {
+        for (const item of order.items) {
+          if (item.status === "cancelled") continue;
+          item.status = "cancelled";
+          await restoreItemStock(item, session);
+        }
+        order.cancelledAt = new Date();
+      }
+      if (status === "delivered") order.deliveredAt = new Date();
+
+      order.status = status;
+      order.statusHistory.push({ status, at: new Date(), by: adminId });
+      await order.save({ session });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return adminOrderDetail(orderRef);
+};
+
+module.exports = {
+  listOrders,
+  listAllOrders,
+  getOrderByRef,
+  adminOrderDetail,
+  setStatus,
+  cancelItems,
+  requestReturn,
+  reviewReturn,
+};

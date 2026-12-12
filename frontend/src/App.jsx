@@ -20,6 +20,10 @@ const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const ProductListing = lazy(() => import("./pages/ProductListing"));
 const ProductDetail = lazy(() => import("./pages/ProductDetail"));
 const Cart = lazy(() => import("./pages/Cart"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const OrderSuccess = lazy(() => import("./pages/OrderSuccess"));
+const Orders = lazy(() => import("./pages/Orders"));
+const OrderDetail = lazy(() => import("./pages/OrderDetail"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const Coupons = lazy(() => import("./pages/Coupons"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -32,6 +36,9 @@ const AdminProducts = lazy(() => import("./pages/admin/AdminProducts"));
 const AdminProductForm = lazy(() => import("./pages/admin/AdminProductForm"));
 const AdminReviews = lazy(() => import("./pages/admin/AdminReviews"));
 const AdminCoupons = lazy(() => import("./pages/admin/AdminCoupons"));
+const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
+const AdminOrderDetail = lazy(() => import("./pages/admin/AdminOrderDetail"));
+const AdminInventory = lazy(() => import("./pages/admin/AdminInventory"));
 const AdminHome = lazy(() => import("./pages/admin/AdminHome"));
 const AdminUserDetail = lazy(() => import("./pages/admin/AdminUserDetail"));
 
@@ -49,6 +56,10 @@ function Storefront() {
           <Route path="/products" element={<ProductListing />} />
           <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/cart" element={<Cart />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/order-success/:orderRef" element={<OrderSuccess />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/orders/:orderRef" element={<OrderDetail />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/coupons" element={<Coupons />} />
           <Route path="/support" element={<Support />} />
@@ -82,10 +93,13 @@ function Admin() {
       <Route path="users/:id" element={<AdminUserDetail />} />
       <Route path="categories" element={<AdminCategories />} />
       <Route path="products" element={<AdminProducts />} />
+      <Route path="inventory" element={<AdminInventory />} />
       <Route path="products/new" element={<AdminProductForm />} />
       <Route path="products/:id" element={<AdminProductForm />} />
       <Route path="reviews" element={<AdminReviews />} />
       <Route path="coupons" element={<AdminCoupons />} />
+      <Route path="orders" element={<AdminOrders />} />
+      <Route path="orders/:orderRef" element={<AdminOrderDetail />} />
       <Route
         path="*"
         element={

@@ -11,10 +11,18 @@ export const removeFromCart = (id, variantId) =>
 
 export const quoteCoupons = (codes, addressId) =>
   api.post("/user/coupons/quote", { codes, addressId }).then((r) => r.data.data);
-export const checkout = (codes, addressId) =>
-  api.post("/user/checkout", { codes, addressId }).then((r) => r.data.data);
+export const checkout = (codes, addressId, paymentMethod = "cod") =>
+  api.post("/user/checkout", { codes, addressId, paymentMethod }).then((r) => r.data.data);
 export const getOrderByRef = (orderRef) =>
   api.get(`/user/orders/${orderRef}`).then((r) => r.data.data);
+export const cancelOrderItems = (orderRef, itemIndexes, reason = "") =>
+  api.post(`/user/orders/${orderRef}/cancel`, { itemIndexes, reason }).then((r) => r.data.data);
+export const requestReturn = (orderRef, itemIndexes, reason) =>
+  api.post(`/user/orders/${orderRef}/return`, { itemIndexes, reason }).then((r) => r.data.data);
+export const getInvoice = (orderRef) =>
+  api.get(`/user/orders/${orderRef}/invoice`, { responseType: "blob" }).then((r) => r.data);
+export const listOrders = ({ search = "", page = 1, limit = 10 } = {}) =>
+  api.get("/user/orders", { params: { search, page, limit } }).then((r) => r.data.data);
 export const listApplicableCoupons = (addressId) =>
   api.post("/user/coupons/applicable", { addressId }).then((r) => r.data.data);
 

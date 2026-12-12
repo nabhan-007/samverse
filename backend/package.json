@@ -13,7 +13,9 @@
     "migrate:r2": "node src/utils/migrateImagesToR2.js",
     "migrate:r2:apply": "node src/utils/migrateImagesToR2.js --apply",
     "migrate:variants": "node src/utils/migrateVariants.js",
-    "migrate:variants:apply": "node src/utils/migrateVariants.js --apply"
+    "migrate:variants:apply": "node src/utils/migrateVariants.js --apply",
+    "migrate:orders": "node src/utils/migrateOrders.js",
+    "migrate:orders:apply": "node src/utils/migrateOrders.js --apply"
   },
   "license": "ISC",
   "type": "commonjs",
@@ -26,6 +28,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.1",
     "multer": "^2.5.0",
-    "nodemailer": "^10.6.1"
+    "nodemailer": "^10.6.1",
+    "pdfkit": "^0.21.0"
   }
 }

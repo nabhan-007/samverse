@@ -21,6 +21,7 @@ const productController = require("../controllers/productController");
 const homeController = require("../controllers/homeController");
 const reviewController = require("../controllers/reviewController");
 const couponController = require("../controllers/couponController");
+const orderController = require("../controllers/orderController");
 const { validateCoupon } = require("../validators/couponValidator");
 
 const router = express.Router();
@@ -89,6 +90,7 @@ router.patch(
   productController.update,
 );
 router.patch("/products/:id/status", protect, adminOnly, productController.setStatus);
+router.patch("/products/:id/stock", protect, adminOnly, productController.setStock);
 router.patch("/products/:id/variants", protect, adminOnly, productController.variants);
 router.delete("/products/:id", protect, adminOnly, productController.remove);
 router.patch(
@@ -118,5 +120,10 @@ router.patch(
   couponController.update,
 );
 router.patch("/coupons/:id/toggle", protect, adminOnly, couponController.toggle);
+
+router.post("/orders/:orderRef/return", protect, adminOnly, orderController.review);
+router.get("/orders", protect, adminOnly, orderController.adminList);
+router.get("/orders/:orderRef", protect, adminOnly, orderController.adminByRef);
+router.patch("/orders/:orderRef/status", protect, adminOnly, orderController.adminStatus);
 
 module.exports = router;

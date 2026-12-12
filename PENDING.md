@@ -3,13 +3,19 @@
 Project backlog. Global agent tasks stay in `~/.config/opencode/AGENTS.md`;
 anything about Samverse lives here.
 
-Updated 10 Dec 2026.
+Updated 12 Dec 2026.
 
 ## Module 18 plan
 
 Full build plan: `docs/M18-PLAN.md`. Module 18 starts only after explicit
-confirmation, a forked chat, and a new `module-18` branch cut from `main`
+confirmation, a forked chat, and a new `week-3` branch cut from `main`
 after the M17 pendings and the before-M18 backlog items close.
+
+Status 12 Dec: Phases 1-4 shipped on `week-3` and merged to `main`. Checkout,
+orders, cancel and returns, the PDF invoice, admin order flow, return review
+and inventory are live. Backend suite 76/76, frontend lint and build clean.
+The closed list and the backlog found during Phase 4 are at the end of this
+file.
 
 ## UI conventions
 
@@ -625,3 +631,37 @@ red banner, and on some screens the error renders behind an open modal.
       "Loading..." forever; fail into the normal error state instead.
 - [ ] Check the same on the admin side, where the raw message is also useful to
       the owner but must not leak to customer screens.
+
+## Module 18 — closed 12 Dec 2026
+
+- [x] Order model migration: status ladder `placed -> packed -> shipped ->
+      delivered`, `cancelled` and `returned` terminal, status history.
+- [x] Accordion checkout, COD, success page, order list and detail, cancel an
+      item or the whole order, return request.
+- [x] Server-side PDF invoice at `GET /user/orders/:orderRef/invoice` (pdfkit).
+- [x] Admin order list with ref/email search, status filter, four sorts and
+      pagination.
+- [x] Admin order detail with guarded status transitions, guarded cancel, a
+      returns queue and per-line approve/decline.
+- [x] Inventory page at `/admin/inventory`: search, All/Low/Out filter, inline
+      stock edit through `PATCH /admin/products/:id/stock`.
+- [x] Phase 4 verification: wishlist -> move to cart -> checkout -> COD ->
+      success -> order detail -> cancel one item -> deliver -> request a return
+      on the other -> admin approves -> invoice download. Negative checks:
+      another user's order (404), double cancel (409), invalid transition (400),
+      empty return reason (inline error), unlisted product (409), product in a
+      hidden category (409 and absent from listing, category page and home).
+
+Backlog found during Phase 4:
+
+- [ ] Admin order filters do not read the URL: `/admin/orders?return=requested`
+      shows every order; only the Returns queue button applies the filter. Wire
+      the filter to `useSearchParams` if deep links are wanted.
+- [ ] Admin email search caps at 50 users per term; ref search is unaffected.
+      Use a server-side join if email search must cover every user.
+- [ ] Inventory inline stock edit refuses products with 2 or more options (409)
+      and links to the product editor. Optional: edit each option's stock from
+      Inventory.
+- [ ] A cancelled order keeps its original total in the admin list and in the
+      detail summary; the amount due line shows the real receivable. Decide
+      whether the total should subtract cancelled lines.

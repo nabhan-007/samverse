@@ -1,5 +1,6 @@
 const Product = require("../models/productModel");
 const Category = require("../models/categoryModel");
+const Variant = require("../models/variantModel");
 const imageStore = require("../utils/imageStore");
 const pricing = require("../utils/pricing");
 const variantService = require("./variantService");
@@ -304,6 +305,31 @@ const setStatus = async (id, status) => {
   return productView(product);
 };
 
+// Stock lives on the option for variant products, so a product-level edit has to
+// move the one option with it and refuse when there are several.
+const setStock = async (id, value) => {
+  const stock = Number(value);
+  if (!Number.isInteger(stock) || stock < 0)
+    fail("Stock must be a whole number, 0 or more", 400);
+
+  const product = await Product.findById(id);
+  if (!product) fail("Product not found", 404);
+
+  const variants = await Variant.find({ product: product._id, status: "active" });
+  if (variants.length > 1) {
+    fail("This product has several options. Change their stock in the product editor.", 409);
+  }
+  if (variants.length === 1) {
+    variants[0].stock = stock;
+    await variants[0].save();
+  }
+  product.stock = stock;
+  await product.save();
+
+  await variantService.attach(product, false);
+  return productView(product);
+};
+
 const replaceVariants = async (id, rows) => variantService.replaceVariants(id, rows);
 
 const getProduct = async (id) => {
@@ -320,6 +346,7 @@ module.exports = {
   updateProduct,
   replaceVariants,
   setStatus,
+  setStock,
   deleteProduct: (id) => setStatus(id, "deleted"),
   restoreProduct: (id) => setStatus(id, "active"),
 };

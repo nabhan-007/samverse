@@ -5,8 +5,8 @@ recommended, no overrides.
 
 **Base:** `week-2` @ `2b65aab`, `main` @ `aa65644` as of 11 Dec.
 
-**Branches:** Phase 0 on `week-2`. Module 18 on `module-18`, cut from `main`
-after Phase 0 merges. Never cut `module-18` from `week-2`.
+**Branches:** Phase 0 on `week-2`. Module 18 on `week-3`, cut from `main`
+after Phase 0 merges. Never cut `week-3` from `week-2`.
 
 ## Gate
 
@@ -17,8 +17,8 @@ after Phase 0 merges. Never cut `module-18` from `week-2`.
 - [x] Every PENDING.md item marked "before Module 18" below is closed
       (#9, #8, #5, #15, #10), plus every "after" item done ahead of time
       (#1, #2, #13, #18, #20) and #22 refresh tokens (11 Dec).
-- [ ] Only then: merge `week-2` to `main`, create `module-18` from `main`, and
-      start Phase 1.
+- [x] Only then: merge `week-2` to `main`, create `week-3` from `main`, and
+      start Phase 1. (11 Dec: merge `ef8da21`, branch `week-3` cut.)
 
 Remaining backlog: #23 "remove unwanted files and folders" only. It touches no
 cart, price, address or order code, so it can land on `main` after Module 18.
@@ -210,7 +210,7 @@ cart never touch `Product.stock`, and only a successful checkout decrements it.
 
 ## Phase 1: Checkout and order foundation
 
-Branch `module-18` from `main`.
+Branch `week-3` from `main`.
 
 ### Task 1.1: Order model
 
@@ -399,7 +399,7 @@ filters match the product manager counts.
 - Negative checks: other user's order, double cancel, invalid transition,
   return without reason, blocked category, unlisted product.
 - Update `PENDING.md` with closed items and remaining backlog.
-- Merge `module-18` to `main`, push both branches, confirm clean tree.
+- Merge `week-3` to `main`, push both branches, confirm clean tree.
 
 ## Decisions needed before Phase 1
 
@@ -409,7 +409,7 @@ filters match the product manager counts.
 | 2 | Invoice generation | Server-side `pdfkit`, real download endpoint, testable |
 | 3 | Return restock timing | On admin approval, not on request |
 | 4 | Blocked category scope | Hide the category and its products from the storefront; admin still sees both |
-| 5 | Branch name | `module-18`, cut from `main` after `week-2` merges |
+| 5 | Branch name | `week-3`, cut from `main` after `week-2` merges |
 | 6 | Checkout layout | Accordion (address, then payment, then review) like IKEA, deferred here from the research pass. Alternative: one page with three steps |
 | 7 | Order status ladder | `placed → packed → shipped → delivered`, with `cancelled` and `returned` as terminal side states. Confirmed 11 Dec |
 
