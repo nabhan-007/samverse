@@ -162,7 +162,7 @@ export default function Orders() {
                     <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-3 sm:justify-end sm:border-0 sm:pt-0">
                       <div className="text-right sm:min-w-[110px]">
                         <p className="text-xs text-slate-400">Total</p>
-                        <p className="text-base font-bold text-ink">{rupees(order.total)}</p>
+                        <p className="text-base font-bold text-ink">{rupees(order.amountDue)}</p>
                       </div>
                       <Link
                         to={`/orders/${order.orderRef}`}

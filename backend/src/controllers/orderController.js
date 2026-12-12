@@ -12,4 +12,5 @@ const send = (fn) => async (req, res, next) => {
 module.exports = {
   list: send((req) => orderService.listOrders(req.user.id, req.query)),
   byRef: send((req) => orderService.getOrderByRef(req.user.id, req.params.orderRef)),
+  cancel: send((req) => orderService.cancelItems(req.user.id, req.params.orderRef, req.body)),
 };

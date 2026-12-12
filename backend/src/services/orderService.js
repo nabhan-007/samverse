@@ -1,4 +1,7 @@
+const mongoose = require("mongoose");
 const Order = require("../models/orderModel");
+const Product = require("../models/productModel");
+const Variant = require("../models/variantModel");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -7,6 +10,12 @@ const fail = (message, status) => {
   error.status = status;
   throw error;
 };
+
+const activeSubtotal = (items) =>
+  items.filter((line) => line.status !== "cancelled").reduce((sum, line) => sum + line.lineTotal, 0);
+
+// Cancelled lines leave the amount due, and a coupon can never push it below zero.
+const dueAfterDiscount = (items, totalDiscount) => Math.max(activeSubtotal(items) - totalDiscount, 0);
 
 const orderView = (order) => ({
   orderRef: order.orderRef,
@@ -21,12 +30,16 @@ const orderView = (order) => ({
     price: line.price,
     quantity: line.quantity,
     lineTotal: line.lineTotal,
+    status: line.status,
+    cancelReason: line.cancelReason || "",
   })),
   address: order.address,
   discounts: order.discounts,
   subtotal: order.subtotal,
+  activeSubtotal: activeSubtotal(order.items),
   totalDiscount: order.totalDiscount,
   total: order.total,
+  amountDue: dueAfterDiscount(order.items, order.totalDiscount),
   createdAt: order.createdAt,
 });
 
@@ -70,4 +83,54 @@ const getOrderByRef = async (userId, orderRef) => {
   };
 };
 
-module.exports = { listOrders, getOrderByRef };
+const CANCELLABLE = ["placed", "packed"];
+
+const cancelItems = async (userId, orderRef, { itemIndexes = [], reason = "" } = {}) => {
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const order = await Order.findOne({ orderRef, user: userId }).session(session);
+      if (!order) fail("Order not found", 404);
+      if (!CANCELLABLE.includes(order.status)) {
+        fail("This order can no longer be cancelled", 409);
+      }
+
+      const requested = Array.isArray(itemIndexes) && itemIndexes.length
+        ? itemIndexes
+        : order.items.map((_, index) => index);
+      for (const index of requested) {
+        if (!Number.isInteger(index) || index < 0 || index >= order.items.length) {
+          fail("Invalid item selection", 400);
+        }
+      }
+
+      const cancelledReason = String(reason ?? "").trim().slice(0, 200);
+      for (const index of new Set(requested)) {
+        const item = order.items[index];
+        // Already cancelled (or restored) lines are skipped, so a repeated
+        // request can never restock the same unit twice.
+        if (item.status === "cancelled" || item.stockRestored) continue;
+        item.status = "cancelled";
+        item.cancelReason = cancelledReason;
+        item.stockRestored = true;
+        await Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } }, { session });
+        if (item.variant) {
+          await Variant.updateOne({ _id: item.variant }, { $inc: { stock: item.quantity } }, { session });
+        }
+      }
+
+      if (order.items.every((item) => item.status === "cancelled")) {
+        order.status = "cancelled";
+        order.cancelledAt = new Date();
+        order.statusHistory.push({ status: "cancelled", at: order.cancelledAt, by: userId });
+      }
+      await order.save({ session });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return getOrderByRef(userId, orderRef);
+};
+
+module.exports = { listOrders, getOrderByRef, cancelItems };

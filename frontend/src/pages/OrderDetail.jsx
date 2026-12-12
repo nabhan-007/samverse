@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import useAuth from "../api/auth";
 import { assetUrl } from "../api/axios";
-import { getOrderByRef } from "../api/cart";
+import { getOrderByRef, cancelOrderItems } from "../api/cart";
 import { rupees } from "../utils/money";
 import { statusMeta } from "../utils/orderStatus";
 
@@ -74,6 +74,11 @@ export default function OrderDetail() {
   const { orderRef } = useParams();
   const [order, setOrder] = useState(null);
   const [state, setState] = useState("loading");
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [reason, setReason] = useState("");
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -127,7 +132,32 @@ export default function OrderDetail() {
   }
 
   const status = statusMeta(order.status);
-  const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const totalItems = order.items.reduce((sum, item) => (item.status === "cancelled" ? sum : sum + item.quantity), 0);
+  const canCancel = ["placed", "packed"].includes(order.status);
+  const activeIndexes = order.items.map((item, index) => (item.status === "active" ? index : -1)).filter((index) => index >= 0);
+
+  const openCancel = (indexes, label, all = false) => {
+    setCancelTarget({ indexes, label, all });
+    setReason("");
+    setCancelError("");
+    setNotice("");
+  };
+
+  const submitCancel = async () => {
+    setCancelBusy(true);
+    setCancelError("");
+    try {
+      const updated = await cancelOrderItems(order.orderRef, cancelTarget.indexes, reason);
+      setOrder(updated);
+      setNotice(updated.status === "cancelled" ? "Order cancelled. The full amount is no longer due." : "Item cancelled. Stock is back on sale.");
+      setCancelTarget(null);
+      setReason("");
+    } catch (err) {
+      setCancelError(err.response?.data?.message || "Could not cancel. Try again.");
+    } finally {
+      setCancelBusy(false);
+    }
+  };
   const paymentNote =
     order.status === "cancelled"
       ? { title: "Order cancelled", body: "No payment was taken for this order." }
@@ -135,7 +165,7 @@ export default function OrderDetail() {
         ? { title: "Order returned", body: "Support arranges the refund after the return is inspected." }
         : {
             title: "Cash on delivery",
-            body: `Pay ${rupees(order.total)} when the order arrives. Cash or UPI at your door.`,
+            body: `Pay ${rupees(order.amountDue)} when the order arrives. Cash or UPI at your door.`,
           };
 
   return (
@@ -173,32 +203,108 @@ export default function OrderDetail() {
               </p>
             </div>
             <ul className="mt-4 divide-y divide-slate-100">
-              {order.items.map((item, index) => (
-                <li key={`${item.productId}-${item.variantId || ""}-${index}`} className="flex gap-4 py-4 first:pt-0 last:pb-0">
-                  <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-slate-50">
-                    {item.image ? (
-                      <img src={assetUrl(item.image)} alt={item.name} loading="lazy" className="h-full w-full object-contain" />
-                    ) : (
-                      <span className="px-1 text-center text-[10px] text-slate-400">{item.name.slice(0, 14)}</span>
-                    )}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    {item.productId ? (
-                      <Link to={`/products/${item.productId}`} className="text-sm font-semibold text-ink hover:text-brand">
-                        {item.name}
-                      </Link>
-                    ) : (
-                      <p className="text-sm font-semibold text-ink">{item.name}</p>
-                    )}
-                    {item.variantLabel && <p className="mt-0.5 text-xs text-slate-500">{item.variantLabel}</p>}
-                    <p className="mt-1 text-xs text-slate-500">
-                      Qty {item.quantity} × {rupees(item.price)}
-                    </p>
-                  </div>
-                  <p className="text-sm font-semibold text-ink">{rupees(item.lineTotal)}</p>
-                </li>
-              ))}
+              {order.items.map((item, index) => {
+                const cancelled = item.status === "cancelled";
+                return (
+                  <li key={`${item.productId}-${item.variantId || ""}-${index}`} className="flex gap-4 py-4 first:pt-0 last:pb-0">
+                    <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-slate-50">
+                      {item.image ? (
+                        <img src={assetUrl(item.image)} alt={item.name} loading="lazy" className={`h-full w-full object-contain ${cancelled ? "opacity-50" : ""}`} />
+                      ) : (
+                        <span className="px-1 text-center text-[10px] text-slate-400">{item.name.slice(0, 14)}</span>
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      {item.productId ? (
+                        <Link to={`/products/${item.productId}`} className={`text-sm font-semibold hover:text-brand ${cancelled ? "text-slate-400 line-through" : "text-ink"}`}>
+                          {item.name}
+                        </Link>
+                      ) : (
+                        <p className={`text-sm font-semibold ${cancelled ? "text-slate-400 line-through" : "text-ink"}`}>{item.name}</p>
+                      )}
+                      {item.variantLabel && <p className="mt-0.5 text-xs text-slate-500">{item.variantLabel}</p>}
+                      <p className="mt-1 text-xs text-slate-500">
+                        Qty {item.quantity} × {rupees(item.price)}
+                      </p>
+                      {cancelled && (
+                        <span className="mt-1.5 inline-block rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">Cancelled</span>
+                      )}
+                    </div>
+                    <div className="text-right">
+                      <p className={`text-sm font-semibold ${cancelled ? "text-slate-400 line-through" : "text-ink"}`}>{rupees(item.lineTotal)}</p>
+                      {canCancel && item.status === "active" && (
+                        <button
+                          type="button"
+                          onClick={() => openCancel([index], `Cancel ${item.name}?`)}
+                          className="mt-1 text-xs font-semibold text-red-600 hover:underline"
+                        >
+                          Cancel item
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
+
+            {notice && <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">{notice}</p>}
+
+            {canCancel && activeIndexes.length > 0 && !cancelTarget && (
+              <div className="mt-4 flex justify-end border-t border-slate-100 pt-3">
+                <button
+                  type="button"
+                  onClick={() => openCancel(activeIndexes, "Cancel the whole order?", true)}
+                  className="text-xs font-semibold text-red-600 hover:underline"
+                >
+                  Cancel entire order
+                </button>
+              </div>
+            )}
+
+            {cancelTarget && (
+              <div className="mt-4 rounded-xl border border-red-200 bg-red-50/60 p-4">
+                <p className="text-sm font-semibold text-ink">{cancelTarget.label}</p>
+                <p className="mt-1 text-xs text-slate-600">
+                  {cancelTarget.all
+                    ? "Every remaining item goes back on sale and the order closes. This cannot be undone."
+                    : "The item goes back on sale and is removed from the amount due. This cannot be undone."}
+                </p>
+                <label htmlFor="cancel-reason" className="mt-3 block text-xs font-semibold text-slate-600">
+                  Reason (optional)
+                </label>
+                <input
+                  id="cancel-reason"
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  maxLength={200}
+                  placeholder="Why are you cancelling?"
+                  className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                />
+                {cancelError && <p className="mt-2 text-xs font-medium text-red-600">{cancelError}</p>}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={submitCancel}
+                    disabled={cancelBusy}
+                    className="h-10 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700 disabled:bg-slate-300"
+                  >
+                    {cancelBusy ? "Cancelling..." : "Confirm cancel"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCancelTarget(null);
+                      setReason("");
+                      setCancelError("");
+                    }}
+                    disabled={cancelBusy}
+                    className="h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-white"
+                  >
+                    Keep it
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
 
           {order.address && (
@@ -227,6 +333,12 @@ export default function OrderDetail() {
                 <dt className="text-slate-500">Subtotal</dt>
                 <dd className="text-ink">{rupees(order.subtotal)}</dd>
               </div>
+              {order.subtotal > order.activeSubtotal && (
+                <div className="flex justify-between text-red-600">
+                  <dt>Cancelled items</dt>
+                  <dd>−{rupees(order.subtotal - order.activeSubtotal)}</dd>
+                </div>
+              )}
               {order.discounts?.map((discount) => (
                 <div key={discount.code} className="flex justify-between text-emerald-700">
                   <dt>Coupon {discount.code}</dt>
@@ -248,8 +360,8 @@ export default function OrderDetail() {
                 <dd className="text-slate-500">Included</dd>
               </div>
               <div className="mt-2 flex justify-between border-t border-slate-200 pt-3 text-base font-bold text-ink">
-                <dt>Total</dt>
-                <dd>{rupees(order.total)}</dd>
+                <dt>Total due</dt>
+                <dd>{rupees(order.amountDue)}</dd>
               </div>
             </dl>
 

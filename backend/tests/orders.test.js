@@ -10,6 +10,7 @@ const app = require("../src/app");
 const Order = require("../src/models/orderModel");
 const Product = require("../src/models/productModel");
 const User = require("../src/models/userModel");
+const Variant = require("../src/models/variantModel");
 const { signToken } = require("../src/utils/token");
 
 const suffix = `${Date.now().toString(36)}${crypto.randomUUID().replace(/-/g, "").slice(0, 6)}`.toLowerCase();
@@ -22,14 +23,79 @@ let ownerToken;
 let otherToken;
 let product;
 const orderIds = [];
+const productIds = [];
+const variantIds = [];
+let sequence = 0;
 
-const request = async (pathname, { token } = {}) => {
+const request = async (pathname, { method = "GET", token, body } = {}) => {
   const response = await fetch(`${baseUrl}${pathname}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    method,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
   const json = await response.json().catch(() => ({}));
   return { status: response.status, json };
 };
+
+const makeCancelScenario = async (status = "placed") => {
+  sequence += 1;
+  const stockProduct = await Product.create({
+    name: `Cancel Product ${suffix}-${sequence}`,
+    slug: `cancel-${suffix}-${sequence}`,
+    description: "Disposable product created by the order cancel tests.",
+    brand: "Samverse Test",
+    category: new mongoose.Types.ObjectId(),
+    images: [1, 2, 3].map((index) => ({
+      url: `https://example.com/cancel/${suffix}-${sequence}-${index}.jpg`,
+      publicId: `cancel-${suffix}-${sequence}-${index}`,
+    })),
+    mrp: 1000,
+    price: 900,
+    stock: 10,
+    status: "active",
+  });
+  productIds.push(stockProduct._id);
+
+  const variant = await Variant.create({
+    product: stockProduct._id,
+    sku: `cancel-${suffix}-${sequence}`,
+    attributes: { storage: "256GB", colour: "Blue" },
+    mrp: 1000,
+    price: 900,
+    stock: 5,
+  });
+  variantIds.push(variant._id);
+
+  const order = await Order.create({
+    orderRef: `SV-CANCEL-${suffix}-${sequence}`,
+    user: owner._id,
+    status,
+    statusHistory: [{ status: "placed", at: new Date() }],
+    items: [
+      { product: stockProduct._id, name: "Cancel Plain", price: 400, quantity: 2, lineTotal: 800 },
+      {
+        product: stockProduct._id,
+        variant: variant._id,
+        variantLabel: "256GB Blue",
+        name: "Cancel Variant",
+        price: 900,
+        quantity: 1,
+        lineTotal: 900,
+      },
+    ],
+    address: { name: "Cancel Test", city: "Kochi", state: "Kerala", pin: "682001" },
+    subtotal: 1700,
+    totalDiscount: 0,
+    total: 1700,
+  });
+  orderIds.push(order._id);
+  return { stockProduct, variant, order };
+};
+
+const stockOf = async (model, id) => (await model.findById(id).select("stock")).stock;
 
 const makeOrder = async (user, ref, createdAt, extra = {}) => {
   const order = await Order.create({
@@ -122,7 +188,9 @@ after(async () => {
   }
   await Order.deleteMany({ _id: { $in: orderIds } });
   await User.deleteMany({ email: new RegExp(suffix) });
+  await Product.deleteMany({ _id: { $in: productIds } });
   await Product.deleteMany({ _id: product?._id });
+  await Variant.deleteMany({ _id: { $in: variantIds } });
   if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
 });
 
@@ -193,4 +261,73 @@ test("order detail returns the status timeline and payment method", async () => 
 test("order detail is owner-only", async () => {
   const { status } = await request(`/user/orders/SV-LIST-${suffix}-MID`, { token: otherToken });
   assert.equal(status, 404);
+});
+
+test("cancelling one item restores only that item's stock", async () => {
+  const { stockProduct, variant, order } = await makeCancelScenario();
+  const { status, json } = await request(`/user/orders/${order.orderRef}/cancel`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "Ordered the wrong model" },
+  });
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.equal(json.data.items[0].status, "cancelled");
+  assert.equal(json.data.items[0].cancelReason, "Ordered the wrong model");
+  assert.equal(json.data.items[1].status, "active");
+  assert.equal(json.data.status, "placed");
+  assert.equal(json.data.amountDue, 900);
+  assert.equal(await stockOf(Product, stockProduct._id), 12);
+  assert.equal(await stockOf(Variant, variant._id), 5);
+});
+
+test("cancelling the same item twice does not restore stock twice", async () => {
+  const { stockProduct, variant, order } = await makeCancelScenario();
+  const path = `/user/orders/${order.orderRef}/cancel`;
+  const first = await request(path, { method: "POST", token: ownerToken, body: { itemIndexes: [1] } });
+  assert.equal(first.status, 200, JSON.stringify(first.json));
+  const second = await request(path, { method: "POST", token: ownerToken, body: { itemIndexes: [1] } });
+  assert.equal(second.status, 200, JSON.stringify(second.json));
+  assert.equal(second.json.data.items[1].status, "cancelled");
+  assert.equal(await stockOf(Product, stockProduct._id), 11);
+  assert.equal(await stockOf(Variant, variant._id), 6);
+});
+
+test("cancelling every item marks the order cancelled with a history entry", async () => {
+  const { stockProduct, variant, order } = await makeCancelScenario();
+  const { status, json } = await request(`/user/orders/${order.orderRef}/cancel`, {
+    method: "POST",
+    token: ownerToken,
+    body: {},
+  });
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.equal(json.data.status, "cancelled");
+  assert.equal(json.data.items.every((item) => item.status === "cancelled"), true);
+  assert.equal(json.data.statusHistory.at(-1).status, "cancelled");
+  assert.equal(json.data.amountDue, 0);
+  assert.equal(await stockOf(Product, stockProduct._id), 13);
+  assert.equal(await stockOf(Variant, variant._id), 6);
+});
+
+test("a shipped order cannot be cancelled", async () => {
+  const { stockProduct, order } = await makeCancelScenario("shipped");
+  const { status } = await request(`/user/orders/${order.orderRef}/cancel`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0] },
+  });
+  assert.equal(status, 409);
+  assert.equal(await stockOf(Product, stockProduct._id), 10);
+  const stored = await Order.findById(order._id);
+  assert.equal(stored.items[0].status, "active");
+});
+
+test("another user cannot cancel an order", async () => {
+  const { stockProduct, order } = await makeCancelScenario();
+  const { status } = await request(`/user/orders/${order.orderRef}/cancel`, {
+    method: "POST",
+    token: otherToken,
+    body: { itemIndexes: [0] },
+  });
+  assert.equal(status, 404);
+  assert.equal(await stockOf(Product, stockProduct._id), 10);
 });
