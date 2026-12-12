@@ -5,10 +5,8 @@ import { assetUrl } from "../api/axios";
 import { listOrders } from "../api/cart";
 import { rupees } from "../utils/money";
 import { statusMeta } from "../utils/orderStatus";
+import { formatDate } from "../utils/date";
 import PageLoader from "../components/PageLoader";
-
-const formatDate = (value) =>
-  new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 function Thumbnails({ items }) {
   const thumbs = items.slice(0, 3);

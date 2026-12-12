@@ -41,9 +41,11 @@ export default function ProductCard({ product }) {
     });
 
   return (
-    <Link to={`/products/${product._id}`} className="press group flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]">
+    <div className="press group flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]">
       <div className="relative rounded-xl bg-white p-2">
-        <img src={assetUrl(product.images?.[0]?.url)} alt={product.name} loading="lazy" className="mx-auto aspect-square w-full object-contain" />
+        <Link to={`/products/${product._id}`} className="block">
+          <img src={assetUrl(product.images?.[0]?.url)} alt={product.name} loading="lazy" className="mx-auto aspect-square w-full object-contain" />
+        </Link>
         <div className="absolute left-2 top-2 flex flex-col items-start gap-1.5">
           {product.homePlacement === "deal" && (
             <span className="rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Deal of the Day</span>
@@ -72,6 +74,7 @@ export default function ProductCard({ product }) {
         </button>
       </div>
       <div className="flex flex-1 flex-col px-1 pt-3">
+        <Link to={`/products/${product._id}`} className="block">
         <p className="truncate text-xs text-slate-500">{product.categoryName}</p>
         <h3 className="mt-0.5 truncate text-[15px] font-semibold leading-snug text-ink">{product.name}</h3>
         {product.rating?.count > 0 && (
@@ -88,6 +91,7 @@ export default function ProductCard({ product }) {
           </p>
         )}
         {product.codEligible && <p className="mt-1 text-[10px] font-medium text-emerald-700">Cash on delivery</p>}
+        </Link>
         <div className="mt-auto pt-3">
           {soldOut ? (
             <button type="button" disabled className="h-11 w-full cursor-not-allowed rounded-lg bg-slate-200 text-sm font-semibold text-slate-500">
@@ -107,6 +111,6 @@ export default function ProductCard({ product }) {
           {notice && <p role="status" className="mt-1.5 text-xs font-medium text-red-600">{notice}</p>}
         </div>
       </div>
-    </Link>
+    </div>
   );
 }

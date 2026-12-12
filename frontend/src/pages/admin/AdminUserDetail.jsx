@@ -6,13 +6,7 @@ import PageLoader from "../../components/PageLoader";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import Avatar from "../../components/Avatar";
 import { formatPhone, localPhone } from "../../utils/phone";
-
-const joined = (value) =>
-  new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+import { formatDatePadded as joined } from "../../utils/date";
 
 const label =
   "mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-600";

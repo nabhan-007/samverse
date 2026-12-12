@@ -73,6 +73,14 @@ adminApi.interceptors.response.use(
       }
     }
 
+    // A token without its adminUser cannot renew. Clear it so the login page
+    // does not bounce straight back to an unauthorised screen.
+    if (res?.status === 401 && !String(config?.url).includes("/auth/")) {
+      clearAdmin();
+      if (window.location.pathname !== "/admin/login")
+        window.location.replace("/admin/login");
+    }
+
     return Promise.reject(error);
   },
 );

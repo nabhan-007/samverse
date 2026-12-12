@@ -280,6 +280,21 @@ const checkout = async (userId, body) => {
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
+      // Claiming the cart first makes a double submit fail here instead of
+      // placing two orders and taking the stock twice.
+      const clearedCart = await Cart.findOneAndUpdate(
+        { user: userId, "items.0": { $exists: true } },
+        {
+          $set: {
+            items: [],
+            couponCodes: (body.codes || []).map((code) => String(code).trim().toUpperCase()),
+            addressId: body.addressId || null,
+          },
+        },
+        { returnDocument: "after", session },
+      );
+      if (!clearedCart) fail("Your cart is empty", 400);
+
       for (const line of result.items) {
         if (line.variantId) {
           const variant = await Variant.findOneAndUpdate(
@@ -321,19 +336,6 @@ const checkout = async (userId, body) => {
         });
         if (!updated) fail(`${discount.code} has reached its usage limit`, 400);
       }
-
-      const clearedCart = await Cart.findOneAndUpdate(
-        { user: userId },
-        {
-          $set: {
-            items: [],
-            couponCodes: (body.codes || []).map((code) => String(code).trim().toUpperCase()),
-            addressId: body.addressId || null,
-          },
-        },
-        { returnDocument: "after", session },
-      );
-      if (!clearedCart) fail("Your cart is empty", 400);
 
       await Order.create(
         [

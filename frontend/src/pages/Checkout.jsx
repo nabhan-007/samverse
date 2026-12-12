@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import useAuth from "../api/auth";
 import api, { assetUrl } from "../api/axios";
 import { checkout, getCart, listApplicableCoupons, quoteCoupons } from "../api/cart";
@@ -45,6 +45,7 @@ function Section({ step, title, summary, open, canOpen, onOpen, children }) {
 export default function Checkout() {
   const user = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { refreshCart } = useShop();
 
   const [items, setItems] = useState([]);
@@ -54,9 +55,18 @@ export default function Checkout() {
   const [open, setOpen] = useState("address");
 
   const [code, setCode] = useState("");
-  const [codes, setCodes] = useState([]);
+  // Coupons applied in the cart arrive in the URL, so checkout shows the same
+  // discounted total the shopper just saw.
+  const [codes, setCodes] = useState(() =>
+    String(params.get("codes") || "")
+      .split(",")
+      .map((value) => value.trim().toUpperCase())
+      .filter(Boolean),
+  );
   const [quote, setQuote] = useState(null);
   const [applicable, setApplicable] = useState([]);
+  const quoteSeq = useRef(0);
+  const initialCodes = useRef(codes);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -131,13 +141,17 @@ export default function Checkout() {
   const applyCodes = async (next, forAddressId = addressId) => {
     setBusy(true);
     setNotice("");
+    const seq = ++quoteSeq.current;
     try {
       const result = await quoteCoupons(next, forAddressId);
-      setCodes(next);
-      setQuote(result);
+      if (seq === quoteSeq.current) {
+        setCodes(next);
+        setQuote(result);
+      }
       return true;
     } catch (err) {
-      setNotice(err.response?.data?.message || "Could not apply that code");
+      if (seq === quoteSeq.current)
+        setNotice(err.response?.data?.message || "Could not apply that code");
       return false;
     } finally {
       setBusy(false);
@@ -146,10 +160,12 @@ export default function Checkout() {
 
   const requoteFor = async (nextAddressId) => {
     if (!codes.length) return setQuote(null);
+    const seq = ++quoteSeq.current;
     try {
-      setQuote(await quoteCoupons(codes, nextAddressId));
+      const result = await quoteCoupons(codes, nextAddressId);
+      if (seq === quoteSeq.current) setQuote(result);
     } catch {
-      setQuote(null);
+      if (seq === quoteSeq.current) setQuote(null);
     }
   };
 
@@ -205,6 +221,24 @@ export default function Checkout() {
       setQuote(null);
     }
   };
+
+  // Quote the coupons that came from the cart once the default address is
+  // known. A ref keeps this from re-running on every later address change.
+  const quotedInitial = useRef(false);
+  useEffect(() => {
+    if (!user || !addressId || quotedInitial.current) return;
+    if (initialCodes.current.length === 0) return;
+    quotedInitial.current = true;
+    let alive = true;
+    quoteCoupons(initialCodes.current, addressId)
+      .then((result) => {
+        if (alive) setQuote(result);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user, addressId]);
 
   const placeOrder = async () => {
     setPlacing(true);

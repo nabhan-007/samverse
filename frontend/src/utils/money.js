@@ -1,1 +1,2 @@
-export const rupees = (n) => "₹" + n.toLocaleString("en-IN");
+export const rupees = (n) =>
+  "₹" + Number(n || 0).toLocaleString("en-IN");

@@ -15,8 +15,13 @@ const NAMES = [
 const DAY = 24 * 60 * 60 * 1000;
 
 (async () => {
+  const password = process.env.DEMO_PASSWORD;
+  if (!password) {
+    console.error("Set DEMO_PASSWORD before running this seed. Nothing created.");
+    process.exit(1);
+  }
   await mongoose.connect(process.env.MONGO_URI);
-  const passwordHash = await bcrypt.hash("Test@1234", 10);
+  const passwordHash = await bcrypt.hash(password, 10);
   const base = Date.now() - COUNT * DAY;
 
   await User.deleteMany({ email: /^demo\d+@samverse\.test$/ });
@@ -34,7 +39,7 @@ const DAY = 24 * 60 * 60 * 1000;
   );
 
   const total = await User.countDocuments({ role: "user" });
-  console.log(`${COUNT} demo users ready (password Test@1234), ${total} user rows`);
+  console.log(`${COUNT} demo users ready, ${total} user rows`);
   console.log("remove them with: deleteMany({ email: /^demo\\d+@samverse\\.test$/ })");
   await mongoose.disconnect();
 })();

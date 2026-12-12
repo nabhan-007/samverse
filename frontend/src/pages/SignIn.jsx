@@ -10,7 +10,11 @@ export default function SignIn() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const blocked = params.get("blocked") === "1";
-  const next = params.get("next");
+  // Only same-origin paths: "//evil.example" is an off-site URL wearing a path.
+  const rawNext = params.get("next");
+  const next =
+    rawNext?.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null;
+  const safeNext = next && next.startsWith("/admin") ? "/" : next;
   const [form, setForm] = useState({ email: "", password: "" });
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
@@ -26,7 +30,7 @@ export default function SignIn() {
       const { data } = await api.post("/user/auth/login", form);
       setAuth(data.token, data.user);
       await mergeGuestCart();
-      navigate(next || "/");
+      navigate(safeNext || "/");
     } catch (err) {
       const errors = err.response?.data?.errors;
       setError(
@@ -102,14 +106,7 @@ export default function SignIn() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-sm">
-          <label className="flex items-center gap-2 text-slate-600">
-            <input
-              type="checkbox"
-              className="h-4 w-4 rounded border-slate-300 accent-brand"
-            />
-            Remember me
-          </label>
+        <div className="flex items-center justify-end text-sm">
           <Link
             to="/forgot-password"
             className="font-medium text-brand hover:underline"

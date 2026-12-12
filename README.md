@@ -53,11 +53,12 @@ cd backend
 npm run seed:admin
 npm run seed:categories
 npm run seed:catalog
-node src/utils/seedDemoUsers.js
+$env:DEMO_PASSWORD="choose-one"; node src/utils/seedDemoUsers.js
 ```
 
-`seedCatalog.js` loads 59 Samsung products (25 phones, 13 tablets, 13 watches,
-8 earbuds) from `backend/seed-assets/products/manifest.json`. It is idempotent:
+`seedCatalog.js` loads the 51 Samsung products in
+`backend/seed-assets/products/manifest.json` (18 phones, 10 tablets, 13 watches,
+10 earbuds). It is idempotent:
 rerunning it updates the same rows and soft-deletes seeded rows no longer in the
 manifest. When all five `R2_*` keys are set it writes R2 URLs; otherwise it
 copies photos into `backend/uploads/products/seed/`. Sources are recorded in
@@ -83,9 +84,9 @@ it in the admin product editor; `GET /products/home` feeds the page.
 
 Carts live in their own `carts` collection, not on the User document. Signed-in
 users get one cart by user id; guests get a server cart keyed by an
-`x-cart-session` header, merged on login. `src/utils/migrateCarts.js` is a
-one-off for old `User.cart` rows and is safe to rerun. Checkout reserves stock
-conditionally and rolls back stock/coupon writes if a later write fails.
+`x-cart-session` header, merged on login, and guest carts expire after 7 days.
+Checkout reserves stock conditionally and rolls back stock/coupon writes if a
+later write fails.
 
 Backend money-path tests use Node's built-in test runner against MongoDB and
 clean up their disposable fixtures:
@@ -95,9 +96,9 @@ cd backend
 npm test
 ```
 
-`seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`, password
-`Test@1234`) so the pager has three pages at 10 rows. They are filler accounts,
-not demo logins. With the four existing accounts the table totals 25.
+`seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`) whose
+password comes from `DEMO_PASSWORD` in the environment. They are filler
+accounts, not demo logins. The script refuses to run without that variable.
 
 Copy `backend/.env.example` to `backend/.env` and fill in the SMTP and OAuth keys.
 Without them the app still runs: codes print in the backend terminal and the SSO
@@ -105,11 +106,12 @@ buttons report that sign-in is not configured.
 
 ## Demo logins
 
-| Who            | Email                            | Password                          |
-| -------------- | -------------------------------- | --------------------------------- |
-| Admin          | `ADMIN_EMAIL` in `backend/.env`  | `ADMIN_PASSWORD` in `backend/.env` |
-| Shopper        | `royjack032@gmail.com`           | `Test@1234`                       |
-| Shopper (SSO)  | `teengeeks3@gmail.com`           | Google                            |
+| Who   | Email                           | Password                           |
+| ----- | ------------------------------- | ---------------------------------- |
+| Admin | `ADMIN_EMAIL` in `backend/.env` | `ADMIN_PASSWORD` in `backend/.env` |
+
+Shopper accounts are whatever the owner created; there is no shared demo
+password.
 
 There is no `/admin/account` page. To rotate the admin login, change the
 `ADMIN_*` values in `backend/.env` and rerun `npm run seed:admin`; the script

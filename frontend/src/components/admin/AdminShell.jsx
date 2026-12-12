@@ -97,7 +97,7 @@ export default function AdminShell({ title, subtitle, children }) {
   const navigate = useNavigate();
   const admin = JSON.parse(localStorage.getItem("adminUser") || "null");
 
-  if (!getAdminToken()) return <Navigate to="/admin/login" replace />;
+  if (!getAdminToken() || !admin) return <Navigate to="/admin/login" replace />;
 
   const signOut = () => {
     adminApi.post("/user/auth/logout", { scope: "admin" }).catch(() => {});

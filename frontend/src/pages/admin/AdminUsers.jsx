@@ -6,15 +6,9 @@ import PageLoader from "../../components/PageLoader";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import Avatar from "../../components/Avatar";
 import { formatPhone } from "../../utils/phone";
+import { formatDatePadded as joined } from "../../utils/date";
 
 const PAGE_SIZES = [10, 25, 50];
-
-const joined = (value) =>
-  new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
 
 const dialogFor = (target) => {
   const name = target.user.name;
@@ -180,6 +174,9 @@ export default function AdminUsers() {
       setTarget(null);
     } catch (err) {
       setError(err.response?.data?.message || "Could not update the user");
+      // The banner sits behind the overlay; close the dialog so the reason is
+      // visible instead of looking like a dead button.
+      setTarget(null);
     } finally {
       setBusy(false);
     }

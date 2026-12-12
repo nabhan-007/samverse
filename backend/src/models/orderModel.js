@@ -32,7 +32,7 @@ const orderItemSchema = new mongoose.Schema(
 const orderSchema = new mongoose.Schema(
   {
     orderRef: { type: String, required: true, unique: true, index: true },
-    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     items: { type: [orderItemSchema], default: [] },
     address: {
       id: { type: mongoose.Schema.Types.ObjectId, ref: "Address" },
@@ -62,7 +62,6 @@ const orderSchema = new mongoose.Schema(
       type: String,
       enum: ["placed", "packed", "shipped", "delivered", "cancelled", "returned"],
       default: "placed",
-      index: true,
     },
     paymentMethod: { type: String, enum: ["cod"], default: "cod" },
     statusHistory: {
@@ -87,5 +86,9 @@ const orderSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+// Both order lists filter and sort together; one compound index serves each.
+orderSchema.index({ user: 1, createdAt: -1 });
+orderSchema.index({ status: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Order", orderSchema);

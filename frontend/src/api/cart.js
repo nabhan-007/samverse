@@ -1,5 +1,6 @@
 import api from "./axios";
 import { clearGuestCart, getGuestCart, getSessionId } from "../utils/guestCart";
+import { toast } from "../utils/toast";
 
 export const getCart = () => api.get("/user/cart").then((r) => r.data.data);
 export const addToCart = (id, quantity = 1, variantId) =>
@@ -44,6 +45,9 @@ export const mergeGuestCart = async () => {
     clearGuestCart();
     return data.data;
   } catch {
+    // The items stay in localStorage; say so rather than showing an empty cart
+    // with no explanation.
+    toast("Signed in, but your guest cart could not be merged. Try again from the cart page.");
     return null;
   }
 };

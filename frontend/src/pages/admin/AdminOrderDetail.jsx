@@ -7,6 +7,7 @@ import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import { assetUrl } from "../../api/axios";
 import { rupees } from "../../utils/money";
 import { statusMeta } from "../../utils/orderStatus";
+import { formatDate, formatDateTime } from "../../utils/date";
 
 const card = "rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-6";
 const eyebrow = "text-xs font-bold uppercase tracking-[0.14em] text-slate-400";
@@ -18,17 +19,6 @@ const NEXT_STEP = {
 };
 
 const CANCELLABLE = ["placed", "packed"];
-
-const formatDate = (value) =>
-  new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-
-const formatDateTime = (value) =>
-  new Date(value).toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
 
 const itemChip = (item) => {
   if (item.status === "cancelled") return { label: "Cancelled", cls: "bg-red-50 text-red-600" };

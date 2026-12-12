@@ -36,34 +36,74 @@ const SectionHead = ({ title, to }) => (
 
 const pad = (n) => String(n).padStart(2, "0");
 
+// The live clock lives here, not in Home, so one tick per second repaints the
+// countdown instead of the hero, categories and every product card.
+function DealCountdown({ endMs, onEnd }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const remaining = Math.max(0, Math.floor((endMs - now) / 1000));
+  useEffect(() => {
+    if (remaining === 0) onEnd?.();
+  }, [remaining, onEnd]);
+  const days = Math.floor(remaining / 86400);
+  const hours = Math.floor((remaining % 86400) / 3600);
+  const minutes = Math.floor((remaining % 3600) / 60);
+  const seconds = remaining % 60;
+
+  return (
+    <div className="mt-6 flex items-center gap-3" aria-label={`Deal ends in ${days} days ${pad(hours)} hours ${pad(minutes)} minutes`}>
+      {[
+        ...(days > 0 ? [{ v: pad(days), l: "DAYS" }] : []),
+        { v: pad(hours), l: "HRS" }, { v: pad(minutes), l: "MIN" }, { v: pad(seconds), l: "SEC" },
+      ].map((b) => (
+        <div key={b.l} className="w-14 rounded-lg bg-white/15 py-2 text-center backdrop-blur">
+          <div className="text-xl font-bold tabular-nums">{b.v}</div>
+          <div className="text-[10px] tracking-widest text-white/70">{b.l}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Home() {
   const [data, setData] = useState({ hero: null, featured: [], bestsellers: [], deal: null, categories: [] });
   const [recent, setRecent] = useState(readRecent);
   const [loading, setLoading] = useState(true);
-  const [nowTick, setNowTick] = useState(null);
   const [dealBusy, setDealBusy] = useState(false);
+  const [dealEndMs, setDealEndMs] = useState(0);
+  const [dealActive, setDealActive] = useState(false);
   const { addToCart } = useShop();
-
-  useEffect(() => {
-    let alive = true;
-    queueMicrotask(() => {
-      if (alive) setNowTick(Date.now());
-    });
-    const id = window.setInterval(() => setNowTick(Date.now()), 1000);
-    return () => {
-      alive = false;
-      window.clearInterval(id);
-    };
-  }, []);
 
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
         const { data: result } = await api.get("/products/home");
-        if (alive) setData(result);
+        if (alive) {
+          setData(result);
+          if (result.deal) {
+            const end = result.deal.dealEndsAt
+              ? new Date(result.deal.dealEndsAt).getTime()
+              : (() => {
+                  const midnight = new Date();
+                  midnight.setHours(24, 0, 0, 0);
+                  return midnight.getTime();
+                })();
+            setDealEndMs(end);
+            setDealActive(end > Date.now());
+          } else {
+            setDealActive(false);
+          }
+        }
       } catch {
-        if (alive) setData({ hero: null, featured: [], bestsellers: [], deal: null, categories: [] });
+        if (alive) {
+          setData({ hero: null, featured: [], bestsellers: [], deal: null, categories: [] });
+          setDealActive(false);
+        }
       } finally {
         if (alive) setLoading(false);
       }
@@ -79,19 +119,6 @@ export default function Home() {
   }, []);
 
   const { hero, featured, bestsellers, deal, categories: rawCategories } = data;
-  const dealEndMs = deal?.dealEndsAt
-    ? new Date(deal.dealEndsAt).getTime()
-    : (() => {
-        const end = new Date(nowTick);
-        end.setHours(24, 0, 0, 0);
-        return end.getTime();
-      })();
-  const dealActive = !!deal && dealEndMs > nowTick;
-  const remaining = Math.max(0, Math.floor((dealEndMs - nowTick) / 1000));
-  const dealDays = Math.floor(remaining / 86400);
-  const dealHours = Math.floor((remaining % 86400) / 3600);
-  const dealMinutes = Math.floor((remaining % 3600) / 60);
-  const dealSeconds = remaining % 60;
 
   const addDealToCart = async () => {
     if (!deal || dealBusy || deal.stock === 0) return;
@@ -181,17 +208,7 @@ export default function Home() {
                   </>
                 )}
               </div>
-              <div className="mt-6 flex items-center gap-3" aria-label={`Deal ends in ${dealDays} days ${pad(dealHours)} hours ${pad(dealMinutes)} minutes`}>
-                {[
-                  ...(dealDays > 0 ? [{ v: pad(dealDays), l: "DAYS" }] : []),
-                  { v: pad(dealHours), l: "HRS" }, { v: pad(dealMinutes), l: "MIN" }, { v: pad(dealSeconds), l: "SEC" },
-                ].map((b) => (
-                  <div key={b.l} className="w-14 rounded-lg bg-white/15 py-2 text-center backdrop-blur">
-                    <div className="text-xl font-bold tabular-nums">{b.v}</div>
-                    <div className="text-[10px] tracking-widest text-white/70">{b.l}</div>
-                  </div>
-                ))}
-              </div>
+              <DealCountdown endMs={dealEndMs} onEnd={() => setDealActive(false)} />
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link to={`/products/${deal._id}`} className="inline-flex h-11 items-center rounded-lg bg-white px-7 text-sm font-semibold text-brand hover:bg-slate-100">Shop deal</Link>
                 <button type="button" onClick={addDealToCart} disabled={dealBusy || deal.stock === 0} className="inline-flex h-11 items-center rounded-lg border border-white/60 px-7 text-sm font-semibold text-white transition hover:bg-white/10 disabled:opacity-50">

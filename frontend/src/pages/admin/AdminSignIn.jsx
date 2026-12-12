@@ -17,7 +17,8 @@ export default function AdminSignIn() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  if (getAdminToken()) return <Navigate to="/admin/users" replace />;
+  if (getAdminToken() && localStorage.getItem("adminUser"))
+    return <Navigate to="/admin/users" replace />;
 
   const submit = async (e) => {
     e.preventDefault();

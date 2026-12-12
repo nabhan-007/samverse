@@ -63,7 +63,7 @@ export default function Cart() {
                 variantId: item.variantId || null,
                 variantLabel: variant?.label || "",
                 quantity: item.quantity,
-                available: product.stock > 0 && (!variant || variant.status === "active"),
+                available: (variant?.stock ?? product.stock) > 0 && (!variant || variant.status === "active"),
               };
             } catch {
               return null;
@@ -292,7 +292,7 @@ export default function Cart() {
                   Some items are unavailable
                 </button>
               ) : (
-                <Link to="/checkout" className="mt-5 flex h-11 w-full items-center justify-center rounded-lg bg-brand text-sm font-semibold text-white hover:bg-brand-dark">
+                <Link to={`/checkout${codes.length ? `?codes=${encodeURIComponent(codes.join(","))}` : ""}`} className="mt-5 flex h-11 w-full items-center justify-center rounded-lg bg-brand text-sm font-semibold text-white hover:bg-brand-dark">
                   Proceed to checkout
                 </Link>
               )

@@ -1,5 +1,8 @@
 const User = require("../models/userModel");
 const Address = require("../models/addressModel");
+const Order = require("../models/orderModel");
+const Cart = require("../models/cartModel");
+const RefreshToken = require("../models/refreshTokenModel");
 const { normalizePhone } = require("../utils/phone");
 const imageStore = require("../utils/imageStore");
 
@@ -106,6 +109,16 @@ const setBlocked = async (id, isBlocked) => {
 };
 
 const deleteUser = async (id) => {
+  // Orders are financial records. Deleting the shopper would leave them
+  // pointing at nobody, so the admin blocks the account instead.
+  if (await Order.exists({ user: id })) {
+    const err = new Error(
+      "This user has orders. Block the account instead of deleting it.",
+    );
+    err.status = 409;
+    throw err;
+  }
+
   const user = await User.findOneAndDelete({ _id: id, role: "user" });
   if (!user) {
     const err = new Error("User not found");
@@ -113,8 +126,11 @@ const deleteUser = async (id) => {
     throw err;
   }
 
-  // the account is gone, so its addresses and uploaded photo must go too
+  // the account is gone, so its addresses, cart, sessions and uploaded photo
+  // must go too
   await Address.deleteMany({ userId: user._id });
+  await Cart.deleteMany({ user: user._id });
+  await RefreshToken.deleteMany({ user: user._id });
   const file = user.avatar?.publicId;
   if (file) await imageStore.remove(file).catch(() => {});
 

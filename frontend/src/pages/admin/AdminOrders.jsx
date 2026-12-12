@@ -5,6 +5,7 @@ import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
 import { rupees } from "../../utils/money";
 import { statusMeta } from "../../utils/orderStatus";
+import { formatDatePadded as placedOn } from "../../utils/date";
 
 const PAGE_SIZES = [10, 25, 50];
 
@@ -16,13 +17,6 @@ const SORTS = [
   { value: "total_desc", label: "Total high to low" },
   { value: "total_asc", label: "Total low to high" },
 ];
-
-const placedOn = (value) =>
-  new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
 
 const Chevron = ({ dir }) => (
   <svg

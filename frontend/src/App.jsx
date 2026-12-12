@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import Header from "./components/Header";
 import LogoLoader from "./components/LogoLoader";
 import Footer from "./components/Footer";
@@ -28,7 +28,9 @@ const OrderDetail = lazy(() => import("./pages/OrderDetail"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const Coupons = lazy(() => import("./pages/Coupons"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const LoaderPreview = lazy(() => import("./pages/LoaderPreview"));
+const LoaderPreview = import.meta.env.DEV
+  ? lazy(() => import("./pages/LoaderPreview"))
+  : null;
 const Support = lazy(() => import("./pages/Support"));
 const AdminSignIn = lazy(() => import("./pages/admin/AdminSignIn"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
@@ -45,12 +47,19 @@ const AdminUserDetail = lazy(() => import("./pages/admin/AdminUserDetail"));
 
 const Loading = () => <LogoLoader />;
 
+// A render crash must not outlive the page that caused it: a new path gets a
+// fresh boundary, so the header and the next link work again.
+function RoutedErrorBoundary({ children }) {
+  const { pathname } = useLocation();
+  return <ErrorBoundary key={pathname}>{children}</ErrorBoundary>;
+}
+
 function Storefront() {
   return (
     <div className="flex min-h-dvh flex-col">
       <Header />
       <main className="flex min-h-[calc(100dvh-57px)] flex-1 flex-col md:min-h-[calc(100dvh-105px)]">
-        <ErrorBoundary>
+        <RoutedErrorBoundary>
         <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -72,11 +81,11 @@ function Storefront() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/edit" element={<EditProfile />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/loader-preview" element={<LoaderPreview />} />
+          {LoaderPreview && <Route path="/loader-preview" element={<LoaderPreview />} />}
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
-        </ErrorBoundary>
+        </RoutedErrorBoundary>
       </main>
       <Footer />
     </div>
@@ -85,7 +94,7 @@ function Storefront() {
 
 function Admin() {
   return (
-    <ErrorBoundary>
+    <RoutedErrorBoundary>
     <Suspense fallback={<Loading />}>
     <Routes>
       <Route path="login" element={<AdminSignIn />} />
@@ -111,7 +120,7 @@ function Admin() {
       />
     </Routes>
     </Suspense>
-    </ErrorBoundary>
+    </RoutedErrorBoundary>
   );
 }
 

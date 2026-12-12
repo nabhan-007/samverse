@@ -418,6 +418,23 @@ test("successful checkout decrements stock, records one coupon use, and clears t
   assert.equal(foreign.status, 404);
 });
 
+test("two simultaneous checkouts place one order and take stock once", async () => {
+  const { user, token, product, address } = await makeScenario({ price: 1000, stock: 5 });
+  await addToUserCart(token, product._id, 1);
+
+  const [first, second] = await Promise.all([
+    checkout(token, [], address._id),
+    checkout(token, [], address._id),
+  ]);
+  assert.deepEqual([first.status, second.status].sort(), [200, 400]);
+
+  assert.equal(await Order.countDocuments({ user: user._id }), 1);
+  const refreshed = await Product.findById(product._id).select("stock");
+  assert.equal(refreshed.stock, 4);
+  const cart = await Cart.findOne({ user: user._id }).select("items");
+  assert.equal(cart.items.length, 0);
+});
+
 test("a simulated coupon-write failure leaves stock, coupon counts, and cart unchanged", async () => {
   const { user, token, product, secondProduct, address } = await makeScenario({ price: 1000, stock: 5 });
   await addToUserCart(token, product._id, 1);

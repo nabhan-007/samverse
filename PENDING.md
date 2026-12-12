@@ -13,7 +13,7 @@ after the M17 pendings and the before-M18 backlog items close.
 
 Status 12 Dec: Phases 1-4 shipped on `week-3` and merged to `main`. Checkout,
 orders, cancel and returns, the PDF invoice, admin order flow, return review
-and inventory are live. Backend suite 79/79, frontend lint and build clean.
+and inventory are live. Backend suite 82/82, frontend lint and build clean.
 Module 18 follow-ups also closed: friendly 5xx errors, 15-second API timeouts,
 portal toasts, URL-driven admin filters, uncapped email search, cancelled-total
 display, stale file cleanup (#23) and the error audit (#24). The closed lists
@@ -362,7 +362,7 @@ double-count one of them.
 - [x] `Cart` is its own collection: sparse unique `user` and `sessionId`,
       `items[]` (product + quantity), `couponCodes`, `addressId`, `expiresAt`.
       `User.cart` was removed from the schema and its rows were migrated by
-      `src/utils/migrateCarts.js`.
+      a one-off `src/utils/migrateCarts.js`, deleted after the migration ran.
 - [x] Guests get a server cart at `GET/POST/PATCH/DELETE /cart`, keyed by an
       `x-cart-session` id kept in localStorage. The old localStorage item array
       is gone; `guestCart.js` now calls the API.
@@ -676,3 +676,14 @@ Backlog found during Phase 4:
 - [x] Cancelled totals: the admin list keeps the original total and adds a "Due"
       line when it differs; the detail already showed both; the PDF strikes
       cancelled and returned line amounts.
+
+## 25. Full audit - 12 Dec 2026
+
+Report and fix list: `docs/AUDIT-2026-12-12.md`.
+
+- [ ] Two old orders (`SV-1796707380076-20CE4A`,
+      `SV-1796728886864-3B7187`) point at users deleted before the new guard.
+      Keep them as financial records; decide whether the admin list should
+      label them "Deleted account" instead of showing a blank name.
+- [ ] Decide whether the untracked lab work in `frontend/src/components/lab/`
+      stays in the repo or moves out.

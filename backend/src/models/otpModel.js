@@ -17,5 +17,8 @@ const otpSchema = new mongoose.Schema(
 );
 
 otpSchema.index({ email: 1, purpose: 1 }, { unique: true });
+// Expired codes are useless; the TTL monitor deletes them so the collection
+// stays one row per email and purpose.
+otpSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 module.exports = mongoose.model("Otp", otpSchema);

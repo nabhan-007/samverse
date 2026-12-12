@@ -32,6 +32,11 @@ const issue = async ({ email, purpose = "signup", payload = {} }) => {
 const resend = async ({ email, purpose = "signup" }) => {
   const existing = await Otp.findOne({ email, purpose });
   if (!existing) fail("Nothing to resend. Start again.", 404);
+  // A new code resets the attempt counter, so a resend loop would hand out
+  // endless guesses. One code per minute is enough for a real person.
+  if (existing.expiresAt.getTime() - Date.now() > 60_000) {
+    fail("A code was just sent. Wait a minute before asking for another.", 429);
+  }
   return issue({ email, purpose, payload: existing.payload });
 };
 

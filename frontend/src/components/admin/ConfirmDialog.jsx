@@ -1,3 +1,5 @@
+import useDialog from "../../utils/useDialog";
+
 export default function ConfirmDialog({
   title,
   message,
@@ -7,9 +9,10 @@ export default function ConfirmDialog({
   onConfirm,
   onClose,
 }) {
+  const ref = useDialog(onClose);
   return (
     <div className="overlay-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="dialog-in w-full max-w-[420px] rounded-2xl bg-white p-6 shadow-xl">
+      <div ref={ref} tabIndex={-1} role="alertdialog" aria-modal="true" aria-label={title} className="dialog-in w-full max-w-[420px] rounded-2xl bg-white p-6 shadow-xl outline-none">
         <div className="flex items-start gap-4">
           <span
             className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-lg ${

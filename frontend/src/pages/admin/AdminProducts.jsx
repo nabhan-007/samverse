@@ -5,15 +5,9 @@ import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import { rupees } from "../../utils/money";
+import { formatDatePadded as joined } from "../../utils/date";
 
 const PAGE_SIZES = [10, 25, 50];
-
-const joined = (value) =>
-  new Date(value).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
 
 const Chevron = ({ dir }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import useDialog from "../utils/useDialog";
 
 // Success confirmation after a code check. Page mode sits inside the auth
 // layout and auto-continues after a few seconds. Modal mode (onClose given)
@@ -12,6 +13,7 @@ export default function OtpSuccess({
   onClose,
   autoMs = 3000,
 }) {
+  const ref = useDialog(onClose, Boolean(onClose));
   useEffect(() => {
     if (!onDone) return undefined;
     const id = window.setTimeout(onDone, autoMs);
@@ -54,7 +56,7 @@ export default function OtpSuccess({
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="relative w-full max-w-[420px] rounded-2xl bg-white p-8 shadow-xl">
+      <div ref={ref} tabIndex={-1} className="relative w-full max-w-[420px] rounded-2xl bg-white p-8 shadow-xl outline-none">
         <button
           type="button"
           onClick={onClose}
