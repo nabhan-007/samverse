@@ -1,0 +1,273 @@
+import { useEffect, useState } from "react";
+import { Link, Navigate, useParams } from "react-router-dom";
+import useAuth from "../api/auth";
+import { assetUrl } from "../api/axios";
+import { getOrderByRef } from "../api/cart";
+import { rupees } from "../utils/money";
+import { statusMeta } from "../utils/orderStatus";
+
+const LADDER = ["placed", "packed", "shipped", "delivered"];
+
+const formatDate = (value) =>
+  new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+const formatDateTime = (value) =>
+  new Date(value).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6";
+const eyebrow = "text-xs font-bold uppercase tracking-[0.14em] text-slate-400";
+
+function Timeline({ order }) {
+  const history = order.statusHistory || [];
+  const stamp = (status) => history.find((entry) => entry.status === status)?.at;
+  const closed = order.status === "cancelled" || order.status === "returned";
+
+  let steps = LADDER.map((status) => ({
+    status,
+    at: status === "placed" ? stamp("placed") || order.createdAt : stamp(status),
+  }));
+  if (closed) {
+    const reached = steps.reduce((last, step, index) => (step.at ? index : last), 0);
+    steps = steps.slice(0, reached + 1);
+    steps.push({ status: order.status, at: stamp(order.status) || order.createdAt });
+  }
+
+  return (
+    <ol className="mt-4">
+      {steps.map((step, index) => {
+        const meta = statusMeta(step.status);
+        const done = Boolean(step.at);
+        return (
+          <li key={`${step.status}-${index}`} className="relative flex gap-3 pb-5 last:pb-0">
+            {index < steps.length - 1 && (
+              <span className="absolute left-[7px] top-4 h-full w-px bg-slate-200" aria-hidden="true" />
+            )}
+            <span
+              className={`relative z-10 mt-1.5 h-4 w-4 shrink-0 rounded-full border-2 ${
+                done ? `${meta.dot} border-transparent` : "border-slate-300 bg-white"
+              }`}
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <p className={`text-sm font-semibold ${done ? "text-ink" : "text-slate-400"}`}>
+                {meta.label}
+                {step.status === order.status && done && (
+                  <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">Current</span>
+                )}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-400">{done ? formatDateTime(step.at) : "Not yet"}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export default function OrderDetail() {
+  const user = useAuth();
+  const { orderRef } = useParams();
+  const [order, setOrder] = useState(null);
+  const [state, setState] = useState("loading");
+
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    getOrderByRef(orderRef)
+      .then((data) => {
+        if (!alive) return;
+        setOrder(data);
+        setState("ready");
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setState(err.response?.status === 404 ? "missing" : "error");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user, orderRef]);
+
+  if (!user) return <Navigate to={`/signin?next=/orders/${orderRef}`} replace />;
+
+  if (state === "loading") {
+    return (
+      <div className="mx-auto w-full max-w-[1000px] px-4 py-16 text-center md:px-8">
+        <p className="text-sm text-slate-500">Loading your order...</p>
+      </div>
+    );
+  }
+
+  if (state !== "ready") {
+    return (
+      <div className="mx-auto w-full max-w-[640px] px-4 py-16">
+        <div className={`${card} text-center`}>
+          <h1 className="text-2xl font-bold text-ink">Order not found</h1>
+          <p className="mt-2 text-sm text-slate-500">
+            {state === "missing"
+              ? "This order does not exist, or it belongs to another account."
+              : "We could not load this order right now. Try again in a moment."}
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link to="/orders" className="rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark">
+              My orders
+            </Link>
+            <Link to="/products" className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              Continue shopping
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const status = statusMeta(order.status);
+  const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const paymentNote =
+    order.status === "cancelled"
+      ? { title: "Order cancelled", body: "No payment was taken for this order." }
+      : order.status === "returned"
+        ? { title: "Order returned", body: "Support arranges the refund after the return is inspected." }
+        : {
+            title: "Cash on delivery",
+            body: `Pay ${rupees(order.total)} when the order arrives. Cash or UPI at your door.`,
+          };
+
+  return (
+    <div className="mx-auto w-full max-w-[1000px] px-4 py-8 md:px-8 md:py-12">
+      <Link to="/orders" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-brand">
+        <span aria-hidden="true">←</span> All orders
+      </Link>
+
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+            Order placed {formatDate(order.createdAt)}
+          </p>
+          <h1 className="mt-1 break-all font-mono text-xl font-bold text-ink md:text-2xl">{order.orderRef}</h1>
+        </div>
+        <span className={`rounded-full px-3 py-1 text-sm font-semibold ${status.cls}`}>{status.label}</span>
+      </div>
+
+      <div className="mt-8 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+        <div className="space-y-5">
+          <section className={card} aria-labelledby="status-heading">
+            <h2 id="status-heading" className={eyebrow}>
+              Status
+            </h2>
+            <Timeline order={order} />
+          </section>
+
+          <section className={card} aria-labelledby="items-heading">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="items-heading" className={eyebrow}>
+                Items
+              </h2>
+              <p className="text-xs text-slate-400">
+                {totalItems} {totalItems === 1 ? "item" : "items"}
+              </p>
+            </div>
+            <ul className="mt-4 divide-y divide-slate-100">
+              {order.items.map((item, index) => (
+                <li key={`${item.productId}-${item.variantId || ""}-${index}`} className="flex gap-4 py-4 first:pt-0 last:pb-0">
+                  <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-slate-50">
+                    {item.image ? (
+                      <img src={assetUrl(item.image)} alt={item.name} loading="lazy" className="h-full w-full object-contain" />
+                    ) : (
+                      <span className="px-1 text-center text-[10px] text-slate-400">{item.name.slice(0, 14)}</span>
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    {item.productId ? (
+                      <Link to={`/products/${item.productId}`} className="text-sm font-semibold text-ink hover:text-brand">
+                        {item.name}
+                      </Link>
+                    ) : (
+                      <p className="text-sm font-semibold text-ink">{item.name}</p>
+                    )}
+                    {item.variantLabel && <p className="mt-0.5 text-xs text-slate-500">{item.variantLabel}</p>}
+                    <p className="mt-1 text-xs text-slate-500">
+                      Qty {item.quantity} × {rupees(item.price)}
+                    </p>
+                  </div>
+                  <p className="text-sm font-semibold text-ink">{rupees(item.lineTotal)}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {order.address && (
+            <section className={card} aria-labelledby="address-heading">
+              <h2 id="address-heading" className={eyebrow}>
+                Delivering to
+              </h2>
+              <p className="mt-3 text-sm font-semibold text-ink">{order.address.name}</p>
+              <p className="mt-0.5 text-sm leading-relaxed text-slate-600">
+                {order.address.city}
+                {order.address.state ? `, ${order.address.state}` : ""}
+                {order.address.pin ? ` ${order.address.pin}` : ""}
+              </p>
+            </section>
+          )}
+        </div>
+
+        <div className="space-y-5 lg:sticky lg:top-24 lg:self-start">
+          <section className={card} aria-labelledby="payment-heading">
+            <h2 id="payment-heading" className={eyebrow}>
+              Payment
+            </h2>
+
+            <dl className="mt-4 space-y-2 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Subtotal</dt>
+                <dd className="text-ink">{rupees(order.subtotal)}</dd>
+              </div>
+              {order.discounts?.map((discount) => (
+                <div key={discount.code} className="flex justify-between text-emerald-700">
+                  <dt>Coupon {discount.code}</dt>
+                  <dd>−{rupees(discount.discount)}</dd>
+                </div>
+              ))}
+              {!order.discounts?.length && order.totalDiscount > 0 && (
+                <div className="flex justify-between text-emerald-700">
+                  <dt>Discount</dt>
+                  <dd>−{rupees(order.totalDiscount)}</dd>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Delivery</dt>
+                <dd className="font-medium text-emerald-700">Free</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Taxes</dt>
+                <dd className="text-slate-500">Included</dd>
+              </div>
+              <div className="mt-2 flex justify-between border-t border-slate-200 pt-3 text-base font-bold text-ink">
+                <dt>Total</dt>
+                <dd>{rupees(order.total)}</dd>
+              </div>
+            </dl>
+
+            <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3">
+              <p className="text-sm font-semibold text-ink">{paymentNote.title}</p>
+              <p className="mt-0.5 text-sm text-slate-600">{paymentNote.body}</p>
+            </div>
+          </section>
+
+          <section className={`${card} bg-slate-50`}>
+            <p className="text-sm font-semibold text-ink">Need help with this order?</p>
+            <p className="mt-1 text-sm text-slate-600">Our team answers on WhatsApp and email, typically within a day.</p>
+            <Link to="/support" className="mt-3 inline-block text-sm font-semibold text-brand hover:underline">
+              Contact support
+            </Link>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

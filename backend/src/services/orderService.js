@@ -12,7 +12,7 @@ const orderView = (order) => ({
   orderRef: order.orderRef,
   status: order.status,
   items: order.items.map((line) => ({
-    productId: String(line.product?._id ?? line.product),
+    productId: String(line.product?._id ?? line.product ?? ""),
     image: line.product?.images?.[0]?.url || "",
     variantId: line.variant || null,
     variantLabel: line.variantLabel || "",
@@ -58,9 +58,16 @@ const listOrders = async (userId, { search = "", page = 1, limit = 10 } = {}) =>
 };
 
 const getOrderByRef = async (userId, orderRef) => {
-  const order = await Order.findOne({ orderRef, user: userId });
+  const order = await Order.findOne({ orderRef, user: userId }).populate({
+    path: "items.product",
+    select: "images",
+  });
   if (!order) fail("Order not found", 404);
-  return orderView(order);
+  return {
+    ...orderView(order),
+    paymentMethod: order.paymentMethod,
+    statusHistory: order.statusHistory.map((entry) => ({ status: entry.status, at: entry.at })),
+  };
 };
 
 module.exports = { listOrders, getOrderByRef };

@@ -23,6 +23,7 @@ const Cart = lazy(() => import("./pages/Cart"));
 const Checkout = lazy(() => import("./pages/Checkout"));
 const OrderSuccess = lazy(() => import("./pages/OrderSuccess"));
 const Orders = lazy(() => import("./pages/Orders"));
+const OrderDetail = lazy(() => import("./pages/OrderDetail"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const Coupons = lazy(() => import("./pages/Coupons"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -55,6 +56,7 @@ function Storefront() {
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/order-success/:orderRef" element={<OrderSuccess />} />
           <Route path="/orders" element={<Orders />} />
+          <Route path="/orders/:orderRef" element={<OrderDetail />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/coupons" element={<Coupons />} />
           <Route path="/support" element={<Support />} />

@@ -4,15 +4,7 @@ import useAuth from "../api/auth";
 import { assetUrl } from "../api/axios";
 import { listOrders } from "../api/cart";
 import { rupees } from "../utils/money";
-
-const STATUS = {
-  placed: { label: "Placed", cls: "bg-blue-50 text-blue-700" },
-  packed: { label: "Packed", cls: "bg-amber-50 text-amber-700" },
-  shipped: { label: "Shipped", cls: "bg-indigo-50 text-indigo-700" },
-  delivered: { label: "Delivered", cls: "bg-emerald-50 text-emerald-700" },
-  cancelled: { label: "Cancelled", cls: "bg-red-50 text-red-600" },
-  returned: { label: "Returned", cls: "bg-slate-100 text-slate-600" },
-};
+import { statusMeta } from "../utils/orderStatus";
 
 const formatDate = (value) =>
   new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -151,7 +143,7 @@ export default function Orders() {
         <>
           <ul className="mt-6 space-y-3">
             {orders.map((order) => {
-              const status = STATUS[order.status] || STATUS.placed;
+              const status = statusMeta(order.status);
               return (
                 <li key={order.orderRef} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand/30 md:p-5">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

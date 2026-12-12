@@ -31,10 +31,11 @@ const request = async (pathname, { token } = {}) => {
   return { status: response.status, json };
 };
 
-const makeOrder = async (user, ref, createdAt) => {
+const makeOrder = async (user, ref, createdAt, extra = {}) => {
   const order = await Order.create({
     orderRef: ref,
     user: user._id,
+    ...extra,
     items: [
       {
         product: product._id,
@@ -96,7 +97,13 @@ before(async () => {
   const base = new Date("2026-12-01T10:00:00.000Z").getTime();
   // Newest first, and both share the suffix so search must still be partial.
   await makeOrder(owner, `SV-LIST-${suffix}-OLD`, new Date(base));
-  await makeOrder(owner, `SV-LIST-${suffix}-MID`, new Date(base + 60_000));
+  await makeOrder(owner, `SV-LIST-${suffix}-MID`, new Date(base + 60_000), {
+    status: "shipped",
+    statusHistory: [
+      { status: "placed", at: new Date(base + 60_000) },
+      { status: "shipped", at: new Date(base + 90_000) },
+    ],
+  });
   await makeOrder(owner, `SV-LIST-${suffix}-NEW`, new Date(base + 120_000));
   await makeOrder(other, `SV-LIST-${suffix}-OTHER`, new Date(base + 180_000));
 
@@ -169,4 +176,21 @@ test("order search cannot read another user's orders", async () => {
 test("order list requires a signed-in user", async () => {
   const { status } = await request("/user/orders");
   assert.equal(status, 401);
+});
+
+test("order detail returns the status timeline and payment method", async () => {
+  const { status, json } = await request(`/user/orders/SV-LIST-${suffix}-MID`, { token: ownerToken });
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.equal(json.data.status, "shipped");
+  assert.equal(json.data.paymentMethod, "cod");
+  assert.deepEqual(
+    json.data.statusHistory.map((entry) => entry.status),
+    ["placed", "shipped"],
+  );
+  assert.equal(json.data.items[0].image, `https://example.com/order-list/${suffix}-1.jpg`);
+});
+
+test("order detail is owner-only", async () => {
+  const { status } = await request(`/user/orders/SV-LIST-${suffix}-MID`, { token: otherToken });
+  assert.equal(status, 404);
 });
