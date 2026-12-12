@@ -13,9 +13,11 @@ after the M17 pendings and the before-M18 backlog items close.
 
 Status 12 Dec: Phases 1-4 shipped on `week-3` and merged to `main`. Checkout,
 orders, cancel and returns, the PDF invoice, admin order flow, return review
-and inventory are live. Backend suite 76/76, frontend lint and build clean.
-The closed list and the backlog found during Phase 4 are at the end of this
-file.
+and inventory are live. Backend suite 79/79, frontend lint and build clean.
+Module 18 follow-ups also closed: friendly 5xx errors, 15-second API timeouts,
+portal toasts, URL-driven admin filters, uncapped email search, cancelled-total
+display, stale file cleanup (#23) and the error audit (#24). The closed lists
+are at the end of this file.
 
 ## UI conventions
 
@@ -599,13 +601,17 @@ Design notes, recorded here so they are not rediscovered later:
 
 ## 23. Remove unwanted files and folders
 
-- [ ] Remove unwanted files and folders like `C:\Users\mhodn\Desktop\Essentials\NAABO\Codes\Brototype-1yr-Course\Projects\First-Project\Samverse\frontend\src\assets`
-- [ ] Find others like the above and remove them
+- [x] Removed `frontend/src/assets/` on 12 Dec: `hero.png`, `react.svg`,
+      `vite.svg`, none referenced by code.
+- [x] Removed `frontend/public/brand/` on 12 Dec (three tracked loader files and
+      two untracked mark files). Nothing referenced them; the logo is drawn in
+      JSX and CSS.
+- [x] Dropped the empty `tmp_tx_probe` collection in Atlas on 12 Dec.
+- [x] Scanned tracked files for `.bak`, `.old`, `.orig`, `.tmp`, `.log`,
+      `node_modules` and `dist` leftovers: none.
+- [ ] Kept on purpose: `frontend/src/components/lab/LabD.jsx` (loader lab work in
+      progress) and the three guest carts in Atlas (a visitor may still own one).
 - [ ] Remove all stale/unwanted data
-- [ ] `frontend/public/brand/` holds four handoff copies made on 11 Dec (mark and
-      loader, SVG and PNG). The app never references them; the sources are
-      `Logo.jsx`, `InfinityLoader.jsx` and `index.css`. Delete the folder unless
-      the assets are wanted for a store press kit.
 
 ## Cart and wishlist wiring — done 5 Dec
 
@@ -620,17 +626,19 @@ Reported 11 Dec from a Mongo Atlas outage: the products page printed the raw
 driver error `0C0C0000:error:0A000438:SSL routines::ssl3_read_bytes...` into a
 red banner, and on some screens the error renders behind an open modal.
 
-- [ ] Never render backend, driver or stack text in the storefront. Map every
-      failure to one short sentence ("Something went wrong. Please try again.")
-      and keep the detail for the console, the network tab and the server logs.
-- [ ] Audit every `catch` that copies `err.response.data.message` or
-      `err.message` into UI state, storefront and admin.
-- [ ] Toasts and error banners must paint above open modals and drawers: render
-      them in a portal on `document.body` with a z-index above the modal layer.
-- [ ] Add a request timeout so a hung API call cannot leave a page stuck on
-      "Loading..." forever; fail into the normal error state instead.
-- [ ] Check the same on the admin side, where the raw message is also useful to
-      the owner but must not leak to customer screens.
+- [x] Every 5xx now returns "Something went wrong on our side. Please try
+      again." from `errorMiddleware`; the driver text stays in the server log.
+      A 4xx message written for the UI still passes through.
+- [x] Audited every `catch`: the storefront never reads `err.message`, and the
+      only raw text it could show was a 5xx message. Covered by
+      `tests/errorMiddleware.test.js` plus a money-path assertion.
+- [x] `ToastHost` renders through a portal on `document.body` at `z-[80]`, above
+      the modal layer (`z-50`/`z-60`). The coupon failure inside the cart modal
+      uses it.
+- [x] Both API clients time out after 15 seconds, including the token refresh
+      calls, so a hung request fails into the normal error state.
+- [x] Admin side shares the same contract: 5xx text is never rendered; admin 4xx
+      messages stay readable for the owner.
 
 ## Module 18 — closed 12 Dec 2026
 
@@ -654,14 +662,13 @@ red banner, and on some screens the error renders behind an open modal.
 
 Backlog found during Phase 4:
 
-- [ ] Admin order filters do not read the URL: `/admin/orders?return=requested`
-      shows every order; only the Returns queue button applies the filter. Wire
-      the filter to `useSearchParams` if deep links are wanted.
-- [ ] Admin email search caps at 50 users per term; ref search is unaffected.
-      Use a server-side join if email search must cover every user.
+- [x] Admin filters now live in the URL (`useSearchParams`): `?return=requested`
+      opens the returns queue, and status, search, sort, page and limit survive a
+      reload. URL writes use replace, so Back leaves the page.
+- [x] Email search covers every shopper; the 50-user cap is gone.
 - [ ] Inventory inline stock edit refuses products with 2 or more options (409)
-      and links to the product editor. Optional: edit each option's stock from
-      Inventory.
-- [ ] A cancelled order keeps its original total in the admin list and in the
-      detail summary; the amount due line shows the real receivable. Decide
-      whether the total should subtract cancelled lines.
+      and links to the product editor. Optional and still open: edit each
+      option's stock from Inventory.
+- [x] Cancelled totals: the admin list keeps the original total and adds a "Due"
+      line when it differs; the detail already showed both; the PDF strikes
+      cancelled and returned line amounts.
