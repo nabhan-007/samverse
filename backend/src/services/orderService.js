@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Order = require("../models/orderModel");
 const Product = require("../models/productModel");
+const User = require("../models/userModel");
 const Variant = require("../models/variantModel");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -63,6 +64,54 @@ const listOrders = async (userId, { search = "", page = 1, limit = 10 } = {}) =>
 
   return {
     orders: orders.map(orderView),
+    pagination: {
+      page: pageNum,
+      limit: limitNum,
+      total,
+      totalPages: Math.max(Math.ceil(total / limitNum), 1),
+    },
+  };
+};
+
+const listAllOrders = async ({
+  search = "",
+  status = "",
+  sort = "date_desc",
+  page = 1,
+  limit = 10,
+} = {}) => {
+  const filter = {};
+  const term = String(search ?? "").trim();
+  if (term) {
+    const rx = new RegExp(escapeRx(term), "i");
+    const shoppers = await User.find({ email: rx }).select("_id").limit(50);
+    filter.$or = [{ orderRef: rx }, { user: { $in: shoppers.map((user) => user._id) } }];
+  }
+  if (status) filter.status = status;
+
+  const sortMap = {
+    date_desc: { createdAt: -1 },
+    date_asc: { createdAt: 1 },
+    total_desc: { total: -1, createdAt: -1 },
+    total_asc: { total: 1, createdAt: -1 },
+  };
+  const pageNum = Math.max(Number(page) || 1, 1);
+  const limitNum = Math.min(Math.max(Number(limit) || 10, 1), 50);
+
+  const [orders, total] = await Promise.all([
+    Order.find(filter)
+      .populate({ path: "user", select: "name email" })
+      .sort(sortMap[sort] || sortMap.date_desc)
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum),
+    Order.countDocuments(filter),
+  ]);
+
+  return {
+    orders: orders.map((order) => ({
+      ...orderView(order),
+      user: { name: order.user?.name || "", email: order.user?.email || "" },
+    })),
     pagination: {
       page: pageNum,
       limit: limitNum,
@@ -223,4 +272,4 @@ const reviewReturn = async (orderRef, { itemIndexes = [], decision } = {}, admin
   return detailView(order);
 };
 
-module.exports = { listOrders, getOrderByRef, cancelItems, requestReturn, reviewReturn };
+module.exports = { listOrders, listAllOrders, getOrderByRef, cancelItems, requestReturn, reviewReturn };

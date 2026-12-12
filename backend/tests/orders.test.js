@@ -468,3 +468,72 @@ test("invoice downloads as a pdf for the owner only", async () => {
   });
   assert.equal(stranger.status, 404);
 });
+
+test("admin order list searches by customer email, filters, sorts and paginates", async () => {
+  const shopper = await User.create({
+    name: "List Shopper",
+    email: `adminlist-${suffix}@samverse.test`,
+    phone: null,
+    passwordHash: "not-a-real-hash",
+    emailVerified: true,
+  });
+  const make = async (tag, status, total) => {
+    const order = await Order.create({
+      orderRef: `SV-ADMINLIST-${suffix}-${tag}`,
+      user: shopper._id,
+      status,
+      statusHistory: [{ status: "placed", at: new Date() }],
+      items: [
+        { product: product._id, name: "Admin List Item", price: total, quantity: 1, lineTotal: total },
+      ],
+      address: { name: "List Shopper", city: "Kochi", state: "Kerala", pin: "682001" },
+      subtotal: total,
+      totalDiscount: 0,
+      total,
+    });
+    orderIds.push(order._id);
+    return order;
+  };
+  await make("LOW", "placed", 500);
+  await make("MID", "shipped", 1500);
+  await make("HIGH", "delivered", 9000);
+
+  const byEmail = await request(`/admin/orders?search=${encodeURIComponent(shopper.email)}`, {
+    token: adminToken,
+  });
+  assert.equal(byEmail.status, 200, JSON.stringify(byEmail.json));
+  assert.equal(byEmail.json.pagination.total, 3);
+  assert.equal(byEmail.json.orders.length, 3);
+  assert.equal(byEmail.json.orders.every((o) => o.user.email === shopper.email), true);
+  assert.equal(byEmail.json.orders[0].user.name, "List Shopper");
+
+  const delivered = await request(
+    `/admin/orders?search=${encodeURIComponent(shopper.email)}&status=delivered`,
+    { token: adminToken },
+  );
+  assert.equal(delivered.json.pagination.total, 1);
+  assert.equal(delivered.json.orders[0].orderRef, `SV-ADMINLIST-${suffix}-HIGH`);
+
+  const byTotal = await request(
+    `/admin/orders?search=${encodeURIComponent(shopper.email)}&sort=total_desc`,
+    { token: adminToken },
+  );
+  assert.deepEqual(
+    byTotal.json.orders.map((o) => o.total),
+    [9000, 1500, 500],
+  );
+
+  const pageTwo = await request(
+    `/admin/orders?search=${encodeURIComponent(shopper.email)}&limit=1&page=2`,
+    { token: adminToken },
+  );
+  assert.equal(pageTwo.json.pagination.total, 3);
+  assert.equal(pageTwo.json.pagination.totalPages, 3);
+  assert.equal(pageTwo.json.orders.length, 1);
+  assert.equal(pageTwo.json.orders[0].user.email, shopper.email);
+});
+
+test("admin order list is admin only", async () => {
+  const { status } = await request("/admin/orders", { token: ownerToken });
+  assert.equal(status, 403);
+});

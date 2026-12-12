@@ -121,5 +121,6 @@ router.patch(
 router.patch("/coupons/:id/toggle", protect, adminOnly, couponController.toggle);
 
 router.post("/orders/:orderRef/return", protect, adminOnly, orderController.review);
+router.get("/orders", protect, adminOnly, orderController.adminList);
 
 module.exports = router;

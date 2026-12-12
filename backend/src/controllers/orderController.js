@@ -26,6 +26,15 @@ const invoice = async (req, res, next) => {
   }
 };
 
+const adminList = async (req, res, next) => {
+  try {
+    const data = await orderService.listAllOrders(req.query);
+    res.json({ success: true, ...data });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   list: send((req) => orderService.listOrders(req.user.id, req.query)),
   byRef: send((req) => orderService.getOrderByRef(req.user.id, req.params.orderRef)),
@@ -33,4 +42,5 @@ module.exports = {
   requestReturn: send((req) => orderService.requestReturn(req.user.id, req.params.orderRef, req.body)),
   review: send((req) => orderService.reviewReturn(req.params.orderRef, req.body, req.user.id)),
   invoice,
+  adminList,
 };
