@@ -157,6 +157,51 @@ test("a product with several options is refused with a readable message", async 
   assert.equal((await Product.findById(product._id)).stock, 10);
 });
 
+test("option stock edit updates one option and the product total", async () => {
+  const product = await makeProduct(10);
+  const first = await makeVariant(product, "128GB", 2);
+  const second = await makeVariant(product, "256GB", 4);
+
+  const { status, json } = await request(
+    `/admin/products/${product._id}/variants/${first._id}/stock`,
+    { method: "PATCH", token: adminToken, body: { stock: 9 } },
+  );
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.equal((await Variant.findById(first._id)).stock, 9);
+  assert.equal((await Variant.findById(second._id)).stock, 4);
+  assert.equal((await Product.findById(product._id)).stock, 13);
+  assert.equal(json.product.stock, 13);
+  assert.equal(json.product.variants.length, 2);
+});
+
+test("option stock edit validates the number and the option", async () => {
+  const product = await makeProduct(10);
+  const variant = await makeVariant(product, "256GB", 3);
+  const other = await makeProduct(5);
+  const otherVariant = await makeVariant(other, "256GB", 1);
+
+  for (const stock of [-2, 1.5, "abc"]) {
+    const { status } = await request(
+      `/admin/products/${product._id}/variants/${variant._id}/stock`,
+      { method: "PATCH", token: adminToken, body: { stock } },
+    );
+    assert.equal(status, 400, `stock ${stock} should be rejected`);
+  }
+
+  const wrongProduct = await request(
+    `/admin/products/${product._id}/variants/${otherVariant._id}/stock`,
+    { method: "PATCH", token: adminToken, body: { stock: 2 } },
+  );
+  assert.equal(wrongProduct.status, 404);
+
+  const shopper = await request(
+    `/admin/products/${product._id}/variants/${variant._id}/stock`,
+    { method: "PATCH", token: shopperToken, body: { stock: 2 } },
+  );
+  assert.equal(shopper.status, 403);
+  assert.equal((await Variant.findById(variant._id)).stock, 3);
+});
+
 test("stock edit validates the number and stays admin only", async () => {
   const product = await makeProduct(10);
 

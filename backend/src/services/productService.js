@@ -330,6 +330,27 @@ const setStock = async (id, value) => {
   return productView(product);
 };
 
+// Option stock moves one option at a time; the product total follows it.
+const setVariantStock = async (id, variantId, value) => {
+  const stock = Number(value);
+  if (!Number.isInteger(stock) || stock < 0)
+    fail("Stock must be a whole number, 0 or more", 400);
+
+  const product = await Product.findById(id);
+  if (!product) fail("Product not found", 404);
+
+  const variant = await Variant.findOne({ _id: variantId, product: product._id });
+  if (!variant) fail("Option not found", 404);
+
+  variant.stock = stock;
+  await variant.save();
+  await variantService.syncProduct(product._id);
+
+  const fresh = await Product.findById(product._id);
+  await variantService.attach(fresh, false);
+  return productView(fresh);
+};
+
 const replaceVariants = async (id, rows) => variantService.replaceVariants(id, rows);
 
 const getProduct = async (id) => {
@@ -347,6 +368,7 @@ module.exports = {
   replaceVariants,
   setStatus,
   setStock,
+  setVariantStock,
   deleteProduct: (id) => setStatus(id, "deleted"),
   restoreProduct: (id) => setStatus(id, "active"),
 };

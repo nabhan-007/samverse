@@ -70,6 +70,19 @@ const setStock = async (req, res, next) => {
   }
 };
 
+const setVariantStock = async (req, res, next) => {
+  try {
+    const product = await productService.setVariantStock(
+      req.params.id,
+      req.params.variantId,
+      req.body?.stock,
+    );
+    res.json({ success: true, message: "Option stock updated", product });
+  } catch (err) {
+    next(err);
+  }
+};
+
 const variants = async (req, res, next) => {
   try {
     const list = await productService.replaceVariants(req.params.id, req.body?.variants);
@@ -79,4 +92,4 @@ const variants = async (req, res, next) => {
   }
 };
 
-module.exports = { list, get, create, update, remove, restore, setStatus, setStock, variants };
+module.exports = { list, get, create, update, remove, restore, setStatus, setStock, setVariantStock, variants };

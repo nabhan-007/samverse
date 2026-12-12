@@ -92,6 +92,12 @@ router.patch(
 router.patch("/products/:id/status", protect, adminOnly, productController.setStatus);
 router.patch("/products/:id/stock", protect, adminOnly, productController.setStock);
 router.patch("/products/:id/variants", protect, adminOnly, productController.variants);
+router.patch(
+  "/products/:id/variants/:variantId/stock",
+  protect,
+  adminOnly,
+  productController.setVariantStock,
+);
 router.delete("/products/:id", protect, adminOnly, productController.remove);
 router.patch(
   "/products/:id/restore",

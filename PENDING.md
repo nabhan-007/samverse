@@ -17,7 +17,9 @@ and inventory are live. Backend suite 79/79, frontend lint and build clean.
 Module 18 follow-ups also closed: friendly 5xx errors, 15-second API timeouts,
 portal toasts, URL-driven admin filters, uncapped email search, cancelled-total
 display, stale file cleanup (#23) and the error audit (#24). The closed lists
-are at the end of this file.
+are at the end of this file. Also shipped on 12 Dec: the route loader mark is
+used by every page and panel data load, and Inventory edits each option's stock
+in place.
 
 ## UI conventions
 
@@ -609,8 +611,9 @@ Design notes, recorded here so they are not rediscovered later:
 - [x] Dropped the empty `tmp_tx_probe` collection in Atlas on 12 Dec.
 - [x] Scanned tracked files for `.bak`, `.old`, `.orig`, `.tmp`, `.log`,
       `node_modules` and `dist` leftovers: none.
-- [ ] Kept on purpose: `frontend/src/components/lab/LabD.jsx` (loader lab work in
-      progress) and the three guest carts in Atlas (a visitor may still own one).
+- [x] Kept on purpose: `frontend/src/components/lab/LabD.jsx` (loader lab work in
+      progress, not imported). The three guest carts left in Atlas expire on their
+      own through the 7-day `expiresAt` TTL, so no manual delete was needed.
 - [ ] Remove all stale/unwanted data
 
 ## Cart and wishlist wiring — done 5 Dec
@@ -666,9 +669,10 @@ Backlog found during Phase 4:
       opens the returns queue, and status, search, sort, page and limit survive a
       reload. URL writes use replace, so Back leaves the page.
 - [x] Email search covers every shopper; the 50-user cap is gone.
-- [ ] Inventory inline stock edit refuses products with 2 or more options (409)
-      and links to the product editor. Optional and still open: edit each
-      option's stock from Inventory.
+- [x] Inventory edits each option's stock in place. `PATCH
+      /admin/products/:id/variants/:variantId/stock` updates one option and syncs
+      the product total; the product-level route still refuses multi-option
+      products. Built 12 Dec; two tests in `inventory.test.js`.
 - [x] Cancelled totals: the admin list keeps the original total and adds a "Due"
       line when it differs; the detail already showed both; the PDF strikes
       cancelled and returned line amounts.

@@ -29,13 +29,23 @@ const Chevron = ({ dir }) => (
   </svg>
 );
 
-function StockCell({ product, onSaved, onError }) {
+const saveProductStock = (product, stock) =>
+  adminApi
+    .patch(`/admin/products/${product._id}/stock`, { stock })
+    .then(({ data }) => data.product);
+
+const saveVariantStock = (product, variant, stock) =>
+  adminApi
+    .patch(`/admin/products/${product._id}/variants/${variant._id}/stock`, { stock })
+    .then(({ data }) => data.product);
+
+function StockBox({ stock, label, onSave, onSaved, onError, width = "w-20" }) {
   const [draft, setDraft] = useState(null);
   const [state, setState] = useState("idle");
-  const value = draft ?? String(product.stock);
+  const value = draft ?? String(stock);
 
   const save = async () => {
-    if (draft === null || draft === String(product.stock)) {
+    if (draft === null || draft === String(stock)) {
       setDraft(null);
       return;
     }
@@ -48,10 +58,7 @@ function StockCell({ product, onSaved, onError }) {
 
     setState("saving");
     try {
-      const { data } = await adminApi.patch(`/admin/products/${product._id}/stock`, {
-        stock: next,
-      });
-      onSaved(data.product);
+      onSaved(await onSave(next));
       setState("saved");
       setDraft(null);
       setTimeout(() => setState("idle"), 1500);
@@ -62,19 +69,8 @@ function StockCell({ product, onSaved, onError }) {
     }
   };
 
-  if (product.variantCount > 1) {
-    return (
-      <div className="flex items-center gap-2">
-        <span className="font-medium text-slate-700">{product.stock}</span>
-        <Link to={`/admin/products/${product._id}`} className="text-xs font-semibold text-brand hover:underline">
-          Edit options
-        </Link>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex items-center gap-2">
+    <span className="inline-flex items-center gap-2">
       <input
         type="number"
         min="0"
@@ -85,17 +81,74 @@ function StockCell({ product, onSaved, onError }) {
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
         }}
-        aria-label={`Stock for ${product.name}`}
-        className="h-9 w-20 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+        aria-label={label}
+        className={`h-9 ${width} rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15`}
       />
       {state === "saving" && <span className="text-xs text-slate-400">Saving...</span>}
       {state === "saved" && <span className="text-xs font-medium text-emerald-600">Saved</span>}
-      {state === "idle" && product.stock === 0 && (
-        <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-600">Out of stock</span>
-      )}
-      {state === "idle" && product.stock > 0 && product.stock <= 5 && (
-        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">Low</span>
-      )}
+    </span>
+  );
+}
+
+const StockBadge = ({ stock }) => {
+  if (stock === 0) {
+    return (
+      <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-600">Out of stock</span>
+    );
+  }
+  if (stock <= 5) {
+    return (
+      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">Low</span>
+    );
+  }
+  return null;
+};
+
+function StockCell({ product, onSaved, onError }) {
+  if (product.variantCount > 1) {
+    return (
+      <div className="min-w-[9.5rem]">
+        <div className="flex items-center gap-2">
+          <span className="font-medium text-slate-700">{product.stock}</span>
+          <span className="text-[11px] font-medium text-slate-400">{product.variantCount} options</span>
+          <StockBadge stock={product.stock} />
+        </div>
+        <details className="mt-1">
+          <summary className="cursor-pointer select-none text-xs font-semibold text-brand hover:underline">
+            Edit options
+          </summary>
+          <ul className="mt-2 space-y-2">
+            {product.variants.map((variant) => (
+              <li key={variant._id} className="flex items-center gap-3">
+                <span className="w-14 shrink-0 truncate text-xs text-slate-500" title={variant.label}>
+                  {variant.label}
+                </span>
+                <StockBox
+                  stock={variant.stock}
+                  label={`Stock for ${product.name}, ${variant.label}`}
+                  width="w-16"
+                  onSave={(next) => saveVariantStock(product, variant, next)}
+                  onSaved={(updated) => onSaved(updated, "Option stock updated")}
+                  onError={onError}
+                />
+              </li>
+            ))}
+          </ul>
+        </details>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <StockBox
+        stock={product.stock}
+        label={`Stock for ${product.name}`}
+        onSave={(next) => saveProductStock(product, next)}
+        onSaved={(updated) => onSaved(updated, `${updated.name} stock is now ${updated.stock}`)}
+        onError={onError}
+      />
+      <StockBadge stock={product.stock} />
     </div>
   );
 }
@@ -208,9 +261,9 @@ export default function AdminInventory() {
     setPage(1);
   };
 
-  const onSaved = (product) => {
+  const onSaved = (product, message) => {
     setProducts((rows) => rows.map((row) => (row._id === product._id ? product : row)));
-    setNotice(`${product.name} stock is now ${product.stock}`);
+    setNotice(message);
   };
 
   const onRowError = (message) => {
