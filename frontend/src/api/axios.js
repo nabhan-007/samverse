@@ -9,7 +9,8 @@ export const assetUrl = (path) => {
   return /^https?:\/\//.test(path) ? path : `${API_BASE}${path}`;
 };
 
-const api = axios.create({ baseURL: API_BASE, withCredentials: true });
+// A hung call must fail into the normal error state, not spin forever.
+const api = axios.create({ baseURL: API_BASE, withCredentials: true, timeout: 15000 });
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
@@ -30,7 +31,7 @@ const renew = () => {
 
   if (!renewal) {
     renewal = axios
-      .post(`${API_BASE}/user/auth/refresh`, {}, { withCredentials: true })
+      .post(`${API_BASE}/user/auth/refresh`, {}, { withCredentials: true, timeout: 15000 })
       .then(({ data }) => {
         localStorage.setItem("token", data.token);
         return data.token;

@@ -27,7 +27,12 @@ const errorHandler = (err, req, res, next) => {
     message = Object.values(err.errors)[0].message;
   }
 
-  if (status === 500) console.error(err);
+  // A driver, stack or proxy text is never sent to a browser. The detail
+  // stays in the server log.
+  if (status >= 500) {
+    console.error(err);
+    message = "Something went wrong on our side. Please try again.";
+  }
 
   const body = { success: false, message };
   if (err.code === "PRODUCT_UNAVAILABLE") body.code = err.code;

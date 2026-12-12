@@ -14,7 +14,7 @@ export const clearAdmin = () => {
   localStorage.removeItem("adminUser");
 };
 
-const adminApi = axios.create({ baseURL: API_BASE, withCredentials: true });
+const adminApi = axios.create({ baseURL: API_BASE, withCredentials: true, timeout: 15000 });
 
 adminApi.interceptors.request.use((config) => {
   const token = getAdminToken();
@@ -34,7 +34,7 @@ const renew = () => {
       .post(
         `${API_BASE}/user/auth/refresh`,
         { scope: "admin" },
-        { withCredentials: true },
+        { withCredentials: true, timeout: 15000 },
       )
       .then(({ data }) => {
         localStorage.setItem("adminToken", data.token);

@@ -5,6 +5,7 @@ import LogoLoader from "./components/LogoLoader";
 import Footer from "./components/Footer";
 import ScrollRestoration from "./components/ScrollRestoration";
 import ErrorBoundary from "./components/ErrorBoundary";
+import ToastHost from "./components/ToastHost";
 import AdminShell from "./components/admin/AdminShell";
 import { ShopProvider } from "./context/ShopContext";
 import Home from "./pages/Home";
@@ -118,6 +119,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollRestoration />
+      <ToastHost />
       <ShopProvider>
         <Routes>
           <Route path="/admin/*" element={<Admin />} />

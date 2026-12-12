@@ -5,6 +5,7 @@ import api, { assetUrl } from "../api/axios";
 import { getCart, removeFromCart, setQuantity, quoteCoupons, listApplicableCoupons } from "../api/cart";
 import { getGuestCart, setGuestQuantity, removeGuestItem } from "../utils/guestCart";
 import { useShop } from "../context/ShopContext";
+import { toast } from "../utils/toast";
 import { rupees } from "../utils/money";
 
 export default function Cart() {
@@ -137,7 +138,7 @@ export default function Cart() {
       setQuote(result);
       return true;
     } catch (err) {
-      setNotice(err.response?.data?.message || "Could not apply that code");
+      toast(err.response?.data?.message || "Could not apply that code");
       return false;
     } finally {
       setBusy(false);

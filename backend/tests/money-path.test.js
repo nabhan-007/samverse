@@ -437,7 +437,8 @@ test("a simulated coupon-write failure leaves stock, coupon counts, and cart unc
   }
 
   assert.equal(failedResponse.status, 500);
-  assert.match(failedResponse.json.message, /Simulated coupon write failure/);
+  assert.equal(failedResponse.json.message, "Something went wrong on our side. Please try again.");
+  assert.ok(!failedResponse.json.message.includes("Simulated"));
 
   const [firstAfterFailure, secondAfterFailure, couponAfterFailure, cartAfterFailure] = await Promise.all([
     Product.findById(product._id).select("stock"),
