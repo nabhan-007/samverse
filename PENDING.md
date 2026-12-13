@@ -611,10 +611,12 @@ Design notes, recorded here so they are not rediscovered later:
 - [x] Dropped the empty `tmp_tx_probe` collection in Atlas on 12 Dec.
 - [x] Scanned tracked files for `.bak`, `.old`, `.orig`, `.tmp`, `.log`,
       `node_modules` and `dist` leftovers: none.
-- [x] Kept on purpose: `frontend/src/components/lab/LabD.jsx` (loader lab work in
-      progress, not imported). The three guest carts left in Atlas expire on their
+- [x] Removed `frontend/src/components/lab/LabD.jsx` on 13 Dec: untracked,
+      imported by nothing. The three guest carts left in Atlas expire on their
       own through the 7-day `expiresAt` TTL, so no manual delete was needed.
-- [ ] Remove all stale/unwanted data
+- [x] Stale data removed during the 12 Dec audit: test users, order, cart,
+      address, refresh tokens and OTP rows; 2 orphan variants and 2 orphan
+      addresses; the ₹110 junk order (stock restored). Final counts verified.
 
 ## Cart and wishlist wiring — done 5 Dec
 
