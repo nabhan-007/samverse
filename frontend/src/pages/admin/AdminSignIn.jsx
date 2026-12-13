@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import adminApi, { getAdminToken, setAdmin } from "../../api/admin";
+import adminApi, { setAdmin } from "../../api/admin";
 import Logo from "../../components/Logo";
 
 const LockIcon = () => (
@@ -17,8 +17,7 @@ export default function AdminSignIn() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  if (getAdminToken() && localStorage.getItem("adminUser"))
-    return <Navigate to="/admin/users" replace />;
+  if (localStorage.getItem("adminUser")) return <Navigate to="/admin/users" replace />;
 
   const submit = async (e) => {
     e.preventDefault();

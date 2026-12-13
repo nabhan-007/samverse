@@ -688,3 +688,8 @@ Report and fix list: `docs/AUDIT-2026-12-12.md`.
       now shows "Deleted account" in the admin list and detail (13 Dec 2026).~~
 - [x] ~~Untracked lab work in `frontend/src/components/lab/` was deleted
       (13 Dec 2026).~~
+- [x] Auth hardening (13 Dec 2026): access tokens for shoppers and staff are
+      memory-only; a reload renews through the HttpOnly refresh cookie. Old
+      `token`/`adminToken` keys are purged on load. Verified in the browser:
+      sign-in, hard reload on `/profile`, `/orders` and `/admin/orders`,
+      sign-out, and legacy-key purge; lint and build clean.

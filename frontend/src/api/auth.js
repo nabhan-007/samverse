@@ -2,7 +2,19 @@ import { useEffect, useState } from "react";
 
 const EVENT = "samverse-auth";
 
-export const getToken = () => localStorage.getItem("token");
+// The access token lives in memory only: page scripts still need it for the
+// Authorization header, but a stored copy would outlive an XSS. The refresh
+// token is an httpOnly cookie, so a reload renews through it silently.
+let accessToken = null;
+
+// Remove the copy older builds kept in localStorage.
+localStorage.removeItem("token");
+
+export const getToken = () => accessToken;
+
+export const setToken = (token) => {
+  accessToken = token;
+};
 
 export const getUser = () => {
   try {
@@ -12,16 +24,15 @@ export const getUser = () => {
   }
 };
 
-// The refresh token lives in an httpOnly cookie, so only the access token and
-// the public user object are stored here.
+// The public user object stays as the session marker; the token does not.
 export const setAuth = (token, user) => {
-  localStorage.setItem("token", token);
+  accessToken = token;
   localStorage.setItem("user", JSON.stringify(user));
   window.dispatchEvent(new Event(EVENT));
 };
 
 export const clearAuth = () => {
-  localStorage.removeItem("token");
+  accessToken = null;
   localStorage.removeItem("user");
   window.dispatchEvent(new Event(EVENT));
 };

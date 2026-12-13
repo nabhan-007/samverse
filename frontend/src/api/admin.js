@@ -1,16 +1,23 @@
 import axios from "axios";
 import { API_BASE } from "./axios";
 
-export const getAdminToken = () => localStorage.getItem("adminToken");
+// The admin access token is memory-only; the httpOnly admin refresh cookie
+// renews it after a reload. `adminUser` is the non-secret session marker.
+let adminToken = null;
+
+// Remove the copy older builds kept in localStorage.
+localStorage.removeItem("adminToken");
+
+export const getAdminToken = () => adminToken;
 
 // The admin refresh token lives in its own httpOnly cookie.
 export const setAdmin = (token, user) => {
-  localStorage.setItem("adminToken", token);
+  adminToken = token;
   localStorage.setItem("adminUser", JSON.stringify(user));
 };
 
 export const clearAdmin = () => {
-  localStorage.removeItem("adminToken");
+  adminToken = null;
   localStorage.removeItem("adminUser");
 };
 
@@ -37,7 +44,7 @@ const renew = () => {
         { withCredentials: true, timeout: 15000 },
       )
       .then(({ data }) => {
-        localStorage.setItem("adminToken", data.token);
+        adminToken = data.token;
         return data.token;
       })
       .finally(() => {

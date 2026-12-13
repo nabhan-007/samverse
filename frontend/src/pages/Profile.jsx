@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import api from "../api/axios";
-import { clearAuth, getToken, getUser, setAuth } from "../api/auth";
+import { clearAuth, getUser, getToken, setAuth } from "../api/auth";
 import Avatar from "../components/Avatar";
 import AddressModal from "../components/profile/AddressModal";
 import SettingsNav from "../components/profile/SettingsNav";
@@ -31,7 +31,7 @@ export default function Profile() {
   };
 
   useEffect(() => {
-    if (!getToken()) return;
+    if (!getUser()) return;
     (async () => {
       try {
         await load();
@@ -48,7 +48,7 @@ export default function Profile() {
     }
   }, [location.hash, profile]);
 
-  if (!getToken()) return <Navigate to="/signin" replace />;
+  if (!getUser()) return <Navigate to="/signin" replace />;
   if (!profile) {
     return (
       <section className="flex flex-1 items-center justify-center bg-[#f4f7fd]">

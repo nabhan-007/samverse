@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import api from "../api/axios";
-import { clearAuth, getToken, setAuth } from "../api/auth";
+import { clearAuth, getUser, getToken, setAuth } from "../api/auth";
 import ChangeEmail from "../components/profile/ChangeEmail";
 import ChangePassword from "../components/profile/ChangePassword";
 import SettingsNav from "../components/profile/SettingsNav";
@@ -20,7 +20,7 @@ export default function EditProfile() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!getToken()) return;
+    if (!getUser()) return;
     api
       .get("/user/profile")
       .then(({ data }) => {
@@ -39,7 +39,7 @@ export default function EditProfile() {
     }
   }, [location.hash, profile]);
 
-  if (!getToken()) return <Navigate to="/signin" replace />;
+  if (!getUser()) return <Navigate to="/signin" replace />;
   if (!profile) {
     return (
       <section className="flex flex-1 items-center justify-center bg-[#f4f7fd]">

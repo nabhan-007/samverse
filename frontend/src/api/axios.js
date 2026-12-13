@@ -1,5 +1,5 @@
 import axios from "axios";
-import { clearAuth } from "./auth";
+import { clearAuth, getToken, setToken } from "./auth";
 
 export const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -13,7 +13,7 @@ export const assetUrl = (path) => {
 const api = axios.create({ baseURL: API_BASE, withCredentials: true, timeout: 15000 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
+  const token = getToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -33,7 +33,7 @@ const renew = () => {
     renewal = axios
       .post(`${API_BASE}/user/auth/refresh`, {}, { withCredentials: true, timeout: 15000 })
       .then(({ data }) => {
-        localStorage.setItem("token", data.token);
+        setToken(data.token);
         return data.token;
       })
       .finally(() => {
