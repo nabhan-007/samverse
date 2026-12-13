@@ -113,7 +113,7 @@ const listAllOrders = async ({
   return {
     orders: orders.map((order) => ({
       ...orderView(order),
-      user: { name: order.user?.name || "", email: order.user?.email || "" },
+      user: { name: order.user?.name || "Deleted account", email: order.user?.email || "" },
     })),
     pagination: {
       page: pageNum,
@@ -281,7 +281,7 @@ const adminOrderDetail = async (orderRef) => {
   return {
     ...detailView(order),
     user: {
-      name: order.user?.name || "",
+      name: order.user?.name || "Deleted account",
       email: order.user?.email || "",
       phone: order.user?.phone || "",
     },

@@ -681,9 +681,8 @@ Backlog found during Phase 4:
 
 Report and fix list: `docs/AUDIT-2026-12-12.md`.
 
-- [ ] Two old orders (`SV-1796707380076-20CE4A`,
-      `SV-1796728886864-3B7187`) point at users deleted before the new guard.
-      Keep them as financial records; decide whether the admin list should
-      label them "Deleted account" instead of showing a blank name.
-- [ ] Decide whether the untracked lab work in `frontend/src/components/lab/`
-      stays in the repo or moves out.
+- [x] ~~Orphan orders: the ₹110 test order was deleted and its stock restored;
+      the real order `SV-1796707380076-20CE4A` stays as a financial record and
+      now shows "Deleted account" in the admin list and detail (13 Dec 2026).~~
+- [x] ~~Untracked lab work in `frontend/src/components/lab/` was deleted
+      (13 Dec 2026).~~
