@@ -693,3 +693,22 @@ Report and fix list: `docs/AUDIT-2026-12-12.md`.
       `token`/`adminToken` keys are purged on load. Verified in the browser:
       sign-in, hard reload on `/profile`, `/orders` and `/admin/orders`,
       sign-out, and legacy-key purge; lint and build clean.
+
+## 26. Frontend tests and CI - parked 13 Dec 2026
+
+Plan agreed with the owner, nothing built or installed. Resume only when asked.
+
+- Unit and component: Vitest 5 + jsdom + Testing Library. About 30 tests over
+  `utils/money.js`, `date.js`, `phone.js`, `orderStatus.js`, `guestCart.js`,
+  `api/auth.js` (no token in localStorage), `ProductCard` and the shared
+  dialogs. No coverage threshold at the start.
+- Browser e2e: Playwright 1.66, Chromium only. Five flows: guest browse and
+  cart, sign-in plus hard reload, coupon apply, COD checkout, admin order view.
+- E2E data: dedicated Atlas database `samverse_e2e`. The seed aborts unless the
+  database name ends in `_e2e`, and seed plus teardown touch only that database.
+- CI: GitHub Actions on push to `main` and pull requests. Backend tests against
+  a Mongo service; frontend lint, tests and build. Repo is public, so free.
+- E2E joins CI only after 10 clean local runs.
+- CD deferred: no host yet. When it happens, serve the SPA from Express on one
+  origin, or use subdomains of one domain. Split sites break the refresh cookie.
+- Order when resumed: Vitest setup and tests, then Playwright, then CI.
