@@ -324,10 +324,14 @@ export default function AdminOrderDetail() {
 
             <h3 className={`${eyebrow} mt-5`}>Delivering to</h3>
             <p className="mt-2 text-sm font-semibold text-slate-900">{order.address?.name || "—"}</p>
+            {order.address?.address && (
+              <p className="text-sm text-slate-600">{order.address.address}</p>
+            )}
             <p className="text-sm text-slate-600">
               {[order.address?.city, order.address?.state, order.address?.pin].filter(Boolean).join(", ") ||
                 "Address not recorded"}
             </p>
+            {order.address?.phone && <p className="text-sm text-slate-600">{order.address.phone}</p>}
           </section>
         </div>
 

@@ -3,6 +3,7 @@ const User = require("../models/userModel");
 const Address = require("../models/addressModel");
 const otpService = require("./otpService");
 const pinService = require("./pinService");
+const tokenService = require("./tokenService");
 const imageStore = require("../utils/imageStore");
 const { normalizePhone } = require("../utils/phone");
 
@@ -56,7 +57,7 @@ const updateAvatar = async (userId, file) => {
   return publicUser(user);
 };
 
-const changePassword = async (userId, { currentPassword, password }) => {
+const changePassword = async (userId, { currentPassword, password, refreshToken }) => {
   const user = await User.findById(userId);
   if (!user) fail("User not found", 404);
 
@@ -68,6 +69,9 @@ const changePassword = async (userId, { currentPassword, password }) => {
 
   user.passwordHash = await bcrypt.hash(password, 10);
   await user.save();
+
+  // Every other device signed in with the old password ends; this one stays.
+  await tokenService.revokeAllExcept(user._id, refreshToken);
 };
 
 const requestEmailChange = async (userId, { email }) => {

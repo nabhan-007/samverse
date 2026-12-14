@@ -37,9 +37,13 @@ const orderSchema = new mongoose.Schema(
     address: {
       id: { type: mongoose.Schema.Types.ObjectId, ref: "Address" },
       name: { type: String, trim: true },
+      // Snapshot of the delivery details: the street line and phone are needed
+      // on the invoice and by the courier, and the saved address may change.
+      address: { type: String, trim: true },
       city: { type: String, trim: true },
       state: { type: String, trim: true },
       pin: { type: String, trim: true },
+      phone: { type: String, trim: true },
     },
     discounts: {
       type: [

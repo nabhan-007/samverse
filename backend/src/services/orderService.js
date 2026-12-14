@@ -3,6 +3,7 @@ const Order = require("../models/orderModel");
 const Product = require("../models/productModel");
 const User = require("../models/userModel");
 const Variant = require("../models/variantModel");
+const couponService = require("./couponService");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -193,6 +194,7 @@ const cancelItems = async (userId, orderRef, { itemIndexes = [], reason = "" } =
         order.status = "cancelled";
         order.cancelledAt = new Date();
         order.statusHistory.push({ status: "cancelled", at: order.cancelledAt, by: userId });
+        await couponService.releaseForOrder(orderRef, session);
       }
       await order.save({ session });
     });
@@ -328,6 +330,7 @@ const setStatus = async (orderRef, status, adminId) => {
           await restoreItemStock(item, session);
         }
         order.cancelledAt = new Date();
+        await couponService.releaseForOrder(orderRef, session);
       }
       if (status === "delivered") order.deliveredAt = new Date();
 

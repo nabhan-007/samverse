@@ -349,3 +349,36 @@ test("an OAuth code cannot be reused and expired codes are rejected", async () =
   });
   assert.equal(missing.status, 401);
 });
+
+test("changing the password ends every other session", async () => {
+  const mine = await login();
+  const other = await login();
+
+  const changed = await request("/user/change-password", {
+    method: "PUT",
+    token: mine.token,
+    cookie: mine.cookie,
+    body: { currentPassword: password, password: "ChangedTest1", confirmPassword: "ChangedTest1" },
+  });
+  assert.equal(changed.status, 200, JSON.stringify(changed.json));
+
+  const mineAlive = await request("/user/auth/refresh", {
+    method: "POST",
+    body: {},
+    cookie: mine.cookie,
+  });
+  assert.equal(mineAlive.status, 200, "the device that changed the password stays signed in");
+
+  const otherDead = await request("/user/auth/refresh", {
+    method: "POST",
+    body: {},
+    cookie: other.cookie,
+  });
+  assert.equal(otherDead.status, 401, "every other device must be signed out");
+
+  // Later tests sign in with the original fixture password.
+  await User.updateOne(
+    { _id: userId },
+    { $set: { passwordHash: await bcrypt.hash(password, 10) } },
+  );
+});

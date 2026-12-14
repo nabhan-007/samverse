@@ -1,5 +1,6 @@
 const userService = require("../services/userService");
 const pinService = require("../services/pinService");
+const cookies = require("../utils/authCookies");
 
 const ok = (res, data, message) =>
   res.json({ success: true, ...(message ? { message } : {}), data });
@@ -35,7 +36,10 @@ const updateAvatar = async (req, res, next) => {
 
 const changePassword = async (req, res, next) => {
   try {
-    await userService.changePassword(req.user.id, req.body);
+    await userService.changePassword(req.user.id, {
+      ...req.body,
+      refreshToken: cookies.readRefresh(req, "user"),
+    });
     res.json({ success: true, message: "Password updated" });
   } catch (err) {
     next(err);

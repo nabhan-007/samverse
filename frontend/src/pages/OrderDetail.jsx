@@ -434,11 +434,17 @@ export default function OrderDetail() {
                 Delivering to
               </h2>
               <p className="mt-3 text-sm font-semibold text-ink">{order.address.name}</p>
+              {order.address.address && (
+                <p className="mt-0.5 text-sm leading-relaxed text-slate-600">{order.address.address}</p>
+              )}
               <p className="mt-0.5 text-sm leading-relaxed text-slate-600">
                 {order.address.city}
                 {order.address.state ? `, ${order.address.state}` : ""}
                 {order.address.pin ? ` ${order.address.pin}` : ""}
               </p>
+              {order.address.phone && (
+                <p className="mt-0.5 text-sm text-slate-600">{order.address.phone}</p>
+              )}
             </section>
           )}
         </div>

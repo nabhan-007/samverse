@@ -257,9 +257,11 @@ const quote = async (userId, { addressId, codes = [] } = {}) => {
     address: {
       id: address._id,
       name: address.name,
+      address: address.address,
       city: address.city,
       state: address.state,
       pin: address.pin,
+      phone: address.phone,
     },
     subtotal,
     discounts: applied,
@@ -397,6 +399,20 @@ const listApplicable = async (userId, { addressId } = {}) => {
   return { applicable, ineligible };
 };
 
+// A fully cancelled order hands its coupons back, inside the same transaction
+// that cancelled it. Partial cancels keep the discount they were placed with.
+const releaseForOrder = async (orderRef, session) => {
+  const uses = await CouponUse.find({ orderRef }).select("coupon").session(session);
+  for (const use of uses) {
+    await Coupon.updateOne(
+      { _id: use.coupon, usedCount: { $gt: 0 } },
+      { $inc: { usedCount: -1 } },
+      { session },
+    );
+  }
+  if (uses.length) await CouponUse.deleteMany({ orderRef }, { session });
+};
+
 module.exports = {
   listForAdmin,
   listLive,
@@ -406,4 +422,5 @@ module.exports = {
   quote,
   checkout,
   listApplicable,
+  releaseForOrder,
 };

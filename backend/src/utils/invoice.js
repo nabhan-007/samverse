@@ -63,16 +63,22 @@ const drawHeader = (doc, order) => {
     .fontSize(11)
     .fillColor(INK)
     .text(order.address?.name || "Customer", LEFT, 138, { width: 230 });
-  doc
-    .font("Helvetica")
-    .fontSize(9)
-    .fillColor(MUTED)
-    .text(
-      [order.address?.city, order.address?.state, order.address?.pin].filter(Boolean).join(", ") || "Address not recorded",
-      LEFT,
-      154,
-      { width: 230 },
-    );
+  const street = order.address?.address || "";
+  const place =
+    [order.address?.city, order.address?.state, order.address?.pin].filter(Boolean).join(", ") ||
+    "Address not recorded";
+  doc.font("Helvetica").fontSize(9).fillColor(MUTED);
+  let addressY = 152;
+  if (street) {
+    doc.text(street, LEFT, addressY, { width: 230 });
+    addressY += doc.heightOfString(street, { width: 230 }) + 2;
+  }
+  doc.text(place, LEFT, addressY, { width: 230 });
+  addressY += 13;
+  if (order.address?.phone) {
+    doc.text(order.address.phone, LEFT, addressY, { width: 230 });
+    addressY += 13;
+  }
 
   doc.font("Helvetica-Bold").fontSize(8).fillColor(MUTED).text("STATUS", 330, 124);
   doc
@@ -82,6 +88,10 @@ const drawHeader = (doc, order) => {
     .text(STATUS_LABEL[order.status] || order.status, 330, 138);
   doc.font("Helvetica-Bold").fontSize(8).fillColor(MUTED).text(payLabel.toUpperCase(), 330, 160);
   doc.font("Helvetica").fontSize(9).fillColor(MUTED).text(payValue, 330, 174, { width: 215 });
+
+  // The table starts below the longest column: a two-line street must not
+  // collide with the item rows.
+  return Math.max(210, addressY + 10);
 };
 
 const drawTableHead = (doc, y) => {
@@ -94,8 +104,8 @@ const drawTableHead = (doc, y) => {
   return y + 32;
 };
 
-const drawItems = (doc, order) => {
-  let y = drawTableHead(doc, 210);
+const drawItems = (doc, order, startY = 210) => {
+  let y = drawTableHead(doc, startY);
 
   for (const line of order.items) {
     if (y > 700) {
@@ -110,28 +120,29 @@ const drawItems = (doc, order) => {
     doc
       .font("Helvetica-Bold")
       .fontSize(10)
-      .fillColor(cancelled || returned ? MUTED : INK)
+      .fillColor(cancelled ? MUTED : INK)
       .text(`${line.name}${label}`, LEFT + 10, y, { width: 290 });
     doc
       .font("Helvetica")
       .fontSize(9)
-      .fillColor(cancelled || returned ? MUTED : INK)
+      .fillColor(cancelled ? MUTED : INK)
       .text(String(line.quantity), 360, y, { width: 40, align: "right" });
     doc
       .font("Helvetica")
       .fontSize(9)
-      .fillColor(cancelled || returned ? MUTED : INK)
+      .fillColor(cancelled ? MUTED : INK)
       .text(rupees(line.price), 410, y, { width: 65, align: "right" });
     const amountText = rupees(line.lineTotal);
     doc
       .font("Helvetica-Bold")
       .fontSize(9)
-      .fillColor(cancelled || returned ? MUTED : INK)
+      .fillColor(cancelled ? MUTED : INK)
       .text(amountText, 480, y, { width: 55, align: "right" });
 
-    // A cancelled or returned line was never charged; the totals already
-    // deduct it, so the row must not read as money due.
-    if (cancelled || returned) {
+    // Cancelled money never reaches the total, so that row is struck out. A
+    // returned row stays on the bill: the order was paid on delivery and the
+    // refund is a separate transaction.
+    if (cancelled) {
       const width = doc.widthOfString(amountText);
       doc.moveTo(535 - width, y + 6.5).lineTo(535, y + 6.5).strokeColor(MUTED).lineWidth(0.75).stroke();
     }
@@ -183,6 +194,15 @@ const drawTotals = (doc, order, y) => {
   doc.font("Helvetica-Bold").fontSize(11).fillColor(INK).text("Total", 330, y, { width: 130, align: "right" });
   doc.font("Helvetica-Bold").fontSize(11).fillColor(INK).text(rupees(order.amountDue), 470, y, { width: 65, align: "right" });
 
+  if (order.items.some((line) => line.status === "returned")) {
+    y += 18;
+    doc
+      .font("Helvetica")
+      .fontSize(8)
+      .fillColor(MUTED)
+      .text("Returned items were refunded separately.", 330, y, { width: 215 });
+  }
+
   return y + 30;
 };
 
@@ -214,8 +234,8 @@ const buildInvoice = (order) =>
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawHeader(doc, order);
-    const afterItems = drawItems(doc, order);
+    const headerBottom = drawHeader(doc, order);
+    const afterItems = drawItems(doc, order, headerBottom);
     drawTotals(doc, order, afterItems);
     drawFooter(doc);
 

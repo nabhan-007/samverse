@@ -101,4 +101,12 @@ const revokeAll = async (userId) => {
   await RefreshToken.deleteMany({ user: userId });
 };
 
-module.exports = { issue, rotate, revoke, revokeAll };
+// The device that changed the password keeps its session; every other live
+// refresh token ends.
+const revokeAllExcept = async (userId, raw) => {
+  const filter = { user: userId };
+  if (raw) filter.tokenHash = { $ne: hashToken(raw) };
+  await RefreshToken.deleteMany(filter);
+};
+
+module.exports = { issue, rotate, revoke, revokeAll, revokeAllExcept };

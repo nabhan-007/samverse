@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import useAuth from "../api/auth";
 import api, { assetUrl } from "../api/axios";
@@ -29,6 +29,8 @@ export default function Cart() {
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState("");
   const { refreshCart } = useShop();
+  // Quote responses can land out of order; only the latest may set the total.
+  const quoteSeq = useRef(0);
 
   const load = useCallback(async (isAlive) => {
     const alive = () => !isAlive || isAlive();
@@ -133,13 +135,17 @@ export default function Cart() {
   const applyCodes = async (next) => {
     setBusy(true);
     setNotice("");
+    const seq = ++quoteSeq.current;
     try {
       const result = await quoteCoupons(next, addressId);
-      setCodes(next);
-      setQuote(result);
+      if (seq === quoteSeq.current) {
+        setCodes(next);
+        setQuote(result);
+      }
       return true;
     } catch (err) {
-      toast(err.response?.data?.message || "Could not apply that code");
+      if (seq === quoteSeq.current)
+        toast(err.response?.data?.message || "Could not apply that code");
       return false;
     } finally {
       setBusy(false);
@@ -176,13 +182,11 @@ export default function Cart() {
 
   const removeCoupon = async (value) => {
     const next = codes.filter((c) => c !== value);
-    setCodes(next);
-    if (next.length === 0) return setQuote(null);
-    try {
-      setQuote(await quoteCoupons(next, addressId));
-    } catch {
-      setQuote(null);
+    if (next.length === 0) {
+      setCodes(next);
+      return setQuote(null);
     }
+    await applyCodes(next);
   };
 
   const shown = user ? items : guest;

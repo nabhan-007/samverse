@@ -418,6 +418,26 @@ test("successful checkout decrements stock, records one coupon use, and clears t
   assert.equal(foreign.status, 404);
 });
 
+test("a fully cancelled order releases its coupon", async () => {
+  const { user, token, product, address } = await makeScenario({ price: 1000, stock: 5 });
+  const coupon = await makeCoupon({ value: 100 });
+  await addToUserCart(token, product._id, 1);
+
+  const placed = await checkout(token, [coupon.code], address._id);
+  assert.equal(placed.status, 200, JSON.stringify(placed.json));
+  assert.equal((await Coupon.findById(coupon._id).select("usedCount")).usedCount, 1);
+
+  const cancelled = await request(`/user/orders/${placed.json.data.orderRef}/cancel`, {
+    method: "POST",
+    token,
+    body: {},
+  });
+  assert.equal(cancelled.status, 200, JSON.stringify(cancelled.json));
+  assert.equal(cancelled.json.data.status, "cancelled");
+  assert.equal((await Coupon.findById(coupon._id).select("usedCount")).usedCount, 0);
+  assert.equal(await CouponUse.countDocuments({ coupon: coupon._id, user: user._id }), 0);
+});
+
 test("two simultaneous checkouts place one order and take stock once", async () => {
   const { user, token, product, address } = await makeScenario({ price: 1000, stock: 5 });
   await addToUserCart(token, product._id, 1);
