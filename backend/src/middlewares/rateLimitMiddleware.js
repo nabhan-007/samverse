@@ -21,7 +21,9 @@ const generalLimiter = rateLimit({
   limit: 300,
   standardHeaders: "draft-7",
   legacyHeaders: false,
-  skip: (req) => ["GET", "HEAD", "OPTIONS"].includes(req.method),
+  skip: (req) =>
+    process.env.NODE_ENV === "test" ||
+    ["GET", "HEAD", "OPTIONS"].includes(req.method),
   message: {
     success: false,
     message: "Too many requests. Wait a few minutes and try again.",

@@ -712,3 +712,17 @@ Plan agreed with the owner, nothing built or installed. Resume only when asked.
 - CD deferred: no host yet. When it happens, serve the SPA from Express on one
   origin, or use subdomains of one domain. Split sites break the refresh cookie.
 - Order when resumed: Vitest setup and tests, then Playwright, then CI.
+
+## 27. Follow-up audit - 14 Dec 2026
+
+Second pass over the repo: 18 findings. Fixed in `c1ec083` (1-4, 15) and
+`ba8af16` (5-14, 16-18). Report section: `docs/AUDIT-2026-12-12.md`.
+
+- [x] Backend test script now sets `NODE_ENV=test` (`tests/test.env`); the
+      general write limiter skips that environment, so the growing suite cannot
+      hit 429.
+- [ ] A guest-cart line rejected during login merge is reported with its reason
+      but not restored; an out-of-stock item cannot be kept in the cart.
+- [ ] No regression tests for findings 6, 8, 11 and 12; they have smoke or
+      inspection coverage only.
+- [ ] Frontend tests and CI stay parked in section 26.
