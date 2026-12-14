@@ -291,7 +291,16 @@ const updateProduct = async (id, body, files) => {
   const fresh = await Product.findById(product._id);
   await variantService.attach(fresh, false);
 
-  await Promise.all(removed.map((publicId) => imageStore.remove(publicId).catch(() => {})));
+  // A variant still shows a copy of any product image it was created with;
+  // deleting the file would break that variant wherever it appears.
+  const stillUsed = await Variant.distinct("images.publicId", {
+    "images.publicId": { $in: removed },
+  });
+  await Promise.all(
+    removed
+      .filter((publicId) => !stillUsed.includes(publicId))
+      .map((publicId) => imageStore.remove(publicId).catch(() => {})),
+  );
   return productView(fresh);
 };
 

@@ -20,13 +20,9 @@ const userSchema = new mongoose.Schema(
     providerId: { type: String, default: null },
     role: { type: String, enum: ["user", "admin"], default: "user" },
     isBlocked: { type: Boolean, default: false },
-    walletBalance: { type: Number, default: 0 },
-    referralCode: { type: String, unique: true, sparse: true },
-    referredBy: { type: String, default: null },
     avatar: { url: String, publicId: String },
     wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
     emailVerified: { type: Boolean, default: false },
-    pendingEmail: { type: String, default: null },
   },
   { timestamps: true },
 );

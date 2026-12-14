@@ -128,6 +128,7 @@ export default function EditProfile() {
             profile={profile}
             active="edit"
             onSignOut={() => {
+              api.post("/user/auth/logout").catch(() => {});
               clearAuth();
               navigate("/");
             }}

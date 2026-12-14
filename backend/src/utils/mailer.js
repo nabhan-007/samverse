@@ -16,6 +16,12 @@ const getTransporter = () => {
 
 const sendOtpMail = async (to, code, purpose = "signup") => {
   if (!process.env.SMTP_HOST) {
+    // A deploy without SMTP must fail loudly: printing the code would put a
+    // working login code into the server log.
+    if (process.env.NODE_ENV === "production")
+      throw Object.assign(new Error("SMTP is not configured, so codes cannot be sent"), {
+        status: 500,
+      });
     console.log(`[mail:dev] OTP for ${to} is ${code}`);
     return null;
   }

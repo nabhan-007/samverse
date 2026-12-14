@@ -109,6 +109,9 @@ export default function Profile() {
   };
 
   const signOut = () => {
+    // Best effort, like the header: end the server session and its cookie,
+    // then clear the local session either way.
+    api.post("/user/auth/logout").catch(() => {});
     clearAuth();
     navigate("/");
   };

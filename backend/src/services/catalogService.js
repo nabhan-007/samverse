@@ -98,41 +98,74 @@ const facetFilter = (q, skip = "") => {
   return filter;
 };
 
-const tally = (docs, pick) => {
-  const counts = new Map();
-  for (const doc of docs) {
-    const raw = pick(doc);
-    const values = Array.isArray(raw) ? raw : [raw];
-    for (const value of values) {
-      if (value === null || value === undefined || value === "") continue;
-      counts.set(value, (counts.get(value) || 0) + 1);
-    }
-  }
-  return [...counts.entries()]
-    .map(([value, count]) => ({ value, count }))
-    .sort((a, b) => (typeof a.value === "number" ? a.value - b.value : String(a.value).localeCompare(String(b.value))));
+// Facet counts are grouped inside MongoDB: the catalog may hold thousands of
+// products, so only the counts travel back, never the documents.
+const FACET_FIELD = {
+  displayType: "displayType",
+  refreshRate: "refreshRate",
+  ram: "ramGB",
+  storage: "storageGB",
+};
+
+const sortFacet = (rows) =>
+  rows.sort((a, b) =>
+    typeof a.value === "number"
+      ? a.value - b.value
+      : String(a.value).localeCompare(String(b.value)),
+  );
+
+const facetCounts = async (base, q, key, { array = false } = {}) => {
+  const pipeline = [{ $match: { ...base, ...facetFilter(q, key) } }];
+  if (array) pipeline.push({ $unwind: `$specs.${FACET_FIELD[key]}` });
+  pipeline.push(
+    { $group: { _id: `$specs.${FACET_FIELD[key]}`, count: { $sum: 1 } } },
+    { $match: { _id: { $nin: [null, ""] } } },
+  );
+  const rows = await Product.aggregate(pipeline);
+  return sortFacet(rows.map((row) => ({ value: row._id, count: row.count })));
+};
+
+const specialCounts = async (base, q) => {
+  const rows = await Product.aggregate([
+    { $match: { ...base, ...facetFilter(q, "special") } },
+    { $unwind: "$specs.specialFeatures" },
+    { $group: { _id: "$specs.specialFeatures", count: { $sum: 1 } } },
+    { $match: { _id: { $nin: [null, ""] } } },
+    { $sort: { _id: 1 } },
+    { $limit: 12 },
+  ]);
+  return rows.map((row) => ({ value: row._id, count: row.count }));
+};
+
+const connectivityCounts = async (base, q) => {
+  const flags = Object.entries(connectivityMatch).map(([value, field]) => ({
+    value,
+    path: `$${Object.keys(field)[0]}`,
+  }));
+  const group = { _id: null };
+  flags.forEach((flag, index) => {
+    group[`f${index}`] = { $sum: { $cond: [flag.path, 1, 0] } };
+  });
+  const [row] = await Product.aggregate([
+    { $match: { ...base, ...facetFilter(q, "connectivity") } },
+    { $group: group },
+  ]);
+  if (!row) return [];
+  return flags
+    .map((flag, index) => ({ value: flag.value, count: row[`f${index}`] }))
+    .filter((entry) => entry.count > 0);
 };
 
 const buildFacets = async (base, q) => {
-  const keys = ["displayType", "refreshRate", "ram", "storage", "connectivity", "special"];
-  const entries = await Promise.all(keys.map(async (key) => {
-    const docs = await Product.find({ ...base, ...facetFilter(q, key) }).select("specs");
-    if (key === "connectivity") return [key, Object.keys(connectivityMatch).map((value) => ({
-      value,
-      count: docs.filter((d) => {
-        const field = connectivityMatch[value];
-        const name = Object.keys(field)[0];
-        return d.specs?.[name.split(".")[1]] === true;
-      }).length,
-    })).filter((x) => x.count > 0)];
-    if (key === "special") {
-      const all = tally(docs, (d) => d.specs?.specialFeatures || []);
-      return [key, all.slice(0, 12)];
-    }
-    const field = { displayType: "displayType", refreshRate: "refreshRate", ram: "ramGB", storage: "storageGB" }[key];
-    return [key, tally(docs, (d) => d.specs?.[field] || [])];
-  }));
-  return Object.fromEntries(entries);
+  const [displayType, refreshRate, ram, storage, connectivity, special] = await Promise.all([
+    facetCounts(base, q, "displayType"),
+    facetCounts(base, q, "refreshRate"),
+    facetCounts(base, q, "ram", { array: true }),
+    facetCounts(base, q, "storage", { array: true }),
+    connectivityCounts(base, q),
+    specialCounts(base, q),
+  ]);
+  return { displayType, refreshRate, ram, storage, connectivity, special };
 };
 
 const listProducts = async (query = {}) => {

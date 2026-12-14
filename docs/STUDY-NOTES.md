@@ -105,7 +105,7 @@ the code is sent, so the plain password never touches the database or the mail.
   password` so the response cannot be used to discover registered emails.
 - Blocked account → `403 Account blocked. Contact support.`
 - Success → `{ token, user:{ id, name, email, role } }`.
-- JWT payload is `{ id, role }`, signed with `JWT_SECRET`, expires in **7 days**.
+- JWT payload is `{ id, role }`, signed with `JWT_SECRET`, expires in **15 minutes**.
 
 ### 4.3 Forgot password
 
@@ -203,8 +203,8 @@ the code is sent, so the plain password never touches the database or the mail.
 | Question | Answer |
 |---|---|
 | Why bcrypt, not SHA? | bcrypt is deliberately slow and salted per hash; SHA is fast and unsalted. Cost 10 here. |
-| Where is the token stored? | The 15-minute access token is in `localStorage`, sent as `Bearer`. The 30-day refresh token is in an **httpOnly SameSite=Lax cookie**, so page scripts never see it; rotation with reuse detection revokes every session if a rotated cookie is replayed. |
-| Why is the blocked check inside `protect`? | A blocked user must lose access **immediately**, even with a token still valid for 7 days. So `protect` re-reads the user and returns 403 if `isBlocked`. |
+| Where is the token stored? | The 15-minute access token lives only in memory and is renewed from the 30-day refresh token in an **httpOnly SameSite=Lax cookie**, so page scripts never see it; rotation with reuse detection revokes every session if a rotated cookie is replayed. |
+| Why is the blocked check inside `protect`? | A blocked user must lose access **immediately**, even with a token still valid for 15 minutes. So `protect` re-reads the user and returns 403 if `isBlocked`. |
 | Why does `adminOnly` exist separately? | Authentication ≠ authorisation. `protect` says who you are; `adminOnly` says you may touch `/admin`. |
 | Where does the admin change email/password? | Nowhere - there is no self-service page. Edit `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `backend/.env` and run `npm run seed:admin`; it demotes every other admin, so the old login loses access. |
 | Can an admin edit a user? | Yes — `/admin/users/:id`. `PATCH` accepts **name and phone only**, using the same validator and phone normaliser as the shopper profile. Email stays user-owned because it needs the OTP proof. |
@@ -263,10 +263,9 @@ There are three pages at 10 per page. If the filler rows are ever deleted,
    E10: cart icon, wider search, Facebook button, gradient hero, invented mobile
    layout, screens Figma never had, and the profile blocks that M16 scope
    excludes.
-10. **What is not finished?** No IP rate limit on `login`/`resendotp`/`forgotpassword`,
-    addresses are not wired into checkout because orders are out of scope, there is
-    no automated test suite, and auth still uses one 7-day JWT — the refresh-token
-    design is written down and is the next change, not part of this build.
+10. **What is not finished?** No CI pipeline and no frontend tests; the backend
+    suite covers auth and the money paths. Cart, checkout, orders, catalog and
+    coupons were added after M16 as a practice build.
 
 ---
 

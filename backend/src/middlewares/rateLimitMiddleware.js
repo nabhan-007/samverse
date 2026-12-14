@@ -13,4 +13,19 @@ const authLimiter = rateLimit({
   },
 });
 
-module.exports = { authLimiter };
+// Broad bucket for cart, checkout and the other write routes: an anonymous
+// script can otherwise create guest carts, and checkout can be spammed, with
+// no limit. Safe methods pass, so normal browsing is never throttled.
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: (req) => ["GET", "HEAD", "OPTIONS"].includes(req.method),
+  message: {
+    success: false,
+    message: "Too many requests. Wait a few minutes and try again.",
+  },
+});
+
+module.exports = { authLimiter, generalLimiter };

@@ -102,7 +102,8 @@ const revokeAll = async (userId) => {
 };
 
 // The device that changed the password keeps its session; every other live
-// refresh token ends.
+// refresh token ends. With no caller cookie there is nothing to keep, so every
+// session ends.
 const revokeAllExcept = async (userId, raw) => {
   const filter = { user: userId };
   if (raw) filter.tokenHash = { $ne: hashToken(raw) };

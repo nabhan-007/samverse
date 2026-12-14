@@ -206,8 +206,6 @@ Three collections. Every relationship is explicit.
 | `isBlocked` | Boolean | re-read on **every** request by `authMiddleware` |
 | `avatar` | `{ url, publicId }` | `url` is served; `publicId` is the filename used to delete the old file |
 | `emailVerified` | Boolean | true after OTP signup or SSO |
-| `pendingEmail` | String | unused; the email-change flow keys off the OTP payload |
-| `walletBalance`, `referralCode`, `referredBy` | - | carried over from the module-12 schema plan, not exposed by any M16 screen |
 
 `mustChangePassword` was removed on 2 Dec 2026. It was never set, never read,
 and the account page that could have satisfied it no longer exists. It returns

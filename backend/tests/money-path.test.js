@@ -305,6 +305,21 @@ test("login merge moves the guest cart into the user cart and deletes the guest 
   assert.deepEqual(refreshedUser.wishlist.map(String), []);
 });
 
+test("a guest cart item that cannot be added is reported instead of vanishing", async () => {
+  const { token, product } = await makeScenario({ stock: 0 });
+
+  const merged = await request("/user/cart/merge", {
+    method: "POST",
+    token,
+    body: { items: [{ product: product._id, quantity: 1 }] },
+  });
+
+  assert.equal(merged.status, 200, JSON.stringify(merged.json));
+  assert.equal(merged.json.data.skipped.length, 1);
+  assert.equal(String(merged.json.data.skipped[0].productId), String(product._id));
+  assert.match(merged.json.data.skipped[0].reason, /out of stock/i);
+});
+
 test("coupon quote applies valid discounts and rejects expired, scoped, stacked, and exhausted codes", async () => {
   const { user, token, product, secondProduct, address } = await makeScenario({ price: 1000, stock: 5 });
   await addToUserCart(token, product._id, 2);
@@ -372,6 +387,37 @@ test("a state-restricted coupon reads the delivery address state, not the profil
   response = await quote(token, [tamilNaduOnly.code], address._id);
   assert.equal(response.json.data.discounts.length, 0);
   assert.match(response.json.data.rejected[0].reason, /delivery state/i);
+});
+
+test("more than five coupon codes are refused before any lookup", async () => {
+  const { token } = await makeScenario();
+
+  const response = await quote(
+    token,
+    ["A", "B", "C", "D", "E", "F"],
+    undefined,
+  );
+  assert.equal(response.status, 400);
+  assert.match(response.json.message, /up to 5 coupons/i);
+});
+
+test("applicable coupons checks every code against one prepared cart", async () => {
+  const { user, token, product, address } = await makeScenario({ price: 1000, stock: 5 });
+  await addToUserCart(token, product._id, 1);
+  const open = await makeCoupon({ value: 100 });
+  const spent = await makeCoupon({ value: 50, maxUsesPerUser: 1, stackGroup: "payment" });
+  await CouponUse.create({ coupon: spent._id, user: user._id, orderRef: "SV-TEST" });
+
+  const response = await request("/user/coupons/applicable", {
+    method: "POST",
+    token,
+    body: { addressId: address._id },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  assert.ok(response.json.data.applicable.some((coupon) => coupon.code === open.code));
+  const blocked = response.json.data.ineligible.find((coupon) => coupon.code === spent.code);
+  assert.ok(blocked, "an exhausted per-user coupon must not be applicable");
+  assert.match(blocked.reason, /already used/i);
 });
 
 test("successful checkout decrements stock, records one coupon use, and clears the cart", async () => {

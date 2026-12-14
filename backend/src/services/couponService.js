@@ -49,6 +49,8 @@ const liveCouponView = (coupon) => ({
   minCartValue: coupon.minCartValue,
   expiresAt: coupon.expiresAt,
   scope: coupon.scope,
+  categoryIds: coupon.categoryIds,
+  productIds: coupon.productIds,
 });
 
 const liveFilter = () => ({
@@ -165,6 +167,7 @@ const cartLines = async (userId) => {
       );
       const label = variant ? variantService.labelOf(variant) : "";
       return {
+        id: line._id,
         productId: line.product._id,
         variantId: variant?._id || null,
         variantLabel: label,
@@ -183,7 +186,7 @@ const cartLines = async (userId) => {
   return { cart, lines, subtotal: lines.reduce((sum, line) => sum + line.lineTotal, 0) };
 };
 
-const checkCoupon = async (coupon, { subtotal, lines, address, userId, groups }) => {
+const checkCoupon = async (coupon, { subtotal, lines, address, groups, used = 0 }) => {
   const now = new Date();
   if (!coupon.isActive) throw new Error(`${coupon.code} is not active`);
   if (coupon.expiresAt && coupon.expiresAt < now) throw new Error(`${coupon.code} has expired`);
@@ -191,11 +194,8 @@ const checkCoupon = async (coupon, { subtotal, lines, address, userId, groups })
     throw new Error(`${coupon.code} needs a minimum cart of ₹${coupon.minCartValue}`);
   if (coupon.maxUses !== null && coupon.usedCount >= coupon.maxUses)
     throw new Error(`${coupon.code} has reached its usage limit`);
-  if (coupon.maxUsesPerUser !== null) {
-    const used = await CouponUse.countDocuments({ coupon: coupon._id, user: userId });
-    if (used >= coupon.maxUsesPerUser)
-      throw new Error(`You have already used ${coupon.code}`);
-  }
+  if (coupon.maxUsesPerUser !== null && used >= coupon.maxUsesPerUser)
+    throw new Error(`You have already used ${coupon.code}`);
   if (coupon.stackGroup && groups.has(coupon.stackGroup))
     throw new Error(`Only one ${coupon.stackGroup} coupon can be applied`);
 
@@ -228,24 +228,56 @@ const checkCoupon = async (coupon, { subtotal, lines, address, userId, groups })
   };
 };
 
-const quote = async (userId, { addressId, codes = [] } = {}) => {
+const MAX_CODES = 5;
+
+// Every coupon in one request checks against the same cart, address and
+// per-user usage, so those load once instead of once per code.
+const prepare = async (userId, { addressId } = {}) => {
   const { lines, subtotal } = await cartLines(userId);
   const address = addressId
     ? await Address.findOne({ _id: addressId, userId })
     : await Address.findOne({ userId, isDefault: true }) || (await Address.findOne({ userId }).sort({ createdAt: -1 }));
   if (!address) fail("Add a delivery address before applying coupons", 400);
+  return { lines, subtotal, address };
+};
+
+const usedCounts = async (userId, couponIds) => {
+  if (!couponIds.length) return new Map();
+  const rows = await CouponUse.aggregate([
+    { $match: { user: new mongoose.Types.ObjectId(userId), coupon: { $in: couponIds } } },
+    { $group: { _id: "$coupon", count: { $sum: 1 } } },
+  ]);
+  return new Map(rows.map((row) => [String(row._id), row.count]));
+};
+
+const quote = async (userId, { addressId, codes = [] } = {}) => {
+  const wanted = [...new Set((codes || []).map((c) => String(c).trim().toUpperCase()).filter(Boolean))];
+  if (wanted.length > MAX_CODES) fail(`You can apply up to ${MAX_CODES} coupons`, 400);
+
+  const { lines, subtotal, address } = await prepare(userId, { addressId });
+  const coupons = await Coupon.find({ code: { $in: wanted } });
+  const byCode = new Map(coupons.map((coupon) => [coupon.code, coupon]));
+  const used = await usedCounts(userId, coupons.map((coupon) => coupon._id));
 
   const groups = new Set();
   const applied = [];
   const rejected = [];
-  for (const raw of [...new Set((codes || []).map((c) => String(c).trim().toUpperCase()).filter(Boolean))]) {
-    const coupon = await Coupon.findOne({ code: raw });
+  for (const raw of wanted) {
+    const coupon = byCode.get(raw);
     if (!coupon) {
       rejected.push({ code: raw, reason: "Unknown code" });
       continue;
     }
     try {
-      applied.push(await checkCoupon(coupon, { subtotal, lines, address, userId, groups }));
+      applied.push(
+        await checkCoupon(coupon, {
+          subtotal,
+          lines,
+          address,
+          groups,
+          used: used.get(String(coupon._id)) || 0,
+        }),
+      );
     } catch (err) {
       rejected.push({ code: raw, reason: err.message });
     }
@@ -282,13 +314,15 @@ const checkout = async (userId, body) => {
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
-      // Claiming the cart first makes a double submit fail here instead of
-      // placing two orders and taking the stock twice.
+      // Claim only the quoted lines: a double submit finds nothing left to
+      // pull and fails here, while a line added in another tab after the quote
+      // stays in the cart instead of vanishing.
+      const lineIds = result.items.map((line) => line.id);
       const clearedCart = await Cart.findOneAndUpdate(
-        { user: userId, "items.0": { $exists: true } },
+        { user: userId, "items._id": { $in: lineIds } },
         {
+          $pull: { items: { _id: { $in: lineIds } } },
           $set: {
-            items: [],
             couponCodes: (body.codes || []).map((code) => String(code).trim().toUpperCase()),
             addressId: body.addressId || null,
           },
@@ -376,6 +410,8 @@ const checkout = async (userId, body) => {
 
 const listApplicable = async (userId, { addressId } = {}) => {
   const coupons = await Coupon.find(liveFilter()).sort({ createdAt: -1 }).limit(50);
+  const { lines, subtotal, address } = await prepare(userId, { addressId });
+  const used = await usedCounts(userId, coupons.map((coupon) => coupon._id));
   const applicable = [];
   const ineligible = [];
   for (const coupon of coupons) {
@@ -390,10 +426,18 @@ const listApplicable = async (userId, { addressId } = {}) => {
       scope: coupon.scope,
       stackGroup: coupon.stackGroup,
     };
-    const result = await quote(userId, { addressId, codes: [coupon.code] });
-    const applied = result.discounts.find((d) => d.code === coupon.code);
-    if (applied) applicable.push({ ...entry, discount: applied.discount });
-    else ineligible.push({ ...entry, reason: result.rejected.find((r) => r.code === coupon.code)?.reason || "Not applicable" });
+    try {
+      const checked = await checkCoupon(coupon, {
+        subtotal,
+        lines,
+        address,
+        groups: new Set(),
+        used: used.get(String(coupon._id)) || 0,
+      });
+      applicable.push({ ...entry, discount: checked.discount });
+    } catch (err) {
+      ineligible.push({ ...entry, reason: err.message });
+    }
   }
   applicable.sort((a, b) => b.discount - a.discount);
   return { applicable, ineligible };

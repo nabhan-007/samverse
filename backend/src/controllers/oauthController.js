@@ -20,6 +20,7 @@ const start = (provider) => (req, res) => {
   res.cookie(STATE_COOKIE, state, {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     maxAge: 20 * 60 * 1000,
   });
   res.redirect(url);

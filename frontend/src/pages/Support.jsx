@@ -20,7 +20,7 @@ const FAQS = [
   },
   {
     q: "Can I review a product?",
-    a: "Yes, after signing in. You can review each product once, and your review appears right away. Our team can remove a review if it is abusive.",
+    a: "Yes, after signing in. You can review each product once, and your review appears right away.",
   },
 ];
 

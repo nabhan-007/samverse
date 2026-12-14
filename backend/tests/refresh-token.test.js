@@ -289,6 +289,20 @@ test("admin sessions use their own cookie and scope", async () => {
   assert.ok(cookieNamed(adminRotated, "adminRefresh"));
 });
 
+test("a non-admin login on the admin page leaves no session behind", async () => {
+  const before = await RefreshToken.countDocuments({ user: userId });
+
+  const res = await request("/admin/auth/login", {
+    method: "POST",
+    body: { email, password },
+  });
+  assert.equal(res.status, 403, JSON.stringify(res.json));
+
+  // authService.login stores a refresh row before the role check; the 403
+  // path must revoke it instead of leaving a live row for 30 days.
+  assert.equal(await RefreshToken.countDocuments({ user: userId }), before);
+});
+
 test("an OAuth one-time code is exchanged for a session", async () => {
   const raw = `oauth-${Date.now().toString(36)}`;
   await OauthCode.create({
@@ -354,31 +368,34 @@ test("changing the password ends every other session", async () => {
   const mine = await login();
   const other = await login();
 
-  const changed = await request("/user/change-password", {
-    method: "PUT",
-    token: mine.token,
-    cookie: mine.cookie,
-    body: { currentPassword: password, password: "ChangedTest1", confirmPassword: "ChangedTest1" },
-  });
-  assert.equal(changed.status, 200, JSON.stringify(changed.json));
+  try {
+    const changed = await request("/user/change-password", {
+      method: "PUT",
+      token: mine.token,
+      cookie: mine.cookie,
+      body: { currentPassword: password, password: "ChangedTest1", confirmPassword: "ChangedTest1" },
+    });
+    assert.equal(changed.status, 200, JSON.stringify(changed.json));
 
-  const mineAlive = await request("/user/auth/refresh", {
-    method: "POST",
-    body: {},
-    cookie: mine.cookie,
-  });
-  assert.equal(mineAlive.status, 200, "the device that changed the password stays signed in");
+    const mineAlive = await request("/user/auth/refresh", {
+      method: "POST",
+      body: {},
+      cookie: mine.cookie,
+    });
+    assert.equal(mineAlive.status, 200, "the device that changed the password stays signed in");
 
-  const otherDead = await request("/user/auth/refresh", {
-    method: "POST",
-    body: {},
-    cookie: other.cookie,
-  });
-  assert.equal(otherDead.status, 401, "every other device must be signed out");
-
-  // Later tests sign in with the original fixture password.
-  await User.updateOne(
-    { _id: userId },
-    { $set: { passwordHash: await bcrypt.hash(password, 10) } },
-  );
+    const otherDead = await request("/user/auth/refresh", {
+      method: "POST",
+      body: {},
+      cookie: other.cookie,
+    });
+    assert.equal(otherDead.status, 401, "every other device must be signed out");
+  } finally {
+    // Later tests sign in with the original fixture password, even when an
+    // assertion above fails.
+    await User.updateOne(
+      { _id: userId },
+      { $set: { passwordHash: await bcrypt.hash(password, 10) } },
+    );
+  }
 });

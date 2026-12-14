@@ -42,8 +42,13 @@ export const mergeGuestCart = async () => {
   if (items.length === 0) return null;
   try {
     const { data } = await api.post("/user/cart/merge", { items, sessionId });
+    const merged = data.data;
     clearGuestCart();
-    return data.data;
+    // The server reports items it could not add; say so instead of letting
+    // them disappear without a word.
+    if (merged?.skipped?.length)
+      toast(`${merged.skipped.length} guest cart item(s) could not be added. ${merged.skipped[0].reason}`);
+    return merged;
   } catch {
     // The items stay in localStorage; say so rather than showing an empty cart
     // with no explanation.

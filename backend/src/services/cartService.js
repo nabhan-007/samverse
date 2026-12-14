@@ -196,17 +196,20 @@ const clearCart = async (userId) => {
 
 const mergeGuestCart = async (userId, items = [], sessionId) => {
   if (!Array.isArray(items)) return getCart(userId);
+  const skipped = [];
   for (const item of items.slice(0, 20)) {
     const id = item?.product || item?.productId || item?._id;
     if (!/^[0-9a-fA-F]{24}$/.test(String(id))) continue;
     try {
       await addToCart(userId, id, Number(item.quantity) || 1, undefined, item.variantId);
-    } catch {
-      // an unavailable product simply does not come across
+    } catch (err) {
+      // Carry the reason back so the shopper learns which item did not come
+      // across instead of watching it vanish.
+      skipped.push({ productId: String(id), reason: err.message || "Not available" });
     }
   }
   if (sessionId) await Cart.deleteOne({ sessionId: String(sessionId) });
-  return getCart(userId);
+  return { ...(await getCart(userId)), skipped };
 };
 
 const getWishlist = async (userId) => {

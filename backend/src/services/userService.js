@@ -107,7 +107,6 @@ const confirmEmailChange = async (userId, { email, code }) => {
 
   user.email = email;
   user.emailVerified = true;
-  user.pendingEmail = null;
   await user.save();
 
   return publicUser(user);
