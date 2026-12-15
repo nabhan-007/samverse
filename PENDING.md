@@ -723,6 +723,7 @@ Second pass over the repo: 18 findings. Fixed in `c1ec083` (1-4, 15) and
       hit 429.
 - [ ] A guest-cart line rejected during login merge is reported with its reason
       but not restored; an out-of-stock item cannot be kept in the cart.
-- [ ] No regression tests for findings 6, 8, 11 and 12; they have smoke or
-      inspection coverage only.
+- [ ] No regression tests for findings 6, 8 and 12; they have smoke or
+      inspection coverage only. Finding 11 is covered by `c5b490c` (see
+      `docs/AUDIT-2026-12-12.md`).
 - [ ] Frontend tests and CI stay parked in section 26.
