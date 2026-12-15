@@ -1,4 +1,6 @@
-require("dotenv").config();
+// Tests pass their own values with --env-file; loading backend/.env there would
+// pull real SMTP, R2 and admin credentials into a disposable run.
+if (process.env.NODE_ENV !== "test") require("dotenv").config();
 const mongoose = require("mongoose");
 const app = require("./app");
 const connectDB = require("./config/db");

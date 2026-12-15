@@ -723,9 +723,14 @@ Report and fix list: `docs/AUDIT-2026-12-12.md`.
       replica set, `npm ci` at root plus backend and frontend, Chromium install,
       `npm run e2e`, and the HTML report plus traces uploaded on failure.
       First CI run green 15 Dec: 5/5 in 13 s (run `49478988117`).
-- [ ] CD deferred: no host yet. When it happens, serve the SPA from Express on
-      one origin, or use subdomains of one domain. Split sites break the refresh
-      cookie.
+- [x] 15 Dec: closure review passed (no P0-P2 open). Two P3 fixes: the e2e API
+      and seed skip dotenv under `NODE_ENV=test`, so `backend/.env` (real SMTP,
+      R2, admin, Atlas URI) never leaks into a disposable run; `e2e/helpers.js`
+      reads credentials from `backend/tests/e2e.env` instead of repeating them.
+- [ ] CD: proposal in `docs/CD-PROPOSAL.md` (15 Dec) - host options and rough
+      cost, single-origin layout, env vars and steps. Nothing deployed; owner
+      picks the host first. Serve the SPA from Express on one origin; split
+      sites break the refresh cookie.
 - Order: CD next.
 
 ## 27. Follow-up audit - 14 Dec 2026

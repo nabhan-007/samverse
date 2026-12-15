@@ -1,11 +1,23 @@
+import { readFileSync } from "node:fs";
 import { expect } from "@playwright/test";
 
-// Credentials live in backend/tests/e2e.env, which the seed reads. The same
-// values are repeated here on purpose: roles must match per test.
+// backend/tests/e2e.env is the single source for the seeded credentials: the
+// seed reads it through --env-file and this reads the same file.
+const env = Object.fromEntries(
+  readFileSync(new URL("../backend/tests/e2e.env", import.meta.url), "utf8")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("#") && line.includes("="))
+    .map((line) => {
+      const at = line.indexOf("=");
+      return [line.slice(0, at), line.slice(at + 1)];
+    }),
+);
+
 export const USERS = {
-  shopper: { email: "e2e.shopper@samverse.test", password: "E2eShopper123" },
-  buyer: { email: "e2e.buyer@samverse.test", password: "E2eBuyer123" },
-  admin: { email: "e2e.admin@samverse.test", password: "E2eAdmin123" },
+  shopper: { email: env.E2E_USER_EMAIL, password: env.E2E_USER_PASSWORD },
+  buyer: { email: env.E2E_BUYER_EMAIL, password: env.E2E_BUYER_PASSWORD },
+  admin: { email: env.E2E_ADMIN_EMAIL, password: env.E2E_ADMIN_PASSWORD },
 };
 
 export const signIn = async (page, email, password) => {

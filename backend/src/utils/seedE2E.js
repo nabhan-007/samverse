@@ -1,4 +1,6 @@
-require("dotenv").config();
+// Playwright passes tests/e2e.env with --env-file; loading backend/.env here
+// would pull the real database and credentials into a disposable run.
+if (process.env.NODE_ENV !== "test") require("dotenv").config();
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const User = require("../models/userModel");
