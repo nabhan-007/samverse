@@ -752,7 +752,7 @@ Second pass over the repo: 18 findings. Fixed in `c1ec083` (1-4, 15) and
 - [x] Regression tests: 6 (facets) and 8 (local uploads) in
       `backend/tests/catalog.test.js` and `backend/tests/uploads.test.js`,
       11 in `money-path.test.js`. Finding 12's API payload (coupon scope and
-      targets) is pinned in `catalog.test.js`; the product page's own filter has
-      no test until the parked frontend work resumes. Suite is 94/94.
+      targets) is pinned in `catalog.test.js`; the product page's own
+      `applicableOffers` filter test is still missing. Suite is 94/94.
 - [ ] CD remains open in section 26; browser e2e is done (15 Dec, 5 flows) and
       the frontend unit and component tests are done (15 Dec, 37 tests).

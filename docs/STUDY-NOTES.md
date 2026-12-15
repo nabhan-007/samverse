@@ -263,9 +263,11 @@ There are three pages at 10 per page. If the filler rows are ever deleted,
    E10: cart icon, wider search, Facebook button, gradient hero, invented mobile
    layout, screens Figma never had, and the profile blocks that M16 scope
    excludes.
-10. **What is not finished?** No CI pipeline and no frontend tests; the backend
-    suite covers auth and the money paths. Cart, checkout, orders, catalog and
-    coupons were added after M16 as a practice build.
+10. **What is not finished?** CI is in place and green: 94 backend tests, 37
+    Vitest frontend tests and a Playwright e2e suite (5 flows) in GitHub
+    Actions. The ProductDetail `applicableOffers` filter test is still missing.
+    Cart, checkout, orders, catalog and coupons were added after M16 as a
+    practice build.
 
 ---
 
@@ -274,7 +276,7 @@ There are three pages at 10 per page. If the filler rows are ever deleted,
 | Thing | Value |
 |---|---|
 | OTP length / TTL / attempts | 6 digits / 120s / 5 |
-| JWT lifetime | 7 days |
+| JWT lifetime | access token 15 minutes; refresh token 30 days |
 | bcrypt cost | 10 |
 | Password rule | 8+ chars, upper, lower, digit |
 | Phone rule | 10 digits starting 6-9, with or without `+91`; stored as `+91XXXXXXXXXX` |
