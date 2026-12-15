@@ -109,6 +109,19 @@ cd frontend
 npm test
 ```
 
+Browser e2e uses Playwright (Chromium only). Playwright starts its own API on
+`:5100` and previews the built frontend on `:4173` behind the same `/api` proxy
+production uses, so cookies stay same-origin and a dev server on `:5000` or
+`:5173` is left alone. The run seeds a disposable `samverse_e2e` database on the
+same local replica set; the seed refuses any database whose name does not end in
+`_e2e`. One-time setup, then run from the repo root:
+
+```powershell
+npm install
+npx playwright install chromium
+npm run e2e
+```
+
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`) whose
 password comes from `DEMO_PASSWORD` in the environment. They are filler
 accounts, not demo logins. The script refuses to run without that variable.

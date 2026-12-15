@@ -704,21 +704,28 @@ Report and fix list: `docs/AUDIT-2026-12-12.md`.
       `api/auth.js` (no token in localStorage) and `ProductCard`. Config is the
       `test` block in `vite.config.js` plus `src/test/setup.js`. Lint and build
       stay clean. No coverage threshold.
-- [ ] Browser e2e: Playwright 1.66, Chromium only. Five flows: guest browse and
-      cart, sign-in plus hard reload, coupon apply, COD checkout, admin order view.
-- [ ] E2E data: dedicated Atlas database `samverse_e2e`. The seed aborts unless
-      the database name ends in `_e2e`, and seed plus teardown touch only that
-      database.
+- [x] 15 Dec: Browser e2e: Playwright 1.66, Chromium only. Four spec files, five
+      flows: guest browse and cart, sign-in plus hard reload, coupon apply, COD
+      checkout, admin order view. Root `npm run e2e`. Ten consecutive clean
+      local runs (18-22 s each) before it joined CI.
+- [x] E2E data: local replica-set database `samverse_e2e`, not Atlas. The seed
+      aborts unless the database name ends in `_e2e`, and seed plus teardown
+      touch only that database. The API runs on :5100 and the built SPA is
+      previewed on :4173 behind the same `/api` proxy production uses, so the
+      refresh cookie stays same-origin; dev servers on :5000/:5173 are never
+      reused.
 - [x] 15 Dec: GitHub Actions (`.github/workflows/ci.yml`) runs on push to `main`
       and on pull requests. Backend job starts `mongo:8.0` as a single-node
       replica set (`rs0`, waits for primary) and runs the 94 tests; frontend job
       runs lint, the 37 Vitest tests and the build. First run green: backend 24 s,
       frontend 18 s. Repo is public, so free.
-- [ ] E2E joins CI only after 10 clean local runs.
+- [x] 15 Dec: e2e job added to CI after the ten clean local runs: `mongo:8.0`
+      replica set, `npm ci` at root plus backend and frontend, Chromium install,
+      `npm run e2e`, and the HTML report plus traces uploaded on failure.
 - [ ] CD deferred: no host yet. When it happens, serve the SPA from Express on
       one origin, or use subdomains of one domain. Split sites break the refresh
       cookie.
-- Order: Playwright next.
+- Order: CD next.
 
 ## 27. Follow-up audit - 14 Dec 2026
 
@@ -741,5 +748,5 @@ Second pass over the repo: 18 findings. Fixed in `c1ec083` (1-4, 15) and
       11 in `money-path.test.js`. Finding 12's API payload (coupon scope and
       targets) is pinned in `catalog.test.js`; the product page's own filter has
       no test until the parked frontend work resumes. Suite is 94/94.
-- [ ] Browser e2e (Playwright), CI and CD remain open in section 26; frontend
-      unit and component tests are done (15 Dec, 37 tests).
+- [ ] CD remains open in section 26; browser e2e is done (15 Dec, 5 flows) and
+      the frontend unit and component tests are done (15 Dec, 37 tests).

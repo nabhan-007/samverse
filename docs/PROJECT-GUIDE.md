@@ -63,6 +63,12 @@ suite runs offline and leaves the Atlas data alone. That local server was
 converted from standalone on 15 Dec 2026 by adding `replication.replSetName:
 rs0` to `mongod.cfg`, restarting the service and running `rs.initiate()` once.
 
+Browser e2e follows the same rule: Playwright starts an API on `:5100` with a
+disposable `samverse_e2e` database on that local replica set (the seed refuses
+any name that does not end in `_e2e`) and previews the built SPA on `:4173`
+behind the `/api` proxy, so the run never points at Atlas and never reuses a
+dev server.
+
 Atlas rejects TLS from any IP that is not on its Network Access list, so after
 joining a new network run:
 
