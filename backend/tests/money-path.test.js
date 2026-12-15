@@ -306,7 +306,7 @@ test("login merge moves the guest cart into the user cart and deletes the guest 
   assert.deepEqual(refreshedUser.wishlist.map(String), []);
 });
 
-test("a guest cart item that cannot be added is reported instead of vanishing", async () => {
+test("a guest cart item that cannot be added is reported and kept as unavailable", async () => {
   const { token, product } = await makeScenario({ stock: 0 });
 
   const merged = await request("/user/cart/merge", {
@@ -319,6 +319,16 @@ test("a guest cart item that cannot be added is reported instead of vanishing", 
   assert.equal(merged.json.data.skipped.length, 1);
   assert.equal(String(merged.json.data.skipped[0].productId), String(product._id));
   assert.match(merged.json.data.skipped[0].reason, /out of stock/i);
+  assert.equal(merged.json.data.items.length, 1);
+  assert.equal(String(merged.json.data.items[0].productId), String(product._id));
+  assert.equal(merged.json.data.items[0].available, false);
+
+  const cart = await request("/user/cart", { token });
+  assert.equal(cart.json.data.count, 1);
+
+  const removed = await request(`/user/cart/${product._id}`, { method: "DELETE", token });
+  assert.equal(removed.status, 200, JSON.stringify(removed.json));
+  assert.equal(removed.json.data.count, 0);
 });
 
 test("coupon quote applies valid discounts and rejects expired, scoped, stacked, and exhausted codes", async () => {

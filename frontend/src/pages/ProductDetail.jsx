@@ -8,6 +8,7 @@ import Reviews from "../components/Reviews";
 import PageLoader from "../components/PageLoader";
 import NotAvailable from "./NotAvailable";
 import { rupees } from "../utils/money";
+import { applicableOffers as selectOffers } from "../utils/offers";
 
 const Stars = ({ value }) => (
   <span className="text-amber-500" aria-label={`${value} out of 5`}>
@@ -245,14 +246,7 @@ export default function ProductDetail() {
     },
   ].map((group) => ({ ...group, rows: group.rows.filter(([, value]) => value) })).filter((group) => group.rows.length > 0);
 
-  const applicableOffers = coupons
-    .filter(
-      (c) =>
-        c.scope === "all" ||
-        (c.scope === "product" && (c.productIds || []).map(String).includes(String(product._id))) ||
-        (c.scope === "category" && (c.categoryIds || []).map(String).includes(String(product.category))),
-    )
-    .slice(0, 3);
+  const applicableOffers = selectOffers(coupons, product);
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 py-8 md:px-8 xl:px-10">

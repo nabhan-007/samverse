@@ -263,11 +263,10 @@ There are three pages at 10 per page. If the filler rows are ever deleted,
    E10: cart icon, wider search, Facebook button, gradient hero, invented mobile
    layout, screens Figma never had, and the profile blocks that M16 scope
    excludes.
-10. **What is not finished?** CI is in place and green: 94 backend tests, 37
-    Vitest frontend tests and a Playwright e2e suite (5 flows) in GitHub
-    Actions. The ProductDetail `applicableOffers` filter test is still missing.
-    Cart, checkout, orders, catalog and coupons were added after M16 as a
-    practice build.
+10. **What is not finished?** CD: no host picked yet (`docs/CD-PROPOSAL.md`).
+    CI is in place and green: 94 backend tests, 40 Vitest frontend tests and a
+    Playwright e2e suite (5 flows) in GitHub Actions. Cart, checkout, orders,
+    catalog and coupons were added after M16 as a practice build.
 
 ---
 

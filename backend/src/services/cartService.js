@@ -1,6 +1,7 @@
 const Cart = require("../models/cartModel");
 const User = require("../models/userModel");
 const Product = require("../models/productModel");
+const Variant = require("../models/variantModel");
 const pricing = require("../utils/pricing");
 const variantService = require("./variantService");
 
@@ -194,6 +195,29 @@ const clearCart = async (userId) => {
   await Cart.findOneAndUpdate({ user: userId }, { $set: { items: [] } });
 };
 
+// A guest line that cannot be bought still belongs in the shopper's cart as an
+// unavailable line, so it is not lost when the guest cart is deleted.
+const restoreSkippedLine = async (userId, productId, quantity, variantId) => {
+  const product = await Product.findById(productId);
+  if (!product) return;
+  let variant = null;
+  if (variantId) {
+    if (!/^[0-9a-fA-F]{24}$/.test(String(variantId))) return;
+    variant = await Variant.findOne({ _id: String(variantId), product: product._id });
+    if (!variant) return;
+  } else {
+    variant = await variantService.resolve(product._id);
+  }
+  const cart = await ensureCart(userId);
+  if (cart.items.some((item) => sameLine(item, product._id, variant?._id || null))) return;
+  cart.items.push({
+    product: product._id,
+    variant: variant?._id || null,
+    quantity: Math.min(Math.max(Number(quantity) || 1, 1), MAX_QTY),
+  });
+  await cart.save();
+};
+
 const mergeGuestCart = async (userId, items = [], sessionId) => {
   if (!Array.isArray(items)) return getCart(userId);
   const skipped = [];
@@ -206,6 +230,7 @@ const mergeGuestCart = async (userId, items = [], sessionId) => {
       // Carry the reason back so the shopper learns which item did not come
       // across instead of watching it vanish.
       skipped.push({ productId: String(id), reason: err.message || "Not available" });
+      await restoreSkippedLine(userId, id, item.quantity, item.variantId);
     }
   }
   if (sessionId) await Cart.deleteOne({ sessionId: String(sessionId) });

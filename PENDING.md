@@ -699,11 +699,11 @@ Report and fix list: `docs/AUDIT-2026-12-12.md`.
 ## 26. Frontend tests and CI - started 15 Dec 2026
 
 - [x] 15 Dec: Vitest 5.1 + jsdom 31 + Testing Library installed. `npm test` in
-      `frontend/` runs 37 tests over `utils/money.js`, `date.js`, `phone.js`,
-      `orderStatus.js`, `guestCart.js`, `useDialog` (shared dialogs),
-      `api/auth.js` (no token in localStorage) and `ProductCard`. Config is the
-      `test` block in `vite.config.js` plus `src/test/setup.js`. Lint and build
-      stay clean. No coverage threshold.
+      `frontend/` runs 40 tests over `utils/money.js`, `date.js`, `phone.js`,
+      `orderStatus.js`, `guestCart.js`, `offers.js`, `useDialog` (shared
+      dialogs), `api/auth.js` (no token in localStorage) and `ProductCard`.
+      Config is the `test` block in `vite.config.js` plus `src/test/setup.js`.
+      Lint and build stay clean. No coverage threshold.
 - [x] 15 Dec: Browser e2e: Playwright 1.66, Chromium only. Four spec files, five
       flows: guest browse and cart, sign-in plus hard reload, coupon apply, COD
       checkout, admin order view. Root `npm run e2e`. Ten consecutive clean
@@ -717,7 +717,7 @@ Report and fix list: `docs/AUDIT-2026-12-12.md`.
 - [x] 15 Dec: GitHub Actions (`.github/workflows/ci.yml`) runs on push to `main`
       and on pull requests. Backend job starts `mongo:8.0` as a single-node
       replica set (`rs0`, waits for primary) and runs the 94 tests; frontend job
-      runs lint, the 37 Vitest tests and the build. First run green: backend 24 s,
+      runs lint, the 40 Vitest tests and the build. First run green: backend 24 s,
       frontend 18 s. Repo is public, so free.
 - [x] 15 Dec: e2e job added to CI after the ten clean local runs: `mongo:8.0`
       replica set, `npm ci` at root plus backend and frontend, Chromium install,
@@ -747,12 +747,14 @@ Second pass over the repo: 18 findings. Fixed in `c1ec083` (1-4, 15) and
       6 s instead of 66 s. Setup: `replication.replSetName: rs0` in `mongod.cfg`,
       service restart, `rs.initiate()` once. The one test that read a
       pre-existing category now creates its own.
-- [ ] A guest-cart line rejected during login merge is reported with its reason
-      but not restored; an out-of-stock item cannot be kept in the cart.
+- [x] 15 Dec: a guest-cart line rejected during login merge is now kept in the
+      user cart as an unavailable line instead of being dropped, and the shopper
+      can remove it. The reason still comes back in `skipped` for the toast.
 - [x] Regression tests: 6 (facets) and 8 (local uploads) in
       `backend/tests/catalog.test.js` and `backend/tests/uploads.test.js`,
       11 in `money-path.test.js`. Finding 12's API payload (coupon scope and
       targets) is pinned in `catalog.test.js`; the product page's own
-      `applicableOffers` filter test is still missing. Suite is 94/94.
+      `applicableOffers` filter is tested in `frontend/src/utils/offers.test.js`.
+      Backend suite 94/94, frontend 40/40.
 - [ ] CD remains open in section 26; browser e2e is done (15 Dec, 5 flows) and
-      the frontend unit and component tests are done (15 Dec, 37 tests).
+      the frontend unit and component tests are done (15 Dec, 40 tests).
