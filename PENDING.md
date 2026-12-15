@@ -731,7 +731,9 @@ Second pass over the repo: 18 findings. Fixed in `c1ec083` (1-4, 15) and
       pre-existing category now creates its own.
 - [ ] A guest-cart line rejected during login merge is reported with its reason
       but not restored; an out-of-stock item cannot be kept in the cart.
-- [ ] No regression tests for findings 6, 8 and 12; they have smoke or
-      inspection coverage only. Finding 11 is covered by `c5b490c` (see
-      `docs/AUDIT-2026-12-12.md`).
+- [x] Regression tests: 6 (facets) and 8 (local uploads) in
+      `backend/tests/catalog.test.js` and `backend/tests/uploads.test.js`,
+      11 in `money-path.test.js`. Finding 12's API payload (coupon scope and
+      targets) is pinned in `catalog.test.js`; the product page's own filter has
+      no test until the parked frontend work resumes. Suite is 94/94.
 - [ ] Frontend tests and CI stay parked in section 26.
