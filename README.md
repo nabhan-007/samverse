@@ -101,6 +101,14 @@ cd backend
 npm test
 ```
 
+Frontend unit and component tests use Vitest with jsdom and Testing Library. They
+mock the API layer, so no backend is needed:
+
+```powershell
+cd frontend
+npm test
+```
+
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`) whose
 password comes from `DEMO_PASSWORD` in the environment. They are filler
 accounts, not demo logins. The script refuses to run without that variable.
