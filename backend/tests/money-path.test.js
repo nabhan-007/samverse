@@ -566,8 +566,7 @@ test("insufficient stock at checkout fails before changing any product stock", a
 });
 
 test("admin product service stores guided spec fields and replaces them on update", async () => {
-  const category = await mongoose.connection.collection("categories").findOne({ status: "active" });
-  assert.ok(category, "an active category is needed for the specs test");
+  const category = await makeCategory();
   const n = nextSequence();
   const body = {
     name: `Specs Test Product ${n}`,

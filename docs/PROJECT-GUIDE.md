@@ -57,9 +57,14 @@ Browser
 
 ### Dev database
 
-Dev runs on Atlas, because transactions need a replica set and the local
-standalone cannot do them. Atlas rejects TLS from any IP that is not on its
-Network Access list, so after joining a new network run:
+Dev runs on Atlas. The tests do not: `backend/tests/test.env` points them at a
+local MongoDB single-node replica set (`rs0`, database `samverse_test`), so the
+suite runs offline and leaves the Atlas data alone. That local server was
+converted from standalone on 15 Dec 2026 by adding `replication.replSetName:
+rs0` to `mongod.cfg`, restarting the service and running `rs.initiate()` once.
+
+Atlas rejects TLS from any IP that is not on its Network Access list, so after
+joining a new network run:
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\atlas-allow-ip.ps1

@@ -88,8 +88,13 @@ users get one cart by user id; guests get a server cart keyed by an
 Checkout reserves stock conditionally and rolls back stock/coupon writes if a
 later write fails.
 
-Backend money-path tests use Node's built-in test runner against MongoDB and
-clean up their disposable fixtures:
+Backend money-path tests use Node's built-in test runner against a local
+MongoDB single-node replica set (`samverse_test`, set in `tests/test.env`) and
+clean up their disposable fixtures. The suite works offline and never touches
+the Atlas data. One-time setup on a new machine: start the MongoDB service,
+then run `rs.initiate()` once in `mongosh` (the server needs
+`replication.replSetName: rs0` in `mongod.cfg`; transactions need the replica
+set).
 
 ```powershell
 cd backend

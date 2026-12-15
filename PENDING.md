@@ -408,6 +408,8 @@ Done after the audit:
       cart, login merge, coupon quote rules, successful checkout side effects,
       simulated coupon-write failure, and insufficient-stock checkout. Run it
       with `cd backend && npm test`; fixtures are disposable and cleaned up.
+      15 Dec: the suite now runs on a local single-node replica set
+      (`samverse_test`, see section 27), not Atlas.
 - [x] 7 Dec: checkout now reserves stock with a conditional `stock >= quantity`
       update, increments `usedCount` only while below `maxUses`, and rolls back
       coupon-use rows, usage counters and reserved stock if a later write fails.
@@ -721,6 +723,12 @@ Second pass over the repo: 18 findings. Fixed in `c1ec083` (1-4, 15) and
 - [x] Backend test script now sets `NODE_ENV=test` (`tests/test.env`); the
       general write limiter skips that environment, so the growing suite cannot
       hit 429.
+- [x] 15 Dec: `tests/test.env` pins `MONGO_URI` to a local single-node replica
+      set (`mongodb://127.0.0.1:27017/samverse_test?replicaSet=rs0`). The suite
+      is offline, no longer writes to the Atlas `samverse` database, and runs in
+      6 s instead of 66 s. Setup: `replication.replSetName: rs0` in `mongod.cfg`,
+      service restart, `rs.initiate()` once. The one test that read a
+      pre-existing category now creates its own.
 - [ ] A guest-cart line rejected during login merge is reported with its reason
       but not restored; an out-of-stock item cannot be kept in the cart.
 - [ ] No regression tests for findings 6, 8 and 12; they have smoke or
