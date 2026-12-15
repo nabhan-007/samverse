@@ -722,6 +722,7 @@ Report and fix list: `docs/AUDIT-2026-12-12.md`.
 - [x] 15 Dec: e2e job added to CI after the ten clean local runs: `mongo:8.0`
       replica set, `npm ci` at root plus backend and frontend, Chromium install,
       `npm run e2e`, and the HTML report plus traces uploaded on failure.
+      First CI run green 15 Dec: 5/5 in 13 s (run `49478988117`).
 - [ ] CD deferred: no host yet. When it happens, serve the SPA from Express on
       one origin, or use subdomains of one domain. Split sites break the refresh
       cookie.
