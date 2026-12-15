@@ -1,21 +1,31 @@
 # Samverse
 
-A Samsung-style e-commerce storefront built as the Brototype **Module 16** exam
-project. MERN stack: React on the front, Express and MongoDB behind it.
+A Samsung-style e-commerce storefront built on the MERN stack (React SPA +
+Express JSON API + MongoDB). It began as the Brototype **Module 16** exam
+project — accounts, OTP email verification, Google / Facebook SSO, profile and
+addresses, plus an admin user console — and now has a practice build on top: a
+seeded 51-product catalogue with search, facets and variants, a curated home
+page, server-side cart with guest merge, wishlist, coupons, cash-on-delivery
+checkout and orders, reviews, and admin tools for catalogue, inventory,
+reviews, coupons, orders and the home page.
 
 Two audiences share one codebase. Shoppers browse the storefront, create an
 account with a code emailed to them, sign in with a password or with Google /
-Facebook, and keep their profile and delivery addresses up to date. Staff sign in
-at `/admin` and manage those accounts — search them, page through them, open one
-to see and edit its details, block or unblock it, delete it.
+Facebook, keep their profile and delivery addresses up to date, and shop end to
+end. Staff sign in at `/admin` and manage shoppers plus the catalogue,
+inventory, reviews, coupons, orders and the home page.
 
 ## What the five exam portals map to
 
+Module 16 covered accounts and admin user management. The shopping features
+were added after it as a practice build; `docs/PROJECT-GUIDE.md` maps the whole
+project.
+
 | Portal            | What is there                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Git setup         | `main` ← `week-1` ← feature branches, squash-merged block by block                                              |
-| Admin side        | `/admin/login`, `/admin/users`, `/admin/users/:id` — server-side search, pagination, latest-first sort, block/unblock with confirmation, user detail with name/phone edit |
-| User side         | `/` home, signup with OTP, login, Google + Facebook SSO, forgot password, profile, addresses                        |
+| Git setup         | `main` ← `week-1` ← feature branches, squash-merged block by block; CI in `.github/workflows/ci.yml`                |
+| Admin side        | `/admin/login`, `/admin/users`, `/admin/users/:id` — search, pagination, sort, block/unblock, user detail and edit; plus `/admin/categories`, `/admin/products`, `/admin/inventory`, `/admin/reviews`, `/admin/coupons`, `/admin/orders`, `/admin/home` |
+| User side         | `/` curated home, `/products` catalogue with facets and variants, signup with OTP, login, Google + Facebook SSO, forgot password, profile, addresses, cart with guest merge, wishlist, coupons, COD checkout, orders with cancel/returns/invoice, reviews |
 | Project structure | `backend/src/{routes,controllers,services,models,middlewares,validators,utils}`                                     |
 | Go live           | VS Code port forwarding — see `docs/PORT-FORWARDING.md`                                                             |
 
@@ -24,8 +34,9 @@ to see and edit its details, block or unblock it, delete it.
 | Layer    | Tools                                                    |
 | -------- | -------------------------------------------------------- |
 | Frontend | React 19, Vite 8, Tailwind 4, React Router 7, axios      |
-| Backend  | Express 4, Mongoose 9, JWT, bcryptjs, nodemailer, multer |
+| Backend  | Express 4, Mongoose 9, JWT, bcryptjs, nodemailer, multer, pdfkit, express-rate-limit, helmet, @aws-sdk/client-s3 (Cloudflare R2) |
 | Database | MongoDB Atlas M0, `ap-south-1` (replica set, so transactions work) |
+| Tests    | Node test runner + Node's `assert`, Vitest + jsdom + Testing Library, Playwright (Chromium) |
 
 `MONGO_URI` in `backend/.env` points at the Atlas cluster; the old local
 `mongodb://127.0.0.1:27017/samverse` line stays commented as a rollback. Atlas
@@ -122,6 +133,11 @@ npx playwright install chromium
 npm run e2e
 ```
 
+GitHub Actions (`.github/workflows/ci.yml`) runs the same three suites on every
+push to `main` and on pull requests: backend 94 tests on a `mongo:8.0` replica
+set, frontend lint + 40 Vitest tests in 9 files + build, and the 5 e2e flows.
+Last verified green on the last code commit, `521cb9b` (run `49567771800`).
+
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`) whose
 password comes from `DEMO_PASSWORD` in the environment. They are filler
 accounts, not demo logins. The script refuses to run without that variable.
@@ -145,9 +161,14 @@ demotes any other admin so the old login stops working.
 
 ## Documentation
 
+For the review, read `docs/PROJECT-GUIDE.md` first, then `docs/STUDY-NOTES.md`.
+
 | File                                                       | Read it for                                                                  |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `docs/PROJECT-GUIDE.md`                                    | how the whole project is put together — architecture, data model, every flow |
-| `docs/STUDY-NOTES.md`                                      | answers to give in the review                                                |
+| `docs/STUDY-NOTES.md`                                      | answers to give in the review and the demo script                            |
 | `docs/PORT-FORWARDING.md`                                  | making the project reachable for the reviewer                                |
-| `FromHub/Module 16/Learnings/Project-RAW/FIGMA-CHANGES.md` | every deliberate deviation from the Figma file                               |
+| `docs/CD-PROPOSAL.md`                                      | deferred deployment options and the single-origin layout (nothing deployed)  |
+| `PENDING.md`                                               | backlog and closed-work log                                                  |
+| `docs/AUDIT-2026-12-12.md`                                 | audit findings and fixes, with the 15 Dec status                             |
+| `FromHub/Module 16/Learnings/Project-RAW/FIGMA-CHANGES.md` | every deliberate deviation from the Figma file (in the course workspace)     |

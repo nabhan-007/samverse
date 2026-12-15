@@ -3,17 +3,22 @@
 Project backlog. Global agent tasks stay in `~/.config/opencode/AGENTS.md`;
 anything about Samverse lives here.
 
-Updated 12 Dec 2026.
+Updated 15 Dec 2026.
+
+Status 15 Dec: catalogue, cart, checkout, orders, cancel/returns, invoice,
+admin orders, reviews, coupons, wishlist, home curation and inventory are live.
+Backend 94/94, frontend lint + 40 tests in 9 files + build, e2e 5/5, CI green on
+`521cb9b`. CD is the only open item: proposal in `docs/CD-PROPOSAL.md`; nothing
+deployed. Sections below keep their original dates as a build log.
 
 ## Module 18 plan
 
-Full build plan: `docs/M18-PLAN.md`. Module 18 starts only after explicit
-confirmation, a forked chat, and a new `week-3` branch cut from `main`
-after the M17 pendings and the before-M18 backlog items close.
+Full build plan: `docs/M18-PLAN.md`, kept as the original build contract.
 
 Status 12 Dec: Phases 1-4 shipped on `week-3` and merged to `main`. Checkout,
 orders, cancel and returns, the PDF invoice, admin order flow, return review
-and inventory are live. Backend suite 82/82, frontend lint and build clean.
+and inventory are live. At that point the backend suite was 82/82; it is 94/94
+now, with frontend tests and e2e in CI (section 26).
 Module 18 follow-ups also closed: friendly 5xx errors, 15-second API timeouts,
 portal toasts, URL-driven admin filters, uncapped email search, cancelled-total
 display, stale file cleanup (#23) and the error audit (#24). The closed lists
