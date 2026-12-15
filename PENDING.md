@@ -709,14 +709,16 @@ Report and fix list: `docs/AUDIT-2026-12-12.md`.
 - [ ] E2E data: dedicated Atlas database `samverse_e2e`. The seed aborts unless
       the database name ends in `_e2e`, and seed plus teardown touch only that
       database.
-- [ ] CI: GitHub Actions on push to `main` and pull requests. Backend tests
-      against a Mongo service; frontend lint, tests and build. Repo is public,
-      so free.
+- [x] 15 Dec: GitHub Actions (`.github/workflows/ci.yml`) runs on push to `main`
+      and on pull requests. Backend job starts `mongo:8.0` as a single-node
+      replica set (`rs0`, waits for primary) and runs the 94 tests; frontend job
+      runs lint, the 37 Vitest tests and the build. First run green: backend 24 s,
+      frontend 18 s. Repo is public, so free.
 - [ ] E2E joins CI only after 10 clean local runs.
 - [ ] CD deferred: no host yet. When it happens, serve the SPA from Express on
       one origin, or use subdomains of one domain. Split sites break the refresh
       cookie.
-- Order: Playwright next, then CI.
+- Order: Playwright next.
 
 ## 27. Follow-up audit - 14 Dec 2026
 
