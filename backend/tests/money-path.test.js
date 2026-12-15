@@ -21,6 +21,7 @@ const productService = require("../src/services/productService");
 const variantService = require("../src/services/variantService");
 const categoryService = require("../src/services/categoryService");
 const reviewService = require("../src/services/reviewService");
+const imageStore = require("../src/utils/imageStore");
 const { signToken } = require("../src/utils/token");
 
 const suffix = `${Date.now().toString(36)}${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`.toLowerCase();
@@ -619,6 +620,68 @@ test("admin product service stores guided spec fields and replaces them on updat
   } finally {
     await Product.deleteMany({ _id: created._id });
   }
+});
+
+test("removing a product image keeps files a variant still references", async (t) => {
+  const category = await makeCategory();
+  const n = nextSequence();
+  // Five images: the update must keep at least three, while two are removed.
+  const images = [1, 2, 3, 4, 5].map((index) => ({
+    url: `https://example.com/product-images/${suffix}-${n}-${index}.jpg`,
+    publicId: `product-images-${suffix}-${n}-${index}`,
+  }));
+
+  const product = await Product.create({
+    name: `Product Images ${n}`,
+    slug: `product-images-${suffix}-${n}`,
+    description: "Disposable product created by the image-deletion test.",
+    brand: "Samverse Test",
+    category: category._id,
+    images,
+    mrp: 1000,
+    price: 900,
+    stock: 3,
+    status: "active",
+  });
+  fixtureIds.products.push(product._id);
+
+  await Variant.create({
+    product: product._id,
+    sku: `product-images-${suffix}-${n}`,
+    attributes: { storage: "256GB" },
+    images: [images[1]],
+    mrp: 1000,
+    price: 900,
+    stock: 3,
+    status: "active",
+  });
+
+  const deleted = [];
+  t.mock.method(imageStore, "remove", async (publicId) => {
+    deleted.push(publicId);
+  });
+
+  await productService.updateProduct(
+    product._id,
+    {
+      name: product.name,
+      slug: product.slug,
+      category: category._id,
+      images: JSON.stringify([images[0], images[2], images[4]]),
+      mrp: 1000,
+      price: 900,
+      stock: 3,
+      codEligible: true,
+      homePlacement: "none",
+    },
+    [],
+  );
+
+  assert.deepEqual(deleted, [images[3].publicId]);
+  assert.ok(
+    !deleted.includes(images[1].publicId),
+    "img2 is still shown by the variant and must not be deleted",
+  );
 });
 
 test("review list reports star distribution and verified buyers from persisted orders", async () => {
