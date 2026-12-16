@@ -9,6 +9,7 @@ import PageLoader from "../components/PageLoader";
 import NotAvailable from "./NotAvailable";
 import { rupees } from "../utils/money";
 import { applicableOffers as selectOffers } from "../utils/offers";
+import { colourSwatch } from "../utils/variant";
 
 const Stars = ({ value }) => (
   <span className="text-amber-500" aria-label={`${value} out of 5`}>
@@ -357,6 +358,7 @@ export default function ProductDetail() {
                 {variants.map((variant) => {
                   const chosen = String(variant._id) === String(variantId);
                   const gone = variant.stock === 0;
+                  const swatch = colourSwatch(variant);
                   return (
                     <button
                       key={variant._id}
@@ -369,7 +371,12 @@ export default function ProductDetail() {
                           : "border-slate-200 bg-white hover:border-slate-400"
                       } ${gone ? "opacity-60" : ""}`}
                     >
-                      <span className="block text-sm font-semibold text-ink">{variant.label}</span>
+                      <span className="block text-sm font-semibold text-ink">
+                        {swatch && (
+                          <span className="mr-1.5 inline-block h-3.5 w-3.5 rounded-full border border-slate-300 align-[-2px]" style={{ backgroundColor: swatch }} aria-hidden="true" />
+                        )}
+                        {variant.label}
+                      </span>
                       <span className="mt-0.5 block text-xs text-slate-500">
                         {rupees(variant.price)}
                         {gone ? " · Sold out" : variant.stock <= 5 ? ` · Only ${variant.stock} left` : ""}

@@ -127,6 +127,13 @@ const resolve = async (productId, variantId) => {
 
 const cleanText = (value, max = 40) => String(value ?? "").trim().slice(0, max);
 
+const cleanHex = (value) => {
+  const hex = String(value ?? "").trim().toLowerCase();
+  if (!hex) return "";
+  if (!/^#[0-9a-f]{6}$/.test(hex)) fail("Colour hex must look like #1a2b3c", 400);
+  return hex;
+};
+
 const rowNumber = (value, field) => {
   const number = Number(value);
   if (!Number.isFinite(number) || number < 0) fail(`${field} must be zero or more`, 400);
@@ -143,6 +150,7 @@ const replaceVariants = async (productId, rows) => {
   const cleaned = rows.map((row) => {
     const storage = cleanText(row.storage).toUpperCase();
     const colour = cleanText(row.colour);
+    const colourHex = cleanHex(row.colourHex);
     const mrp = rowNumber(row.mrp, "MRP");
     const price = rowNumber(row.price, "Selling price");
     const stock = rowNumber(row.stock, "Stock");
@@ -150,7 +158,7 @@ const replaceVariants = async (productId, rows) => {
     if (price <= 0) fail("Selling price must be greater than zero", 400);
     if (price > mrp) fail("Selling price cannot be greater than MRP", 400);
     if (!Number.isInteger(stock)) fail("Stock must be a whole number", 400);
-    return { _id: row._id ? String(row._id) : null, storage, colour, mrp, price, stock };
+    return { _id: row._id ? String(row._id) : null, storage, colour, colourHex, mrp, price, stock };
   });
 
   const seen = new Set();
@@ -175,7 +183,7 @@ const replaceVariants = async (productId, rows) => {
       );
     }
     if (variant) {
-      variant.attributes = { storage: row.storage, colour: row.colour };
+      variant.attributes = { storage: row.storage, colour: row.colour, colourHex: row.colourHex };
       variant.mrp = row.mrp;
       variant.price = row.price;
       variant.stock = row.stock;
@@ -186,7 +194,7 @@ const replaceVariants = async (productId, rows) => {
       variant = await Variant.create({
         product: productId,
         sku: skuFor(product, row.storage || row.colour, `v${existing.length + kept.size + 1}`),
-        attributes: { storage: row.storage, colour: row.colour },
+        attributes: { storage: row.storage, colour: row.colour, colourHex: row.colourHex },
         mrp: row.mrp,
         price: row.price,
         stock: row.stock,

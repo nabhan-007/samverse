@@ -130,20 +130,21 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
       _id: variant._id,
       storage: variant.attributes?.storage || "",
       colour: variant.attributes?.colour || "",
+      colourHex: variant.attributes?.colourHex || "",
       mrp: variant.mrp,
       price: variant.price,
       stock: variant.stock,
     }));
     return rows.length
       ? rows
-      : [{ storage: "", colour: "", mrp: initial.mrp ?? "", price: initial.price ?? "", stock: initial.stock ?? "" }];
+      : [{ storage: "", colour: "", colourHex: "", mrp: initial.mrp ?? "", price: initial.price ?? "", stock: initial.stock ?? "" }];
   });
   const setVariant = (index, key, value) =>
     setVariantRows((rows) => rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
   const addVariant = () =>
     setVariantRows((rows) => [
       ...rows,
-      { storage: "", colour: "", mrp: rows[0]?.mrp ?? "", price: rows[0]?.price ?? "", stock: 0 },
+      { storage: "", colour: "", colourHex: "", mrp: rows[0]?.mrp ?? "", price: rows[0]?.price ?? "", stock: 0 },
     ]);
   const removeVariant = (index) =>
     setVariantRows((rows) => (rows.length === 1 ? rows : rows.filter((_, i) => i !== index)));
@@ -308,7 +309,13 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
                 <div key={row._id || index} className="rounded-xl border border-slate-200 p-2.5">
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                     <label className="text-xs text-slate-500">Storage<input value={row.storage} onChange={(e) => setVariant(index, "storage", e.target.value)} placeholder="256GB" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
-                    <label className="text-xs text-slate-500">Colour<input value={row.colour} onChange={(e) => setVariant(index, "colour", e.target.value)} placeholder="Titanium" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                    <div className="text-xs text-slate-500">
+                      <label>Colour<input value={row.colour} onChange={(e) => setVariant(index, "colour", e.target.value)} placeholder="Titanium" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                      <div className="mt-1 flex gap-1">
+                        <input type="color" aria-label="Colour swatch" value={row.colourHex || "#000000"} onChange={(e) => setVariant(index, "colourHex", e.target.value)} className="h-10 w-10 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5" />
+                        <input value={row.colourHex} onChange={(e) => setVariant(index, "colourHex", e.target.value)} placeholder="#1a2b3c" maxLength={7} aria-label="Colour hex" className="h-10 w-full min-w-0 rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
+                      </div>
+                    </div>
                     <label className="text-xs text-slate-500">MRP<input type="number" inputMode="decimal" value={row.mrp} onChange={(e) => setVariant(index, "mrp", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
                     <label className="text-xs text-slate-500">Price<input type="number" inputMode="decimal" value={row.price} onChange={(e) => setVariant(index, "price", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
                     <label className="text-xs text-slate-500">Stock<input type="number" inputMode="numeric" value={row.stock} onChange={(e) => setVariant(index, "stock", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>

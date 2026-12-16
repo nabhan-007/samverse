@@ -18,6 +18,7 @@ const variantSchema = new mongoose.Schema(
     attributes: {
       storage: { type: String, default: "", trim: true },
       colour: { type: String, default: "", trim: true },
+      colourHex: { type: String, default: "", trim: true },
     },
     mrp: { type: Number, required: true, min: 0 },
     price: {
