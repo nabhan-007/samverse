@@ -220,7 +220,10 @@ const replaceVariants = async (productId, rows) => {
       variant.price = row.price;
       variant.stock = row.stock;
       variant.status = "active";
-      if (row.images) variant.images = row.images;
+      // An empty list means "use the product images", the same rule a new
+      // option follows, so both paths store the fallback.
+      if (row.images && row.images.length === 0) variant.images = product.images;
+      else if (row.images) variant.images = row.images;
       else if (variant.images.length === 0) variant.images = product.images;
       await variant.save();
     } else {
@@ -280,9 +283,16 @@ const addVariantImages = async (productId, variantId, files) => {
     fail(`An option can have at most ${MAX_IMAGES} images`, 400);
 
   const saved = [];
-  for (const file of list) saved.push(await imageStore.save(file));
-  variant.images = [...variant.images, ...saved];
-  await variant.save();
+  try {
+    for (const file of list) saved.push(await imageStore.save(file));
+    variant.images = [...variant.images, ...saved];
+    await variant.save();
+  } catch (error) {
+    // The database has no record of a partial upload, so the stored objects
+    // must not be left behind.
+    await Promise.all(saved.map((image) => imageStore.remove(image.publicId).catch(() => {})));
+    throw error;
+  }
 
   return adminView(product._id);
 };
@@ -301,7 +311,8 @@ const removeVariantImage = async (productId, variantId, publicId) => {
   // only removed when nothing else still points at it.
   const onProduct = (product.images || []).some((image) => image.publicId === key);
   const onOtherVariant = await Variant.exists({ "images.publicId": key });
-  if (!onProduct && !onOtherVariant) await imageStore.remove(key);
+  // The row is already saved; a storage failure must not turn that into a 500.
+  if (!onProduct && !onOtherVariant) await imageStore.remove(key).catch(() => {});
 
   return adminView(product._id);
 };

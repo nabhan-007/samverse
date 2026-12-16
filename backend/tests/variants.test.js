@@ -225,6 +225,30 @@ test("uploading images appends them to one option", async () => {
   assert.equal(stored.images.length, 2);
 });
 
+test("uploading images removes the objects it saved when a later save fails", async () => {
+  const product = await makeProduct();
+  const variant = await makeVariant(product, { images: [] });
+  const originalSave = imageStore.save;
+  const fake = { url: "https://example.com/partial.jpg", publicId: `partial-${suffix}` };
+  let calls = 0;
+  imageStore.save = async () => {
+    calls += 1;
+    if (calls > 1) throw new Error("storage down");
+    return fake;
+  };
+  removed.length = 0;
+  try {
+    const { status } = await uploadImages(product._id, variant._id, adminToken, 2);
+    assert.equal(status, 500);
+  } finally {
+    imageStore.save = originalSave;
+  }
+
+  assert.deepEqual(removed, [fake.publicId]);
+  const stored = await Variant.findById(variant._id);
+  assert.equal(stored.images.length, 0);
+});
+
 test("saving an option keeps the images it uploaded", async () => {
   const product = await makeProduct();
   const variant = await makeVariant(product, { images: [] });
@@ -238,6 +262,21 @@ test("saving an option keeps the images it uploaded", async () => {
   assert.equal(status, 200, JSON.stringify(json));
   const updated = json.variants.find((row) => String(row._id) === String(variant._id));
   assert.deepEqual(updated.images.map((image) => image.publicId), [own.publicId]);
+});
+
+test("saving an empty image list falls back to the product images", async () => {
+  const product = await makeProduct();
+  const variant = await makeVariant(product, { images: [] });
+
+  const { status, json } = await saveVariants(product._id, [
+    rowFor({ _id: String(variant._id), images: [] }),
+  ]);
+  assert.equal(status, 200, JSON.stringify(json));
+  const updated = json.variants.find((row) => String(row._id) === String(variant._id));
+  assert.deepEqual(
+    updated.images.map((image) => image.publicId),
+    product.images.map((image) => image.publicId),
+  );
 });
 
 test("an option cannot pass ten images", async () => {
@@ -295,6 +334,25 @@ test("removing the last reference to an option image unlinks the object", async 
   const { status } = await removeImage(product._id, variant._id, own.publicId);
   assert.equal(status, 200);
   assert.deepEqual(removed, [own.publicId]);
+});
+
+test("a failed object delete does not fail the request", async () => {
+  const product = await makeProduct();
+  const own = { url: `https://example.com/own2/${suffix}.jpg`, publicId: `own2-${suffix}` };
+  const variant = await makeVariant(product, { images: [own] });
+  const recorder = imageStore.remove;
+  imageStore.remove = async () => {
+    throw new Error("storage down");
+  };
+  try {
+    const { status } = await removeImage(product._id, variant._id, own.publicId);
+    assert.equal(status, 200);
+  } finally {
+    imageStore.remove = recorder;
+  }
+
+  const stored = await Variant.findById(variant._id);
+  assert.equal(stored.images.length, 0);
 });
 
 test("unknown products and options are 404s", async () => {

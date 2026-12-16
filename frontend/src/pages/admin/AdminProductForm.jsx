@@ -180,6 +180,9 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
       }),
     );
 
+  // Saved rows upload and remove images through their own API calls, so those
+  // changes apply immediately; cancelling the form does not undo them. New-row
+  // files stay queued until the save creates the option.
   const removeRowImage = async (index, image) => {
     const row = variantRows[index];
     if (!row._id || !image.persisted) {
