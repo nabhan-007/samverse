@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import api from "../api/axios";
-import { setAuth } from "../api/auth";
+import useAuth, { setAuth } from "../api/auth";
 import { mergeGuestCart } from "../api/cart";
 import AuthLayout from "../components/AuthLayout";
 import OtpInput from "../components/OtpInput";
@@ -20,8 +20,10 @@ export default function VerifyOtp() {
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [done, setDone] = useState(false);
+  const user = useAuth();
 
   if (!email) return <Navigate to="/signup" replace />;
+  if (!done && user) return <Navigate to="/" replace />;
 
   const expired = left <= 0;
 
@@ -39,8 +41,10 @@ export default function VerifyOtp() {
     try {
       const { data } = await api.post("/user/auth/verifyotp", { email, code });
       setAuth(data.token, data.user);
-      await mergeGuestCart();
+      // done first: the signed-in guard must not clip the success screen while
+      // the guest cart merges.
       setDone(true);
+      await mergeGuestCart();
     } catch (err) {
       setError(err.response?.data?.message || "Verification failed");
     } finally {
@@ -75,7 +79,7 @@ export default function VerifyOtp() {
           <OtpSuccess
             title="You're verified"
             message="Your account is ready. Taking you home in a few seconds."
-            onDone={() => navigate("/")}
+            onDone={() => navigate("/", { replace: true })}
           />
         </div>
       </AuthLayout>

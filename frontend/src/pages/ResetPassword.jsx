@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import api from "../api/axios";
-import { setAuth } from "../api/auth";
+import useAuth, { setAuth } from "../api/auth";
 import { mergeGuestCart } from "../api/cart";
 import AuthLayout from "../components/AuthLayout";
 import OtpInput from "../components/OtpInput";
@@ -32,8 +32,10 @@ export default function ResetPassword() {
   const [verified, setVerified] = useState(false);
   const [done, setDone] = useState(false);
   const [left, reset] = useCountdown(state?.expiresIn ?? 120);
+  const user = useAuth();
 
   if (!email) return <Navigate to="/forgot-password" replace />;
+  if (!done && user) return <Navigate to="/" replace />;
 
   const expired = left <= 0;
   const actionLabel = verified
@@ -77,8 +79,10 @@ export default function ResetPassword() {
         confirmPassword,
       });
       setAuth(data.token, data.user);
-      await mergeGuestCart();
+      // done first: the signed-in guard must not clip the success screen while
+      // the guest cart merges.
       setDone(true);
+      await mergeGuestCart();
     } catch (err) {
       const fieldErrors = err.response?.data?.errors;
       if (fieldErrors) setErrors(fieldErrors);
@@ -119,7 +123,7 @@ export default function ResetPassword() {
           <OtpSuccess
             title="All done"
             message="Your password has been changed. Taking you home in a few seconds."
-            onDone={() => navigate("/")}
+            onDone={() => navigate("/", { replace: true })}
           />
         </div>
       </AuthLayout>

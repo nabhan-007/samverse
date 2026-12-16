@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
-import { getToken, setAuth } from "../api/auth";
+import { getToken, getUser, setAuth } from "../api/auth";
 import { mergeGuestCart } from "../api/cart";
 
 export default function AuthCallback() {
@@ -23,7 +23,12 @@ export default function AuthCallback() {
           await mergeGuestCart();
           navigate("/", { replace: true });
         })
-        .catch(() => setError("Could not finish sign-in. Try again."));
+        .catch(() => {
+          // Back on a used code: the session outlives the one-time code, so a
+          // signed-in visitor goes home instead of seeing a failure.
+          if (getUser()) return navigate("/", { replace: true });
+          setError("Could not finish sign-in. Try again.");
+        });
       return;
     }
 
