@@ -74,6 +74,20 @@ describe("ProductCard", () => {
     });
   });
 
+  it("sends a multi-option card to the product page instead of a stepper", async () => {
+    api.get.mockResolvedValue({
+      data: { data: { items: [{ productId: "p1", variantId: "v1", quantity: 2 }] } },
+    });
+    renderCard({ variantCount: 2, defaultVariantId: "v1" });
+
+    expect(await screen.findByRole("link", { name: "Choose options" })).toHaveAttribute(
+      "href",
+      "/products/p1",
+    );
+    expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Increase quantity/ })).toBeNull();
+  });
+
   it("labels the wishlist button for screen readers", async () => {
     renderCard();
 
