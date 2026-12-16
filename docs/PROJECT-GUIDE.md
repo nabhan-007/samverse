@@ -8,10 +8,10 @@ questions about any file in the repository.
 For review answers in spoken form, use `STUDY-NOTES.md`. This file is the map;
 that one is the script.
 
-Status: docs updated 15 Dec 2026; code last verified on `521cb9b` (`main`) —
-backend 94/94 tests, frontend lint + 40/40 tests in 9 files + build, Playwright
-e2e 5/5 flows, CI green. Nothing is deployed; CD is only a proposal in
-`docs/CD-PROPOSAL.md`.
+Status: docs updated 16 Dec 2026; code last verified on `bd98b91` (`main`) —
+backend 112/112 tests in 12 files, frontend lint + 46/46 tests in 11 files +
+build, Playwright e2e 5/5 flows, CI green. Nothing is deployed; CD is only a
+proposal in `docs/CD-PROPOSAL.md`.
 
 ---
 
@@ -192,7 +192,7 @@ frontend/src/
 │   ├── Footer.jsx         dark four-column footer, categories read from API
 │   ├── Logo.jsx, LogoLoader.jsx, PageLoader.jsx, RouteLoader.jsx
 │   ├── Avatar.jsx, AuthLayout.jsx, OtpInput.jsx, OtpSuccess.jsx, SsoButtons.jsx
-│   ├── ProductCard.jsx    price, stock, sale badge, add-to-cart, wishlist heart
+│   ├── ProductCard.jsx    price, stock, sale badge, add-to-cart or Choose options, wishlist heart
 │   ├── Reviews.jsx        review list, rating distribution, submit form, helpful toggle
 │   ├── SortDropdown.jsx, ToastHost.jsx, ErrorBoundary.jsx, ScrollRestoration.jsx
 │   ├── profile/           AddressForm, AddressModal, ChangeEmail, ChangePassword, SettingsNav
@@ -211,8 +211,9 @@ frontend/src/
 │   ├── AuthCallback.jsx   receives ?code= from OAuth, exchanges it, merges guest cart
 │   ├── NotFound.jsx, NotAvailable.jsx, ServerError.jsx, LoaderPreview.jsx (dev only)
 │   └── admin/             AdminSignIn, AdminUsers, AdminUserDetail, AdminCategories,
-│                          AdminProducts, AdminProductForm, AdminInventory, AdminReviews,
-│                          AdminCoupons, AdminOrders, AdminOrderDetail, AdminHome
+│                          AdminProducts, AdminProductForm, AdminInventory,
+│                          AdminReviews, AdminCoupons, AdminOrders, AdminOrderDetail,
+│                          AdminReturns, AdminHome
 ├── hooks/useCountdown.js  shared second-ticker (OTP timer, deals timer)
 └── utils/                 money, offers, guestCart, orderStatus, date, phone, initials,
                            toast, useDialog, cropImage
@@ -282,7 +283,7 @@ in the model files.
 | `oauthcodes` | `OauthCode` | hashed single-use OAuth redirect codes (2 min TTL) |
 | `categories` | `Category` | category name, slug, status, system flag (`Uncategorized`) |
 | `products` | `Product` | catalogue row, images, base price/MRP, stock, specs, sale window, home placement |
-| `variants` | `Variant` | per-product options (storage/colour), own SKU, price, stock, images |
+| `variants` | `Variant` | per-product options (storage/colour + hex), own SKU, price, stock, images |
 | `carts` | `Cart` | signed-in cart or guest cart keyed by `sessionId`, items, coupon codes, expiry |
 | `coupons` | `Coupon` | code, discount rules, scope, city/state eligibility, stack group, limits |
 | `couponuses` | `CouponUse` | one row per coupon used on an order (for per-user limits) |
@@ -337,11 +338,14 @@ cheap: for signup it holds the hashed password and typed details.
   effective price and discount percent on every read, so a sale starts and
   ends without a write job.
 - `Variant`: `product` (indexed), unique lowercased `sku`, `attributes`
-  (`storage`, `colour`), `mrp`, `price`, `stock`, `images`, `isDefault`,
-  `status` (`active` / `unlisted`). Every product gets a default variant;
-  up to 10 options are allowed. The product's stored `stock` is kept in sync
-  from its active variants by `variantService.syncProduct`. Cart and checkout
-  store the variant when present and decrement both variant and product stock.
+  (`storage`, `colour`, `colourHex` as lowercase `#rrggbb` or empty), `mrp`,
+  `price`, `stock`, `images`, `isDefault`, `status` (`active` / `unlisted`).
+  Every product gets a default variant; up to 10 options are allowed, each with
+  up to ten images. An option saved with an empty image list stores the
+  product's images, so the fallback survives a reload. The product's stored
+  `stock` is kept in sync from its active variants by `variantService.syncProduct`.
+  Cart and checkout store the variant when present and decrement both variant
+  and product stock.
 
 ### `carts`
 
@@ -446,6 +450,7 @@ staff session can coexist in one browser.
 | `/admin/reviews` | `/admin/reviews` | moderation queue: filter status, search title/body/shopper/product, approve/reject |
 | `/admin/coupons` | `/admin/coupons` | create/edit coupon rules, toggle active, search, paginate |
 | `/admin/orders`, `/admin/orders/:orderRef` | `/admin/orders` | search by order ref/customer email, status + sort filters, returns queue, detail, status transitions, return approve/reject |
+| `/admin/returns` | `/admin/orders?return=all` + return decision | its own pending-returns page: order ref, customer, item, reason, requested date, state, approve/decline |
 | `/admin/home` | `GET/PUT /admin/home` | pick and reorder hero/deal/featured/bestsellers, set featured/bestseller slot counts |
 
 `AdminShell` redirects to `/admin/login` when there is no `adminUser` marker;
@@ -488,7 +493,10 @@ an unknown `/admin/*` URL renders a 404 inside the shell.
   fields cover name/slug/category/description/brand, 3–10 images (uploads go
   through `imageStore`), MRP/price/stock, highlights, specs, COD eligibility,
   automatic sale (percent/flat + window), home placement/deal end, and up to 10
-  variants (SKU, storage, colour, price, stock, images, default flag).
+  variants (SKU, storage, colour + hex swatch, price, stock, images, default
+  flag). An option row can tick the product's images or upload its own, up to
+  ten; saved rows upload and remove immediately, new rows queue files until the
+  save creates the option.
   Status toggle switches active/unlisted; delete is soft (hidden, restorable).
   Editing applies shared product fields to variants and recalculates product
   images safely; stock edit on the product endpoint refuses when a product has
@@ -579,13 +587,14 @@ only — replace them before any public or commercial deployment.
 newest active products in the same category). Deleted or missing → `404`;
 unlisted or blocked category → `409 PRODUCT_UNAVAILABLE`, rendered by
 `NotAvailable.jsx`; a merged duplicate follows `mergedInto` to its active
-parent. The page shows the gallery, variant selector (storage/colour labels
-with default option, disabled sold-out option, per-option stock), price/MRP and
-discount, stock and low-stock notice, highlights, grouped spec table, live
-coupon offers applicable to the product (`GET /products/coupons` filtered by
-`utils/offers.js`), wishlist toggle, related products, Recently Viewed history
-in localStorage, **Buy now** / **Add to cart**, and the reviews section. Reviews
-are covered below.
+parent. The page shows the gallery (the selected option's own images when it has
+them, else the product gallery), variant selector (storage/colour labels with a
+14px swatch when the hex is set, default option, disabled sold-out option,
+per-option stock), price/MRP and discount, stock and low-stock notice, highlights,
+grouped spec table, live coupon offers applicable to the product
+(`GET /products/coupons` filtered by `utils/offers.js`), wishlist toggle, related
+products, Recently Viewed history in localStorage, **Buy now** / **Add to cart**,
+and the reviews section. Reviews are covered below.
 
 ### Signup and login with validation
 
@@ -620,6 +629,9 @@ are covered below.
 6. When the timer hits zero the screen says **Code expired** and enables
    **Resend code**, which calls `POST /user/auth/resendotp`. Resend re-issues a
    code against the stored payload, so the form does not need to be retyped.
+7. `/verify-otp` and `/reset-password` send a signed-in visitor to `/` unless
+   their own success screen is up, so pressing Back after verifying cannot
+   bring back a spent code form.
 
 Limits: 120 s TTL, 5 attempts, one document per `email + purpose`.
 
@@ -642,6 +654,8 @@ No Passport. The code flow is done by hand in `services/oauthService.js` and
    `AuthCallback.jsx` posts the code to `/user/auth/oauth/exchange`, receives the
    access token (memory only), the response sets the refresh cookie, profile is
    loaded, any guest cart is merged, and the shopper lands on the next page.
+   A replay of an already-used code lands home when a session exists instead of
+   showing a failure.
 
 The provider's profile photo is copied into `avatar.url` only when the account
 has no photo of its own, so an upload always wins. Provider URLs can expire; the
@@ -899,9 +913,9 @@ services) and consistent naming. Both are literal here:
   `utils/invoice.js` (pdfkit), `utils/phone.js`, `utils/token.js` +
   `utils/authCookies.js` (JWT/cookie scopes), `middlewares/rateLimitMiddleware.js`,
   and `middlewares/uploadMiddleware.js` (memory storage, 2 MB, jpeg/png/webp).
-- Tests and CI: `backend/tests` uses Node's built-in test runner (11 files, 94
+- Tests and CI: `backend/tests` uses Node's built-in test runner (12 files, 112
   tests) against the local `samverse_test` replica set; `frontend` uses Vitest
-  + jsdom + Testing Library (40 tests in 9 files, API mocked); `e2e` uses
+  + jsdom + Testing Library (46 tests in 11 files, API mocked); `e2e` uses
   Playwright Chromium (4 specs, 5 flows) against disposable `samverse_e2e`.
   CI runs all three in `.github/workflows/ci.yml`.
 
@@ -1037,6 +1051,7 @@ access token; admin refresh cookie is separate).
 | PATCH | `/products/:id/stock` | product-level stock (single-option products only) |
 | PATCH | `/products/:id/variants` | replace variants (up to 10) |
 | PATCH | `/products/:id/variants/:variantId/stock` | per-option stock |
+| POST / DELETE | `/products/:id/variants/:variantId/images` | upload up to 3 files to one option / unlink one by `publicId` (object kept while the product or another option still uses it) |
 | GET / PUT | `/home` | read / save curated home sections and slot counts |
 | GET | `/reviews` | `status` (default approved), `search`, `page`, `limit` |
 | PATCH | `/reviews/:id/approve`, `/reviews/:id/reject` | moderate + recalc rating |
@@ -1157,22 +1172,22 @@ Listed here so nobody has to guess whether something is missing or skipped.
 
 ### Tests and CI
 
-- Backend: Node's built-in test runner, **94 tests** in 11 files
+- Backend: Node's built-in test runner, **112 tests** in 12 files
   (`backend/npm test`), against local `samverse_test` on replica set `rs0` —
   offline, disposable fixtures, never Atlas.
-- Frontend: Vitest + jsdom + Testing Library, **40 tests** in 9 files
+- Frontend: Vitest + jsdom + Testing Library, **46 tests** in 11 files
   (`frontend/npm test`) covering money/dates/phone/order status/offers/guest
-  cart/useDialog/api auth token storage/ProductCard; `npm run lint` and
-  `npm run build` are clean.
+  cart/useDialog/api auth token storage/ProductCard/colour swatch/VerifyOtp;
+  `npm run lint` and `npm run build` are clean.
 - Browser e2e: Playwright 1.66 Chromium only, **5 flows in 4 specs** (`npm run
   e2e` from repo root): guest browse and cart, sign-in plus hard reload, coupon
   apply, COD checkout, admin order view. API runs on `:5100` with disposable
   `samverse_e2e`; built SPA previews on `:4173` behind the `/api` proxy.
 - CI: `.github/workflows/ci.yml` runs on every push to `main` and on pull
   requests — backend job starts `mongo:8.0` as replica set `rs0` and runs the
-  94 tests; frontend job runs lint + 40 Vitest tests + build; e2e job installs
+  112 tests; frontend job runs lint + 46 Vitest tests + build; e2e job installs
   Chromium, runs `npm run e2e`, and uploads report/traces on failure. Last
-  checked green on `521cb9b` (run `49567771800`).
+  checked green on `bd98b91` (run `49767811441`).
 
 ### Short-lived access tokens
 

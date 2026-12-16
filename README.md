@@ -24,7 +24,7 @@ project.
 | Portal            | What is there                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Git setup         | `main` ← `week-1` ← feature branches, squash-merged block by block; CI in `.github/workflows/ci.yml`                |
-| Admin side        | `/admin/login`, `/admin/users`, `/admin/users/:id` — search, pagination, sort, block/unblock, user detail and edit; plus `/admin/categories`, `/admin/products`, `/admin/inventory`, `/admin/reviews`, `/admin/coupons`, `/admin/orders`, `/admin/home` |
+| Admin side        | `/admin/login`, `/admin/users`, `/admin/users/:id` — search, pagination, sort, block/unblock, user detail and edit; plus `/admin/categories`, `/admin/products`, `/admin/inventory`, `/admin/reviews`, `/admin/coupons`, `/admin/orders`, `/admin/returns`, `/admin/home` |
 | User side         | `/` curated home, `/products` catalogue with facets and variants, signup with OTP, login, Google + Facebook SSO, forgot password, profile, addresses, cart with guest merge, wishlist, coupons, COD checkout, orders with cancel/returns/invoice, reviews |
 | Project structure | `backend/src/{routes,controllers,services,models,middlewares,validators,utils}`                                     |
 | Go live           | VS Code port forwarding — see `docs/PORT-FORWARDING.md`                                                             |
@@ -134,9 +134,9 @@ npm run e2e
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the same three suites on every
-push to `main` and on pull requests: backend 94 tests on a `mongo:8.0` replica
-set, frontend lint + 40 Vitest tests in 9 files + build, and the 5 e2e flows.
-Last verified green on the last code commit, `521cb9b` (run `49567771800`).
+push to `main` and on pull requests: backend 112 tests on a `mongo:8.0` replica
+set, frontend lint + 46 Vitest tests in 11 files + build, and the 5 e2e flows.
+Last verified green on the last code commit, `bd98b91` (run `49767811441`).
 
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`) whose
 password comes from `DEMO_PASSWORD` in the environment. They are filler

@@ -259,15 +259,18 @@ are in 4.11, 4.13 and 4.14.
   products in the same category). Deleted or missing → `404`; unlisted or
   blocked category → `409 PRODUCT_UNAVAILABLE`, rendered by `NotAvailable.jsx`;
   a merged duplicate follows `mergedInto` to its active parent.
-- The detail page shows the gallery, variant selector (storage/colour, default
-  option, disabled sold-out option, per-option stock), price/MRP and discount,
-  stock notice, highlights, grouped specs, live coupon offers applicable to the
-  product, wishlist toggle, related products, Recently Viewed, **Buy now** /
-  **Add to cart**, and reviews.
-- Variants live in their own collection: each has a unique SKU, attributes,
-  price, MRP, stock, images and `isDefault`. Every product gets a default
-  variant, up to 10 options are allowed, and `variantService.syncProduct` keeps
-  the product's total stock in sync from its active options.
+- The detail page shows the gallery (the selected option's images when it has
+  any, else the product gallery), variant selector (storage/colour with a swatch
+  when the hex is set, default option, disabled sold-out option, per-option
+  stock), price/MRP and discount, stock notice, highlights, grouped specs, live
+  coupon offers applicable to the product, wishlist toggle, related products,
+  Recently Viewed, **Buy now** / **Add to cart**, and reviews.
+- Variants live in their own collection: each has a unique SKU, attributes
+  (storage, colour, optional `colourHex`), price, MRP, stock, up to ten images
+  and `isDefault`. Every product gets a default variant, up to 10 options are
+  allowed, and `variantService.syncProduct` keeps the product's total stock in
+  sync from its active options. An option with an empty image list stores and
+  shows the product images.
 - A **sale is a window, not a stored price**: `utils/pricing.js` computes the
   effective price and discount percent on every read from `Product.discount`
   (`percent`/`flat` + optional start/end), so a sale starts and ends without a
@@ -443,7 +446,8 @@ capture. Delivery is free and taxes are included in the demo.
   name/slug/category/description/brand, 3–10 images (through `imageStore`),
   MRP/price/stock, highlights, specs, COD eligibility, automatic sale
   (percent/flat + window), home placement/deal end, and up to 10 variants (SKU,
-  storage, colour, price, stock, images, default flag). Status toggle switches
+  storage, colour + hex, price, stock, images, default flag). An option row can
+  tick product images or upload its own, up to ten. Status toggle switches
   active/unlisted; delete is soft (hidden, restorable). Editing applies shared
   product fields to variants; the product-level stock endpoint refuses when a
   product has multiple active variants and points to option stock instead.
@@ -545,7 +549,7 @@ the 21 of them.
    layout, screens Figma never had, and the profile blocks that M16 scope
    excludes.
 10. **What is not finished?** CD: no host picked yet (`docs/CD-PROPOSAL.md`).
-    CI is in place and green: 94 backend tests, 40 Vitest frontend tests and a
+    CI is in place and green: 112 backend tests, 46 Vitest frontend tests and a
     Playwright e2e suite (5 flows) in GitHub Actions. Cart, checkout, orders,
     catalog and coupons were added after M16 as a practice build.
 11. **How does a guest cart survive sign-in, and what happens to lines that
@@ -556,9 +560,10 @@ the 21 of them.
     unavailable lines with a reason in `skipped`; a deleted product or bad
     variant id is dropped.
 12. **Why a separate variants collection?** Each option needs its own SKU,
-    price, stock and images. Every product gets a default variant so simple
-    products and older rows keep working, up to 10 options are allowed, and the
-    product's total stock is synced from its active variants.
+    price, stock, colour (with an optional hex for the storefront swatch) and
+    images. Every product gets a default variant so simple products and older
+    rows keep working, up to 10 options are allowed, and the product's total
+    stock is synced from its active variants.
 13. **What prevents overselling or wrong totals at checkout?** The server reruns
     the quote, then inside one transaction claims the quoted cart lines by id,
     decrements variant/product stock only when `stock >= quantity`, inserts
@@ -609,5 +614,5 @@ the 21 of them.
 | Return reason minimum | 10 characters |
 | Rate limits | auth 50 / 15 min / IP; general writes 300 / 15 min / IP |
 | Home slots | hero 1, deal 1, featured 1–12 (default 4), bestseller 1–12 (default 4) |
-| Tests | backend 94, frontend 40 in 9 files, e2e 5 flows |
+| Tests | backend 112 in 12 files, frontend 46 in 11 files, e2e 5 flows |
 | Brand blue / footer / mark | `#1a44d6` / `#15171c` / `#0055FF` |

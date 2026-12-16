@@ -5,15 +5,14 @@ anything about Samverse lives here.
 
 Updated 16 Dec 2026.
 
-Status 16 Dec: section 28 holds eight owner-reported fixes from the pre-review
-site walk; nothing in it is implemented yet. Everything below stays as the build
-log.
-
-Status 15 Dec: catalogue, cart, checkout, orders, cancel/returns, invoice,
-admin orders, reviews, coupons, wishlist, home curation and inventory are live.
-Backend 94/94, frontend lint + 40 tests in 9 files + build, e2e 5/5, CI green on
-`521cb9b`. CD is the only open item: proposal in `docs/CD-PROPOSAL.md`; nothing
-deployed. Sections below keep their original dates as a build log.
+Status 16 Dec: section 28's eight owner fixes are done and pushed; section 30
+records the reviewer follow-ups that landed after them. Section 29 is a plan
+only - the sectioned audit has not started. Catalogue, cart, checkout, orders,
+cancel/returns, invoice, admin orders, reviews, coupons, wishlist, home curation
+and inventory are live. Backend 112/112, frontend lint + 46 tests in 11 files +
+build, e2e 5/5, CI green on `bd98b91` (run `49767811441`). CD is the only open
+item: proposal in `docs/CD-PROPOSAL.md`; nothing deployed. Sections below keep
+their original dates as a build log.
 
 ## Module 18 plan
 
@@ -976,3 +975,39 @@ Rules:
   the dev DB; use clearly labelled disposable data or the local e2e stack.
 - `docs/AUDIT-2026-12-12.md` stays the record of already-fixed findings; this
   section tracks the new pass only.
+
+## 30. Reviewer follow-ups - 16 Dec 2026
+
+Post-review pass after section 28. Five variant commits (`3589164`, `9d3c269`,
+`23f5cac`, `0775306`, `97ea223`), the image-save fix (`1ca05e7`) and two
+follow-ups (`671cbef`, `bd98b91`), pushed with the 16 Dec batch.
+
+- [x] **Option colour hex.** Each option stores `colourHex` as lowercase
+      `#rrggbb` or empty; anything else is a 400 with one message. The admin row
+      has a colour picker plus a text field, and product detail prints a 14px
+      swatch before the label when the hex is set.
+- [x] **Option images.** An option holds up to ten images, uploaded three at a
+      time to a saved option or removed one by `publicId`. A public id must
+      belong to the product or to that same option. Removing an image unlinks
+      the stored object only when no product image and no other option still
+      references it.
+- [x] **Admin option rows.** Saved rows upload and remove immediately; new rows
+      queue files and send them after the save creates the option, matched by
+      storage + colour. Saving always sends the full current list, so an
+      immediate upload is never wiped. An empty list stores the product images.
+- [x] **Error paths.** A failed object delete no longer turns a completed image
+      removal into a 500; a failed upload discards the objects it already saved.
+      Three tests added.
+- [x] **Multi-option cards.** A card for a product with more than one option says
+      **Choose options** and links to the product page; single-option cards keep
+      the stepper.
+- [x] **Back to a spent OTP page.** `/verify-otp` and `/reset-password` send a
+      signed-in visitor home unless their own success screen is up, so Back
+      cannot resurface a spent code form. A replayed OAuth code lands home when
+      a session exists instead of showing a failure.
+
+Verification: backend 112/112 in 12 files, frontend 46/46 in 11 files, lint
+clean, e2e 5/5. CI green on `bd98b91` (run `49767811441`). Manual check on the
+Galaxy S25 Ultra product: uploaded and removed option images, set Titanium /
+`#8E8E93`, saved and reloaded, storefront swatch and option gallery correct; the
+product was restored to its baseline afterwards.

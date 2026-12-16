@@ -56,7 +56,7 @@ Small code change Express needs (not written yet):
 
 1. Put the current routes and the `/uploads` static mount into an
    `express.Router` and mount it at both `/api` and `/`. Root stays for the
-   Vite dev proxy, the 94 backend tests and the OAuth callback paths; `/api`
+   Vite dev proxy, the backend tests and the OAuth callback paths; `/api`
    is what the browser calls, including `/api/uploads/...` for images because
    `assetUrl()` prefixes `API_BASE`.
 2. Serve `frontend/dist` with `express.static` (`path.join(__dirname,
@@ -95,7 +95,7 @@ the Vite preview proxy calling `/api`, with the refresh cookie working.
    it, or a separate task to move the mailer to an HTTP email API), and decides
    the production database (separate Atlas database or cluster, fresh creds).
 2. Implement the single-origin change in `backend/src/app.js` with a small
-   test (serves `/`, `/api/health` and the SPA fallback), keep the 94 tests,
+   test (serves `/`, `/api/health` and the SPA fallback), keep the backend suite,
    lint, Vitest and e2e green.
 3. Local production smoke test: `npm run build` in `frontend/`; from
    `backend/` start `NODE_ENV=production node src/server.js`; open
