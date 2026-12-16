@@ -7,6 +7,7 @@ import AddressForm from "../components/profile/AddressForm";
 import PageLoader from "../components/PageLoader";
 import { useShop } from "../context/ShopContext";
 import { rupees } from "../utils/money";
+import { toast } from "../utils/toast";
 
 function Section({ step, title, summary, open, canOpen, onOpen, children }) {
   return (
@@ -65,6 +66,7 @@ export default function Checkout() {
   );
   const [quote, setQuote] = useState(null);
   const [applicable, setApplicable] = useState([]);
+  const [showAllCoupons, setShowAllCoupons] = useState(false);
   const quoteSeq = useRef(0);
   const initialCodes = useRef(codes);
 
@@ -119,14 +121,15 @@ export default function Checkout() {
     };
   }, [user, load]);
 
-  // Applicable coupons depend on the chosen address (state and city rules).
+  // Applicable coupons depend on the chosen address and on the codes already
+  // applied, so a coupon that would conflict never shows up as a choice.
   useEffect(() => {
     if (!user || !addressId) {
       queueMicrotask(() => setApplicable([]));
       return;
     }
     let alive = true;
-    listApplicableCoupons(addressId)
+    listApplicableCoupons(addressId, codes)
       .then((data) => {
         if (alive) setApplicable(data.applicable || []);
       })
@@ -136,7 +139,7 @@ export default function Checkout() {
     return () => {
       alive = false;
     };
-  }, [user, addressId]);
+  }, [user, addressId, codes]);
 
   const applyCodes = async (next, forAddressId = addressId) => {
     setBusy(true);
@@ -144,15 +147,20 @@ export default function Checkout() {
     const seq = ++quoteSeq.current;
     try {
       const result = await quoteCoupons(next, forAddressId);
+      // Refused codes are dropped and reported once; they never linger as red
+      // rows under the summary.
+      const rejected = result.rejected || [];
+      const kept = next.filter((c) => !rejected.some((r) => r.code === c));
+      if (rejected.length) toast(`${rejected[0].code}: ${rejected[0].reason}`);
       if (seq === quoteSeq.current) {
-        setCodes(next);
+        setCodes(kept);
         setQuote(result);
       }
-      return true;
+      return kept;
     } catch (err) {
       if (seq === quoteSeq.current)
         setNotice(err.response?.data?.message || "Could not apply that code");
-      return false;
+      return null;
     } finally {
       setBusy(false);
     }
@@ -276,7 +284,7 @@ export default function Checkout() {
     : "";
 
   return (
-    <div className="mx-auto w-full max-w-[880px] px-4 py-8 md:px-8">
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-8 md:px-8">
       <h1 className="text-2xl font-bold text-ink md:text-3xl">Checkout</h1>
       <p className="mt-1 text-sm text-slate-500">
         Address, payment, then review. Your order is confirmed on the last step.
@@ -493,8 +501,8 @@ export default function Checkout() {
                 <span className="text-xs font-medium text-slate-500">
                   Available for this address:
                 </span>
-                {applicable.map((c) => {
-                  const applied = codes.includes(c.code);
+                {(showAllCoupons ? applicable : applicable.slice(0, 3)).map((c) => {
+                  const applied = c.applied || codes.includes(c.code);
                   return (
                     <button
                       key={c.code}
@@ -511,6 +519,15 @@ export default function Checkout() {
                     </button>
                   );
                 })}
+                {applicable.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCoupons((v) => !v)}
+                    className="text-xs font-semibold text-brand hover:underline"
+                  >
+                    {showAllCoupons ? "Show fewer" : `View all ${applicable.length} coupons`}
+                  </button>
+                )}
               </div>
             )}
 
@@ -529,11 +546,6 @@ export default function Checkout() {
                     </span>
                     <span>−{rupees(d.discount)}</span>
                   </div>
-                ))}
-                {quote.rejected.map((r) => (
-                  <p key={r.code} className="text-xs text-red-600">
-                    {r.code}: {r.reason}
-                  </p>
                 ))}
               </div>
             )}

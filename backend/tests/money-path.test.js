@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const path = require("node:path");
-require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
+require("dotenv").config({ path: path.join(__dirname, "test.env") });
 
 const { after, before, test } = require("node:test");
 const mongoose = require("mongoose");
@@ -429,6 +429,36 @@ test("applicable coupons checks every code against one prepared cart", async () 
   const blocked = response.json.data.ineligible.find((coupon) => coupon.code === spent.code);
   assert.ok(blocked, "an exhausted per-user coupon must not be applicable");
   assert.match(blocked.reason, /already used/i);
+});
+
+test("holding one coupon hides the rest of its stack group", async () => {
+  const { token, product, address } = await makeScenario({ price: 1000, stock: 5 });
+  await addToUserCart(token, product._id, 1);
+  const held = await makeCoupon({ value: 100, stackGroup: "catalog" });
+  const blocked = await makeCoupon({ value: 80, stackGroup: "catalog" });
+  const payment = await makeCoupon({ value: 50, stackGroup: "payment" });
+
+  const response = await request("/user/coupons/applicable", {
+    method: "POST",
+    token,
+    body: { addressId: address._id, codes: [held.code] },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  const listed = response.json.data.applicable;
+  assert.ok(
+    listed.some((coupon) => coupon.code === held.code && coupon.applied),
+    "the held coupon stays listed and is marked applied",
+  );
+  assert.ok(
+    !listed.some((coupon) => coupon.code === blocked.code),
+    "a second coupon from the same group must not be offered",
+  );
+  const reason = response.json.data.ineligible.find((coupon) => coupon.code === blocked.code);
+  assert.match(reason.reason, /only one catalog/i);
+  assert.ok(
+    listed.some((coupon) => coupon.code === payment.code),
+    "a coupon from another group can still stack",
+  );
 });
 
 test("successful checkout decrements stock, records one coupon use, and clears the cart", async () => {

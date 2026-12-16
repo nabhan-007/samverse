@@ -4,7 +4,7 @@ import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
 import { rupees } from "../../utils/money";
-import { statusMeta } from "../../utils/orderStatus";
+import { displayStatus, statusMeta } from "../../utils/orderStatus";
 import { formatDatePadded as placedOn } from "../../utils/date";
 
 const PAGE_SIZES = [10, 25, 50];
@@ -319,7 +319,7 @@ export default function AdminOrders() {
                 </thead>
                 <tbody>
                   {orders.map((order) => {
-                    const meta = statusMeta(order.status);
+                    const meta = displayStatus(order);
                     return (
                       <tr
                         key={order.orderRef}
@@ -372,7 +372,7 @@ export default function AdminOrders() {
 
             <div className="divide-y divide-slate-100 md:hidden">
               {orders.map((order) => {
-                const meta = statusMeta(order.status);
+                const meta = displayStatus(order);
                 return (
                   <Link key={order.orderRef} to={`/admin/orders/${order.orderRef}`} className="block p-4">
                     <div className="flex items-start justify-between gap-3">

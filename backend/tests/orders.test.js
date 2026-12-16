@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const path = require("node:path");
-require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
+require("dotenv").config({ path: path.join(__dirname, "test.env") });
 
 const { after, before, test } = require("node:test");
 const mongoose = require("mongoose");
@@ -448,6 +448,65 @@ test("rejecting a return keeps the item active with the reason", async () => {
   assert.equal(await stockOf(Product, stockProduct._id), 10);
 });
 
+test("an admin can undo one status step and both moves stay in the timeline", async () => {
+  const { order } = await makeCancelScenario("packed");
+  order.statusHistory = [
+    { status: "placed", at: new Date(Date.now() - 60_000) },
+    { status: "packed", at: new Date() },
+  ];
+  await order.save();
+
+  const back = await request(`/admin/orders/${order.orderRef}/status`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "placed" },
+  });
+  assert.equal(back.status, 200, JSON.stringify(back.json));
+  assert.equal(back.json.data.status, "placed");
+  assert.deepEqual(
+    back.json.data.statusHistory.map((entry) => entry.status),
+    ["placed", "packed", "placed"],
+  );
+
+  const forward = await request(`/admin/orders/${order.orderRef}/status`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "packed" },
+  });
+  assert.equal(forward.status, 200, JSON.stringify(forward.json));
+  assert.equal(forward.json.data.status, "packed");
+});
+
+test("admin cancel needs a reason and cannot be undone", async () => {
+  const { order } = await makeCancelScenario("packed");
+  const path = `/admin/orders/${order.orderRef}/status`;
+
+  const missing = await request(path, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "cancelled" },
+  });
+  assert.equal(missing.status, 400);
+  assert.equal((await Order.findById(order._id)).status, "packed");
+
+  const cancelled = await request(path, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "cancelled", reason: "Customer asked by phone" },
+  });
+  assert.equal(cancelled.status, 200, JSON.stringify(cancelled.json));
+  assert.equal(cancelled.json.data.status, "cancelled");
+  assert.equal(cancelled.json.data.cancelReason, "Customer asked by phone");
+
+  const reopen = await request(path, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "packed" },
+  });
+  assert.equal(reopen.status, 400);
+  assert.equal((await Order.findById(order._id)).status, "cancelled");
+});
+
 test("invoice downloads as a pdf for the owner only", async () => {
   const { order } = await makeCancelScenario("delivered");
   const res = await fetch(`${baseUrl}/user/orders/${order.orderRef}/invoice`, {
@@ -599,10 +658,11 @@ test("admin cancel restores stock once before shipping", async () => {
   const first = await request(path, {
     method: "PATCH",
     token: adminToken,
-    body: { status: "cancelled" },
+    body: { status: "cancelled", reason: "Customer changed their mind" },
   });
   assert.equal(first.status, 200, JSON.stringify(first.json));
   assert.equal(first.json.data.status, "cancelled");
+  assert.equal(first.json.data.cancelReason, "Customer changed their mind");
   assert.equal(first.json.data.items.every((item) => item.status === "cancelled"), true);
   assert.equal(first.json.data.statusHistory.at(-1).status, "cancelled");
   assert.equal(await stockOf(Product, stockProduct._id), 13);

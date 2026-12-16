@@ -50,6 +50,7 @@ const adminStatus = async (req, res, next) => {
       req.params.orderRef,
       req.body?.status,
       req.user.id,
+      req.body?.reason,
     );
     res.json({ success: true, message: "Order status updated", data });
   } catch (err) {

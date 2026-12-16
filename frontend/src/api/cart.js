@@ -22,10 +22,10 @@ export const requestReturn = (orderRef, itemIndexes, reason) =>
   api.post(`/user/orders/${orderRef}/return`, { itemIndexes, reason }).then((r) => r.data.data);
 export const getInvoice = (orderRef) =>
   api.get(`/user/orders/${orderRef}/invoice`, { responseType: "blob" }).then((r) => r.data);
-export const listOrders = ({ search = "", page = 1, limit = 10 } = {}) =>
-  api.get("/user/orders", { params: { search, page, limit } }).then((r) => r.data.data);
-export const listApplicableCoupons = (addressId) =>
-  api.post("/user/coupons/applicable", { addressId }).then((r) => r.data.data);
+export const listOrders = ({ search = "", status = "", page = 1, limit = 10 } = {}) =>
+  api.get("/user/orders", { params: { search, status, page, limit } }).then((r) => r.data.data);
+export const listApplicableCoupons = (addressId, codes = []) =>
+  api.post("/user/coupons/applicable", { addressId, codes }).then((r) => r.data.data);
 
 export const getWishlist = () =>
   api.get("/user/wishlist").then((r) => r.data.data);

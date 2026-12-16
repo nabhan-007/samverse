@@ -6,8 +6,10 @@ export default function ConfirmDialog({
   confirmLabel = "Confirm",
   danger,
   busy,
+  confirmDisabled = false,
   onConfirm,
   onClose,
+  children,
 }) {
   const ref = useDialog(onClose);
   return (
@@ -27,10 +29,12 @@ export default function ConfirmDialog({
           </div>
         </div>
 
+        {children && <div className="mt-4">{children}</div>}
+
         <div className="mt-6 flex gap-3">
           <button
             onClick={onConfirm}
-            disabled={busy}
+            disabled={busy || confirmDisabled}
             className={`h-11 flex-1 rounded-lg text-sm font-semibold text-white transition disabled:opacity-60 ${
               danger
                 ? "bg-[#c1121f] hover:bg-[#a10e19]"

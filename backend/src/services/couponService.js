@@ -408,10 +408,14 @@ const checkout = async (userId, body) => {
   return { orderRef, ...result };
 };
 
-const listApplicable = async (userId, { addressId } = {}) => {
+const listApplicable = async (userId, { addressId, codes = [] } = {}) => {
   const coupons = await Coupon.find(liveFilter()).sort({ createdAt: -1 }).limit(50);
   const { lines, subtotal, address } = await prepare(userId, { addressId });
   const used = await usedCounts(userId, coupons.map((coupon) => coupon._id));
+  // Codes the shopper already holds. A coupon from the same stack group cannot
+  // be offered on top of them, so the panel never promises a doomed combination.
+  const held = new Set((Array.isArray(codes) ? codes : []).map((code) => String(code).toUpperCase()));
+  const groups = new Set(coupons.filter((coupon) => held.has(coupon.code)).map((coupon) => coupon.stackGroup));
   const applicable = [];
   const ineligible = [];
   for (const coupon of coupons) {
@@ -431,10 +435,12 @@ const listApplicable = async (userId, { addressId } = {}) => {
         subtotal,
         lines,
         address,
-        groups: new Set(),
+        groups: held.has(coupon.code)
+          ? new Set([...groups].filter((group) => group !== coupon.stackGroup))
+          : new Set(groups),
         used: used.get(String(coupon._id)) || 0,
       });
-      applicable.push({ ...entry, discount: checked.discount });
+      applicable.push({ ...entry, discount: checked.discount, applied: held.has(coupon.code) });
     } catch (err) {
       ineligible.push({ ...entry, reason: err.message });
     }

@@ -19,6 +19,7 @@ const orderItemSchema = new mongoose.Schema(
     },
     cancelReason: { type: String, default: "", trim: true },
     returnReason: { type: String, default: "", trim: true },
+    returnRequestedAt: { type: Date, default: null },
     returnStatus: {
       type: String,
       enum: ["none", "requested", "approved", "rejected"],
@@ -87,6 +88,7 @@ const orderSchema = new mongoose.Schema(
     },
     deliveredAt: { type: Date, default: null },
     cancelledAt: { type: Date, default: null },
+    cancelReason: { type: String, default: "", trim: true },
   },
   { timestamps: true },
 );

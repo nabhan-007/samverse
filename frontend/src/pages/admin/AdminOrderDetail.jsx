@@ -6,7 +6,7 @@ import PageLoader from "../../components/PageLoader";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import { assetUrl } from "../../api/axios";
 import { rupees } from "../../utils/money";
-import { statusMeta } from "../../utils/orderStatus";
+import { displayStatus, statusMeta } from "../../utils/orderStatus";
 import { formatDate, formatDateTime } from "../../utils/date";
 
 const card = "rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:p-6";
@@ -17,6 +17,8 @@ const NEXT_STEP = {
   packed: { status: "shipped", label: "Mark shipped" },
   shipped: { status: "delivered", label: "Mark delivered" },
 };
+
+const PREV_STEP = { packed: "placed", shipped: "packed", delivered: "shipped" };
 
 const CANCELLABLE = ["placed", "packed"];
 
@@ -36,6 +38,8 @@ export default function AdminOrderDetail() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmBack, setConfirmBack] = useState("");
+  const [cancelReason, setCancelReason] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -58,18 +62,21 @@ export default function AdminOrderDetail() {
     };
   }, [orderRef]);
 
-  const moveTo = async (status) => {
+  const moveTo = async (status, reason = "") => {
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const { data } = await adminApi.patch(`/admin/orders/${orderRef}/status`, { status });
+      const { data } = await adminApi.patch(`/admin/orders/${orderRef}/status`, { status, reason });
       setOrder(data.data);
       setNotice(`Order moved to ${statusMeta(status).label}`);
       setConfirmCancel(false);
+      setConfirmBack("");
+      setCancelReason("");
     } catch (err) {
       setError(err.response?.data?.message || "Could not update the order");
       setConfirmCancel(false);
+      setConfirmBack("");
     } finally {
       setBusy(false);
     }
@@ -120,15 +127,21 @@ export default function AdminOrderDetail() {
     );
   }
 
-  const meta = statusMeta(order.status);
+  const meta = displayStatus(order);
   const next = NEXT_STEP[order.status];
+  const prev = PREV_STEP[order.status];
   const canCancel = CANCELLABLE.includes(order.status);
   const pendingReturns = order.items
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => item.status === "return_requested");
   const paymentNote =
     order.status === "cancelled"
-      ? { title: "Order cancelled", body: "No payment was taken for this order." }
+      ? {
+          title: "Order cancelled",
+          body: order.cancelReason
+            ? `No payment was taken. Reason: ${order.cancelReason}`
+            : "No payment was taken for this order.",
+        }
       : order.status === "returned"
         ? { title: "Order returned", body: "Arrange the refund after the return is inspected." }
         : order.status === "delivered"
@@ -155,13 +168,23 @@ export default function AdminOrderDetail() {
       </div>
 
       {(error || notice) && (
-        <p
-          className={`mb-4 rounded-lg px-4 py-2.5 text-sm ${
+        <div
+          className={`mb-4 flex items-start justify-between gap-3 rounded-lg px-4 py-2.5 text-sm ${
             error ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-700"
           }`}
         >
-          {error || notice}
-        </p>
+          <p>{error || notice}</p>
+          {notice && (
+            <button
+              type="button"
+              onClick={() => setNotice("")}
+              aria-label="Dismiss message"
+              className="shrink-0 text-emerald-700/60 hover:text-emerald-800"
+            >
+              ✕
+            </button>
+          )}
+        </div>
       )}
 
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
@@ -171,7 +194,7 @@ export default function AdminOrderDetail() {
               Next step
             </h2>
 
-            {next || canCancel ? (
+            {next || canCancel || prev ? (
               <div className="mt-3 flex flex-wrap gap-2">
                 {next && (
                   <button
@@ -180,6 +203,15 @@ export default function AdminOrderDetail() {
                     className="h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark disabled:bg-slate-300"
                   >
                     {busy ? "Saving..." : next.label}
+                  </button>
+                )}
+                {prev && (
+                  <button
+                    onClick={() => setConfirmBack(prev)}
+                    disabled={busy}
+                    className="h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    Step back to {statusMeta(prev).label}
                   </button>
                 )}
                 {canCancel && (
@@ -211,7 +243,10 @@ export default function AdminOrderDetail() {
                       <span className={`h-2 w-2 rounded-full ${step.dot}`} aria-hidden="true" />
                       {step.label}
                     </span>
-                    <span className="text-xs text-slate-400">{formatDateTime(entry.at)}</span>
+                    <span className="text-xs text-slate-400">
+                      {formatDateTime(entry.at)}
+                      {entry.by ? " · staff" : ""}
+                    </span>
                   </li>
                 );
               })}
@@ -386,6 +421,17 @@ export default function AdminOrderDetail() {
         </div>
       </div>
 
+      {confirmBack && (
+        <ConfirmDialog
+          title={`Move back to ${statusMeta(confirmBack).label}?`}
+          message="The order returns one step and the timeline keeps both changes."
+          confirmLabel={`Move to ${statusMeta(confirmBack).label}`}
+          busy={busy}
+          onConfirm={() => moveTo(confirmBack)}
+          onClose={() => setConfirmBack("")}
+        />
+      )}
+
       {confirmCancel && (
         <ConfirmDialog
           danger
@@ -393,9 +439,26 @@ export default function AdminOrderDetail() {
           message="Every item goes back on sale and the order closes. This cannot be undone."
           confirmLabel="Cancel order"
           busy={busy}
-          onConfirm={() => moveTo("cancelled")}
-          onClose={() => setConfirmCancel(false)}
-        />
+          confirmDisabled={!cancelReason.trim()}
+          onConfirm={() => moveTo("cancelled", cancelReason)}
+          onClose={() => {
+            setConfirmCancel(false);
+            setCancelReason("");
+          }}
+        >
+          <label htmlFor="cancel-reason" className="text-sm font-medium text-slate-700">
+            Reason for cancelling
+          </label>
+          <textarea
+            id="cancel-reason"
+            value={cancelReason}
+            onChange={(event) => setCancelReason(event.target.value)}
+            rows={3}
+            maxLength={500}
+            placeholder="Shown on the order record, e.g. customer asked by phone"
+            className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+          />
+        </ConfirmDialog>
       )}
     </AdminShell>
   );

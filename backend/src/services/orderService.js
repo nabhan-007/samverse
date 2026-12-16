@@ -36,6 +36,7 @@ const orderView = (order) => ({
     cancelReason: line.cancelReason || "",
     returnStatus: line.returnStatus || "none",
     returnReason: line.returnReason || "",
+    returnRequestedAt: line.returnRequestedAt || null,
   })),
   address: order.address,
   discounts: order.discounts,
@@ -45,12 +46,16 @@ const orderView = (order) => ({
   total: order.total,
   amountDue: dueAfterDiscount(order.items, order.totalDiscount),
   createdAt: order.createdAt,
+  statusAt: order.statusHistory?.length ? order.statusHistory[order.statusHistory.length - 1].at : order.createdAt,
 });
 
-const listOrders = async (userId, { search = "", page = 1, limit = 10 } = {}) => {
+const ORDER_STATUSES = ["placed", "packed", "shipped", "delivered", "cancelled", "returned"];
+
+const listOrders = async (userId, { search = "", status = "", page = 1, limit = 10 } = {}) => {
   const filter = { user: userId };
   const term = String(search ?? "").trim();
   if (term) filter.orderRef = new RegExp(escapeRx(term), "i");
+  if (ORDER_STATUSES.includes(status)) filter.status = status;
   const pageNum = Math.max(Number(page) || 1, 1);
   const limitNum = Math.min(Math.max(Number(limit) || 10, 1), 50);
 
@@ -92,6 +97,7 @@ const listAllOrders = async ({
   }
   if (status) filter.status = status;
   if (returns === "requested") filter["items.returnStatus"] = "requested";
+  else if (returns === "all") filter["items.returnStatus"] = { $ne: "none" };
 
   const sortMap = {
     date_desc: { createdAt: -1 },
@@ -128,7 +134,12 @@ const listAllOrders = async ({
 const detailView = (order) => ({
   ...orderView(order),
   paymentMethod: order.paymentMethod,
-  statusHistory: order.statusHistory.map((entry) => ({ status: entry.status, at: entry.at })),
+  cancelReason: order.cancelReason || "",
+  statusHistory: order.statusHistory.map((entry) => ({
+    status: entry.status,
+    at: entry.at,
+    by: entry.by || null,
+  })),
 });
 
 const getOrderByRef = async (userId, orderRef) => {
@@ -226,6 +237,7 @@ const requestReturn = async (userId, orderRef, { itemIndexes = [], reason = "" }
         item.status = "return_requested";
         item.returnStatus = "requested";
         item.returnReason = text;
+        item.returnRequestedAt = new Date();
       }
       await order.save({ session });
     });
@@ -306,8 +318,15 @@ const NEXT_STATUS = {
   shipped: ["delivered"],
 };
 
-const setStatus = async (orderRef, status, adminId) => {
+// A mis-click is undone by one step; cancelled and returned stay terminal.
+const PREV_STATUS = { packed: "placed", shipped: "packed", delivered: "shipped" };
+
+const setStatus = async (orderRef, status, adminId, reason = "") => {
   if (!STATUS_LABEL[status]) fail("Unknown order status", 400);
+  const cancelReason = String(reason ?? "").trim().slice(0, 500);
+  if (status === "cancelled" && !cancelReason) {
+    fail("Enter a reason for cancelling this order", 400);
+  }
 
   const session = await mongoose.startSession();
   try {
@@ -315,7 +334,9 @@ const setStatus = async (orderRef, status, adminId) => {
       const order = await Order.findOne({ orderRef }).session(session);
       if (!order) fail("Order not found", 404);
 
-      const allowed = NEXT_STATUS[order.status] || [];
+      const allowed = [...(NEXT_STATUS[order.status] || []), PREV_STATUS[order.status]].filter(
+        Boolean,
+      );
       if (!allowed.includes(status)) {
         fail(
           `Cannot move this order from ${STATUS_LABEL[order.status] || order.status} to ${STATUS_LABEL[status]}.`,
@@ -330,9 +351,11 @@ const setStatus = async (orderRef, status, adminId) => {
           await restoreItemStock(item, session);
         }
         order.cancelledAt = new Date();
+        order.cancelReason = cancelReason;
         await couponService.releaseForOrder(orderRef, session);
       }
       if (status === "delivered") order.deliveredAt = new Date();
+      if (order.status === "delivered" && status !== "delivered") order.deliveredAt = null;
 
       order.status = status;
       order.statusHistory.push({ status, at: new Date(), by: adminId });

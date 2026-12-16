@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import useAuth from "../api/auth";
 import { assetUrl } from "../api/axios";
-import { getOrderByRef, cancelOrderItems, requestReturn, getInvoice } from "../api/cart";
+import { getOrderByRef, cancelOrderItems, requestReturn } from "../api/cart";
+import { downloadInvoice as downloadInvoiceFile } from "../utils/invoice";
 import { rupees } from "../utils/money";
-import { statusMeta } from "../utils/orderStatus";
+import { displayStatus, statusMeta } from "../utils/orderStatus";
 import { formatDate, formatDateTime } from "../utils/date";
 import PageLoader from "../components/PageLoader";
 
@@ -138,7 +139,7 @@ export default function OrderDetail() {
     );
   }
 
-  const status = statusMeta(order.status);
+  const status = displayStatus(order);
   const totalItems = order.items.reduce((sum, item) => (item.status === "cancelled" ? sum : sum + item.quantity), 0);
   const canCancel = ["placed", "packed"].includes(order.status);
   const canReturn = order.status === "delivered";
@@ -200,15 +201,7 @@ export default function OrderDetail() {
     setInvoiceBusy(true);
     setInvoiceError("");
     try {
-      const file = await getInvoice(order.orderRef);
-      const url = URL.createObjectURL(file);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `samverse-invoice-${order.orderRef}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+      await downloadInvoiceFile(order.orderRef);
     } catch {
       setInvoiceError("Could not prepare the invoice. Try again.");
     } finally {

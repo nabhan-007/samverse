@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const fs = require("node:fs/promises");
 const path = require("node:path");
-require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
+require("dotenv").config({ path: path.join(__dirname, "test.env") });
 
 // The mount only exists when R2 is not configured, and it is decided when the
 // app is required. Clearing the keys first makes this file exercise that branch

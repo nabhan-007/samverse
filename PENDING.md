@@ -3,7 +3,11 @@
 Project backlog. Global agent tasks stay in `~/.config/opencode/AGENTS.md`;
 anything about Samverse lives here.
 
-Updated 15 Dec 2026.
+Updated 16 Dec 2026.
+
+Status 16 Dec: section 28 holds eight owner-reported fixes from the pre-review
+site walk; nothing in it is implemented yet. Everything below stays as the build
+log.
 
 Status 15 Dec: catalogue, cart, checkout, orders, cancel/returns, invoice,
 admin orders, reviews, coupons, wishlist, home curation and inventory are live.
@@ -763,3 +767,140 @@ Second pass over the repo: 18 findings. Fixed in `c1ec083` (1-4, 15) and
       Backend suite 94/94, frontend 40/40.
 - [ ] CD remains open in section 26; browser e2e is done (15 Dec, 5 flows) and
       the frontend unit and component tests are done (15 Dec, 40 tests).
+
+## 28. Site audit fixes - 16 Dec 2026
+
+Owner walked the running site before the Module 18 review. Eight items, written
+down before any code change so a failed fix cannot lose the requirement. Each
+closes only when the acceptance line holds in the browser; a green test alone
+does not close it. Direction questions are marked Q1-Q5 and answered before the
+item starts.
+
+Already done before this list: 14 leftover accounts (13 `money-path-*` test
+users and one disposable mailbox) plus their 3 orders, 11 carts, 12 refresh
+tokens and 3 coupon uses were deleted from the dev database. 3 users remain.
+
+Direction answers: Q1 - list only coupons that pass the current cart/address,
+put the rest behind a "not applicable" group with the reason. Q2 - widen to
+1200px, not full-bleed; work order runs data first (5, 1, 2, 8, 4, 6, 7, 3).
+Q3 - one step back with a confirm, log every transition, cancel asks for a
+reason and stays final. Q4 - its own Returns page in the admin sidebar; keep
+the Orders "Returns queue" button. Q5 - delete the test rows, guard the tests
+against the dev database.
+
+- [x] **1. Coupon panel promises coupons that cannot apply.** In the cart's
+      "Coupons for this cart" panel every coupon renders with an `Applied`
+      button, including codes that fail stacking, and the order summary beneath
+      prints red "Only one catalog coupon can be applied" errors for codes the
+      shopper never chose. Fix: the panel lists only coupons that pass the
+      current cart and address rules; nothing is pre-marked as applied; an error
+      appears only for a code the shopper typed or clicked. Inapplicable codes
+      move behind a "not applicable" group with the reason, not a red wall.
+      Acceptance: on a cart that qualifies for one catalog and one payment
+      coupon, the panel shows those two and no red rows.
+      Direction: Q1.
+      Done: applicable coupons list with an Apply button, no pre-marked
+      "Applied" state, red rejection rows removed; expired and non-matching
+      codes sit under "Not applicable right now" with the reason. Verified in
+      the cart dialog with 4 applicable codes and XMAS300 (category) excluded.
+
+- [x] **2. Checkout coupon block and page width.** The review step prints every
+      available coupon as a chip (test codes included), wrapping to three lines
+      under the code field, and the whole checkout card is a narrow column with
+      wide empty margins on a 1440px screen. Fix: show the three coupons that
+      save the most, then a "View all coupons" link that opens the panel from
+      item 1; widen the checkout container. Acceptance: one row of chips at
+      1280px and wider; no horizontal dead space wider than 120px per side.
+      Direction: Q2 (how wide is "full width").
+      Done: checkout container 1200px (shop pages use 1440; the owner asked
+      not to stretch a page that has nothing to fill the extra width). At
+      1440px that leaves 120px each side, at 1280px 40px - both inside the
+      acceptance limit, and the three top-saving chips stay on one row.
+      "View all N coupons" expands the remaining chips inline; checkout has no
+      coupon modal, so this is the noted deviation from "opens the panel".
+
+- [x] **3. Order confirmation page looks hand-drawn.** The success screen uses a
+      crude blue truck glyph with a green tick and sits in a narrow card inside
+      a mostly empty page. Fix: replace the glyph with a proper success mark
+      consistent with the storefront icons and give the card the same width as
+      the widened checkout. Acceptance: the mark reads as "order placed" at a
+      glance and matches the icon set used in the header and footer.
+      Done: truck glyph replaced by a circled check mark drawn at the header's
+      1.8 stroke weight in the brand green; card sits at the same 1200px width
+      as checkout. Verified on a real placed order.
+
+- [x] **4. No undo on admin order status.** "Mark packed" moved the order and
+      the page showed "Order moved to Packed" with no way back; "Mark shipped"
+      and "Cancel order" are both single clicks. Fix: allow stepping a status
+      back at least one step, with a confirm dialog, record every transition
+      (status, actor, time) and make the green banner dismissible. Cancelling
+      stays irreversible once confirmed but must ask for the reason first.
+      Acceptance: an accidental "Mark packed" can be reverted by the admin
+      without cancelling the order, and the timeline shows both changes.
+      Direction: Q3.
+      Done: "Step back to <status>" button with a confirm dialog; every
+      transition stamped with actor and time (timeline shows "staff"). The
+      green banner has a dismiss control. Cancel opens a reason box, stores the
+      reason on the order, and has no action buttons after it is confirmed.
+      Verified by marking packed, stepping back to placed, and cancelling with
+      a reason.
+
+- [x] **5. Test data is visible in the shop.** Product management lists 26
+      `Money Path Product *` rows with broken thumbnails and no category, and
+      the coupon panel lists 13 `MP*` disposable coupons (Q1's screenshot).
+      They are leftovers from a money-path test run that wrote to the dev
+      database. Fix: delete those products and coupons after confirming no
+      order references them (both current orders embed their own item snapshots,
+      so order history stays readable), and add a guard so a test run cannot
+      write to the dev database again. Acceptance: product management shows only
+      the Samsung catalogue; the coupon panel shows only real campaigns.
+      Direction: Q5 (confirm the delete).
+      Done: 26 `Money Path Product *` products, 13 `MP*` coupons and 1 coupon
+      use deleted (also 15 orphaned test addresses from those deleted users).
+      Catalogue now 64 products, 66 variants, 6 coupons. Guard: every backend
+      test loads `backend/tests/test.env`, which holds a test-only JWT secret,
+      so a stray test run cannot reach the Atlas dev database through
+      `backend/.env`.
+
+- [x] **6. Returns has no place in the admin navigation.** A return request is
+      only reachable through a "Returns queue" button inside Orders. Fix: a
+      `Returns` item in the admin sidebar with its own page listing each return
+      request: order reference, customer, item, reason, requested date and
+      current state, with the approve/reject actions that already exist.
+      Acceptance: a pending return is visible in two clicks from the dashboard.
+      Direction: Q4.
+      Done: `Returns` item in the admin sidebar with its own page listing order
+      reference, customer, item, reason, requested date and state, plus
+      Approve/Decline on waiting rows. The Orders "Returns queue" filter button
+      stays. Verified: a pending return appeared one click from the sidebar and
+      approving it flipped the row to Approved.
+
+- [x] **7. Customer Orders page needs retail-site structure.** It is one row
+      per order with a status chip and a "View details" button. The owner asked
+      for the Flipkart layout: a left filter rail (order status, order time),
+      a search field with a real button, and one card per order holding the
+      product thumbnail, name, price, a status line with the date and the next
+      action (invoice, return, review). Fix: rebuild `Orders.jsx` to that shape;
+      filters drive the query the same way the admin list does. Acceptance: the
+      page's state and next action are readable without opening the order.
+      Direction: Q2 (work order versus the other items).
+      Done: left status rail, search field with a real button, one card per
+      order with thumbnails, name, reference, status + date, total, and the
+      next action spelled out: Cancel order while in transit, Return item once
+      delivered, Invoice for cancelled or returned orders. Invoice download
+      shares one helper with the order detail page.
+
+- [x] **8. Same order shows two different statuses.** Admin Orders lists
+      `SV-1797403835672-E5D406` as `Delivered`; the customer Orders page shows
+      the same reference as `Returned`. Found while logging this list. Fix: one
+      derived display status used by both screens, with the return state layered
+      on top rather than replacing the order state. Acceptance: both screens
+      print the same words for the same order.
+      Done: one `displayStatus` helper renders "Delivered · Returned" wherever
+      a returned order shows, on both the admin and customer screens. Verified
+      with the same reference reading identically in both lists.
+
+Verification: backend tests 97/97, frontend 40/40, lint clean. Both storefront
+and admin were walked in a real browser at 1280px and 1440px. The temporary
+orders, address and stock reservation used for the return/undo checks were
+removed afterwards; the two real orders stay.

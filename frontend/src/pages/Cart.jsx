@@ -138,15 +138,20 @@ export default function Cart() {
     const seq = ++quoteSeq.current;
     try {
       const result = await quoteCoupons(next, addressId);
+      // A code the server refuses is dropped and reported once, so it can never
+      // sit in the summary as a red row the shopper cannot act on.
+      const rejected = result.rejected || [];
+      const kept = next.filter((c) => !rejected.some((r) => r.code === c));
+      if (rejected.length) toast(`${rejected[0].code}: ${rejected[0].reason}`);
       if (seq === quoteSeq.current) {
-        setCodes(next);
-        setQuote(result);
+        setCodes(kept);
+        setQuote(rejected.length ? { ...result, codes: kept } : result);
       }
-      return true;
+      return kept;
     } catch (err) {
       if (seq === quoteSeq.current)
         toast(err.response?.data?.message || "Could not apply that code");
-      return false;
+      return null;
     } finally {
       setBusy(false);
     }
@@ -167,7 +172,7 @@ export default function Cart() {
     }
     setCouponLoading(true);
     try {
-      setCouponData(await listApplicableCoupons(addressId));
+      setCouponData(await listApplicableCoupons(addressId, codes));
     } catch (err) {
       setCouponError(err.response?.data?.message || "Could not load coupons");
     } finally {
@@ -177,7 +182,16 @@ export default function Cart() {
 
   const toggleCoupon = async (value) => {
     const next = codes.includes(value) ? codes.filter((c) => c !== value) : [...codes, value];
-    await applyCodes(next);
+    const kept = await applyCodes(next);
+    // Re-read the panel so a coupon that now conflicts disappears from "Can
+    // apply now" instead of staying there as a button that cannot work.
+    if (showCoupons && kept) {
+      try {
+        setCouponData(await listApplicableCoupons(addressId, kept));
+      } catch {
+        /* keep the last list rather than blanking the panel */
+      }
+    }
   };
 
   const removeCoupon = async (value) => {
@@ -274,9 +288,6 @@ export default function Cart() {
                         <span>−{rupees(d.discount)}</span>
                       </div>
                     ))}
-                    {quote.rejected.map((r) => (
-                      <p key={r.code} className="text-xs text-red-600">{r.code}: {r.reason}</p>
-                    ))}
                   </div>
                 )}
               </>
@@ -316,7 +327,7 @@ export default function Cart() {
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-lg font-bold text-ink">Coupons for this cart</h2>
-                <p className="mt-1 text-sm text-slate-500">Applicable coupons first. Applying one re-checks stacking rules.</p>
+                <p className="mt-1 text-sm text-slate-500">Only coupons that fit this cart are listed. Applying one re-checks the stacking rules.</p>
               </div>
               <button type="button" onClick={() => setShowCoupons(false)} aria-label="Close coupons" className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:text-ink">✕</button>
             </div>
@@ -333,7 +344,7 @@ export default function Cart() {
                 ) : (
                   <div className="mt-3 space-y-3">
                     {couponData.applicable.map((coupon) => {
-                      const applied = codes.includes(coupon.code);
+                      const applied = coupon.applied || codes.includes(coupon.code);
                       return (
                         <div key={coupon.code} className="flex items-center justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
                           <div className="min-w-0">

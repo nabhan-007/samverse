@@ -70,6 +70,13 @@ const OrderIcon = () => (
   </svg>
 );
 
+const ReturnsIcon = () => (
+  <svg {...iconProps}>
+    <path d="M3 12a9 9 0 1 0 3-6.7" />
+    <path d="M3 4v5h5" />
+  </svg>
+);
+
 const InventoryIcon = () => (
   <svg {...iconProps}>
     <path d="M3 8h18v11.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5V8Z" />
@@ -129,6 +136,10 @@ export default function AdminShell({ title, subtitle, children }) {
           <NavLink to="/admin/orders" className={navClass}>
             <OrderIcon />
             Orders
+          </NavLink>
+          <NavLink to="/admin/returns" className={navClass}>
+            <ReturnsIcon />
+            Returns
           </NavLink>
           <NavLink to="/admin/users" className={navClass}>
             <UsersIcon />

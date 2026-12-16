@@ -8,3 +8,10 @@ export const ORDER_STATUS = {
 };
 
 export const statusMeta = (status) => ORDER_STATUS[status] || ORDER_STATUS.placed;
+
+// A return closes the order, but it only happens after delivery. Both the admin
+// and the shopper see the return layered on the delivered state, never replacing it.
+export const displayStatus = (order) =>
+  order?.status === "returned"
+    ? { ...ORDER_STATUS.returned, label: "Delivered · Returned" }
+    : statusMeta(order?.status);
