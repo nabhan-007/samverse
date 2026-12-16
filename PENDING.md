@@ -904,3 +904,75 @@ Verification: backend tests 97/97, frontend 40/40, lint clean. Both storefront
 and admin were walked in a real browser at 1280px and 1440px. The temporary
 orders, address and stock reservation used for the return/undo checks were
 removed afterwards; the two real orders stay.
+
+## 29. Owner audit - sectioned pass - planned 16 Dec 2026
+
+Owner plan for the next audit pass, written down before it starts. This entry is
+documentation only: no code change and no audit run here.
+
+Goal: audit the site in small sections - test each section thoroughly, note what
+should improve, then group related findings and hand each group to the
+code-fixing AI as one batch.
+
+Method:
+
+- One section at a time against the running app. Tick a section only after its
+  findings are written down.
+- Every finding gets: id (for example `A-07`), section, severity P0-P3, route
+  or file, what happened vs what should happen, evidence (screenshot path,
+  console error, API response).
+- Group by blast radius, not just topic: money path (checkout, coupons, cancel,
+  returns, invoice) alone; auth/session alone; cosmetic UI batched.
+- One group per prompt to the fixing AI. After each group is fixed: re-test that
+  section, then run backend and frontend suites (and e2e when the change touches
+  a flow) before closing the group.
+- Playwright e2e already covers the happy paths. Spend the manual sections on
+  what it cannot judge - copy, edge cases, empty states, accessibility, mobile
+  layout - not on re-clicking the golden path.
+
+Section checklist - tick a section once its findings are written:
+
+Storefront:
+
+- [ ] Home.
+- [ ] Listing, search, facets, sort.
+- [ ] Product detail: gallery, variants, offers, specs, reviews.
+- [ ] Cart, guest and signed-in.
+- [ ] Checkout.
+- [ ] Order success, list, detail, cancel, return, invoice.
+- [ ] Wishlist.
+- [ ] Coupons.
+- [ ] Support and static pages: privacy, data-deletion, 404.
+- [ ] Auth: signin, signup, OTP, forgot/reset, OAuth callback.
+- [ ] Profile, edit, addresses.
+
+Admin:
+
+- [ ] Login.
+- [ ] Users and detail.
+- [ ] Categories.
+- [ ] Products list.
+- [ ] Product editor.
+- [ ] Inventory.
+- [ ] Reviews.
+- [ ] Coupons.
+- [ ] Orders and detail.
+- [ ] Returns.
+- [ ] Home page.
+
+Cross-cutting:
+
+- [ ] Mobile at 390px.
+- [ ] Accessibility: keyboard, focus, aria.
+- [ ] Error states: offline, 500, 404.
+- [ ] Money math.
+- [ ] Auth and session edge cases.
+- [ ] Invoice PDF.
+- [ ] Performance.
+
+Rules:
+
+- Never place real orders or create real accounts for destructive checks in
+  the dev DB; use clearly labelled disposable data or the local e2e stack.
+- `docs/AUDIT-2026-12-12.md` stays the record of already-fixed findings; this
+  section tracks the new pass only.
