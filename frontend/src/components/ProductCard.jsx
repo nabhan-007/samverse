@@ -93,7 +93,14 @@ export default function ProductCard({ product }) {
         {product.codEligible && <p className="mt-1 text-[10px] font-medium text-emerald-700">Cash on delivery</p>}
         </Link>
         <div className="mt-auto pt-3">
-          {soldOut ? (
+          {product.variantCount > 1 ? (
+            <Link
+              to={`/products/${product._id}`}
+              className="flex h-11 w-full items-center justify-center rounded-lg bg-brand text-sm font-semibold text-white transition hover:bg-brand-dark"
+            >
+              Choose options
+            </Link>
+          ) : soldOut ? (
             <button type="button" disabled className="h-11 w-full cursor-not-allowed rounded-lg bg-slate-200 text-sm font-semibold text-slate-500">
               Out of stock
             </button>
