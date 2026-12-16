@@ -1,8 +1,10 @@
 const Product = require("../models/productModel");
 const Variant = require("../models/variantModel");
+const imageStore = require("../utils/imageStore");
 const pricing = require("../utils/pricing");
 
 const MAX_VARIANTS = 10;
+const MAX_IMAGES = 10;
 
 const fail = (message, status) => {
   const error = new Error(message);
@@ -231,6 +233,48 @@ const applyProductFields = async (product) => {
   return variant;
 };
 
+const findVariant = async (productId, variantId) => {
+  const product = await Product.findById(productId);
+  if (!product) fail("Product not found", 404);
+  const variant = await Variant.findOne({ _id: variantId, product: product._id });
+  if (!variant) fail("Option not found", 404);
+  return { product, variant };
+};
+
+const addVariantImages = async (productId, variantId, files) => {
+  const { product, variant } = await findVariant(productId, variantId);
+  const list = (Array.isArray(files) ? files : []).filter((file) => file?.buffer);
+  if (list.length === 0) fail("Choose at least one image", 400);
+  if (variant.images.length + list.length > MAX_IMAGES)
+    fail(`An option can have at most ${MAX_IMAGES} images`, 400);
+
+  const saved = [];
+  for (const file of list) saved.push(await imageStore.save(file));
+  variant.images = [...variant.images, ...saved];
+  await variant.save();
+
+  return adminView(product._id);
+};
+
+const removeVariantImage = async (productId, variantId, publicId) => {
+  const { product, variant } = await findVariant(productId, variantId);
+  const key = String(publicId ?? "").trim();
+  if (!key) fail("Choose an image to remove", 400);
+  if (!variant.images.some((image) => image.publicId === key))
+    fail("That image is not on this option", 404);
+
+  variant.images = variant.images.filter((image) => image.publicId !== key);
+  await variant.save();
+
+  // Option images are often copies of product images, so the stored object is
+  // only removed when nothing else still points at it.
+  const onProduct = (product.images || []).some((image) => image.publicId === key);
+  const onOtherVariant = await Variant.exists({ "images.publicId": key });
+  if (!onProduct && !onOtherVariant) await imageStore.remove(key);
+
+  return adminView(product._id);
+};
+
 const adminView = async (productId) => {
   const rows = await Variant.find({ product: productId, status: "active" }).sort({
     price: 1,
@@ -250,5 +294,7 @@ module.exports = {
   resolve,
   replaceVariants,
   applyProductFields,
+  addVariantImages,
+  removeVariantImage,
   adminView,
 };

@@ -93,6 +93,19 @@ router.patch(
 router.patch("/products/:id/status", protect, adminOnly, productController.setStatus);
 router.patch("/products/:id/stock", protect, adminOnly, productController.setStock);
 router.patch("/products/:id/variants", protect, adminOnly, productController.variants);
+router.post(
+  "/products/:id/variants/:variantId/images",
+  protect,
+  adminOnly,
+  imageUpload.array("images", 3),
+  productController.variantImages,
+);
+router.delete(
+  "/products/:id/variants/:variantId/images",
+  protect,
+  adminOnly,
+  productController.removeVariantImage,
+);
 router.patch(
   "/products/:id/variants/:variantId/stock",
   protect,

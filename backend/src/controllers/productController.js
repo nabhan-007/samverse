@@ -92,4 +92,30 @@ const variants = async (req, res, next) => {
   }
 };
 
-module.exports = { list, get, create, update, remove, restore, setStatus, setStock, setVariantStock, variants };
+const variantImages = async (req, res, next) => {
+  try {
+    const list = await productService.addVariantImages(
+      req.params.id,
+      req.params.variantId,
+      req.files,
+    );
+    res.json({ success: true, message: "Option images updated", variants: list });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const removeVariantImage = async (req, res, next) => {
+  try {
+    const list = await productService.removeVariantImage(
+      req.params.id,
+      req.params.variantId,
+      req.body?.publicId,
+    );
+    res.json({ success: true, message: "Option image removed", variants: list });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { list, get, create, update, remove, restore, setStatus, setStock, setVariantStock, variants, variantImages, removeVariantImage };

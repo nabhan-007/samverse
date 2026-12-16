@@ -361,6 +361,10 @@ const setVariantStock = async (id, variantId, value) => {
 };
 
 const replaceVariants = async (id, rows) => variantService.replaceVariants(id, rows);
+const addVariantImages = async (id, variantId, files) =>
+  variantService.addVariantImages(id, variantId, files);
+const removeVariantImage = async (id, variantId, publicId) =>
+  variantService.removeVariantImage(id, variantId, publicId);
 
 const getProduct = async (id) => {
   const product = await Product.findById(id);
@@ -375,6 +379,8 @@ module.exports = {
   createProduct,
   updateProduct,
   replaceVariants,
+  addVariantImages,
+  removeVariantImage,
   setStatus,
   setStock,
   setVariantStock,

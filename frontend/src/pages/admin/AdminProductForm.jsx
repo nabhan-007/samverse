@@ -134,20 +134,93 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
       mrp: variant.mrp,
       price: variant.price,
       stock: variant.stock,
+      images: (variant.images || []).map((image) => ({ ...image, persisted: true })),
+      queued: [],
     }));
     return rows.length
       ? rows
-      : [{ storage: "", colour: "", colourHex: "", mrp: initial.mrp ?? "", price: initial.price ?? "", stock: initial.stock ?? "" }];
+      : [{ storage: "", colour: "", colourHex: "", mrp: initial.mrp ?? "", price: initial.price ?? "", stock: initial.stock ?? "", images: [], queued: [] }];
   });
   const setVariant = (index, key, value) =>
     setVariantRows((rows) => rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
   const addVariant = () =>
     setVariantRows((rows) => [
       ...rows,
-      { storage: "", colour: "", colourHex: "", mrp: rows[0]?.mrp ?? "", price: rows[0]?.price ?? "", stock: 0 },
+      { storage: "", colour: "", colourHex: "", mrp: rows[0]?.mrp ?? "", price: rows[0]?.price ?? "", stock: 0, images: [], queued: [] },
     ]);
   const removeVariant = (index) =>
     setVariantRows((rows) => (rows.length === 1 ? rows : rows.filter((_, i) => i !== index)));
+
+  const patchRow = (index, change) =>
+    setVariantRows((rows) => rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
+
+  const mergeVariantImages = (list) =>
+    setVariantRows((rows) =>
+      rows.map((row) => {
+        const match = (list || []).find((variant) => String(variant._id) === String(row._id));
+        return match
+          ? { ...row, images: (match.images || []).map((image) => ({ ...image, persisted: true })) }
+          : row;
+      }),
+    );
+
+  const removeRowImage = async (index, image) => {
+    const row = variantRows[index];
+    if (!row._id || !image.persisted) {
+      patchRow(index, { images: row.images.filter((item) => item.publicId !== image.publicId) });
+      return;
+    }
+    setError("");
+    try {
+      const { data } = await adminApi.delete(
+        `/admin/products/${initial._id}/variants/${row._id}/images`,
+        { data: { publicId: image.publicId } },
+      );
+      mergeVariantImages(data.variants);
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not remove that image");
+    }
+  };
+
+  const removeQueuedImage = (index, qIndex) =>
+    setVariantRows((rows) =>
+      rows.map((row, i) => {
+        if (i !== index) return row;
+        URL.revokeObjectURL(row.queued[qIndex].url);
+        return { ...row, queued: row.queued.filter((_, j) => j !== qIndex) };
+      }),
+    );
+
+  const addRowFiles = async (index, event) => {
+    const files = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (files.length === 0) return;
+    setError("");
+    const row = variantRows[index];
+    if (files.length > 3) return setError("Add at most 3 images at a time");
+    if ((row.images?.length || 0) + (row.queued?.length || 0) + files.length > 10)
+      return setError("An option can have at most 10 images");
+    const big = files.find((file) => file.size > 2 * 1024 * 1024);
+    if (big) return setError(`${big.name} is larger than 2MB`);
+
+    if (!row._id) {
+      patchRow(index, {
+        queued: [...row.queued, ...files.map((file) => ({ file, url: URL.createObjectURL(file) }))],
+      });
+      return;
+    }
+    const data = new FormData();
+    files.forEach((file) => data.append("images", file, file.name));
+    try {
+      const response = await adminApi.post(
+        `/admin/products/${initial._id}/variants/${row._id}/images`,
+        data,
+      );
+      mergeVariantImages(response.data.variants);
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not upload those images");
+    }
+  };
   const [queue, setQueue] = useState([]);
   const [dragIndex, setDragIndex] = useState(null);
   const [hoverIndex, setHoverIndex] = useState(null);
@@ -196,7 +269,7 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
     setCropping(true);
     try {
       const blob = await getCroppedBlob(queue[0].url, area);
-      const file = new File([blob], `product-${Date.now()}.jpg`, { type: "image/jpeg" });
+      const file = new File([blob], "product.jpg", { type: "image/jpeg" });
       setSlots((s) => [...s, { file, url: URL.createObjectURL(file), kind: "fresh" }]);
       advance();
     } catch {
@@ -225,6 +298,7 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
   const close = () => {
     queue.forEach((item) => URL.revokeObjectURL(item.url));
     slots.filter((s) => s.kind === "fresh").forEach((s) => URL.revokeObjectURL(s.url));
+    variantRows.forEach((row) => (row.queued || []).forEach((item) => URL.revokeObjectURL(item.url)));
     onCancel();
   };
 
@@ -319,6 +393,25 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
                     <label className="text-xs text-slate-500">MRP<input type="number" inputMode="decimal" value={row.mrp} onChange={(e) => setVariant(index, "mrp", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
                     <label className="text-xs text-slate-500">Price<input type="number" inputMode="decimal" value={row.price} onChange={(e) => setVariant(index, "price", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
                     <label className="text-xs text-slate-500">Stock<input type="number" inputMode="numeric" value={row.stock} onChange={(e) => setVariant(index, "stock", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {(row.images || []).map((image) => (
+                      <div key={image.publicId} className="relative">
+                        <img src={image.url} alt="" className="h-12 w-12 rounded-lg border border-slate-200 bg-white object-contain p-0.5" />
+                        <button type="button" onClick={() => removeRowImage(index, image)} aria-label="Remove option image" className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-slate-900 text-[11px] font-bold leading-none text-white">×</button>
+                      </div>
+                    ))}
+                    {(row.queued || []).map((item, qIndex) => (
+                      <div key={item.url} className="relative">
+                        <img src={item.url} alt="" className="h-12 w-12 rounded-lg border border-dashed border-brand/60 bg-white object-contain p-0.5" />
+                        <button type="button" onClick={() => removeQueuedImage(index, qIndex)} aria-label="Remove queued option image" className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-slate-900 text-[11px] font-bold leading-none text-white">×</button>
+                      </div>
+                    ))}
+                    <label className="cursor-pointer rounded-lg border border-slate-300 px-2 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">
+                      Add images
+                      <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => addRowFiles(index, e)} className="hidden" />
+                    </label>
+                    <span className="text-[11px] text-slate-400">{(row.images?.length || 0) + (row.queued?.length || 0)}/10</span>
                   </div>
                   {variantRows.length > 1 && (
                     <button type="button" onClick={() => removeVariant(index)} className="mt-2 text-xs font-semibold text-red-600">Remove this option</button>
@@ -520,6 +613,26 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
     </div>
   );
 }
+const rowKey = (storage, colour) =>
+  `${String(storage || "").trim()}|${String(colour || "").trim()}`.toLowerCase();
+
+// Files picked on a new option row upload after the save creates the variant,
+// matched back by storage + colour because that pair is the unique key.
+const uploadQueuedVariantImages = async (productId, rows, variants) => {
+  for (const row of rows) {
+    if (!row.queued?.length) continue;
+    const match = (variants || []).find(
+      (variant) =>
+        rowKey(variant.attributes?.storage, variant.attributes?.colour) ===
+        rowKey(row.storage, row.colour),
+    );
+    if (!match) continue;
+    const data = new FormData();
+    row.queued.forEach((item) => data.append("images", item.file, item.file.name));
+    await adminApi.post(`/admin/products/${productId}/variants/${match._id}/images`, data);
+  }
+};
+
 export default function AdminProductForm() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -560,7 +673,17 @@ export default function AdminProductForm() {
         (row) => String(row.mrp).trim() !== "" && String(row.price).trim() !== "",
       );
       if (saved?._id && rows.length > 0) {
-        await adminApi.patch(`/admin/products/${saved._id}/variants`, { variants: rows });
+        const payload = rows.map((row) => ({
+          _id: row._id,
+          storage: row.storage,
+          colour: row.colour,
+          colourHex: row.colourHex,
+          mrp: row.mrp,
+          price: row.price,
+          stock: row.stock,
+        }));
+        const patched = await adminApi.patch(`/admin/products/${saved._id}/variants`, { variants: payload });
+        await uploadQueuedVariantImages(saved._id, rows, patched.data.variants);
       }
       navigate("/admin/products", { state: { notice: id ? "Product updated" : "Product created" } });
       return { ok: true };
