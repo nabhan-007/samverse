@@ -149,6 +149,22 @@ const replaceVariants = async (productId, rows) => {
   const product = await Product.findById(productId);
   if (!product) fail("Product not found", 404);
 
+  const owned = new Map((product.images || []).map((image) => [image.publicId, image]));
+  const pickedImages = (row) => {
+    if (!Array.isArray(row.images)) return null;
+    const seenImages = new Set();
+    const images = [];
+    for (const image of row.images) {
+      const publicId = String(image?.publicId ?? "").trim();
+      if (!publicId || !owned.has(publicId))
+        fail("That image does not belong to this product", 400);
+      if (seenImages.has(publicId)) continue;
+      seenImages.add(publicId);
+      images.push({ url: owned.get(publicId).url, publicId });
+    }
+    return images;
+  };
+
   const cleaned = rows.map((row) => {
     const storage = cleanText(row.storage).toUpperCase();
     const colour = cleanText(row.colour);
@@ -160,7 +176,16 @@ const replaceVariants = async (productId, rows) => {
     if (price <= 0) fail("Selling price must be greater than zero", 400);
     if (price > mrp) fail("Selling price cannot be greater than MRP", 400);
     if (!Number.isInteger(stock)) fail("Stock must be a whole number", 400);
-    return { _id: row._id ? String(row._id) : null, storage, colour, colourHex, mrp, price, stock };
+    return {
+      _id: row._id ? String(row._id) : null,
+      storage,
+      colour,
+      colourHex,
+      mrp,
+      price,
+      stock,
+      images: pickedImages(row),
+    };
   });
 
   const seen = new Set();
@@ -190,7 +215,8 @@ const replaceVariants = async (productId, rows) => {
       variant.price = row.price;
       variant.stock = row.stock;
       variant.status = "active";
-      if (variant.images.length === 0) variant.images = product.images;
+      if (row.images) variant.images = row.images;
+      else if (variant.images.length === 0) variant.images = product.images;
       await variant.save();
     } else {
       variant = await Variant.create({
@@ -200,7 +226,7 @@ const replaceVariants = async (productId, rows) => {
         mrp: row.mrp,
         price: row.price,
         stock: row.stock,
-        images: product.images,
+        images: row.images && row.images.length > 0 ? row.images : product.images,
       });
     }
     kept.add(String(variant._id));

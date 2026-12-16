@@ -151,6 +151,8 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
   const removeVariant = (index) =>
     setVariantRows((rows) => (rows.length === 1 ? rows : rows.filter((_, i) => i !== index)));
 
+  const productImageIds = new Set((initial.images || []).map((image) => image.publicId));
+
   const patchRow = (index, change) =>
     setVariantRows((rows) => rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
 
@@ -161,6 +163,20 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
         return match
           ? { ...row, images: (match.images || []).map((image) => ({ ...image, persisted: true })) }
           : row;
+      }),
+    );
+
+  const toggleRowImage = (index, image) =>
+    setVariantRows((rows) =>
+      rows.map((row, i) => {
+        if (i !== index) return row;
+        const on = (row.images || []).some((item) => item.publicId === image.publicId);
+        return {
+          ...row,
+          images: on
+            ? row.images.filter((item) => item.publicId !== image.publicId)
+            : [...row.images, { url: image.url, publicId: image.publicId }],
+        };
       }),
     );
 
@@ -395,7 +411,7 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
                     <label className="text-xs text-slate-500">Stock<input type="number" inputMode="numeric" value={row.stock} onChange={(e) => setVariant(index, "stock", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    {(row.images || []).map((image) => (
+                    {(row.images || []).filter((image) => !productImageIds.has(image.publicId)).map((image) => (
                       <div key={image.publicId} className="relative">
                         <img src={image.url} alt="" className="h-12 w-12 rounded-lg border border-slate-200 bg-white object-contain p-0.5" />
                         <button type="button" onClick={() => removeRowImage(index, image)} aria-label="Remove option image" className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-slate-900 text-[11px] font-bold leading-none text-white">×</button>
@@ -413,6 +429,26 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
                     </label>
                     <span className="text-[11px] text-slate-400">{(row.images?.length || 0) + (row.queued?.length || 0)}/10</span>
                   </div>
+                  {productImageIds.size > 0 && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] text-slate-400">Product images:</span>
+                      {(initial.images || []).map((image) => {
+                        const on = (row.images || []).some((item) => item.publicId === image.publicId);
+                        return (
+                          <button
+                            key={image.publicId}
+                            type="button"
+                            aria-pressed={on}
+                            aria-label={`Use product image ${image.publicId}`}
+                            onClick={() => toggleRowImage(index, image)}
+                            className={`h-9 w-9 overflow-hidden rounded border-2 bg-white p-0.5 ${on ? "border-brand" : "border-slate-200 opacity-60 hover:opacity-100"}`}
+                          >
+                            <img src={image.url} alt="" className="h-full w-full object-contain" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                   {variantRows.length > 1 && (
                     <button type="button" onClick={() => removeVariant(index)} className="mt-2 text-xs font-semibold text-red-600">Remove this option</button>
                   )}
@@ -681,6 +717,7 @@ export default function AdminProductForm() {
           mrp: row.mrp,
           price: row.price,
           stock: row.stock,
+          images: (row.images || []).map((image) => ({ url: image.url, publicId: image.publicId })),
         }));
         const patched = await adminApi.patch(`/admin/products/${saved._id}/variants`, { variants: payload });
         await uploadQueuedVariantImages(saved._id, rows, patched.data.variants);
