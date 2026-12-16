@@ -149,18 +149,25 @@ const replaceVariants = async (productId, rows) => {
   const product = await Product.findById(productId);
   if (!product) fail("Product not found", 404);
 
+  const existing = await Variant.find({ product: productId });
+  const byId = new Map(existing.map((variant) => [String(variant._id), variant]));
   const owned = new Map((product.images || []).map((image) => [image.publicId, image]));
   const pickedImages = (row) => {
     if (!Array.isArray(row.images)) return null;
+    // An option row also sends its own uploaded images back, so a public id is
+    // valid when the product owns it or it already sits on this same option.
+    const own = new Map(
+      (byId.get(String(row._id))?.images || []).map((image) => [image.publicId, image]),
+    );
     const seenImages = new Set();
     const images = [];
     for (const image of row.images) {
       const publicId = String(image?.publicId ?? "").trim();
-      if (!publicId || !owned.has(publicId))
-        fail("That image does not belong to this product", 400);
+      const source = owned.get(publicId) || own.get(publicId);
+      if (!publicId || !source) fail("That image does not belong to this product", 400);
       if (seenImages.has(publicId)) continue;
       seenImages.add(publicId);
-      images.push({ url: owned.get(publicId).url, publicId });
+      images.push({ url: source.url, publicId });
     }
     return images;
   };
@@ -195,8 +202,6 @@ const replaceVariants = async (productId, rows) => {
     seen.add(key);
   }
 
-  const existing = await Variant.find({ product: productId });
-  const byId = new Map(existing.map((variant) => [String(variant._id), variant]));
   const kept = new Set();
 
   for (const row of cleaned) {

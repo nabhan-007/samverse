@@ -225,6 +225,21 @@ test("uploading images appends them to one option", async () => {
   assert.equal(stored.images.length, 2);
 });
 
+test("saving an option keeps the images it uploaded", async () => {
+  const product = await makeProduct();
+  const variant = await makeVariant(product, { images: [] });
+  await uploadImages(product._id, variant._id, adminToken, 1);
+  const stored = await Variant.findById(variant._id);
+  const own = stored.images[0];
+
+  const { status, json } = await saveVariants(product._id, [
+    rowFor({ _id: String(variant._id), images: [{ url: own.url, publicId: own.publicId }] }),
+  ]);
+  assert.equal(status, 200, JSON.stringify(json));
+  const updated = json.variants.find((row) => String(row._id) === String(variant._id));
+  assert.deepEqual(updated.images.map((image) => image.publicId), [own.publicId]);
+});
+
 test("an option cannot pass ten images", async () => {
   const product = await makeProduct();
   const variant = await makeVariant(product, {
