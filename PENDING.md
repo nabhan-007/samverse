@@ -3,16 +3,18 @@
 Project backlog. Global agent tasks stay in `~/.config/opencode/AGENTS.md`;
 anything about Samverse lives here.
 
-Updated 16 Dec 2026.
+Updated 25 Dec 2026.
 
-Status 16 Dec: section 28's eight owner fixes are done and pushed; section 30
-records the reviewer follow-ups that landed after them. Section 29 is a plan
-only - the sectioned audit has not started. Catalogue, cart, checkout, orders,
-cancel/returns, invoice, admin orders, reviews, coupons, wishlist, home curation
-and inventory are live. Backend 112/112, frontend lint + 46 tests in 11 files +
-build, e2e 5/5, CI green on `bd98b91` (run `49767811441`). CD is the only open
-item: proposal in `docs/CD-PROPOSAL.md`; nothing deployed. Sections below keep
-their original dates as a build log.
+Status 25 Dec: section 28's eight owner fixes and the section 30 reviewer
+follow-ups are done and pushed; section 29 is a plan only - the sectioned
+audit has not started. Status codes and user-facing messages live in
+`backend/src/constants/` (`5fd336a`); section 15's per-user coupon claim and
+the section 10 `CouponUse` unique index landed 25 Dec. Catalogue, cart,
+checkout, orders, cancel/returns, invoice, admin orders, reviews, coupons,
+wishlist, home curation and inventory are live. Backend 114/114, frontend lint
++ 46 tests in 11 files + build, e2e 5/5; last CI green on `5fd336a` (run
+`51764270306`). CD remains open: proposal in `docs/CD-PROPOSAL.md`; nothing
+deployed. Sections below keep their original dates as a build log.
 
 ## Module 18 plan
 
@@ -324,7 +326,8 @@ tracks a user's history, the other a cheap global total. Embedding usage in the
 Not needed for the review, but hardening later: add a unique index on
 `coupon + user + orderRef`, and wrap the stock decrement, `CouponUse.insertMany`
 and `usedCount` increment in a transaction so a failed checkout cannot
-double-count one of them.
+double-count one of them. Done 25 Dec: checkout already runs those writes in
+one transaction (10 Dec, section 15), and the unique index now backs it.
 
 ## 11. Settings page — Flipkart pass, first build 8 Dec
 
@@ -431,6 +434,11 @@ Still open:
       compensating rollback is deleted. Guest cart expiry still works (TTL index
       rebuilt on Atlas). Remaining from this item: a dedicated atomic claim for
       `maxUsesPerUser` under concurrency.
+- [x] 25 Dec: `CouponUse` has a unique `coupon + user + orderRef` index, and
+      checkout recounts the user's uses inside the transaction after the
+      `usedCount` increment. A concurrent second checkout conflicts on the
+      Coupon write, retries on a fresh snapshot, sees the committed use row and
+      fails with "You have already used ..." before committing.
 
 ## 16. Storefront listing foundations — done 7 Dec
 
