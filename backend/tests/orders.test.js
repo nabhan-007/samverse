@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const path = require("node:path");
+const zlib = require("node:zlib");
 require("dotenv").config({ path: path.join(__dirname, "test.env") });
 
 const { after, before, test } = require("node:test");
@@ -98,6 +99,105 @@ const makeCancelScenario = async (status = "placed") => {
 };
 
 const stockOf = async (model, id) => (await model.findById(id).select("stock")).stock;
+
+const decodeLiteral = (inner) => {
+  let out = "";
+  for (let i = 0; i < inner.length; i += 1) {
+    const ch = inner[i];
+    if (ch !== "\\") {
+      out += ch;
+      continue;
+    }
+    const next = inner[++i];
+    if (next === undefined) break;
+    if (next === "n") out += "\n";
+    else if (next === "r") out += "\r";
+    else if (next === "t") out += "\t";
+    else if (next === "b") out += "\b";
+    else if (next === "f") out += "\f";
+    else if (next === "(" || next === ")" || next === "\\") out += next;
+    else if (next === "\n") continue;
+    else if (next === "\r") {
+      if (inner[i + 1] === "\n") i += 1;
+    } else if (next >= "0" && next <= "7") {
+      let oct = next;
+      while (oct.length < 3 && inner[i + 1] >= "0" && inner[i + 1] <= "7") oct += inner[++i];
+      out += String.fromCharCode(parseInt(oct, 8));
+    } else out += next;
+  }
+  return out;
+};
+
+const decodeHex = (hex) => {
+  const clean = hex.replace(/\s+/g, "");
+  if (clean.startsWith("FEFF")) {
+    let out = "";
+    for (let i = 4; i + 3 < clean.length; i += 4) {
+      out += String.fromCharCode(parseInt(clean.slice(i, i + 4), 16));
+    }
+    return out;
+  }
+  return Buffer.from(clean, "hex").toString("latin1");
+};
+
+const extractPdfTokens = (buffer) => {
+  const source = buffer.toString("latin1");
+  const contents = [];
+  let pos = 0;
+  while (pos < source.length) {
+    const start = source.indexOf("stream", pos);
+    if (start === -1) break;
+    let dataStart = start + 6;
+    if (source[dataStart] === "\r") dataStart += 1;
+    if (source[dataStart] === "\n") dataStart += 1;
+    const end = source.indexOf("endstream", dataStart);
+    if (end === -1) break;
+    const raw = buffer.subarray(dataStart, end);
+    let decoded = raw;
+    try {
+      decoded = zlib.inflateSync(raw);
+    } catch {
+      // Uncompressed content stream.
+    }
+    contents.push(decoded.toString("latin1"));
+    pos = end + 9;
+  }
+
+  const tokens = [];
+  const op =
+    /(\((?:\\[\s\S]|[^\\()])*\))\s*Tj|\[((?:\((?:\\[\s\S]|[^\\()])*\)|<[0-9A-Fa-f\s]+>|[^\]])*)\]\s*TJ|<([0-9A-Fa-f\s]+)>\s*Tj/g;
+  for (const content of contents) {
+    let match;
+    while ((match = op.exec(content))) {
+      if (match[1]) tokens.push(decodeLiteral(match[1].slice(1, -1)));
+      else if (match[2]) {
+        const parts = [];
+        const item = /\((?:\\[\s\S]|[^\\()])*\)|<[0-9A-Fa-f\s]+>/g;
+        let piece;
+        while ((piece = item.exec(match[2]))) {
+          if (piece[0].startsWith("(")) parts.push(decodeLiteral(piece[0].slice(1, -1)));
+          else parts.push(decodeHex(piece[0].slice(1, -1)));
+        }
+        tokens.push(parts.join(""));
+      } else if (match[3]) tokens.push(decodeHex(match[3]));
+    }
+  }
+  return tokens;
+};
+
+const findSequence = (tokens, sequence) => {
+  for (let i = 0; i + sequence.length <= tokens.length; i += 1) {
+    let ok = true;
+    for (let j = 0; j < sequence.length; j += 1) {
+      if (tokens[i + j] !== sequence[j]) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return i;
+  }
+  return -1;
+};
 
 const makeOrder = async (user, ref, createdAt, extra = {}) => {
   const order = await Order.create({
@@ -704,4 +804,214 @@ test("the returns queue shows only orders with a requested return", async () => 
   assert.equal(status, 200, JSON.stringify(json));
   assert.equal(json.pagination.total, 1);
   assert.equal(json.orders[0].orderRef, order.orderRef);
+
+  const all = await request(`/admin/orders?search=${order.orderRef}&return=all`, {
+    token: adminToken,
+  });
+  assert.equal(all.status, 200, JSON.stringify(all.json));
+  assert.equal(all.json.pagination.total, 1);
+  assert.equal(all.json.orders[0].orderRef, order.orderRef);
+});
+
+test("the returns queue includes mixed orders and every return state", async () => {
+  const { order } = await makeCancelScenario("delivered");
+  await request(`/user/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "Faulty charging port on arrival" },
+  });
+  const requested = await request(`/admin/orders?search=${order.orderRef}&return=all`, {
+    token: adminToken,
+  });
+  const requestedOnly = await request(`/admin/orders?search=${order.orderRef}&return=requested`, {
+    token: adminToken,
+  });
+  assert.equal(requested.json.pagination.total, 1);
+  assert.equal(requestedOnly.json.pagination.total, 1);
+
+  const approved = await request(`/admin/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: adminToken,
+    body: { itemIndexes: [0], decision: "approve" },
+  });
+  assert.equal(approved.status, 200, JSON.stringify(approved.json));
+  const approvedAll = await request(`/admin/orders?search=${order.orderRef}&return=all`, {
+    token: adminToken,
+  });
+  assert.equal(approvedAll.json.pagination.total, 1);
+  const approvedRequested = await request(`/admin/orders?search=${order.orderRef}&return=requested`, {
+    token: adminToken,
+  });
+  assert.equal(approvedRequested.json.pagination.total, 0);
+
+  const { order: rejectedOrder } = await makeCancelScenario("delivered");
+  await request(`/user/orders/${rejectedOrder.orderRef}/return`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "Changed my mind about the colour" },
+  });
+  const rejected = await request(`/admin/orders/${rejectedOrder.orderRef}/return`, {
+    method: "POST",
+    token: adminToken,
+    body: { itemIndexes: [0], decision: "reject" },
+  });
+  assert.equal(rejected.status, 200, JSON.stringify(rejected.json));
+  const rejectedAll = await request(`/admin/orders?search=${rejectedOrder.orderRef}&return=all`, {
+    token: adminToken,
+  });
+  assert.equal(rejectedAll.json.pagination.total, 1);
+
+  const { order: plain } = await makeCancelScenario("delivered");
+  const plainAll = await request(`/admin/orders?search=${plain.orderRef}&return=all`, {
+    token: adminToken,
+  });
+  assert.equal(plainAll.json.pagination.total, 0);
+});
+
+test("a partly cancelled invoice reconciles from subtotal through coupon to total", async () => {
+  const order = await Order.create({
+    orderRef: `SV-PARTIAL-INVOICE-${suffix}`,
+    user: owner._id,
+    status: "placed",
+    statusHistory: [{ status: "placed", at: new Date() }],
+    items: [
+      {
+        product: product._id,
+        name: "Cancelled Phone",
+        price: 1000,
+        quantity: 1,
+        lineTotal: 1000,
+        status: "cancelled",
+        cancelReason: "Changed mind before dispatch",
+        stockRestored: true,
+      },
+      { product: product._id, name: "Active Phone", price: 1000, quantity: 1, lineTotal: 1000 },
+    ],
+    address: { name: "Invoice Test", city: "Kochi", state: "Kerala", pin: "682001" },
+    discounts: [{ code: "SAVE500", discount: 500 }],
+    subtotal: 2000,
+    totalDiscount: 500,
+    total: 1500,
+  });
+  orderIds.push(order._id);
+
+  const res = await fetch(`${baseUrl}/user/orders/${order.orderRef}/invoice`, {
+    headers: { Authorization: `Bearer ${ownerToken}` },
+  });
+  assert.equal(res.status, 200);
+  const tokens = extractPdfTokens(Buffer.from(await res.arrayBuffer()));
+  assert.ok(
+    findSequence(tokens, [
+      "Subtotal",
+      "Rs. 2,000",
+      "Cancelled items",
+      "-Rs. 1,000",
+      "Coupon SAVE500",
+      "-Rs. 500",
+      "Delivery",
+      "Free",
+      "Total",
+      "Rs. 500",
+    ]) >= 0,
+    JSON.stringify(tokens),
+  );
+});
+
+test("a partly cancelled invoice shows the unused discount so the rows reach zero", async () => {
+  const order = await Order.create({
+    orderRef: `SV-UNUSED-INVOICE-${suffix}`,
+    user: owner._id,
+    status: "placed",
+    statusHistory: [{ status: "placed", at: new Date() }],
+    items: [
+      {
+        product: product._id,
+        name: "Cancelled Phone",
+        price: 1500,
+        quantity: 1,
+        lineTotal: 1500,
+        status: "cancelled",
+        cancelReason: "Changed mind before dispatch",
+        stockRestored: true,
+      },
+      { product: product._id, name: "Active Phone", price: 500, quantity: 1, lineTotal: 500 },
+    ],
+    address: { name: "Invoice Test", city: "Kochi", state: "Kerala", pin: "682001" },
+    discounts: [{ code: "BIG", discount: 1200 }],
+    subtotal: 2000,
+    totalDiscount: 1200,
+    total: 800,
+  });
+  orderIds.push(order._id);
+
+  const res = await fetch(`${baseUrl}/user/orders/${order.orderRef}/invoice`, {
+    headers: { Authorization: `Bearer ${ownerToken}` },
+  });
+  assert.equal(res.status, 200);
+  const tokens = extractPdfTokens(Buffer.from(await res.arrayBuffer()));
+  assert.ok(
+    findSequence(tokens, [
+      "Subtotal",
+      "Rs. 2,000",
+      "Cancelled items",
+      "-Rs. 1,500",
+      "Coupon BIG",
+      "-Rs. 1,200",
+      "Unused discount",
+      "Rs. 700",
+      "Delivery",
+      "Free",
+      "Total",
+      "Rs. 0",
+    ]) >= 0,
+    JSON.stringify(tokens),
+  );
+});
+
+test("an approved partial return blocks status moves, cancellation and double restock", async () => {
+  const { stockProduct, variant, order } = await makeCancelScenario("delivered");
+  const path = `/admin/orders/${order.orderRef}/status`;
+
+  await request(`/user/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "Screen flickers after two days" },
+  });
+  let response = await request(path, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "shipped" },
+  });
+  assert.equal(response.status, 400, JSON.stringify(response.json));
+  assert.match(response.json.message, /Cannot move this order from Delivered to Shipped/);
+  assert.equal((await Order.findById(order._id)).status, "delivered");
+
+  const approved = await request(`/admin/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: adminToken,
+    body: { itemIndexes: [0], decision: "approve" },
+  });
+  assert.equal(approved.status, 200, JSON.stringify(approved.json));
+  assert.equal(approved.json.data.items[0].status, "returned");
+  assert.equal(approved.json.data.items[0].returnStatus, "approved");
+  assert.equal(approved.json.data.items[1].status, "active");
+  assert.equal(await stockOf(Product, stockProduct._id), 12);
+
+  for (const body of [
+    { status: "shipped" },
+    { status: "packed" },
+    { status: "cancelled", reason: "Customer asked by phone" },
+  ]) {
+    response = await request(path, { method: "PATCH", token: adminToken, body });
+    assert.equal(response.status, 400, JSON.stringify(response.json));
+    assert.match(response.json.message, /Cannot move this order from Delivered to/);
+  }
+
+  const stored = await Order.findById(order._id);
+  assert.equal(stored.status, "delivered");
+  assert.equal(stored.items[0].status, "returned");
+  assert.equal(stored.items[0].returnStatus, "approved");
+  assert.equal(stored.items[1].status, "active");
+  assert.equal(await stockOf(Product, stockProduct._id), 12);
+  assert.equal(await stockOf(Variant, variant._id), 5);
 });

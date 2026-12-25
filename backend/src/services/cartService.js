@@ -16,6 +16,14 @@ const fail = (message, status) => {
   throw error;
 };
 
+// One quantity rule for adds, updates, merges and restored lines.
+const parseQuantity = (value) => {
+  const quantity = Number(value);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QTY)
+    fail(messages.cart.invalidQuantity, BAD_REQUEST);
+  return quantity;
+};
+
 const keyFor = (userId, sessionId) => {
   if (userId) return { user: userId };
   if (!sessionId) fail(messages.cart.sessionMissing, BAD_REQUEST);
@@ -26,7 +34,8 @@ const findCart = (userId, sessionId) =>
   Cart.findOne(keyFor(userId, sessionId))
     .populate({
       path: "items.product",
-      select: "name slug images price mrp stock status discount",
+      select: "name slug images price mrp stock status discount mergedInto category",
+      populate: { path: "category", select: "status" },
     })
     .populate({
       path: "items.variant",
@@ -74,7 +83,13 @@ const cartView = (cart) =>
       const price = pricing.effectivePrice(v?.price ?? p.price, p.discount);
       const mrp = v?.mrp ?? p.mrp;
       const stock = v?.stock ?? p.stock;
-      const status = v && v.status !== "active" ? "unlisted" : p.status;
+      const categoryOff =
+        p.category &&
+        typeof p.category === "object" &&
+        p.category.status &&
+        p.category.status !== "active";
+      const status =
+        (v && v.status !== "active") || p.mergedInto || categoryOff ? "unlisted" : p.status;
       return {
         productId: p._id,
         variantId: v?._id || null,
@@ -119,11 +134,11 @@ const checkProduct = async (productId) => {
 };
 
 const addToCart = async (userId, productId, quantity = 1, sessionId, variantId) => {
+  const wanted = parseQuantity(quantity);
   const product = await checkProduct(productId);
   const variant = await variantService.resolve(product._id, variantId);
   const cart = await ensureCart(userId, sessionId);
 
-  const wanted = Math.max(Number(quantity) || 1, 1);
   const existing = cart.items.find((item) => {
     if (String(item.product?._id || item.product) !== String(product._id)) return false;
     if (!variant) return true;
@@ -157,26 +172,21 @@ const setQuantity = async (userId, productId, quantity, sessionId, variantId) =>
   const item = findLine(cart, productId, variantId);
   if (!item) fail(messages.cart.notInCart, NOT_FOUND);
 
-  const n = Number(quantity);
-  if (!Number.isInteger(n) || n < 0) fail(messages.cart.invalidQuantity, BAD_REQUEST);
-  if (n === 0) {
-    cart.items.pull(item._id);
-  } else {
-    const product = await checkProduct(productId);
-    const variant = item.variant
-      ? await variantService.resolve(product._id, item.variant._id)
-      : item.variant;
-    if (item.variant && !variant) fail(messages.cart.optionGone, NOT_FOUND);
-    const stock = variant ? variant.stock : product.stock;
-    const cap = Math.min(stock, MAX_QTY);
-    if (cap <= 0) fail(messages.cart.outOfStock, BAD_REQUEST);
-    if (n > cap)
-      fail(
-        stock <= MAX_QTY ? messages.cart.onlyLeft(cap) : messages.cart.maxAllowed(MAX_QTY),
-        BAD_REQUEST,
-      );
-    item.quantity = n;
-  }
+  const n = parseQuantity(quantity);
+  const product = await checkProduct(productId);
+  const variant = item.variant
+    ? await variantService.resolve(product._id, item.variant._id)
+    : item.variant;
+  if (item.variant && !variant) fail(messages.cart.optionGone, NOT_FOUND);
+  const stock = variant ? variant.stock : product.stock;
+  const cap = Math.min(stock, MAX_QTY);
+  if (cap <= 0) fail(messages.cart.outOfStock, BAD_REQUEST);
+  if (n > cap)
+    fail(
+      stock <= MAX_QTY ? messages.cart.onlyLeft(cap) : messages.cart.maxAllowed(MAX_QTY),
+      BAD_REQUEST,
+    );
+  item.quantity = n;
   stampExpiry(cart, userId);
   await cart.save();
   return getCart(userId, sessionId);
@@ -200,6 +210,7 @@ const clearCart = async (userId) => {
 // A guest line that cannot be bought still belongs in the shopper's cart as an
 // unavailable line, so it is not lost when the guest cart is deleted.
 const restoreSkippedLine = async (userId, productId, quantity, variantId) => {
+  const restoredQuantity = parseQuantity(quantity);
   const product = await Product.findById(productId);
   if (!product) return;
   let variant = null;
@@ -215,7 +226,7 @@ const restoreSkippedLine = async (userId, productId, quantity, variantId) => {
   cart.items.push({
     product: product._id,
     variant: variant?._id || null,
-    quantity: Math.min(Math.max(Number(quantity) || 1, 1), MAX_QTY),
+    quantity: restoredQuantity,
   });
   await cart.save();
 };
@@ -223,16 +234,32 @@ const restoreSkippedLine = async (userId, productId, quantity, variantId) => {
 const mergeGuestCart = async (userId, items = [], sessionId) => {
   if (!Array.isArray(items)) return getCart(userId);
   const skipped = [];
-  for (const item of items.slice(0, 20)) {
+  for (const item of items) {
     const id = item?.product || item?.productId || item?._id;
-    if (!/^[0-9a-fA-F]{24}$/.test(String(id))) continue;
+    if (!/^[0-9a-fA-F]{24}$/.test(String(id))) {
+      skipped.push({
+        productId: String(id ?? ""),
+        reason: messages.common.invalidId,
+      });
+      continue;
+    }
+    let quantity;
     try {
-      await addToCart(userId, id, Number(item.quantity) || 1, undefined, item.variantId);
+      quantity = parseQuantity(item?.quantity === undefined ? 1 : item.quantity);
+    } catch (err) {
+      skipped.push({
+        productId: String(id),
+        reason: err.message || messages.common.notAvailable,
+      });
+      continue;
+    }
+    try {
+      await addToCart(userId, id, quantity, undefined, item?.variantId);
     } catch (err) {
       // Carry the reason back so the shopper learns which item did not come
       // across instead of watching it vanish.
       skipped.push({ productId: String(id), reason: err.message || messages.common.notAvailable });
-      await restoreSkippedLine(userId, id, item.quantity, item.variantId);
+      await restoreSkippedLine(userId, id, quantity, item?.variantId);
     }
   }
   if (sessionId) await Cart.deleteOne({ sessionId: String(sessionId) });
@@ -280,6 +307,7 @@ const removeFromWishlist = async (userId, productId) => {
 
 module.exports = {
   MAX_QTY,
+  parseQuantity,
   getCart,
   addToCart,
   setQuantity,

@@ -99,7 +99,9 @@ const listAllOrders = async ({
   }
   if (status) filter.status = status;
   if (returns === "requested") filter["items.returnStatus"] = "requested";
-  else if (returns === "all") filter["items.returnStatus"] = { $ne: "none" };
+  else if (returns === "all") {
+    filter["items.returnStatus"] = { $in: ["requested", "approved", "rejected"] };
+  }
 
   const sortMap = {
     date_desc: { createdAt: -1 },
@@ -335,6 +337,23 @@ const setStatus = async (orderRef, status, adminId, reason = "") => {
     await session.withTransaction(async () => {
       const order = await Order.findOne({ orderRef }).session(session);
       if (!order) fail(messages.common.orderNotFound, NOT_FOUND);
+
+      const hasReturn = order.items.some(
+        (item) =>
+          item.status === "return_requested" ||
+          item.status === "returned" ||
+          item.returnStatus === "requested" ||
+          item.returnStatus === "approved",
+      );
+      if (hasReturn) {
+        fail(
+          messages.order.invalidStatusMove(
+            STATUS_LABEL[order.status] || order.status,
+            STATUS_LABEL[status],
+          ),
+          BAD_REQUEST,
+        );
+      }
 
       const allowed = [...(NEXT_STATUS[order.status] || []), PREV_STATUS[order.status]].filter(
         Boolean,

@@ -165,16 +165,28 @@ const drawTotals = (doc, order, y) => {
     y = 60;
   }
 
-  const rows = [["Subtotal", order.activeSubtotal ?? order.subtotal]];
-  if (order.subtotal > order.activeSubtotal) {
-    rows.push(["Cancelled items", -(order.subtotal - order.activeSubtotal)]);
+  const activeSubtotal = order.activeSubtotal ?? order.subtotal;
+  const rows = [["Subtotal", order.subtotal]];
+  let balance = order.subtotal;
+  if (order.subtotal > activeSubtotal) {
+    const cancelled = order.subtotal - activeSubtotal;
+    rows.push(["Cancelled items", -cancelled]);
+    balance -= cancelled;
   }
-  for (const discount of order.discounts || []) {
-    rows.push([`Coupon ${discount.code}`, -discount.discount]);
-  }
-  if (!order.discounts?.length && order.totalDiscount > 0) {
+  const discounts = order.discounts || [];
+  if (discounts.length) {
+    for (const discount of discounts) {
+      rows.push([`Coupon ${discount.code}`, -discount.discount]);
+      balance -= discount.discount;
+    }
+  } else if (order.totalDiscount > 0) {
     rows.push(["Discount", -order.totalDiscount]);
+    balance -= order.totalDiscount;
   }
+  // A retained discount can exceed the remaining subtotal after a partial
+  // cancel; show the unused portion so every printed row reaches amountDue.
+  const due = order.amountDue ?? Math.max(activeSubtotal - order.totalDiscount, 0);
+  if (balance !== due) rows.push(["Unused discount", due - balance]);
   rows.push(["Delivery", 0]);
 
   for (const [label, value] of rows) {

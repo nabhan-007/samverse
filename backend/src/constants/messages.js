@@ -230,6 +230,9 @@ module.exports = {
     maxCoupons: (count) => `You can apply up to ${count} coupons`,
     unknownCode: "Unknown code",
     outOfStock: (name) => `${name} is out of stock`,
+    unavailable: (name) => `${name} is not available`,
+    codUnavailable: (name) => `${name} is not available for cash on delivery (COD)`,
+    cartChanged: "Your cart has changed. Please refresh and try again.",
     noLongerAvailable: (code) => `${code} is no longer available`,
   },
 
