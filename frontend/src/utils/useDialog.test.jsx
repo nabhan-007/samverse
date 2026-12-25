@@ -48,4 +48,26 @@ describe("useDialog", () => {
 
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it("keeps Tab focus inside the panel", () => {
+    function TrapPanel() {
+      const ref = useDialog(() => {});
+      return (
+        <div ref={ref} tabIndex={-1} data-testid="panel">
+          <button type="button" data-testid="first">first</button>
+          <button type="button" data-testid="last">last</button>
+        </div>
+      );
+    }
+    render(<TrapPanel />);
+    const first = screen.getByTestId("first");
+    const last = screen.getByTestId("last");
+
+    last.focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(first);
+
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(last);
+  });
 });

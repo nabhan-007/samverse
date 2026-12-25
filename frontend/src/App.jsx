@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, useRef } from "react";
+import { BrowserRouter, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import Header from "./components/Header";
 import LogoLoader from "./components/LogoLoader";
 import Footer from "./components/Footer";
@@ -8,6 +8,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import ToastHost from "./components/ToastHost";
 import AdminShell from "./components/admin/AdminShell";
 import { ShopProvider } from "./context/ShopContext";
+import routeTitle from "./utils/routeTitle";
 import Home from "./pages/Home";
 
 const SignIn = lazy(() => import("./pages/SignIn"));
@@ -55,11 +56,36 @@ function RoutedErrorBoundary({ children }) {
   return <ErrorBoundary key={pathname}>{children}</ErrorBoundary>;
 }
 
+export function RouteEffects() {
+  const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
+  const previousPathname = useRef(pathname);
+
+  useEffect(() => {
+    document.title = routeTitle(pathname);
+  }, [pathname]);
+
+  useEffect(() => {
+    const previous = previousPathname.current;
+    previousPathname.current = pathname;
+    if (previous === pathname || navigationType === "POP" || hash) return;
+    document.getElementById("main-content")?.focus({ preventScroll: true });
+  }, [pathname, hash, navigationType]);
+
+  return null;
+}
+
 function Storefront() {
   return (
     <div className="flex min-h-dvh flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:z-50 focus:m-3 focus:inline-block focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to content
+      </a>
       <Header />
-      <main className="flex min-h-[calc(100dvh-57px)] flex-1 flex-col md:min-h-[calc(100dvh-105px)]">
+      <main id="main-content" tabIndex={-1} className="flex min-h-[calc(100dvh-57px)] flex-1 flex-col outline-none md:min-h-[calc(100dvh-105px)]">
         <RoutedErrorBoundary>
         <Suspense fallback={<Loading />}>
         <Routes>
@@ -130,6 +156,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollRestoration />
+      <RouteEffects />
       <ToastHost />
       <ShopProvider>
         <Routes>

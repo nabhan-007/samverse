@@ -149,4 +149,30 @@ describe("Cart", () => {
     expect(await screen.findByText("Your cart is empty")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
+
+  it("moves focus into the coupon dialog and returns it on Escape", async () => {
+    cartApi.listApplicableCoupons.mockResolvedValue({ applicable: [], ineligible: [] });
+    renderCart();
+
+    const trigger = await screen.findByRole("button", { name: "View applicable coupons" });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const dialog = await screen.findByRole("dialog", { name: "Applicable coupons" });
+    expect(dialog).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Applicable coupons" })).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("wraps the cart line controls below the name on narrow screens", async () => {
+    renderCart();
+
+    const name = await screen.findByRole("link", { name: "Galaxy Test" });
+    expect(name).toHaveClass("line-clamp-2");
+    const controls = name.parentElement.nextElementSibling;
+    expect(controls).toHaveClass("w-full", "shrink-0", "lg:w-auto");
+    expect(controls.parentElement).toHaveClass("flex-wrap", "lg:flex-nowrap");
+  });
 });

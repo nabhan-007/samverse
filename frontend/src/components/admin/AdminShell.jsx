@@ -1,7 +1,9 @@
 import { Link, Navigate, NavLink, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import adminApi, { clearAdmin } from "../../api/admin";
 import Logo from "../Logo";
 import initials from "../../utils/initials";
+import useDialog from "../../utils/useDialog";
 
 const iconProps = {
   width: 18,
@@ -100,11 +102,27 @@ const SignOutIcon = () => (
   </svg>
 );
 
+const NAV = [
+  { to: "/admin/home", label: "Home page", icon: <HomeIcon /> },
+  { to: "/admin/orders", label: "Orders", icon: <OrderIcon /> },
+  { to: "/admin/returns", label: "Returns", icon: <ReturnsIcon /> },
+  { to: "/admin/users", label: "Users", icon: <UsersIcon /> },
+  { to: "/admin/categories", label: "Categories", icon: <CategoryIcon /> },
+  { to: "/admin/products", label: "Products", icon: <ProductIcon /> },
+  { to: "/admin/inventory", label: "Inventory", icon: <InventoryIcon /> },
+  { to: "/admin/reviews", label: "Reviews", icon: <ReviewIcon /> },
+  { to: "/admin/coupons", label: "Coupons", icon: <CouponIcon /> },
+];
+
 export default function AdminShell({ title, subtitle, children }) {
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const drawerRef = useDialog(() => setMenuOpen(false), menuOpen);
   const admin = JSON.parse(localStorage.getItem("adminUser") || "null");
 
   if (!admin) return <Navigate to="/admin/login" replace />;
+
+  const closeMenu = () => setMenuOpen(false);
 
   const signOut = () => {
     adminApi.post("/user/auth/logout", { scope: "admin" }).catch(() => {});
@@ -119,90 +137,112 @@ export default function AdminShell({ title, subtitle, children }) {
         : "text-white/55 hover:bg-white/[0.04] hover:text-white"
     }`;
 
+  const sidebar = (onNavigate = () => {}) => (
+    <>
+      <Link to="/admin/users" onClick={onNavigate} className="flex items-center gap-2.5 px-2">
+        <Logo className="h-9 w-9" />
+        <span className="text-[19px] font-semibold tracking-tight text-[#4d7cff]">
+          Samverse
+        </span>
+      </Link>
+      <nav className="mt-10 space-y-1">
+        {NAV.map((item) => (
+          <NavLink key={item.to} to={item.to} className={navClass} onClick={onNavigate}>
+            {item.icon}
+            {item.label}
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="mt-auto space-y-3">
+        <Link
+          to="/"
+          onClick={onNavigate}
+          className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/45 transition hover:bg-white/[0.04] hover:text-white"
+        >
+          <StoreIcon />
+          Back to store
+        </Link>
+
+        <div className="rounded-2xl bg-white/[0.06] p-2.5 ring-1 ring-white/5">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-white">
+              {initials(admin?.name || "Samverse Admin")}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-semibold text-white">
+                {admin?.name || "Samverse Admin"}
+              </p>
+              <p className="text-[11px] text-white/40">Administrator</p>
+            </div>
+            <button
+              onClick={signOut}
+              aria-label="Sign out"
+              title="Sign out"
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white/50 transition hover:bg-white/10 hover:text-white"
+            >
+              <SignOutIcon />
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+
   return (
     <div className="min-h-dvh bg-[#f4f7fd]">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col overflow-hidden bg-[#0b0b10] px-4 py-6 md:flex">
-        <Link to="/admin/users" className="flex items-center gap-2.5 px-2">
-          <Logo className="h-9 w-9" />
-          <span className="text-[19px] font-semibold tracking-tight text-[#4d7cff]">
-            Samverse
-          </span>
-        </Link>
-        <nav className="mt-10 space-y-1">
-          <NavLink to="/admin/home" className={navClass}>
-            <HomeIcon />
-            Home page
-          </NavLink>
-          <NavLink to="/admin/orders" className={navClass}>
-            <OrderIcon />
-            Orders
-          </NavLink>
-          <NavLink to="/admin/returns" className={navClass}>
-            <ReturnsIcon />
-            Returns
-          </NavLink>
-          <NavLink to="/admin/users" className={navClass}>
-            <UsersIcon />
-            Users
-          </NavLink>
-          <NavLink to="/admin/categories" className={navClass}>
-            <CategoryIcon />
-            Categories
-          </NavLink>
-          <NavLink to="/admin/products" className={navClass}>
-            <ProductIcon />
-            Products
-          </NavLink>
-          <NavLink to="/admin/inventory" className={navClass}>
-            <InventoryIcon />
-            Inventory
-          </NavLink>
-          <NavLink to="/admin/reviews" className={navClass}>
-            <ReviewIcon />
-            Reviews
-          </NavLink>
-          <NavLink to="/admin/coupons" className={navClass}>
-            <CouponIcon />
-            Coupons
-          </NavLink>
-        </nav>
+        {sidebar()}
+      </aside>
 
-        <div className="mt-auto space-y-3">
-          <Link
-            to="/"
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/45 transition hover:bg-white/[0.04] hover:text-white"
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <button
+            type="button"
+            aria-hidden="true"
+            tabIndex={-1}
+            onClick={closeMenu}
+            className="absolute inset-0 h-full w-full cursor-default bg-slate-900/50"
+          />
+          <div
+            ref={drawerRef}
+            id="admin-mobile-nav"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Admin navigation"
+            tabIndex={-1}
+            className="absolute inset-y-0 left-0 flex w-64 max-w-[85vw] flex-col overflow-y-auto bg-[#0b0b10] px-4 py-6 shadow-xl outline-none"
           >
-            <StoreIcon />
-            Back to store
-          </Link>
-
-          <div className="rounded-2xl bg-white/[0.06] p-2.5 ring-1 ring-white/5">
-            <div className="flex items-center gap-2.5">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-white">
-                {initials(admin?.name || "Samverse Admin")}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold text-white">
-                  {admin?.name || "Samverse Admin"}
-                </p>
-                <p className="text-[11px] text-white/40">Administrator</p>
-              </div>
-              <button
-                onClick={signOut}
-                aria-label="Sign out"
-                title="Sign out"
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white/50 transition hover:bg-white/10 hover:text-white"
-              >
-                <SignOutIcon />
-              </button>
-            </div>
+            {sidebar(closeMenu)}
           </div>
         </div>
-      </aside>
+      )}
 
       <div className="flex min-h-dvh flex-col md:pl-64">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur md:px-8">
           <div className="flex min-w-0 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open admin navigation"
+              aria-expanded={menuOpen}
+              aria-haspopup="dialog"
+              aria-controls="admin-mobile-nav"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 md:hidden"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </button>
             <Logo className="h-8 w-8 md:hidden" />
             <div className="min-w-0">
               <h1 className="truncate text-[17px] font-semibold tracking-tight text-slate-900">
@@ -222,7 +262,7 @@ export default function AdminShell({ title, subtitle, children }) {
           </button>
         </header>
 
-        <main className="flex-1 p-4 md:px-8 md:py-4">{children}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 outline-none md:px-8 md:py-4">{children}</main>
       </div>
     </div>
   );

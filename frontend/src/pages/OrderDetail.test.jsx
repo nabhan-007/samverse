@@ -82,4 +82,17 @@ describe("OrderDetail", () => {
     expect(screen.getByText("This order does not exist, or it belongs to another account.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
+
+  it("gives small order actions a 24px target", async () => {
+    cartApi.getOrderByRef.mockResolvedValueOnce(order);
+    renderPage();
+
+    expect(await screen.findByRole("heading", { name: "SV123" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel item" })).toHaveClass("min-h-6", "min-w-6");
+    expect(screen.getByRole("button", { name: "Cancel entire order" })).toHaveClass(
+      "min-h-6",
+      "min-w-6",
+    );
+    expect(screen.getByRole("link", { name: "Contact support" })).toHaveClass("min-h-6");
+  });
 });

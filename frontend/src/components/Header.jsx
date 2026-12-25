@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import useAuth, { clearAuth } from "../api/auth";
 import api from "../api/axios";
@@ -89,6 +89,21 @@ function DeliverTo({ user }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
+  const triggerRef = useRef(null);
+  const inputRef = useRef(null);
+  const panelRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    (inputRef.current || panelRef.current)?.focus();
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      triggerRef.current?.focus();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   useEffect(() => {
     if (!user) {
@@ -137,6 +152,7 @@ function DeliverTo({ user }) {
   return (
     <div className="relative hidden shrink-0 lg:block">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
@@ -151,7 +167,7 @@ function DeliverTo({ user }) {
       {open && (
         <>
           <button type="button" aria-hidden="true" tabIndex={-1} onClick={() => setOpen(false)} className="fixed inset-0 z-40 cursor-default" />
-          <div className="absolute left-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
+          <div ref={panelRef} tabIndex={-1} className="absolute left-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-4 shadow-xl outline-none">
             {user && addressLabel ? (
               <>
                 <p className="text-sm text-slate-600">Delivering to your saved address.</p>
@@ -163,6 +179,7 @@ function DeliverTo({ user }) {
               <form onSubmit={save}>
                 <label htmlFor="header-pin" className="text-xs font-semibold text-slate-600">Your pincode</label>
                 <input
+                  ref={inputRef}
                   id="header-pin"
                   value={draft}
                   onChange={(e) => { setDraft(e.target.value); setError(""); }}
@@ -241,10 +258,10 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
-      <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-4 px-4 md:h-16 md:gap-10 md:px-12">
-        <Link to="/" className="brand-link flex shrink-0 items-center gap-2">
+      <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-2 px-4 sm:gap-4 md:h-16 md:gap-10 md:px-12">
+        <Link to="/" aria-label="Samverse" className="brand-link flex shrink-0 items-center gap-2">
           <Logo />
-          <span className="text-xl font-bold tracking-tight text-brand md:text-2xl">
+          <span className="hidden text-xl font-bold tracking-tight text-brand min-[375px]:inline md:text-2xl">
             Samverse
           </span>
         </Link>
@@ -256,16 +273,16 @@ export default function Header() {
           className="relative mx-auto hidden w-full max-w-[560px] md:block"
         />
 
-        <nav className="ml-auto flex shrink-0 items-center gap-4 md:gap-5">
+        <nav className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-4 md:gap-5">
           <DeliverTo user={user} />
-          <button type="button" onClick={() => setMobileSearchOpen((v) => !v)} aria-label="Search" aria-expanded={mobileSearchOpen} className="text-slate-600 md:hidden">
+          <button type="button" onClick={() => setMobileSearchOpen((v) => !v)} aria-label="Search" aria-expanded={mobileSearchOpen} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-600 md:hidden">
             <SearchIcon />
           </button>
-          <Link to="/wishlist" aria-label="Wishlist" title="Wishlist" className="relative text-brand hover:opacity-70">
+          <Link to="/wishlist" aria-label="Wishlist" title="Wishlist" className="relative grid h-11 w-11 place-items-center text-brand hover:opacity-70">
             <HeartIcon />
             {badge(counts.wishlist)}
           </Link>
-          <Link to="/cart" aria-label="Cart" title="Cart" className="relative text-brand hover:opacity-70">
+          <Link to="/cart" aria-label="Cart" title="Cart" className="relative grid h-11 w-11 place-items-center text-brand hover:opacity-70">
             <CartIcon />
             {badge(counts.cart)}
           </Link>
@@ -314,7 +331,7 @@ export default function Header() {
               )}
             </div>
           ) : (
-            <Link to="/signin" className="text-[15px] font-medium text-brand hover:underline">Sign In</Link>
+            <Link to="/signin" className="inline-flex min-h-11 items-center text-[15px] font-medium text-brand hover:underline">Sign In</Link>
           )}
         </nav>
       </div>

@@ -322,7 +322,7 @@ export default function OrderDetail() {
                         <button
                           type="button"
                           onClick={() => openCancel([index], `Cancel ${item.name}?`)}
-                          className="mt-1 text-xs font-semibold text-red-600 hover:underline"
+                          className="mt-1 inline-flex min-h-6 min-w-6 items-center justify-center px-1 text-xs font-semibold text-red-600 hover:underline"
                         >
                           Cancel item
                         </button>
@@ -331,7 +331,7 @@ export default function OrderDetail() {
                         <button
                           type="button"
                           onClick={() => openReturn(index, `Return ${item.name}?`)}
-                          className="mt-1 text-xs font-semibold text-brand hover:underline"
+                          className="mt-1 inline-flex min-h-6 min-w-6 items-center justify-center px-1 text-xs font-semibold text-brand hover:underline"
                         >
                           Return item
                         </button>
@@ -349,7 +349,7 @@ export default function OrderDetail() {
                 <button
                   type="button"
                   onClick={() => openCancel(activeIndexes, "Cancel the whole order?", true)}
-                  className="text-xs font-semibold text-red-600 hover:underline"
+                  className="inline-flex min-h-6 min-w-6 items-center justify-center px-1 text-xs font-semibold text-red-600 hover:underline"
                 >
                   Cancel entire order
                 </button>
@@ -533,7 +533,7 @@ export default function OrderDetail() {
           <section className={`${card} bg-slate-50`}>
             <p className="text-sm font-semibold text-ink">Need help with this order?</p>
             <p className="mt-1 text-sm text-slate-600">Our team answers on WhatsApp and email, typically within a day.</p>
-            <Link to="/support" className="mt-3 inline-block text-sm font-semibold text-brand hover:underline">
+            <Link to="/support" className="mt-3 inline-flex min-h-6 items-center px-1 text-sm font-semibold text-brand hover:underline">
               Contact support
             </Link>
           </section>

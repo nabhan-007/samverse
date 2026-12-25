@@ -6,6 +6,7 @@ import { getCart, removeFromCart, setQuantity, quoteCoupons, listApplicableCoupo
 import { getGuestCart, setGuestQuantity, removeGuestItem } from "../utils/guestCart";
 import { useShop } from "../context/ShopContext";
 import { toast } from "../utils/toast";
+import useDialog from "../utils/useDialog";
 import PageLoader from "../components/PageLoader";
 import { rupees } from "../utils/money";
 
@@ -32,6 +33,7 @@ export default function Cart() {
   const { refreshCart } = useShop();
   // Quote responses can land out of order; only the latest may set the total.
   const quoteSeq = useRef(0);
+  const couponRef = useDialog(() => setShowCoupons(false), showCoupons);
 
   const load = useCallback(async (isAlive) => {
     const alive = () => !isAlive || isAlive();
@@ -273,15 +275,15 @@ export default function Cart() {
             {shown.map((item) => {
               const lineKey = `${item.productId || item._id}-${item.variantId || ""}`;
               return (
-              <div key={lineKey} className="flex gap-4 rounded-2xl border border-slate-200/80 bg-white p-4">
+              <div key={lineKey} className="flex flex-wrap gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 lg:flex-nowrap">
                 <img src={assetUrl(item.image || item.images?.[0]?.url)} alt={item.name} className="h-24 w-24 shrink-0 rounded-xl border border-slate-100 bg-white object-contain p-1" />
                 <div className="min-w-0 flex-1">
-                  <Link to={`/products/${item.productId || item._id}`} className="truncate text-sm font-semibold text-ink hover:text-brand">{item.name}</Link>
+                  <Link to={`/products/${item.productId || item._id}`} className="line-clamp-2 text-sm font-semibold text-ink hover:text-brand">{item.name}</Link>
                   {item.variantLabel && <p className="mt-0.5 text-xs text-slate-500">{item.variantLabel}</p>}
                   <p className="mt-0.5 text-sm font-bold text-brand">{rupees(item.price)}</p>
                   {item.available === false && <p className="mt-1 text-xs font-semibold text-red-600">Unavailable. Cannot be purchased.</p>}
                 </div>
-                <div className="flex flex-col items-end justify-between gap-2">
+                <div className="flex w-full shrink-0 flex-col items-end justify-between gap-2 lg:w-auto">
                   <div className="flex items-center gap-2">
                     <button onClick={() => changeQty(item.productId || item._id, -1, item.variantId)} aria-label="Decrease quantity" className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 text-xl font-bold">−</button>
                     <span className="w-8 text-center text-base font-semibold">{item.quantity}</span>
@@ -358,8 +360,8 @@ export default function Cart() {
       )}
 
       {showCoupons && (
-        <div className="overlay-in fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label="Applicable coupons">
-          <div className="panel-in mx-auto w-full max-w-[640px] rounded-2xl bg-white p-6 shadow-xl">
+        <div className="overlay-in fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 p-4">
+          <div ref={couponRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Applicable coupons" className="panel-in mx-auto w-full max-w-[640px] rounded-2xl bg-white p-6 shadow-xl outline-none">
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-lg font-bold text-ink">Coupons for this cart</h2>

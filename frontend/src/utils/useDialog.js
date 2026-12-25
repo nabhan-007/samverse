@@ -17,7 +17,33 @@ export default function useDialog(onClose, active = true) {
     const previous = document.activeElement;
     ref.current?.focus();
     const onKey = (event) => {
-      if (event.key === "Escape") close.current?.();
+      if (event.key === "Escape") {
+        close.current?.();
+        return;
+      }
+      if (event.key !== "Tab" || !ref.current) return;
+      const focusable = Array.from(
+        ref.current.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]'),
+      ).filter(
+        (element) =>
+          !element.disabled &&
+          element.tabIndex >= 0 &&
+          element.getAttribute("aria-hidden") !== "true",
+      );
+      if (focusable.length === 0) {
+        event.preventDefault();
+        ref.current.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === ref.current)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => {

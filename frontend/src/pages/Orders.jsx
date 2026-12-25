@@ -251,13 +251,13 @@ export default function Orders() {
                                 type="button"
                                 onClick={() => invoice(order.orderRef)}
                                 disabled={invoiceBusy === order.orderRef}
-                                className="text-xs font-semibold text-brand hover:underline disabled:text-slate-400"
+                                className="inline-flex min-h-6 min-w-6 items-center justify-center px-1 text-xs font-semibold text-brand hover:underline disabled:text-slate-400"
                               >
                                 {invoiceBusy === order.orderRef ? "Preparing…" : "Invoice"}
                               </button>
                               <Link
                                 to={`/orders/${order.orderRef}`}
-                                className="text-xs font-semibold text-slate-500 hover:text-brand"
+                                className="inline-flex min-h-6 min-w-6 items-center justify-center px-1 text-xs font-semibold text-slate-500 hover:text-brand"
                               >
                                 View details
                               </Link>

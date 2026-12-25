@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
+import useDialog from "../../utils/useDialog";
 
 const empty = {
   code: "", description: "", type: "flat", value: "", maxDiscount: "",
@@ -28,6 +29,7 @@ export default function AdminCoupons() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const formRef = useDialog(() => setForm(null), Boolean(form));
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -186,10 +188,18 @@ export default function AdminCoupons() {
 
       {form && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 p-4">
-          <form onSubmit={save} className="mx-auto w-full max-w-[620px] rounded-2xl bg-white p-6 shadow-xl">
+          <form
+            ref={formRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label={form._id ? "Edit coupon" : "New coupon"}
+            onSubmit={save}
+            className="mx-auto w-full max-w-[620px] rounded-2xl bg-white p-6 shadow-xl outline-none"
+          >
             <h2 className="text-lg font-bold text-ink">{form._id ? "Edit coupon" : "New coupon"}</h2>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-medium text-slate-700">Code<input autoFocus value={form.code} onChange={set("code")} className={input} placeholder="EID50" /></label>
+              <label className="text-sm font-medium text-slate-700">Code<input value={form.code} onChange={set("code")} className={input} placeholder="EID50" /></label>
               <label className="text-sm font-medium text-slate-700">Description<input value={form.description} onChange={set("description")} className={input} /></label>
               <label className="text-sm font-medium text-slate-700">Type<select value={form.type} onChange={set("type")} className={input}><option value="flat">Flat ₹ off</option><option value="percent">Percent off</option></select></label>
               <label className="text-sm font-medium text-slate-700">Value<input type="number" min="0" value={form.value} onChange={set("value")} className={input} /></label>

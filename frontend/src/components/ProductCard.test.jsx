@@ -103,4 +103,26 @@ describe("ProductCard", () => {
 
     expect(await screen.findByRole("status")).toHaveTextContent("Could not update your cart");
   });
+
+  it("lets long titles use two lines instead of clipping to one", async () => {
+    renderCard({ name: "Galaxy S24 Ultra 5G 256GB Titanium Gray" });
+
+    const title = await screen.findByRole("heading", {
+      name: "Galaxy S24 Ultra 5G 256GB Titanium Gray",
+    });
+    expect(title).toHaveClass("line-clamp-2");
+    expect(title).not.toHaveClass("truncate");
+  });
+
+  it("keeps badges clear of the wishlist button", async () => {
+    renderCard({ homePlacement: "deal" });
+
+    const badge = await screen.findByText("Deal of the Day");
+    expect(badge).toHaveClass("max-w-full", "truncate");
+    expect(badge.parentElement).toHaveClass("max-w-[calc(100%-4rem)]");
+    expect(screen.getByRole("button", { name: "Add Galaxy Test to wishlist" })).toHaveClass(
+      "right-2",
+      "top-2",
+    );
+  });
 });

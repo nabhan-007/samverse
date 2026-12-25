@@ -3,6 +3,7 @@ import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
+import useDialog from "../../utils/useDialog";
 
 const PAGE_SIZES = [10, 25, 50];
 
@@ -99,6 +100,7 @@ function Pager({ limit, onLimit, page, totalPages, total, from, to, loading, onP
 }
 
 function CategoryForm({ initial, busy, onSave, onClose }) {
+  const ref = useDialog(onClose);
   const [name, setName] = useState(initial.name || "");
   const [slug, setSlug] = useState(initial.slug || "");
   const [error, setError] = useState("");
@@ -115,8 +117,13 @@ function CategoryForm({ initial, busy, onSave, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
       <form
+        ref={ref}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={initial._id ? "Edit category" : "New category"}
         onSubmit={submit}
-        className="w-full max-w-[420px] rounded-2xl bg-white p-6 shadow-xl"
+        className="w-full max-w-[420px] rounded-2xl bg-white p-6 shadow-xl outline-none"
       >
         <h2 className="text-lg font-bold text-slate-900">
           {initial._id ? "Edit category" : "New category"}
@@ -125,7 +132,6 @@ function CategoryForm({ initial, busy, onSave, onClose }) {
         <label className="mt-5 block text-sm font-medium text-slate-700">
           Name
           <input
-            autoFocus
             value={name}
             onChange={(e) => {
               setName(e.target.value);

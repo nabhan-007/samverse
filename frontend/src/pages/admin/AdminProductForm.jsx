@@ -412,31 +412,32 @@ function ProductEditor({ initial, categories, busy, onSave, onRetryOptions, onCa
             </p>
             <div className="mt-2 space-y-2">
               {variantRows.map((row, index) => (
-                <div key={row._id || index} className="rounded-xl border border-slate-200 p-2.5">
+                <fieldset key={row._id || index} className="rounded-xl border border-slate-200 p-2.5">
+                  <legend className="px-1 text-xs font-semibold text-slate-600">Option {index + 1}</legend>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                    <label className="text-xs text-slate-500">Storage<input value={row.storage} onChange={(e) => setVariant(index, "storage", e.target.value)} placeholder="256GB" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                    <label className="text-xs text-slate-500">Storage<input aria-label={`Option ${index + 1} Storage`} value={row.storage} onChange={(e) => setVariant(index, "storage", e.target.value)} placeholder="256GB" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
                     <div className="text-xs text-slate-500">
-                      <label>Colour<input value={row.colour} onChange={(e) => setVariant(index, "colour", e.target.value)} placeholder="Titanium" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                      <label>Colour<input aria-label={`Option ${index + 1} Colour`} value={row.colour} onChange={(e) => setVariant(index, "colour", e.target.value)} placeholder="Titanium" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
                       <div className="mt-1 flex gap-1">
-                        <input type="color" aria-label="Colour swatch" value={row.colourHex || "#000000"} onChange={(e) => setVariant(index, "colourHex", e.target.value)} className="h-10 w-10 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5" />
-                        <input value={row.colourHex} onChange={(e) => setVariant(index, "colourHex", e.target.value)} placeholder="#1a2b3c" maxLength={7} aria-label="Colour hex" className="h-10 w-full min-w-0 rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
+                        <input type="color" aria-label={`Option ${index + 1} Colour swatch`} value={row.colourHex || "#000000"} onChange={(e) => setVariant(index, "colourHex", e.target.value)} className="h-10 w-10 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5" />
+                        <input value={row.colourHex} onChange={(e) => setVariant(index, "colourHex", e.target.value)} placeholder="#1a2b3c" maxLength={7} aria-label={`Option ${index + 1} Colour hex`} className="h-10 w-full min-w-0 rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
                       </div>
                     </div>
-                    <label className="text-xs text-slate-500">MRP<input type="number" inputMode="decimal" value={row.mrp} onChange={(e) => setVariant(index, "mrp", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
-                    <label className="text-xs text-slate-500">Price<input type="number" inputMode="decimal" value={row.price} onChange={(e) => setVariant(index, "price", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
-                    <label className="text-xs text-slate-500">Stock<input type="number" inputMode="numeric" value={row.stock} onChange={(e) => setVariant(index, "stock", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                    <label className="text-xs text-slate-500">MRP<input type="number" inputMode="decimal" aria-label={`Option ${index + 1} MRP`} value={row.mrp} onChange={(e) => setVariant(index, "mrp", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                    <label className="text-xs text-slate-500">Price<input type="number" inputMode="decimal" aria-label={`Option ${index + 1} Price`} value={row.price} onChange={(e) => setVariant(index, "price", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                    <label className="text-xs text-slate-500">Stock<input type="number" inputMode="numeric" aria-label={`Option ${index + 1} Stock`} value={row.stock} onChange={(e) => setVariant(index, "stock", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {(row.images || []).filter((image) => !productImageIds.has(image.publicId)).map((image) => (
                       <div key={image.publicId} className="relative">
                         <img src={image.url} alt="" className="h-12 w-12 rounded-lg border border-slate-200 bg-white object-contain p-0.5" />
-                        <button type="button" onClick={() => removeRowImage(index, image)} aria-label="Remove option image" className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-slate-900 text-[11px] font-bold leading-none text-white">×</button>
+                        <button type="button" onClick={() => removeRowImage(index, image)} aria-label="Remove option image" className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-slate-900 text-[11px] font-bold leading-none text-white">×</button>
                       </div>
                     ))}
                     {(row.queued || []).map((item, qIndex) => (
                       <div key={item.url} className="relative">
                         <img src={item.url} alt="" className="h-12 w-12 rounded-lg border border-dashed border-brand/60 bg-white object-contain p-0.5" />
-                        <button type="button" onClick={() => removeQueuedImage(index, qIndex)} aria-label="Remove queued option image" className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-slate-900 text-[11px] font-bold leading-none text-white">×</button>
+                        <button type="button" onClick={() => removeQueuedImage(index, qIndex)} aria-label="Remove queued option image" className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-slate-900 text-[11px] font-bold leading-none text-white">×</button>
                       </div>
                     ))}
                     <label className="cursor-pointer rounded-lg border border-slate-300 px-2 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">
@@ -466,9 +467,9 @@ function ProductEditor({ initial, categories, busy, onSave, onRetryOptions, onCa
                     </div>
                   )}
                   {variantRows.length > 1 && (
-                    <button type="button" onClick={() => removeVariant(index)} className="mt-2 text-xs font-semibold text-red-600">Remove this option</button>
+                    <button type="button" onClick={() => removeVariant(index)} className="mt-2 inline-flex min-h-6 items-center px-1 text-xs font-semibold text-red-600">Remove this option</button>
                   )}
-                </div>
+                </fieldset>
               ))}
             </div>
           </div>
@@ -619,9 +620,9 @@ function ProductEditor({ initial, categories, busy, onSave, onRetryOptions, onCa
                 <img src={slot.url} alt={`Image ${index + 1}`} className="h-20 w-full bg-white object-contain p-1" />
                 <span className="absolute left-1 top-1 rounded bg-black/60 px-1.5 text-[10px] text-white">{index === 0 ? "1 · Primary" : index + 1}</span>
                 <div className="flex justify-between bg-slate-50 p-1">
-                  <button type="button" onClick={() => move(index, -1)} aria-label="Move left" className="px-1 text-slate-500">←</button>
-                  <button type="button" onClick={() => removeSlot(index)} aria-label="Remove image" className="text-xs text-red-600">Remove</button>
-                  <button type="button" onClick={() => move(index, 1)} aria-label="Move right" className="px-1 text-slate-500">→</button>
+                  <button type="button" onClick={() => move(index, -1)} aria-label="Move left" className="inline-flex min-h-6 min-w-6 items-center justify-center text-slate-500">←</button>
+                  <button type="button" onClick={() => removeSlot(index)} aria-label="Remove image" className="inline-flex min-h-6 items-center text-xs text-red-600">Remove</button>
+                  <button type="button" onClick={() => move(index, 1)} aria-label="Move right" className="inline-flex min-h-6 min-w-6 items-center justify-center text-slate-500">→</button>
                 </div>
               </div>
             ))}

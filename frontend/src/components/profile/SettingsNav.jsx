@@ -8,7 +8,7 @@ const linkCls = (active) =>
 
 export default function SettingsNav({ profile, active, onSignOut }) {
   return (
-    <aside className="rounded-2xl border border-slate-200 bg-white p-4 lg:sticky lg:top-24">
+    <aside className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 lg:sticky lg:top-24">
       <div className="flex items-center gap-3 px-1 pb-3">
         <Avatar url={profile.avatar} name={profile.name} className="h-11 w-11 shrink-0 rounded-full" textClassName="text-sm" />
         <div className="min-w-0">

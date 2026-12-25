@@ -157,14 +157,12 @@ describe("AdminProductForm", () => {
 
     fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "New Phone" } });
     fireEvent.change(screen.getByLabelText("Category"), { target: { value: "c1" } });
-    const mrps = screen.getAllByLabelText("MRP");
-    fireEvent.change(mrps[0], { target: { value: "1200" } });
-    fireEvent.change(mrps[1], { target: { value: "1200" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "MRP" }), { target: { value: "1200" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Option 1 MRP" }), { target: { value: "1200" } });
     fireEvent.change(screen.getByLabelText("Selling price"), { target: { value: "1100" } });
-    fireEvent.change(screen.getByLabelText("Price"), { target: { value: "1100" } });
-    const stocks = screen.getAllByLabelText("Stock");
-    fireEvent.change(stocks[0], { target: { value: "5" } });
-    fireEvent.change(stocks[1], { target: { value: "5" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Option 1 Price" }), { target: { value: "1100" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Stock" }), { target: { value: "5" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Option 1 Stock" }), { target: { value: "5" } });
 
     const imageInputs = screen.getAllByLabelText("Add images");
     const fileInput = imageInputs[imageInputs.length - 1];
@@ -198,5 +196,25 @@ describe("AdminProductForm", () => {
       "/admin/products/new1/variants",
       expect.any(Object),
     );
+  });
+
+  it("gives every option row a named group and unique field labels", async () => {
+    renderPage();
+
+    const first = await screen.findByRole("group", { name: "Option 1" });
+    expect(first).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Option 1 Storage" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Option 1 Colour" })).toBeInTheDocument();
+    expect(screen.getByRole("spinbutton", { name: "Option 1 MRP" })).toBeInTheDocument();
+    expect(screen.getByRole("spinbutton", { name: "Option 1 Price" })).toBeInTheDocument();
+    expect(screen.getByRole("spinbutton", { name: "Option 1 Stock" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "+ Add option" }));
+    expect(await screen.findByRole("group", { name: "Option 2" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Option 2 Storage" })).toBeInTheDocument();
+    expect(screen.getByRole("spinbutton", { name: "Option 2 MRP" })).toBeInTheDocument();
+
+    const moveLeft = screen.getAllByRole("button", { name: "Move left" })[0];
+    expect(moveLeft).toHaveClass("min-h-6", "min-w-6");
   });
 });

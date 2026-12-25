@@ -46,18 +46,18 @@ export default function ProductCard({ product }) {
         <Link to={`/products/${product._id}`} className="block">
           <img src={assetUrl(product.images?.[0]?.url)} alt={product.name} loading="lazy" className="mx-auto aspect-square w-full object-contain" />
         </Link>
-        <div className="absolute left-2 top-2 flex flex-col items-start gap-1.5">
+        <div className="absolute left-2 top-2 flex max-w-[calc(100%-4rem)] flex-col items-start gap-1.5">
           {product.homePlacement === "deal" && (
-            <span className="rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Deal of the Day</span>
+            <span className="max-w-full truncate rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Deal of the Day</span>
           )}
           {product.homePlacement === "bestseller" && (
-            <span className="rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Bestseller</span>
+            <span className="max-w-full truncate rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Bestseller</span>
           )}
           {product.homePlacement === "featured" && (
-            <span className="rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Featured</span>
+            <span className="max-w-full truncate rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Featured</span>
           )}
           {product.discountPercent > 0 && (
-            <span className="rounded-full bg-[#c1121f] px-2.5 py-1 text-xs font-bold text-white shadow-sm">{product.discountPercent}% off</span>
+            <span className="max-w-full truncate rounded-full bg-[#c1121f] px-2.5 py-1 text-xs font-bold text-white shadow-sm">{product.discountPercent}% off</span>
           )}
         </div>
         <button
@@ -76,7 +76,7 @@ export default function ProductCard({ product }) {
       <div className="flex flex-1 flex-col px-1 pt-3">
         <Link to={`/products/${product._id}`} className="block">
         <p className="truncate text-xs text-slate-500">{product.categoryName}</p>
-        <h3 className="mt-0.5 truncate text-[15px] font-semibold leading-snug text-ink">{product.name}</h3>
+        <h3 className="mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{product.name}</h3>
         {product.rating?.count > 0 && (
           <p className="mt-1 text-xs text-slate-500">★ {product.rating.average} ({product.rating.count})</p>
         )}
