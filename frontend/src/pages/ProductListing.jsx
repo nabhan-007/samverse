@@ -128,6 +128,16 @@ export default function ProductListing() {
   const [openSections, setOpenSections] = useState({ category: true, price: true, connectivity: true });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [loadedKey, setLoadedKey] = useState(null);
+  const [reload, setReload] = useState(0);
+
+  const hasLoaded = loadedKey !== null;
+  const paramsChanged = hasLoaded && loadedKey !== paramsKey;
+  const retry = () => {
+    setLoading(true);
+    setError("");
+    setReload((n) => n + 1);
+  };
 
   const query = params.get("search") || "";
   const category = params.get("category") || "";
@@ -174,6 +184,7 @@ export default function ProductListing() {
         setCategories((data.categories || []).filter((c) => c.slug !== "uncategorized"));
         setFacets(data.facets || {});
         setPagination(data.pagination);
+        setLoadedKey(paramsKey);
       } catch (err) {
         if (alive) setError(err.response?.data?.message || "Could not load products");
       } finally {
@@ -186,7 +197,7 @@ export default function ProductListing() {
     return () => {
       alive = false;
     };
-  }, [paramsKey]);
+  }, [paramsKey, reload]);
 
   const toggle = (group, value) => {
     const val = String(value);
@@ -291,9 +302,13 @@ export default function ProductListing() {
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-ink md:text-3xl">All products</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            {pagination.total} {pagination.total === 1 ? "product" : "products"} available
-          </p>
+          {hasLoaded && !paramsChanged && (
+            <p className="mt-1 text-sm text-slate-500">
+              {error
+                ? "Showing previous results"
+                : `${pagination.total} ${pagination.total === 1 ? "product" : "products"} available`}
+            </p>
+          )}
         </div>
         <SortDropdown value={sort} options={SORTS} onChange={(value) => updateParams({ sort: value === "featured" ? undefined : value })} />
       </div>
@@ -318,23 +333,51 @@ export default function ProductListing() {
             </div>
           )}
 
-          {error && <p className="mb-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>}
-
-          {loading ? (
-            <PageLoader label="Loading products" />
-          ) : products.length === 0 ? (
-            <p className="py-20 text-center text-sm text-slate-500">
-              {query ? `No products match "${query}"` : "No products match these filters"}
-            </p>
-          ) : (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-              {products.map((product) => (
-                <ProductCard key={product._id} product={product} />
-              ))}
+          {error && (!hasLoaded || paramsChanged) ? (
+            <div role="alert" className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
+              <p className="text-sm text-red-600">{error}</p>
+              <button
+                type="button"
+                onClick={retry}
+                className="mt-4 h-10 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark"
+              >
+                Retry
+              </button>
             </div>
+          ) : loading ? (
+            <PageLoader label="Loading products" />
+          ) : (
+            <>
+              {error && (
+                <p
+                  role="alert"
+                  className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600"
+                >
+                  <span>{error}. Showing previous results.</span>
+                  <button
+                    type="button"
+                    onClick={retry}
+                    className="font-semibold underline"
+                  >
+                    Retry
+                  </button>
+                </p>
+              )}
+              {error && products.length === 0 ? null : products.length === 0 ? (
+                <p className="py-20 text-center text-sm text-slate-500">
+                  {query ? `No products match "${query}"` : "No products match these filters"}
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+                  {products.map((product) => (
+                    <ProductCard key={product._id} product={product} />
+                  ))}
+                </div>
+              )}
+            </>
           )}
 
-          {!loading && products.length > 0 && (
+          {!loading && !error && products.length > 0 && (
             <div className="mt-8 flex items-center justify-center gap-4">
               <button onClick={() => updateParams({ page: page - 1 }, false)} disabled={page <= 1} className="h-10 rounded-lg border border-slate-200 bg-white px-5 text-sm font-medium text-slate-600 disabled:opacity-40">Previous</button>
               <span className="text-sm text-slate-500">Page {pagination.page} of {pagination.totalPages}</span>

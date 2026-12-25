@@ -11,12 +11,18 @@ const cartApi = vi.hoisted(() => ({
   listApplicableCoupons: vi.fn(),
 }));
 const refreshCart = vi.hoisted(() => vi.fn());
-const authUser = vi.hoisted(() => ({ _id: "u1", name: "Test" }));
+const auth = vi.hoisted(() => ({ user: { _id: "u1", name: "Test" } }));
+const guestCart = vi.hoisted(() => ({
+  getGuestCart: vi.fn(),
+  setGuestQuantity: vi.fn(),
+  removeGuestItem: vi.fn(),
+}));
 
 vi.mock("../api/axios", () => ({ default: api, assetUrl: (path) => path }));
 vi.mock("../api/cart", () => cartApi);
-vi.mock("../api/auth", () => ({ default: () => authUser }));
+vi.mock("../api/auth", () => ({ default: () => auth.user }));
 vi.mock("../context/ShopContext", () => ({ useShop: () => ({ refreshCart }) }));
+vi.mock("../utils/guestCart", () => guestCart);
 vi.mock("../utils/toast", () => ({ toast: vi.fn() }));
 
 import Cart from "./Cart";
@@ -31,6 +37,11 @@ const renderCart = () =>
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
+  auth.user = { _id: "u1", name: "Test" };
+  guestCart.getGuestCart.mockReset();
+  guestCart.getGuestCart.mockResolvedValue([]);
+  guestCart.setGuestQuantity.mockReset();
+  guestCart.removeGuestItem.mockReset();
   cartApi.getCart.mockResolvedValue({
     items: [
       {
@@ -72,5 +83,70 @@ describe("Cart", () => {
 
     const proceed = await screen.findByRole("link", { name: "Proceed to checkout" });
     expect(proceed).toHaveAttribute("href", "/checkout?address=a1");
+  });
+
+  it("shows an error with retry instead of an empty cart when the guest cart fails to load", async () => {
+    auth.user = null;
+    guestCart.getGuestCart.mockRejectedValue({
+      response: { data: { message: "Cart service down" } },
+    });
+    renderCart();
+
+    expect(await screen.findByText("Cart service down")).toBeInTheDocument();
+    expect(screen.queryByText("Your cart is empty")).toBeNull();
+
+    guestCart.getGuestCart.mockResolvedValue([{ product: "p1", variantId: null, quantity: 2 }]);
+    api.get.mockResolvedValueOnce({
+      data: {
+        product: { _id: "p1", name: "Guest Phone", price: 100, mrp: 200, stock: 5, images: [] },
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Guest Phone")).toBeInTheDocument();
+  });
+
+  it("reports guest cart items that fail to load and lets the shopper retry", async () => {
+    auth.user = null;
+    guestCart.getGuestCart.mockResolvedValue([
+      { product: "p1", variantId: null, quantity: 1 },
+      { product: "p2", variantId: null, quantity: 1 },
+    ]);
+    let failSecond = true;
+    api.get.mockImplementation((url) => {
+      if (url === "/products/p1") {
+        return Promise.resolve({
+          data: {
+            product: { _id: "p1", name: "Loaded Phone", price: 100, mrp: 200, stock: 5, images: [] },
+          },
+        });
+      }
+      if (url === "/products/p2" && failSecond) return Promise.reject(new Error("down"));
+      return Promise.resolve({
+        data: {
+          product: { _id: "p2", name: "Late Phone", price: 50, mrp: 60, stock: 2, images: [] },
+        },
+      });
+    });
+    renderCart();
+
+    expect(await screen.findByText("Loaded Phone")).toBeInTheDocument();
+    expect(await screen.findByText("Could not load 1 cart item.")).toBeInTheDocument();
+    expect(screen.queryByText("Your cart is empty")).toBeNull();
+
+    failSecond = false;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Late Phone")).toBeInTheDocument();
+    expect(screen.queryByText("Could not load 1 cart item.")).toBeNull();
+  });
+
+  it("keeps the empty cart copy for a guest cart that really is empty", async () => {
+    auth.user = null;
+    guestCart.getGuestCart.mockResolvedValue([]);
+    renderCart();
+
+    expect(await screen.findByText("Your cart is empty")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
 });

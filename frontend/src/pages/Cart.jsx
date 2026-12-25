@@ -22,6 +22,7 @@ export default function Cart() {
   const [quote, setQuote] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [guestFailed, setGuestFailed] = useState(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [showCoupons, setShowCoupons] = useState(false);
@@ -36,6 +37,7 @@ export default function Cart() {
     const alive = () => !isAlive || isAlive();
     setLoading(true);
     setError("");
+    setGuestFailed(0);
     try {
       if (user) {
         const [cart, addr] = await Promise.all([
@@ -72,7 +74,11 @@ export default function Cart() {
             }
           }),
         );
-        if (alive()) setGuest(details.filter(Boolean));
+        const loaded = details.filter(Boolean);
+        if (alive()) {
+          setGuest(loaded);
+          setGuestFailed(details.length - loaded.length);
+        }
       }
     } catch (err) {
       if (alive()) setError(err.response?.data?.message || "Could not load your cart");
@@ -228,13 +234,35 @@ export default function Cart() {
           <Link to="/signin" className="font-semibold underline">Sign in</Link> to merge these items into your account.
         </p>
       )}
-      {error && <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>}
+      {error && shown.length > 0 && (
+        <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">
+          <span>{error}</span>
+          <button type="button" onClick={() => load()} className="font-semibold underline">Retry</button>
+        </div>
+      )}
+      {guestFailed > 0 && (
+        <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
+          <span>Could not load {guestFailed} {guestFailed === 1 ? "cart item" : "cart items"}.</span>
+          <button type="button" onClick={() => load()} className="font-semibold underline">Retry</button>
+        </div>
+      )}
       {notice && <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{notice}</p>}
       {navNotice && !error && !notice && <p className="mt-4 rounded-lg bg-blue-50 px-4 py-2.5 text-sm text-blue-700">{navNotice}</p>}
 
       {loading ? (
         <PageLoader label="Loading cart" />
-      ) : shown.length === 0 ? (
+      ) : error && shown.length === 0 ? (
+        <div role="alert" className="mt-8 rounded-2xl border border-red-200 bg-white py-20 text-center">
+          <p className="text-sm text-red-600">{error}</p>
+          <button
+            type="button"
+            onClick={() => load()}
+            className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white"
+          >
+            Retry
+          </button>
+        </div>
+      ) : shown.length === 0 && guestFailed > 0 ? null : shown.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-slate-200 bg-white py-20 text-center">
           <p className="text-sm text-slate-500">Your cart is empty</p>
           <Link to="/products" className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white">Browse products</Link>

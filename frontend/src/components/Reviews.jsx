@@ -9,6 +9,9 @@ export default function Reviews({ productId, rating, user }) {
   const [form, setForm] = useState({ rating: 5, title: "", body: "" });
   const [photos, setPhotos] = useState([]);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [loadingList, setLoadingList] = useState(true);
+  const [reload, setReload] = useState(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -18,8 +21,11 @@ export default function Reviews({ productId, rating, user }) {
       .then(({ data }) => {
         setReviews(data.data.reviews);
         setDistribution(data.data.distribution || {});
+        setLoadError("");
       })
-      .catch(() => {});
+      .catch((err) => {
+        setLoadError(err.response?.data?.message || "Could not load reviews");
+      });
 
   useEffect(() => {
     let alive = true;
@@ -29,12 +35,19 @@ export default function Reviews({ productId, rating, user }) {
         if (!alive) return;
         setReviews(data.data.reviews);
         setDistribution(data.data.distribution || {});
+        setLoadError("");
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (!alive) return;
+        setLoadError(err.response?.data?.message || "Could not load reviews");
+      })
+      .finally(() => {
+        if (alive) setLoadingList(false);
+      });
     return () => {
       alive = false;
     };
-  }, [productId]);
+  }, [productId, reload]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -109,7 +122,15 @@ export default function Reviews({ productId, rating, user }) {
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="text-lg font-bold text-ink">Customer reviews</h2>
         <p className="text-sm text-slate-500">
-          <span className="text-lg font-bold text-ink">{distTotal ? distAverage : rating?.average || 0}</span> / 5 · {distTotal || rating?.count || 0} reviews
+          {loadingList ? (
+            "Loading reviews…"
+          ) : loadError ? (
+            "Reviews unavailable"
+          ) : (
+            <>
+              <span className="text-lg font-bold text-ink">{distTotal ? distAverage : rating?.average || 0}</span> / 5 · {distTotal || rating?.count || 0} reviews
+            </>
+          )}
         </p>
       </div>
 
@@ -207,7 +228,18 @@ export default function Reviews({ productId, rating, user }) {
         </div>
 
         <div className="space-y-4">
-          {reviews.length === 0 ? (
+          {loadingList ? null : loadError ? (
+            <div role="alert" className="rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center">
+              <p className="text-sm text-red-600">{loadError}</p>
+              <button
+                type="button"
+                onClick={() => setReload((n) => n + 1)}
+                className="mt-3 h-10 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark"
+              >
+                Retry
+              </button>
+            </div>
+          ) : reviews.length === 0 ? (
             <p className="rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">
               No reviews yet. Be the first.
             </p>

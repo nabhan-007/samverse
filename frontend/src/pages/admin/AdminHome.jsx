@@ -19,6 +19,8 @@ export default function AdminHome() {
   const [limits, setLimits] = useState(defaults);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reload, setReload] = useState(0);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -34,12 +36,15 @@ export default function AdminHome() {
     adminApi
       .get("/admin/home")
       .then(({ data }) => alive && apply(data))
-      .catch((err) => alive && setNotice({ error: true, text: err.response?.data?.message || "Could not load the home page" }))
+      .catch((err) => {
+        if (!alive) return;
+        setLoadError(err.response?.data?.message || "Could not load the home page");
+      })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [reload]);
 
   const onHome = useMemo(() => {
     const ids = new Set();
@@ -72,7 +77,9 @@ export default function AdminHome() {
   };
 
   const changeLimit = (key, value) => {
-    setLimits({ ...limits, [key]: value });
+    const parsed = Number.parseInt(value, 10);
+    if (!Number.isFinite(parsed)) return;
+    setLimits({ ...limits, [key]: parsed });
     setDirty(true);
   };
 
@@ -102,6 +109,21 @@ export default function AdminHome() {
       <div className="mx-auto max-w-6xl pb-24">
         {loading ? (
           <PageLoader label="Loading the home page" />
+        ) : loadError ? (
+          <div role="alert" className="rounded-2xl border border-slate-200 bg-white px-4 py-16 text-center">
+            <p className="text-sm text-red-600">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setLoadError("");
+                setReload((n) => n + 1);
+              }}
+              className="mt-4 h-10 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark"
+            >
+              Retry
+            </button>
+          </div>
         ) : (
           <>
             <div className="mb-4 grid gap-3 sm:grid-cols-2">
@@ -253,19 +275,21 @@ export default function AdminHome() {
           </p>
         )}
 
-        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:left-64">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-            <p className="text-xs text-slate-500">{dirty ? "Unsaved changes" : "Everything saved"}</p>
-            <button
-              type="button"
-              onClick={save}
-              disabled={saving || !dirty}
-              className="h-11 rounded-lg bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-50"
-            >
-              {saving ? "Saving…" : "Save home page"}
-            </button>
+        {!loading && !loadError && (
+          <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:left-64">
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+              <p className="text-xs text-slate-500">{dirty ? "Unsaved changes" : "Everything saved"}</p>
+              <button
+                type="button"
+                onClick={save}
+                disabled={saving || !dirty}
+                className="h-11 rounded-lg bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-50"
+              >
+                {saving ? "Saving…" : "Save home page"}
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </AdminShell>
   );

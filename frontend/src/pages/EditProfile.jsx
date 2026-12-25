@@ -18,20 +18,32 @@ export default function EditProfile() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     if (!getUser()) return;
+    let alive = true;
     api
       .get("/user/profile")
       .then(({ data }) => {
+        if (!alive) return;
         setProfile(data.data);
         setForm({ name: data.data.name, phone: localPhone(data.data.phone) });
       })
-      .catch(() => {
-        clearAuth();
-        navigate("/signin");
+      .catch((err) => {
+        if (!alive) return;
+        if (err.response?.status === 401) {
+          clearAuth();
+          navigate("/signin");
+        } else {
+          setLoadError(err.response?.data?.message || "Could not load your profile");
+        }
       });
-  }, [navigate]);
+    return () => {
+      alive = false;
+    };
+  }, [navigate, reload]);
 
   useEffect(() => {
     if (location.hash) {
@@ -42,8 +54,24 @@ export default function EditProfile() {
   if (!getUser()) return <Navigate to="/signin" replace />;
   if (!profile) {
     return (
-      <section className="flex flex-1 items-center justify-center bg-[#f4f7fd]">
-        <PageLoader label="Loading your profile" className="py-2" />
+      <section className="flex flex-1 items-center justify-center bg-[#f4f7fd] px-4 py-16">
+        {loadError ? (
+          <div role="alert" className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center">
+            <p className="text-sm text-red-600">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoadError("");
+                setReload((n) => n + 1);
+              }}
+              className="mt-4 h-10 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark"
+            >
+              Retry
+            </button>
+          </div>
+        ) : (
+          <PageLoader label="Loading your profile" className="py-2" />
+        )}
       </section>
     );
   }

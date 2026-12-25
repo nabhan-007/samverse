@@ -7,16 +7,24 @@ import { rupees } from "../utils/money";
 export default function Coupons() {
   const [coupons, setCoupons] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
   const [copied, setCopied] = useState("");
+
+  const retry = () => {
+    setLoading(true);
+    setError("");
+    setReload((n) => n + 1);
+  };
 
   useEffect(() => {
     let alive = true;
     api.get("/products/coupons")
       .then(({ data }) => { if (alive) setCoupons(data.data.coupons); })
-      .catch(() => {})
+      .catch((err) => { if (alive) setError(err.response?.data?.message || "Could not load coupons"); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, []);
+  }, [reload]);
 
   const copy = async (code) => {
     try {
@@ -39,6 +47,17 @@ export default function Coupons() {
 
       {loading ? (
         <PageLoader label="Loading coupons" />
+      ) : error ? (
+        <div role="alert" className="mt-8 rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
+          <p className="text-sm text-red-600">{error}</p>
+          <button
+            type="button"
+            onClick={retry}
+            className="mt-4 h-10 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark"
+          >
+            Retry
+          </button>
+        </div>
       ) : coupons.length === 0 ? (
         <p className="mt-8 rounded-2xl border border-slate-200 bg-white py-20 text-center text-sm text-slate-500">No live coupons right now</p>
       ) : (

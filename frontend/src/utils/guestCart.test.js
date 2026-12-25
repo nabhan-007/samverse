@@ -62,9 +62,9 @@ describe("getGuestCart", () => {
     });
   });
 
-  it("returns an empty cart when the request fails", async () => {
+  it("rejects when the request fails instead of pretending the cart is empty", async () => {
     api.get.mockRejectedValue(new Error("offline"));
-    await expect(getGuestCart()).resolves.toEqual([]);
+    await expect(getGuestCart()).rejects.toThrow("offline");
   });
 });
 

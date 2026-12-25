@@ -38,9 +38,9 @@ export const removeFromWishlist = (id) =>
 // user's cart, then drop the guest session.
 export const mergeGuestCart = async () => {
   const sessionId = getSessionId();
-  const items = await getGuestCart();
-  if (items.length === 0) return null;
   try {
+    const items = await getGuestCart();
+    if (items.length === 0) return null;
     const { data } = await api.post("/user/cart/merge", { items, sessionId });
     const merged = data.data;
     clearGuestCart();

@@ -33,6 +33,8 @@ export default function ProductDetail() {
   const [loading, setLoading] = useState(true);
   const [descOpen, setDescOpen] = useState(false);
   const [coupons, setCoupons] = useState([]);
+  const [couponsError, setCouponsError] = useState("");
+  const [couponsReload, setCouponsReload] = useState(0);
   const [copied, setCopied] = useState("");
   const [selectedVariantId, setSelectedVariantId] = useState("");
 
@@ -43,11 +45,13 @@ export default function ProductDetail() {
       .then(({ data }) => {
         if (alive) setCoupons(data.data?.coupons || []);
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (alive) setCouponsError(err.response?.data?.message || "Could not load coupons");
+      });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [couponsReload]);
 
   useEffect(() => {
     let alive = true;
@@ -454,6 +458,22 @@ export default function ProductDetail() {
             <span className="font-semibold text-ink">Free delivery.</span>
             {product.codEligible ? " Cash on delivery is available for this product." : ""}
           </p>
+
+          {couponsError && (
+            <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-red-600">
+              <span>{couponsError}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCouponsError("");
+                  setCouponsReload((n) => n + 1);
+                }}
+                className="font-semibold text-brand underline"
+              >
+                Retry
+              </button>
+            </div>
+          )}
 
           {applicableOffers.length > 0 && (
             <div className="mt-5 rounded-2xl border border-dashed border-amber-300 bg-amber-50/60 p-4">

@@ -1,0 +1,99 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const adminApi = vi.hoisted(() => ({
+  get: vi.fn(),
+  put: vi.fn(),
+  delete: vi.fn(),
+}));
+
+vi.mock("../../api/admin", () => ({ default: adminApi, clearAdmin: vi.fn() }));
+vi.mock("../../api/axios", () => ({ assetUrl: (path) => path || "" }));
+vi.mock("../../components/admin/AdminShell", () => ({
+  default: ({ children, title }) => (
+    <div>
+      <h1>{title}</h1>
+      {children}
+    </div>
+  ),
+}));
+
+import AdminHome from "./AdminHome";
+
+const product = (id, name) => ({
+  _id: id,
+  name,
+  images: [],
+  category: { name: "Phones" },
+});
+
+const homeData = () => ({
+  sections: {
+    hero: [],
+    deal: [],
+    featured: [product("p1", "Galaxy One")],
+    bestseller: [],
+  },
+  limits: { featured: 4, bestseller: 4 },
+  products: [product("p2", "Galaxy Two")],
+});
+
+const renderHome = () =>
+  render(
+    <MemoryRouter>
+      <AdminHome />
+    </MemoryRouter>,
+  );
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("AdminHome", () => {
+  it("blocks the editor and save after a failed load, then recovers on retry", async () => {
+    adminApi.get.mockRejectedValueOnce({
+      response: { status: 503, data: { message: "Home service down" } },
+    });
+    renderHome();
+
+    expect(await screen.findByText("Home service down")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save home page" })).toBeNull();
+    expect(screen.queryByText("Everything saved")).toBeNull();
+    expect(screen.queryByLabelText("featured slots shown")).toBeNull();
+    expect(adminApi.put).not.toHaveBeenCalled();
+
+    adminApi.get.mockResolvedValueOnce({ data: homeData() });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Galaxy One")).toBeInTheDocument();
+    expect(screen.queryByText("Home service down")).toBeNull();
+    expect(screen.getByRole("button", { name: "Save home page" })).toBeDisabled();
+  });
+
+  it("saves whole-number limits and ignores a cleared limit", async () => {
+    adminApi.get.mockResolvedValue({ data: homeData() });
+    adminApi.put.mockResolvedValue({ data: homeData() });
+    renderHome();
+
+    await screen.findByText("Galaxy One");
+    const input = screen.getByLabelText("featured slots shown");
+    fireEvent.change(input, { target: { value: "" } });
+    expect(screen.getByText("Everything saved")).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "6" } });
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save home page" }));
+
+    await waitFor(() => expect(adminApi.put).toHaveBeenCalledTimes(1));
+    expect(adminApi.put).toHaveBeenCalledWith("/admin/home", {
+      sections: {
+        hero: [],
+        deal: [],
+        featured: ["p1"],
+        bestseller: [],
+      },
+      limits: { featured: 6, bestseller: 4 },
+    });
+  });
+});

@@ -20,27 +20,46 @@ export default function Profile() {
   const [modal, setModal] = useState(null);
   const [confirmId, setConfirmId] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [addressError, setAddressError] = useState("");
+  const [reload, setReload] = useState(0);
 
   const load = async () => {
-    const [p, a] = await Promise.all([
+    const [p, a] = await Promise.allSettled([
       api.get("/user/profile"),
       api.get("/user/addresses"),
     ]);
-    setProfile(p.data.data);
-    setAddresses(a.data.data);
+    if (p.status === "fulfilled") {
+      setProfile(p.value.data.data);
+    } else if (p.reason?.response?.status === 401) {
+      return p.reason;
+    } else {
+      setLoadError(p.reason?.response?.data?.message || "Could not load your profile");
+    }
+    if (a.status === "fulfilled") {
+      setAddresses(a.value.data.data);
+      setAddressError("");
+    } else if (a.reason?.response?.status === 401) {
+      return a.reason;
+    } else {
+      setAddressError(a.reason?.response?.data?.message || "Could not load your addresses");
+    }
+    return null;
   };
 
   useEffect(() => {
     if (!getUser()) return;
+    let alive = true;
     (async () => {
-      try {
-        await load();
-      } catch {
-        clearAuth();
-        navigate("/signin");
-      }
+      const authError = await load();
+      if (!alive || !authError) return;
+      clearAuth();
+      navigate("/signin");
     })();
-  }, [navigate]);
+    return () => {
+      alive = false;
+    };
+  }, [navigate, reload]);
 
   useEffect(() => {
     if (location.hash) {
@@ -51,8 +70,24 @@ export default function Profile() {
   if (!getUser()) return <Navigate to="/signin" replace />;
   if (!profile) {
     return (
-      <section className="flex flex-1 items-center justify-center bg-[#f4f7fd]">
-        <PageLoader label="Loading your profile" className="py-2" />
+      <section className="flex flex-1 items-center justify-center bg-[#f4f7fd] px-4 py-16">
+        {loadError ? (
+          <div role="alert" className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center">
+            <p className="text-sm text-red-600">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoadError("");
+                setReload((n) => n + 1);
+              }}
+              className="mt-4 h-10 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark"
+            >
+              Retry
+            </button>
+          </div>
+        ) : (
+          <PageLoader label="Loading your profile" className="py-2" />
+        )}
       </section>
     );
   }
@@ -199,7 +234,7 @@ export default function Profile() {
             <div>
               <h2 className="text-lg font-bold text-slate-900">Saved addresses</h2>
               <p className="text-sm text-slate-500">
-                {addresses.length} saved · used at checkout
+                {addressError ? "Addresses could not be loaded" : `${addresses.length} saved · used at checkout`}
               </p>
             </div>
             <button
@@ -210,7 +245,14 @@ export default function Profile() {
             </button>
           </div>
 
-          {addresses.length === 0 ? (
+          {addressError ? (
+            <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+              <span>{addressError}</span>
+              <button type="button" onClick={() => load()} className="font-semibold underline">
+                Retry
+              </button>
+            </div>
+          ) : addresses.length === 0 ? (
             <p className="mt-4 rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">
               No addresses yet. Add one to speed up checkout.
             </p>

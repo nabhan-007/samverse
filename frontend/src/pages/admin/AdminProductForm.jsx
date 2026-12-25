@@ -65,7 +65,7 @@ const STOCK_RULE = {
     (Number.isInteger(Number(value)) && Number(value) >= 0) || "Stock must be a whole number, 0 or more",
 };
 
-function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
+function ProductEditor({ initial, categories, busy, onSave, onRetryOptions, onCancel }) {
   const s = initial.specs || {};
   const boolText = (value) => (value === true ? "true" : value === false ? "false" : "");
   const {
@@ -258,6 +258,7 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
   const [area, setArea] = useState(null);
   const [cropping, setCropping] = useState(false);
   const [error, setError] = useState("");
+  const [resumable, setResumable] = useState(false);
 
   const listOf = (value) =>
     String(value || "")
@@ -323,6 +324,7 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
 
   const submit = handleSubmit(async (values) => {
     setError("");
+    setResumable(false);
     if (slots.length < 3) return setError("Add at least 3 images");
     if (slots.length > 10) return setError("At most 10 images per product");
 
@@ -368,8 +370,19 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
         else setFieldError(field, { message });
       });
       if (result.message) setError(result.message);
+      setResumable(Boolean(result.resumable));
     }
   });
+
+  const retryOptions = async () => {
+    if (!onRetryOptions) return;
+    setError("");
+    const result = await onRetryOptions();
+    if (result && !result.ok) {
+      setError(result.message || "Could not save options");
+      setResumable(Boolean(result.resumable));
+    }
+  };
 
   const input = "mt-1.5 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15";
   const specHead = "mt-4 text-xs font-bold uppercase tracking-wide text-slate-500";
@@ -617,6 +630,16 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
         </div>
 
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+        {resumable && (
+          <button
+            type="button"
+            onClick={retryOptions}
+            disabled={busy}
+            className="mt-2 h-10 rounded-lg border border-brand px-4 text-sm font-semibold text-brand hover:bg-brand/5 disabled:opacity-60"
+          >
+            Retry options
+          </button>
+        )}
 
         <div className="sticky bottom-0 -mx-5 mt-6 flex gap-3 border-t border-slate-100 bg-white/95 px-5 py-3 backdrop-blur sm:-mx-6 sm:px-6">
           <button type="submit" disabled={busy} className="h-11 flex-1 rounded-lg bg-brand text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60">
@@ -672,6 +695,11 @@ const uploadQueuedVariantImages = async (productId, rows, variants) => {
   }
 };
 
+const saveVariants = async (productId, rows, payload) => {
+  const patched = await adminApi.patch(`/admin/products/${productId}/variants`, { variants: payload });
+  await uploadQueuedVariantImages(productId, rows, patched.data.variants);
+};
+
 export default function AdminProductForm() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -680,6 +708,7 @@ export default function AdminProductForm() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pendingSave, setPendingSave] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -701,7 +730,27 @@ export default function AdminProductForm() {
     return () => { alive = false; };
   }, [id]);
 
+  const retryVariants = async () => {
+    if (!pendingSave) return { ok: false, message: "Nothing to retry" };
+    setBusy(true);
+    try {
+      await saveVariants(pendingSave.productId, pendingSave.rows, pendingSave.payload);
+      setPendingSave(null);
+      navigate("/admin/products", { state: { notice: id ? "Product updated" : "Product created" } });
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        resumable: true,
+        message: `Product saved \u2014 options/images failed: ${err.response?.data?.message || "Could not save options"}`,
+      };
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const save = async (data, variantRows) => {
+    if (pendingSave) return retryVariants();
     setBusy(true);
     try {
       const response = id
@@ -711,19 +760,27 @@ export default function AdminProductForm() {
       const rows = (variantRows || []).filter(
         (row) => String(row.mrp).trim() !== "" && String(row.price).trim() !== "",
       );
+      const payload = rows.map((row) => ({
+        _id: row._id,
+        storage: row.storage,
+        colour: row.colour,
+        colourHex: row.colourHex,
+        mrp: row.mrp,
+        price: row.price,
+        stock: row.stock,
+        images: (row.images || []).map((image) => ({ url: image.url, publicId: image.publicId })),
+      }));
       if (saved?._id && rows.length > 0) {
-        const payload = rows.map((row) => ({
-          _id: row._id,
-          storage: row.storage,
-          colour: row.colour,
-          colourHex: row.colourHex,
-          mrp: row.mrp,
-          price: row.price,
-          stock: row.stock,
-          images: (row.images || []).map((image) => ({ url: image.url, publicId: image.publicId })),
-        }));
-        const patched = await adminApi.patch(`/admin/products/${saved._id}/variants`, { variants: payload });
-        await uploadQueuedVariantImages(saved._id, rows, patched.data.variants);
+        try {
+          await saveVariants(saved._id, rows, payload);
+        } catch (err) {
+          setPendingSave({ productId: saved._id, rows, payload });
+          return {
+            ok: false,
+            resumable: true,
+            message: `Product saved \u2014 options/images failed: ${err.response?.data?.message || "Could not save options"}`,
+          };
+        }
       }
       navigate("/admin/products", { state: { notice: id ? "Product updated" : "Product created" } });
       return { ok: true };
@@ -759,7 +816,7 @@ export default function AdminProductForm() {
     <AdminShell title={id ? "Edit product" : "New product"} subtitle={id ? initial.name : "Catalogue, images and pricing"}>
       <div className="mx-auto w-full max-w-[820px]">
         <Link to="/admin/products" className="mb-3 inline-block text-xs font-semibold text-brand hover:underline">Back to products</Link>
-        <ProductEditor initial={initial} categories={categories} busy={busy} onSave={save} onCancel={() => navigate("/admin/products")} />
+        <ProductEditor initial={initial} categories={categories} busy={busy} onSave={save} onRetryOptions={retryVariants} onCancel={() => navigate("/admin/products")} />
       </div>
     </AdminShell>
   );

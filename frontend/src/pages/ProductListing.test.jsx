@@ -1,0 +1,80 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const api = vi.hoisted(() => ({ get: vi.fn() }));
+
+vi.mock("../api/axios", () => ({ default: api, assetUrl: (path) => path }));
+vi.mock("../components/ProductCard", () => ({
+  default: ({ product }) => <div>{product.name}</div>,
+}));
+
+import ProductListing from "./ProductListing";
+
+const product = { _id: "p1", name: "Galaxy Phone", price: 100, mrp: 120, images: [] };
+
+const listing = (overrides = {}) => ({
+  products: [product],
+  categories: [{ _id: "c1", name: "Phones", slug: "phones" }],
+  facets: {},
+  pagination: { total: 1, page: 1, totalPages: 1 },
+  ...overrides,
+});
+
+const failure = {
+  response: { status: 500, data: { message: "Products down" } },
+};
+
+const renderPage = () =>
+  render(
+    <MemoryRouter initialEntries={["/products"]}>
+      <ProductListing />
+    </MemoryRouter>,
+  );
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("ProductListing", () => {
+  it("shows one error with Retry on a first-load failure, without count or empty copy", async () => {
+    api.get.mockRejectedValueOnce(failure);
+    renderPage();
+
+    expect(await screen.findByText("Products down")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(screen.queryByText(/products? available/)).toBeNull();
+    expect(screen.queryByText(/No products match/)).toBeNull();
+
+    api.get.mockResolvedValueOnce({ data: listing() });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Galaxy Phone")).toBeInTheDocument();
+    expect(screen.getByText("1 product available")).toBeInTheDocument();
+    expect(screen.queryByText("Products down")).toBeNull();
+  });
+
+  it("does not show stale products as matches when a new query fails", async () => {
+    api.get.mockResolvedValueOnce({ data: listing() });
+    renderPage();
+
+    await screen.findByText("Galaxy Phone");
+    api.get.mockRejectedValueOnce(failure);
+    fireEvent.click(screen.getByRole("button", { name: "Phones" }));
+
+    expect(await screen.findByText("Products down")).toBeInTheDocument();
+    expect(screen.queryByText("Galaxy Phone")).toBeNull();
+    expect(screen.queryByText(/product available/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  it("shows the no-match copy only for a successful empty result", async () => {
+    api.get.mockResolvedValueOnce({
+      data: listing({ products: [], pagination: { total: 0, page: 1, totalPages: 1 } }),
+    });
+    renderPage();
+
+    expect(await screen.findByText("No products match these filters")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
