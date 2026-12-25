@@ -2,6 +2,11 @@ const Product = require("../models/productModel");
 const Variant = require("../models/variantModel");
 const imageStore = require("../utils/imageStore");
 const pricing = require("../utils/pricing");
+const {
+  BAD_REQUEST,
+  NOT_FOUND,
+} = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const MAX_VARIANTS = 10;
 const MAX_IMAGES = 10;
@@ -123,7 +128,7 @@ const resolve = async (productId, variantId) => {
   if (variants.length === 0) return null;
   if (!variantId) return variants.find((variant) => variant.isDefault) || variants[0];
   const found = variants.find((variant) => String(variant._id) === String(variantId));
-  if (!found) fail("Choose an available option for this product", 404);
+  if (!found) fail(messages.variant.chooseAvailableOption, NOT_FOUND);
   return found;
 };
 
@@ -132,22 +137,22 @@ const cleanText = (value, max = 40) => String(value ?? "").trim().slice(0, max);
 const cleanHex = (value) => {
   const hex = String(value ?? "").trim().toLowerCase();
   if (!hex) return "";
-  if (!/^#[0-9a-f]{6}$/.test(hex)) fail("Colour hex must look like #1a2b3c", 400);
+  if (!/^#[0-9a-f]{6}$/.test(hex)) fail(messages.validation.colourHex, BAD_REQUEST);
   return hex;
 };
 
 const rowNumber = (value, field) => {
   const number = Number(value);
-  if (!Number.isFinite(number) || number < 0) fail(`${field} must be zero or more`, 400);
+  if (!Number.isFinite(number) || number < 0) fail(messages.validation.variantFieldNonNegative(field), BAD_REQUEST);
   return number;
 };
 
 const replaceVariants = async (productId, rows) => {
-  if (!Array.isArray(rows) || rows.length === 0) fail("A product needs at least one option", 400);
-  if (rows.length > MAX_VARIANTS) fail(`A product can have at most ${MAX_VARIANTS} options`, 400);
+  if (!Array.isArray(rows) || rows.length === 0) fail(messages.variant.atLeastOneOption, BAD_REQUEST);
+  if (rows.length > MAX_VARIANTS) fail(messages.variant.maxOptions(MAX_VARIANTS), BAD_REQUEST);
 
   const product = await Product.findById(productId);
-  if (!product) fail("Product not found", 404);
+  if (!product) fail(messages.common.productNotFound, NOT_FOUND);
 
   const existing = await Variant.find({ product: productId });
   const byId = new Map(existing.map((variant) => [String(variant._id), variant]));
@@ -164,7 +169,7 @@ const replaceVariants = async (productId, rows) => {
     for (const image of row.images) {
       const publicId = String(image?.publicId ?? "").trim();
       const source = owned.get(publicId) || own.get(publicId);
-      if (!publicId || !source) fail("That image does not belong to this product", 400);
+      if (!publicId || !source) fail(messages.variant.imageNotOwned, BAD_REQUEST);
       if (seenImages.has(publicId)) continue;
       seenImages.add(publicId);
       images.push({ url: source.url, publicId });
@@ -179,10 +184,10 @@ const replaceVariants = async (productId, rows) => {
     const mrp = rowNumber(row.mrp, "MRP");
     const price = rowNumber(row.price, "Selling price");
     const stock = rowNumber(row.stock, "Stock");
-    if (mrp <= 0) fail("MRP must be greater than zero", 400);
-    if (price <= 0) fail("Selling price must be greater than zero", 400);
-    if (price > mrp) fail("Selling price cannot be greater than MRP", 400);
-    if (!Number.isInteger(stock)) fail("Stock must be a whole number", 400);
+    if (mrp <= 0) fail(messages.validation.variantMrpPositive, BAD_REQUEST);
+    if (price <= 0) fail(messages.validation.variantPricePositive, BAD_REQUEST);
+    if (price > mrp) fail(messages.validation.priceAboveMrp, BAD_REQUEST);
+    if (!Number.isInteger(stock)) fail(messages.validation.variantStockWhole, BAD_REQUEST);
     return {
       _id: row._id ? String(row._id) : null,
       storage,
@@ -198,7 +203,7 @@ const replaceVariants = async (productId, rows) => {
   const seen = new Set();
   for (const row of cleaned) {
     const key = `${row.storage}|${row.colour}`.toLowerCase();
-    if (seen.has(key)) fail("Each option needs a unique storage or colour", 400);
+    if (seen.has(key)) fail(messages.variant.uniqueOption, BAD_REQUEST);
     seen.add(key);
   }
 
@@ -206,7 +211,7 @@ const replaceVariants = async (productId, rows) => {
 
   for (const row of cleaned) {
     let variant = row._id ? byId.get(row._id) : null;
-    if (row._id && !variant) fail("One of the options no longer exists", 404);
+    if (row._id && !variant) fail(messages.variant.optionGone, NOT_FOUND);
     if (!variant) {
       variant = existing.find(
         (candidate) =>
@@ -269,18 +274,18 @@ const applyProductFields = async (product) => {
 
 const findVariant = async (productId, variantId) => {
   const product = await Product.findById(productId);
-  if (!product) fail("Product not found", 404);
+  if (!product) fail(messages.common.productNotFound, NOT_FOUND);
   const variant = await Variant.findOne({ _id: variantId, product: product._id });
-  if (!variant) fail("Option not found", 404);
+  if (!variant) fail(messages.common.optionNotFound, NOT_FOUND);
   return { product, variant };
 };
 
 const addVariantImages = async (productId, variantId, files) => {
   const { product, variant } = await findVariant(productId, variantId);
   const list = (Array.isArray(files) ? files : []).filter((file) => file?.buffer);
-  if (list.length === 0) fail("Choose at least one image", 400);
+  if (list.length === 0) fail(messages.variant.chooseImage, BAD_REQUEST);
   if (variant.images.length + list.length > MAX_IMAGES)
-    fail(`An option can have at most ${MAX_IMAGES} images`, 400);
+    fail(messages.variant.maxImages(MAX_IMAGES), BAD_REQUEST);
 
   const saved = [];
   try {
@@ -300,9 +305,9 @@ const addVariantImages = async (productId, variantId, files) => {
 const removeVariantImage = async (productId, variantId, publicId) => {
   const { product, variant } = await findVariant(productId, variantId);
   const key = String(publicId ?? "").trim();
-  if (!key) fail("Choose an image to remove", 400);
+  if (!key) fail(messages.variant.chooseImageToRemove, BAD_REQUEST);
   if (!variant.images.some((image) => image.publicId === key))
-    fail("That image is not on this option", 404);
+    fail(messages.variant.imageNotOnOption, NOT_FOUND);
 
   variant.images = variant.images.filter((image) => image.publicId !== key);
   await variant.save();

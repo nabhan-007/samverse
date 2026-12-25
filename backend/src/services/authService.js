@@ -3,6 +3,13 @@ const User = require("../models/userModel");
 const { normalizePhone } = require("../utils/phone");
 const otpService = require("./otpService");
 const tokenService = require("./tokenService");
+const {
+  CONFLICT,
+  FORBIDDEN,
+  NOT_FOUND,
+  UNAUTHORIZED,
+} = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const fail = (message, status) => {
   const err = new Error(message);
@@ -12,7 +19,7 @@ const fail = (message, status) => {
 
 const requestSignup = async ({ name, email, phone, password }) => {
   const existing = await User.findOne({ email });
-  if (existing) fail("Email already registered", 409);
+  if (existing) fail(messages.auth.emailRegistered, CONFLICT);
 
   const passwordHash = await bcrypt.hash(password, 10);
   return otpService.issue({
@@ -25,7 +32,7 @@ const requestSignup = async ({ name, email, phone, password }) => {
 const verifySignup = async ({ email, code }) => {
   const payload = await otpService.verify({ email, purpose: "signup", code });
 
-  if (await User.findOne({ email })) fail("Email already registered", 409);
+  if (await User.findOne({ email })) fail(messages.auth.emailRegistered, CONFLICT);
 
   const user = await User.create({
     name: payload.name,
@@ -53,7 +60,7 @@ const resendSignup = async ({ email }) =>
 const requestReset = async ({ email }) => {
   const user = await User.findOne({ email });
   // shortcut: reveals whether an email is registered, fine for a single-vendor exam demo
-  if (!user) fail("No account with this email", 404);
+  if (!user) fail(messages.auth.noAccount, NOT_FOUND);
 
   return otpService.issue({ email, purpose: "reset", payload: { email } });
 };
@@ -67,8 +74,8 @@ const resetPassword = async ({ email, code, password }) => {
   await otpService.verify({ email, purpose: "reset", code });
 
   const user = await User.findOne({ email });
-  if (!user) fail("No account with this email", 404);
-  if (user.isBlocked) fail("Account blocked. Contact support.", 403);
+  if (!user) fail(messages.auth.noAccount, NOT_FOUND);
+  if (user.isBlocked) fail(messages.auth.accountBlockedSupport, FORBIDDEN);
 
   user.passwordHash = await bcrypt.hash(password, 10);
   await user.save();
@@ -90,11 +97,11 @@ const resetPassword = async ({ email, code, password }) => {
 
 const login = async ({ email, password }) => {
   const user = await User.findOne({ email });
-  if (!user) fail("Invalid email or password", 401);
-  if (user.isBlocked) fail("Account blocked. Contact support.", 403);
+  if (!user) fail(messages.auth.invalidCredentials, UNAUTHORIZED);
+  if (user.isBlocked) fail(messages.auth.accountBlockedSupport, FORBIDDEN);
 
   const matches = await bcrypt.compare(password, user.passwordHash);
-  if (!matches) fail("Invalid email or password", 401);
+  if (!matches) fail(messages.auth.invalidCredentials, UNAUTHORIZED);
 
   return {
     ...(await tokenService.issue(user)),

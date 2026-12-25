@@ -2,6 +2,8 @@ const authService = require("../services/authService");
 const adminService = require("../services/adminService");
 const tokenService = require("../services/tokenService");
 const cookies = require("../utils/authCookies");
+const { FORBIDDEN } = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const login = async (req, res, next) => {
   try {
@@ -11,14 +13,14 @@ const login = async (req, res, next) => {
       // for 30 days with no cookie pointing at it.
       await tokenService.revoke(result.refreshToken);
       return res
-        .status(403)
-        .json({ success: false, message: "Admin access only" });
+        .status(FORBIDDEN)
+        .json({ success: false, message: messages.admin.accessOnly });
     }
     // Admins get their own cookie, so a shopper session in the same browser
     // keeps working.
     const { refreshToken, ...data } = result;
     cookies.setRefresh(res, "admin", refreshToken);
-    res.json({ success: true, message: "Admin login success", ...data });
+    res.json({ success: true, message: messages.admin.loginSuccess, ...data });
   } catch (err) {
     next(err);
   }
@@ -45,7 +47,7 @@ const getUser = async (req, res, next) => {
 const updateUser = async (req, res, next) => {
   try {
     const user = await adminService.updateUser(req.params.id, req.body);
-    res.json({ success: true, message: "User updated", user });
+    res.json({ success: true, message: messages.admin.userUpdated, user });
   } catch (err) {
     next(err);
   }
@@ -54,7 +56,7 @@ const updateUser = async (req, res, next) => {
 const blockUser = async (req, res, next) => {
   try {
     const data = await adminService.setBlocked(req.params.id, true);
-    res.json({ success: true, message: "User blocked", data });
+    res.json({ success: true, message: messages.admin.userBlocked, data });
   } catch (err) {
     next(err);
   }
@@ -63,7 +65,7 @@ const blockUser = async (req, res, next) => {
 const unblockUser = async (req, res, next) => {
   try {
     const data = await adminService.setBlocked(req.params.id, false);
-    res.json({ success: true, message: "User unblocked", data });
+    res.json({ success: true, message: messages.admin.userUnblocked, data });
   } catch (err) {
     next(err);
   }
@@ -72,7 +74,7 @@ const unblockUser = async (req, res, next) => {
 const deleteUser = async (req, res, next) => {
   try {
     const data = await adminService.deleteUser(req.params.id);
-    res.json({ success: true, message: "User deleted", data });
+    res.json({ success: true, message: messages.admin.userDeleted, data });
   } catch (err) {
     next(err);
   }

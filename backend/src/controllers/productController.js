@@ -1,4 +1,6 @@
 const productService = require("../services/productService");
+const { CREATED } = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const list = async (req, res, next) => {
   try {
@@ -19,7 +21,7 @@ const get = async (req, res, next) => {
 const create = async (req, res, next) => {
   try {
     const product = await productService.createProduct(req.body, req.files);
-    res.status(201).json({ success: true, message: "Product created", product });
+    res.status(CREATED).json({ success: true, message: messages.product.created, product });
   } catch (err) {
     next(err);
   }
@@ -28,7 +30,7 @@ const create = async (req, res, next) => {
 const update = async (req, res, next) => {
   try {
     const product = await productService.updateProduct(req.params.id, req.body, req.files);
-    res.json({ success: true, message: "Product updated", product });
+    res.json({ success: true, message: messages.product.updated, product });
   } catch (err) {
     next(err);
   }
@@ -37,7 +39,7 @@ const update = async (req, res, next) => {
 const remove = async (req, res, next) => {
   try {
     const product = await productService.deleteProduct(req.params.id);
-    res.json({ success: true, message: "Product deleted", product });
+    res.json({ success: true, message: messages.product.deleted, product });
   } catch (err) {
     next(err);
   }
@@ -46,7 +48,7 @@ const remove = async (req, res, next) => {
 const restore = async (req, res, next) => {
   try {
     const product = await productService.restoreProduct(req.params.id);
-    res.json({ success: true, message: "Product restored", product });
+    res.json({ success: true, message: messages.product.restored, product });
   } catch (err) {
     next(err);
   }
@@ -55,7 +57,7 @@ const restore = async (req, res, next) => {
 const setStatus = async (req, res, next) => {
   try {
     const product = await productService.setStatus(req.params.id, req.body?.status);
-    res.json({ success: true, message: "Product status updated", product });
+    res.json({ success: true, message: messages.product.statusUpdated, product });
   } catch (err) {
     next(err);
   }
@@ -64,7 +66,7 @@ const setStatus = async (req, res, next) => {
 const setStock = async (req, res, next) => {
   try {
     const product = await productService.setStock(req.params.id, req.body?.stock);
-    res.json({ success: true, message: "Stock updated", product });
+    res.json({ success: true, message: messages.product.stockUpdated, product });
   } catch (err) {
     next(err);
   }
@@ -77,7 +79,7 @@ const setVariantStock = async (req, res, next) => {
       req.params.variantId,
       req.body?.stock,
     );
-    res.json({ success: true, message: "Option stock updated", product });
+    res.json({ success: true, message: messages.product.optionStockUpdated, product });
   } catch (err) {
     next(err);
   }
@@ -86,7 +88,7 @@ const setVariantStock = async (req, res, next) => {
 const variants = async (req, res, next) => {
   try {
     const list = await productService.replaceVariants(req.params.id, req.body?.variants);
-    res.json({ success: true, message: "Product options updated", variants: list });
+    res.json({ success: true, message: messages.product.optionsUpdated, variants: list });
   } catch (err) {
     next(err);
   }
@@ -99,7 +101,7 @@ const variantImages = async (req, res, next) => {
       req.params.variantId,
       req.files,
     );
-    res.json({ success: true, message: "Option images updated", variants: list });
+    res.json({ success: true, message: messages.product.optionImagesUpdated, variants: list });
   } catch (err) {
     next(err);
   }
@@ -112,7 +114,7 @@ const removeVariantImage = async (req, res, next) => {
       req.params.variantId,
       req.body?.publicId,
     );
-    res.json({ success: true, message: "Option image removed", variants: list });
+    res.json({ success: true, message: messages.product.optionImageRemoved, variants: list });
   } catch (err) {
     next(err);
   }

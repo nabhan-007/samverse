@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const User = require("../models/userModel");
+const messages = require("../constants/messages");
 
 const API_URL = () => process.env.API_URL || "http://localhost:5000";
 const FRONTEND_URL = () => process.env.FRONTEND_URL || "http://localhost:5173";
@@ -19,7 +20,7 @@ const providers = {
       const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
-      if (!res.ok) throw new Error("Google profile request failed");
+      if (!res.ok) throw new Error(messages.oauth.profileRequestFailed("Google"));
       const data = await res.json();
       return {
         id: data.sub,
@@ -39,7 +40,7 @@ const providers = {
       const res = await fetch(
         `https://graph.facebook.com/${GRAPH_VERSION}/me?fields=id,name,email,picture.type(large)&access_token=${accessToken}`,
       );
-      if (!res.ok) throw new Error("Facebook profile request failed");
+      if (!res.ok) throw new Error(messages.oauth.profileRequestFailed("Facebook"));
       const data = await res.json();
       return {
         id: data.id,
@@ -94,7 +95,7 @@ const exchangeCode = async (provider, code) => {
   const data = await res.json();
   if (!res.ok || !data.access_token)
     throw new Error(
-      data.error_description || data.error?.message || data.error || "Token exchange failed",
+      data.error_description || data.error?.message || data.error || messages.oauth.tokenExchangeFailed,
     );
 
   return data.access_token;
@@ -102,7 +103,7 @@ const exchangeCode = async (provider, code) => {
 
 const signIn = async (provider, accessToken) => {
   const info = await providers[provider].profile(accessToken);
-  if (!info.email) throw new Error("That account has no email address");
+  if (!info.email) throw new Error(messages.oauth.noEmail);
 
   let user = await User.findOne({ provider, providerId: info.id });
 
@@ -111,7 +112,7 @@ const signIn = async (provider, accessToken) => {
   }
 
   if (user) {
-    if (user.isBlocked) throw new Error("Account blocked. Contact support.");
+    if (user.isBlocked) throw new Error(messages.auth.accountBlockedSupport);
     user.provider = provider;
     user.providerId = info.id;
     user.emailVerified = true;

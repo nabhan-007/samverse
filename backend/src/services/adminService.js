@@ -5,8 +5,16 @@ const Cart = require("../models/cartModel");
 const RefreshToken = require("../models/refreshTokenModel");
 const { normalizePhone } = require("../utils/phone");
 const imageStore = require("../utils/imageStore");
+const { CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const fail = (message, status) => {
+  const err = new Error(message);
+  err.status = status;
+  throw err;
+};
 
 // everything the admin screens may see, and nothing more (no passwordHash)
 const adminUser = (user) => ({
@@ -67,11 +75,7 @@ const getUser = async (id) => {
   const user = await User.findOne({ _id: id, role: "user" }).select(
     "name email phone provider emailVerified avatar isBlocked createdAt",
   );
-  if (!user) {
-    const err = new Error("User not found");
-    err.status = 404;
-    throw err;
-  }
+  if (!user) fail(messages.common.userNotFound, NOT_FOUND);
 
   const addresses = await Address.find({ userId: user._id }).sort({
     isDefault: -1,
@@ -83,11 +87,7 @@ const getUser = async (id) => {
 
 const updateUser = async (id, { name, phone }) => {
   const user = await User.findOne({ _id: id, role: "user" });
-  if (!user) {
-    const err = new Error("User not found");
-    err.status = 404;
-    throw err;
-  }
+  if (!user) fail(messages.common.userNotFound, NOT_FOUND);
 
   user.name = name.trim();
   user.phone = phone ? normalizePhone(phone) : null;
@@ -98,11 +98,7 @@ const updateUser = async (id, { name, phone }) => {
 
 const setBlocked = async (id, isBlocked) => {
   const user = await User.findOne({ _id: id, role: "user" });
-  if (!user) {
-    const err = new Error("User not found");
-    err.status = 404;
-    throw err;
-  }
+  if (!user) fail(messages.common.userNotFound, NOT_FOUND);
   user.isBlocked = isBlocked;
   await user.save();
   return { id: user._id, isBlocked: user.isBlocked };
@@ -112,19 +108,14 @@ const deleteUser = async (id) => {
   // Orders are financial records. Deleting the shopper would leave them
   // pointing at nobody, so the admin blocks the account instead.
   if (await Order.exists({ user: id })) {
-    const err = new Error(
-      "This user has orders. Block the account instead of deleting it.",
+    fail(
+      messages.admin.userHasOrders,
+      CONFLICT,
     );
-    err.status = 409;
-    throw err;
   }
 
   const user = await User.findOneAndDelete({ _id: id, role: "user" });
-  if (!user) {
-    const err = new Error("User not found");
-    err.status = 404;
-    throw err;
-  }
+  if (!user) fail(messages.common.userNotFound, NOT_FOUND);
 
   // the account is gone, so its addresses, cart, sessions and uploaded photo
   // must go too

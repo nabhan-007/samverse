@@ -1,4 +1,6 @@
 const nodemailer = require("nodemailer");
+const { INTERNAL_SERVER_ERROR } = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 let transporter = null;
 
@@ -19,8 +21,8 @@ const sendOtpMail = async (to, code, purpose = "signup") => {
     // A deploy without SMTP must fail loudly: printing the code would put a
     // working login code into the server log.
     if (process.env.NODE_ENV === "production")
-      throw Object.assign(new Error("SMTP is not configured, so codes cannot be sent"), {
-        status: 500,
+      throw Object.assign(new Error(messages.common.smtpNotConfigured), {
+        status: INTERNAL_SERVER_ERROR,
       });
     console.log(`[mail:dev] OTP for ${to} is ${code}`);
     return null;

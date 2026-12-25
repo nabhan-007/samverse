@@ -1,6 +1,8 @@
 const userService = require("../services/userService");
 const pinService = require("../services/pinService");
 const cookies = require("../utils/authCookies");
+const { CREATED } = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const ok = (res, data, message) =>
   res.json({ success: true, ...(message ? { message } : {}), data });
@@ -19,7 +21,7 @@ const updateProfile = async (req, res, next) => {
     ok(
       res,
       await userService.updateProfile(req.user.id, { name, phone }),
-      "Profile updated",
+      messages.user.profileUpdated,
     );
   } catch (err) {
     next(err);
@@ -28,7 +30,7 @@ const updateProfile = async (req, res, next) => {
 
 const updateAvatar = async (req, res, next) => {
   try {
-    ok(res, await userService.updateAvatar(req.user.id, req.file), "Photo updated");
+    ok(res, await userService.updateAvatar(req.user.id, req.file), messages.user.photoUpdated);
   } catch (err) {
     next(err);
   }
@@ -40,7 +42,7 @@ const changePassword = async (req, res, next) => {
       ...req.body,
       refreshToken: cookies.readRefresh(req, "user"),
     });
-    res.json({ success: true, message: "Password updated" });
+    res.json({ success: true, message: messages.auth.passwordUpdated });
   } catch (err) {
     next(err);
   }
@@ -49,7 +51,7 @@ const changePassword = async (req, res, next) => {
 const requestEmailChange = async (req, res, next) => {
   try {
     const data = await userService.requestEmailChange(req.user.id, req.body);
-    res.json({ success: true, message: "Code sent to your new email", data });
+    res.json({ success: true, message: messages.user.codeSentToNewEmail, data });
   } catch (err) {
     next(err);
   }
@@ -60,7 +62,7 @@ const confirmEmailChange = async (req, res, next) => {
     ok(
       res,
       await userService.confirmEmailChange(req.user.id, req.body),
-      "Email updated",
+      messages.user.emailUpdated,
     );
   } catch (err) {
     next(err);
@@ -78,10 +80,10 @@ const listAddresses = async (req, res, next) => {
 const createAddress = async (req, res, next) => {
   try {
     res
-      .status(201)
+      .status(CREATED)
       .json({
         success: true,
-        message: "Address added",
+        message: messages.user.addressAdded,
         data: await userService.createAddress(req.user.id, req.body),
       });
   } catch (err) {
@@ -94,7 +96,7 @@ const updateAddress = async (req, res, next) => {
     ok(
       res,
       await userService.updateAddress(req.user.id, req.params.id, req.body),
-      "Address updated",
+      messages.user.addressUpdated,
     );
   } catch (err) {
     next(err);
@@ -112,7 +114,7 @@ const lookupPin = async (req, res, next) => {
 const deleteAddress = async (req, res, next) => {
   try {
     await userService.deleteAddress(req.user.id, req.params.id);
-    res.json({ success: true, message: "Address removed" });
+    res.json({ success: true, message: messages.user.addressRemoved });
   } catch (err) {
     next(err);
   }
@@ -128,6 +130,6 @@ module.exports = {
   listAddresses,
   createAddress,
   updateAddress,
-  deleteAddress,
   lookupPin,
+  deleteAddress,
 };

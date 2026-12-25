@@ -1,6 +1,8 @@
 const authService = require("../services/authService");
 const tokenService = require("../services/tokenService");
 const cookies = require("../utils/authCookies");
+const { CREATED } = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 // The raw refresh token goes into an httpOnly cookie and never into the JSON
 // body, so page scripts cannot read it.
@@ -20,8 +22,8 @@ const register = async (req, res, next) => {
       password,
     });
     res
-      .status(201)
-      .json({ success: true, message: "OTP sent to your email", data });
+      .status(CREATED)
+      .json({ success: true, message: messages.auth.otpSent, data });
   } catch (err) {
     next(err);
   }
@@ -31,7 +33,7 @@ const verifyOtp = async (req, res, next) => {
   try {
     const { email, code } = req.body;
     const data = await authService.verifySignup({ email, code });
-    sendSession(res, "Email verified", data);
+    sendSession(res, messages.auth.emailVerified, data);
   } catch (err) {
     next(err);
   }
@@ -40,7 +42,7 @@ const verifyOtp = async (req, res, next) => {
 const resendOtp = async (req, res, next) => {
   try {
     const data = await authService.resendSignup({ email: req.body.email });
-    res.json({ success: true, message: "New code sent", data });
+    res.json({ success: true, message: messages.auth.newCodeSent, data });
   } catch (err) {
     next(err);
   }
@@ -49,7 +51,7 @@ const resendOtp = async (req, res, next) => {
 const forgotPassword = async (req, res, next) => {
   try {
     const data = await authService.requestReset({ email: req.body.email });
-    res.json({ success: true, message: "Reset code sent to your email", data });
+    res.json({ success: true, message: messages.auth.resetCodeSent, data });
   } catch (err) {
     next(err);
   }
@@ -59,7 +61,7 @@ const newPassword = async (req, res, next) => {
   try {
     const { email, code, password } = req.body;
     const result = await authService.resetPassword({ email, code, password });
-    sendSession(res, "Password updated", result);
+    sendSession(res, messages.auth.passwordUpdated, result);
   } catch (err) {
     next(err);
   }
@@ -69,7 +71,7 @@ const verifyResetCode = async (req, res, next) => {
   try {
     const { email, code } = req.body;
     await authService.checkReset({ email, code });
-    res.json({ success: true, message: "Code verified" });
+    res.json({ success: true, message: messages.auth.codeVerified });
   } catch (err) {
     next(err);
   }
@@ -79,7 +81,7 @@ const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
     const result = await authService.login({ email, password });
-    sendSession(res, "Login success", result);
+    sendSession(res, messages.auth.loginSuccess, result);
   } catch (err) {
     next(err);
   }

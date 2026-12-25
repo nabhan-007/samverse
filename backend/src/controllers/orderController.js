@@ -1,5 +1,6 @@
 const orderService = require("../services/orderService");
 const { buildInvoice } = require("../utils/invoice");
+const messages = require("../constants/messages");
 
 const send = (fn) => async (req, res, next) => {
   try {
@@ -52,7 +53,7 @@ const adminStatus = async (req, res, next) => {
       req.user.id,
       req.body?.reason,
     );
-    res.json({ success: true, message: "Order status updated", data });
+    res.json({ success: true, message: messages.order.statusUpdated, data });
   } catch (err) {
     next(err);
   }

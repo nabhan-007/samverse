@@ -4,6 +4,8 @@ const Product = require("../models/productModel");
 const Variant = require("../models/variantModel");
 const pricing = require("../utils/pricing");
 const variantService = require("./variantService");
+const { BAD_REQUEST, NOT_FOUND } = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const MAX_QTY = 10;
 const GUEST_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -16,7 +18,7 @@ const fail = (message, status) => {
 
 const keyFor = (userId, sessionId) => {
   if (userId) return { user: userId };
-  if (!sessionId) fail("Cart session is missing", 400);
+  if (!sessionId) fail(messages.cart.sessionMissing, BAD_REQUEST);
   return { sessionId: String(sessionId) };
 };
 
@@ -59,7 +61,7 @@ const findLine = (cart, productId, variantId) => {
   const matches = cart.items.filter(
     (item) => String(item.product?._id || item.product) === String(productId),
   );
-  if (matches.length > 1) fail("Choose which option you want to update", 400);
+  if (matches.length > 1) fail(messages.cart.chooseOption, BAD_REQUEST);
   return matches[0];
 };
 
@@ -112,7 +114,7 @@ const getCart = async (userId, sessionId) => {
 const checkProduct = async (productId) => {
   const product = await Product.findById(productId);
   if (!product || product.status !== "active" || product.mergedInto)
-    fail("This product is not available", 404);
+    fail(messages.cart.productNotAvailable, NOT_FOUND);
   return product;
 };
 
@@ -131,7 +133,7 @@ const addToCart = async (userId, productId, quantity = 1, sessionId, variantId) 
   const current = existing?.quantity || 0;
   const stock = variant ? variant.stock : product.stock;
   const next = Math.min(current + wanted, Math.min(stock, MAX_QTY));
-  if (next <= 0) fail("This product is out of stock", 400);
+  if (next <= 0) fail(messages.cart.outOfStock, BAD_REQUEST);
   if (existing) {
     existing.quantity = next;
     if (variant && !existing.variant) existing.variant = variant._id;
@@ -151,12 +153,12 @@ const addToCart = async (userId, productId, quantity = 1, sessionId, variantId) 
 
 const setQuantity = async (userId, productId, quantity, sessionId, variantId) => {
   const cart = await findCart(userId, sessionId);
-  if (!cart) fail("Cart is empty", 404);
+  if (!cart) fail(messages.cart.empty, NOT_FOUND);
   const item = findLine(cart, productId, variantId);
-  if (!item) fail("Product is not in your cart", 404);
+  if (!item) fail(messages.cart.notInCart, NOT_FOUND);
 
   const n = Number(quantity);
-  if (!Number.isInteger(n) || n < 0) fail("Invalid quantity", 400);
+  if (!Number.isInteger(n) || n < 0) fail(messages.cart.invalidQuantity, BAD_REQUEST);
   if (n === 0) {
     cart.items.pull(item._id);
   } else {
@@ -164,14 +166,14 @@ const setQuantity = async (userId, productId, quantity, sessionId, variantId) =>
     const variant = item.variant
       ? await variantService.resolve(product._id, item.variant._id)
       : item.variant;
-    if (item.variant && !variant) fail("This option is no longer available", 404);
+    if (item.variant && !variant) fail(messages.cart.optionGone, NOT_FOUND);
     const stock = variant ? variant.stock : product.stock;
     const cap = Math.min(stock, MAX_QTY);
-    if (cap <= 0) fail("This product is out of stock", 400);
+    if (cap <= 0) fail(messages.cart.outOfStock, BAD_REQUEST);
     if (n > cap)
       fail(
-        stock <= MAX_QTY ? `Only ${cap} left in stock` : `Only ${MAX_QTY} allowed per order`,
-        400,
+        stock <= MAX_QTY ? messages.cart.onlyLeft(cap) : messages.cart.maxAllowed(MAX_QTY),
+        BAD_REQUEST,
       );
     item.quantity = n;
   }
@@ -182,9 +184,9 @@ const setQuantity = async (userId, productId, quantity, sessionId, variantId) =>
 
 const removeFromCart = async (userId, productId, sessionId, variantId) => {
   const cart = await findCart(userId, sessionId);
-  if (!cart) fail("Cart is empty", 404);
+  if (!cart) fail(messages.cart.empty, NOT_FOUND);
   const item = findLine(cart, productId, variantId);
-  if (!item) fail("Product is not in your cart", 404);
+  if (!item) fail(messages.cart.notInCart, NOT_FOUND);
   cart.items.pull(item._id);
   stampExpiry(cart, userId);
   await cart.save();
@@ -229,7 +231,7 @@ const mergeGuestCart = async (userId, items = [], sessionId) => {
     } catch (err) {
       // Carry the reason back so the shopper learns which item did not come
       // across instead of watching it vanish.
-      skipped.push({ productId: String(id), reason: err.message || "Not available" });
+      skipped.push({ productId: String(id), reason: err.message || messages.common.notAvailable });
       await restoreSkippedLine(userId, id, item.quantity, item.variantId);
     }
   }
@@ -242,7 +244,7 @@ const getWishlist = async (userId) => {
     path: "wishlist",
     select: "name slug images price mrp stock status",
   });
-  if (!user) fail("User not found", 404);
+  if (!user) fail(messages.common.userNotFound, NOT_FOUND);
   const items = user.wishlist
     .filter((p) => p && p.status === "active")
     .map((p) => ({
@@ -260,7 +262,7 @@ const getWishlist = async (userId) => {
 const toggleWishlist = async (userId, productId) => {
   const product = await checkProduct(productId);
   const user = await User.findById(userId);
-  if (!user) fail("User not found", 404);
+  if (!user) fail(messages.common.userNotFound, NOT_FOUND);
   const found = user.wishlist.some((id) => String(id) === String(product._id));
   if (found) user.wishlist.pull(product._id);
   else user.wishlist.push(product._id);
@@ -270,7 +272,7 @@ const toggleWishlist = async (userId, productId) => {
 
 const removeFromWishlist = async (userId, productId) => {
   const user = await User.findById(userId);
-  if (!user) fail("User not found", 404);
+  if (!user) fail(messages.common.userNotFound, NOT_FOUND);
   user.wishlist.pull(productId);
   await user.save();
   return { productId: String(productId), saved: false };

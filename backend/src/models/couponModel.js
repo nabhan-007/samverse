@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const messages = require("../constants/messages");
 
 const couponSchema = new mongoose.Schema(
   {
@@ -19,7 +20,7 @@ const couponSchema = new mongoose.Schema(
         validator: function (value) {
           return this.type !== "percent" || value <= 100;
         },
-        message: "A percentage coupon cannot exceed 100%",
+        message: messages.validation.percentMax,
       },
     },
     maxDiscount: { type: Number, default: null, min: 0 },

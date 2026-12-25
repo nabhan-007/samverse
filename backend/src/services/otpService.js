@@ -1,6 +1,13 @@
 const crypto = require("crypto");
 const Otp = require("../models/otpModel");
 const { sendOtpMail } = require("../utils/mailer");
+const {
+  BAD_REQUEST,
+  GONE,
+  NOT_FOUND,
+  TOO_MANY_REQUESTS,
+} = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const TTL_SECONDS = 120;
 const MAX_ATTEMPTS = 5;
@@ -31,32 +38,32 @@ const issue = async ({ email, purpose = "signup", payload = {} }) => {
 
 const resend = async ({ email, purpose = "signup" }) => {
   const existing = await Otp.findOne({ email, purpose });
-  if (!existing) fail("Nothing to resend. Start again.", 404);
+  if (!existing) fail(messages.otp.nothingToResend, NOT_FOUND);
   // A new code resets the attempt counter, so a resend loop would hand out
   // endless guesses. One code per minute is enough for a real person.
   if (existing.expiresAt.getTime() - Date.now() > 60_000) {
-    fail("A code was just sent. Wait a minute before asking for another.", 429);
+    fail(messages.otp.resendWait, TOO_MANY_REQUESTS);
   }
   return issue({ email, purpose, payload: existing.payload });
 };
 
 const verify = async ({ email, purpose = "signup", code, consume = true }) => {
   const otp = await Otp.findOne({ email, purpose });
-  if (!otp) fail("No active code. Request a new one.", 400);
+  if (!otp) fail(messages.otp.noActiveCode, BAD_REQUEST);
 
   if (otp.expiresAt.getTime() < Date.now()) {
-    fail("Code expired. Request a new one.", 410);
+    fail(messages.otp.codeExpired, GONE);
   }
 
   if (otp.attempts >= MAX_ATTEMPTS) {
-    fail("Too many wrong attempts. Request a new one.", 429);
+    fail(messages.otp.tooManyWrongAttempts, TOO_MANY_REQUESTS);
   }
 
   if (otp.code !== code) {
     otp.attempts += 1;
     await otp.save();
     const left = MAX_ATTEMPTS - otp.attempts;
-    fail(`Invalid code. ${left} attempt${left === 1 ? "" : "s"} left.`, 400);
+    fail(messages.otp.invalidCode(left), BAD_REQUEST);
   }
 
   // consume: false is the "verify now, use later" check that lets the UI reveal

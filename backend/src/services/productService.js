@@ -4,6 +4,12 @@ const Variant = require("../models/variantModel");
 const imageStore = require("../utils/imageStore");
 const pricing = require("../utils/pricing");
 const variantService = require("./variantService");
+const {
+  BAD_REQUEST,
+  CONFLICT,
+  NOT_FOUND,
+} = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -139,7 +145,7 @@ const PLACEMENTS = ["hero", "featured", "bestseller", "deal"];
 const parseDealEndsAt = (raw) => {
   if (!raw) return null;
   const date = new Date(raw);
-  if (Number.isNaN(date.getTime())) fail("Deal end date is invalid", 400);
+  if (Number.isNaN(date.getTime())) fail(messages.product.dealEndInvalid, BAD_REQUEST);
   return date;
 };
 
@@ -147,17 +153,17 @@ const parseDiscount = (body) => {
   const type = ["percent", "flat"].includes(body.discountType) ? body.discountType : null;
   if (!type) return { type: null, value: 0, startsAt: null, endsAt: null };
   const value = Number(body.discountValue);
-  if (!Number.isFinite(value) || value <= 0) fail("Discount value must be greater than zero", 400);
-  if (type === "percent" && value > 100) fail("Discount percent cannot be more than 100", 400);
+  if (!Number.isFinite(value) || value <= 0) fail(messages.product.discountValuePositive, BAD_REQUEST);
+  if (type === "percent" && value > 100) fail(messages.product.discountPercentMax, BAD_REQUEST);
   const read = (raw, label) => {
     if (!raw) return null;
     const date = new Date(raw);
-    if (Number.isNaN(date.getTime())) fail(`${label} is invalid`, 400);
+    if (Number.isNaN(date.getTime())) fail(messages.product.dateInvalid(label), BAD_REQUEST);
     return date;
   };
   const startsAt = read(body.discountStartsAt, "Discount start date");
   const endsAt = read(body.discountEndsAt, "Discount end date");
-  if (startsAt && endsAt && endsAt <= startsAt) fail("Discount end must be after its start", 400);
+  if (startsAt && endsAt && endsAt <= startsAt) fail(messages.product.discountDatesOrder, BAD_REQUEST);
   return { type, value, startsAt, endsAt };
 };
 
@@ -212,16 +218,16 @@ const listProducts = async ({ search = "", page = 1, limit = 10, status = "activ
 
 const createProduct = async (body, files) => {
   const slug = slugify(body.slug || body.name);
-  if (await Product.exists({ slug })) fail("That product already exists", 409);
+  if (await Product.exists({ slug })) fail(messages.product.alreadyExists, CONFLICT);
 
   const category = await Category.findById(body.category);
-  if (!category || category.status !== "active") fail("Choose an active category", 400);
+  if (!category || category.status !== "active") fail(messages.product.chooseActiveCategory, BAD_REQUEST);
 
   const added = await saveFiles(files);
   const images = [...parseImages(body.images), ...added];
   if (images.length < 3 || images.length > 10) {
     await discard(added);
-    fail("A product needs between 3 and 10 images", 400);
+    fail(messages.validation.productImages, BAD_REQUEST);
   }
 
   const product = await Product.create({
@@ -248,21 +254,21 @@ const createProduct = async (body, files) => {
 
 const updateProduct = async (id, body, files) => {
   const product = await Product.findById(id);
-  if (!product) fail("Product not found", 404);
+  if (!product) fail(messages.common.productNotFound, NOT_FOUND);
 
   const slug = slugify(body.slug || body.name);
   const clash = await Product.exists({ _id: { $ne: product._id }, slug });
-  if (clash) fail("That product already exists", 409);
+  if (clash) fail(messages.product.alreadyExists, CONFLICT);
 
   const category = await Category.findById(body.category);
-  if (!category || category.status !== "active") fail("Choose an active category", 400);
+  if (!category || category.status !== "active") fail(messages.product.chooseActiveCategory, BAD_REQUEST);
 
   const kept = parseImages(body.images);
   const added = await saveFiles(files);
   const images = [...kept, ...added];
   if (images.length < 3 || images.length > 10) {
     await discard(added);
-    fail("A product needs between 3 and 10 images", 400);
+    fail(messages.validation.productImages, BAD_REQUEST);
   }
 
   const removed = product.images
@@ -305,9 +311,9 @@ const updateProduct = async (id, body, files) => {
 };
 
 const setStatus = async (id, status) => {
-  if (!["active", "unlisted", "deleted"].includes(status)) fail("Invalid status", 400);
+  if (!["active", "unlisted", "deleted"].includes(status)) fail(messages.common.invalidStatus, BAD_REQUEST);
   const product = await Product.findById(id);
-  if (!product) fail("Product not found", 404);
+  if (!product) fail(messages.common.productNotFound, NOT_FOUND);
   product.status = status;
   await product.save();
   await variantService.attach(product, false);
@@ -319,14 +325,14 @@ const setStatus = async (id, status) => {
 const setStock = async (id, value) => {
   const stock = Number(value);
   if (!Number.isInteger(stock) || stock < 0)
-    fail("Stock must be a whole number, 0 or more", 400);
+    fail(messages.validation.stockWhole, BAD_REQUEST);
 
   const product = await Product.findById(id);
-  if (!product) fail("Product not found", 404);
+  if (!product) fail(messages.common.productNotFound, NOT_FOUND);
 
   const variants = await Variant.find({ product: product._id, status: "active" });
   if (variants.length > 1) {
-    fail("This product has several options. Change their stock in the product editor.", 409);
+    fail(messages.product.severalOptionsStock, CONFLICT);
   }
   if (variants.length === 1) {
     variants[0].stock = stock;
@@ -343,13 +349,13 @@ const setStock = async (id, value) => {
 const setVariantStock = async (id, variantId, value) => {
   const stock = Number(value);
   if (!Number.isInteger(stock) || stock < 0)
-    fail("Stock must be a whole number, 0 or more", 400);
+    fail(messages.validation.stockWhole, BAD_REQUEST);
 
   const product = await Product.findById(id);
-  if (!product) fail("Product not found", 404);
+  if (!product) fail(messages.common.productNotFound, NOT_FOUND);
 
   const variant = await Variant.findOne({ _id: variantId, product: product._id });
-  if (!variant) fail("Option not found", 404);
+  if (!variant) fail(messages.common.optionNotFound, NOT_FOUND);
 
   variant.stock = stock;
   await variant.save();
@@ -368,7 +374,7 @@ const removeVariantImage = async (id, variantId, publicId) =>
 
 const getProduct = async (id) => {
   const product = await Product.findById(id);
-  if (!product) fail("Product not found", 404);
+  if (!product) fail(messages.common.productNotFound, NOT_FOUND);
   await variantService.attach(product, false);
   return productView(product);
 };

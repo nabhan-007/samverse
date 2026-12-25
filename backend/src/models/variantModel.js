@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const messages = require("../constants/messages");
 
 const variantSchema = new mongoose.Schema(
   {
@@ -29,7 +30,7 @@ const variantSchema = new mongoose.Schema(
         validator: function (value) {
           return value <= this.mrp;
         },
-        message: "Selling price cannot be greater than MRP",
+        message: messages.validation.priceAboveMrp,
       },
     },
     stock: { type: Number, required: true, min: 0, default: 0 },

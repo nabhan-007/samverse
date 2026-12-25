@@ -6,6 +6,14 @@ const pinService = require("./pinService");
 const tokenService = require("./tokenService");
 const imageStore = require("../utils/imageStore");
 const { normalizePhone } = require("../utils/phone");
+const {
+  BAD_REQUEST,
+  CONFLICT,
+  FORBIDDEN,
+  NOT_FOUND,
+  UNAUTHORIZED,
+} = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const fail = (message, status) => {
   const err = new Error(message);
@@ -27,13 +35,13 @@ const publicUser = (user) => ({
 
 const getProfile = async (userId) => {
   const user = await User.findById(userId);
-  if (!user) fail("User not found", 404);
+  if (!user) fail(messages.common.userNotFound, NOT_FOUND);
   return publicUser(user);
 };
 
 const updateProfile = async (userId, { name, phone }) => {
   const user = await User.findById(userId);
-  if (!user) fail("User not found", 404);
+  if (!user) fail(messages.common.userNotFound, NOT_FOUND);
 
   user.name = name;
   user.phone = phone ? normalizePhone(phone) : null;
@@ -43,10 +51,10 @@ const updateProfile = async (userId, { name, phone }) => {
 };
 
 const updateAvatar = async (userId, file) => {
-  if (!file) fail("Choose an image to upload", 400);
+  if (!file) fail(messages.user.chooseImage, BAD_REQUEST);
 
   const user = await User.findById(userId);
-  if (!user) fail("User not found", 404);
+  if (!user) fail(messages.common.userNotFound, NOT_FOUND);
 
   const previous = user.avatar?.publicId;
   user.avatar = await imageStore.save({ buffer: file.buffer, mimetype: file.mimetype });
@@ -59,13 +67,13 @@ const updateAvatar = async (userId, file) => {
 
 const changePassword = async (userId, { currentPassword, password, refreshToken }) => {
   const user = await User.findById(userId);
-  if (!user) fail("User not found", 404);
+  if (!user) fail(messages.common.userNotFound, NOT_FOUND);
 
   if (user.provider !== "local")
-    fail(`Your account signs in with ${user.provider}. Set a password from there.`, 400);
+    fail(messages.user.oauthPassword(user.provider), BAD_REQUEST);
 
   const matches = await bcrypt.compare(currentPassword, user.passwordHash);
-  if (!matches) fail("Current password is wrong", 401);
+  if (!matches) fail(messages.user.wrongPassword, UNAUTHORIZED);
 
   user.passwordHash = await bcrypt.hash(password, 10);
   await user.save();
@@ -76,12 +84,12 @@ const changePassword = async (userId, { currentPassword, password, refreshToken 
 
 const requestEmailChange = async (userId, { email }) => {
   const user = await User.findById(userId);
-  if (!user) fail("User not found", 404);
+  if (!user) fail(messages.common.userNotFound, NOT_FOUND);
 
   if (email.toLowerCase() === user.email)
-    fail("That is already your email address", 400);
+    fail(messages.user.sameEmail, BAD_REQUEST);
 
-  if (await User.findOne({ email })) fail("Email already registered", 409);
+  if (await User.findOne({ email })) fail(messages.auth.emailRegistered, CONFLICT);
 
   return otpService.issue({
     email,
@@ -98,12 +106,12 @@ const confirmEmailChange = async (userId, { email, code }) => {
   });
 
   if (payload.userId !== String(userId))
-    fail("This code belongs to another account", 403);
+    fail(messages.user.codeOtherAccount, FORBIDDEN);
 
-  if (await User.findOne({ email })) fail("Email already registered", 409);
+  if (await User.findOne({ email })) fail(messages.auth.emailRegistered, CONFLICT);
 
   const user = await User.findById(userId);
-  if (!user) fail("User not found", 404);
+  if (!user) fail(messages.common.userNotFound, NOT_FOUND);
 
   user.email = email;
   user.emailVerified = true;
@@ -123,7 +131,7 @@ const verifyPinOrOpen = async (pin) => {
   try {
     return await pinService.lookupPin(pin);
   } catch (err) {
-    if (err.status === 404) fail("That PIN code was not found", 400);
+    if (err.status === NOT_FOUND) fail(messages.pin.notFound, BAD_REQUEST);
     return null;
   }
 };
@@ -155,7 +163,7 @@ const createAddress = async (userId, body) => {
 
 const updateAddress = async (userId, addressId, body) => {
   const address = await Address.findOne({ _id: addressId, userId });
-  if (!address) fail("Address not found", 404);
+  if (!address) fail(messages.common.addressNotFound, NOT_FOUND);
 
   const pinChanged = body.pin !== undefined && body.pin !== address.pin;
   const lookup = pinChanged ? await verifyPinOrOpen(body.pin) : null;
@@ -185,7 +193,7 @@ const deleteAddress = async (userId, addressId) => {
     _id: addressId,
     userId,
   });
-  if (!address) fail("Address not found", 404);
+  if (!address) fail(messages.common.addressNotFound, NOT_FOUND);
 
   if (address.isDefault) {
     const next = await Address.findOne({ userId }).sort({ createdAt: -1 });

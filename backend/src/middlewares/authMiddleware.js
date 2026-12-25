@@ -1,5 +1,7 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/userModel");
+const { FORBIDDEN, UNAUTHORIZED } = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const protect = async (req, res, next) => {
   try {
@@ -7,27 +9,27 @@ const protect = async (req, res, next) => {
     const token = header.startsWith("Bearer ") ? header.slice(7) : null;
     if (!token)
       return res
-        .status(401)
-        .json({ success: false, message: "Not authorised" });
+        .status(UNAUTHORIZED)
+        .json({ success: false, message: messages.auth.notAuthorised });
 
     const payload = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(payload.id).select("-passwordHash");
     if (!user)
       return res
-        .status(401)
-        .json({ success: false, message: "User no longer exists" });
+        .status(UNAUTHORIZED)
+        .json({ success: false, message: messages.auth.userNoLongerExists });
     if (user.isBlocked)
       return res
-        .status(403)
-        .json({ success: false, message: "Account blocked" });
+        .status(FORBIDDEN)
+        .json({ success: false, message: messages.auth.accountBlocked });
 
     req.user = user;
     next();
   } catch (err) {
     if (err.name === "JsonWebTokenError" || err.name === "TokenExpiredError")
       return res
-        .status(401)
-        .json({ success: false, message: "Invalid or expired token" });
+        .status(UNAUTHORIZED)
+        .json({ success: false, message: messages.auth.invalidToken });
 
     next(err); // database or other failure: keep it a 500, not a silent logout
   }

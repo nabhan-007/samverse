@@ -1,4 +1,5 @@
 const homeService = require("../services/homeService");
+const messages = require("../constants/messages");
 
 const get = async (req, res, next) => {
   try {
@@ -11,7 +12,7 @@ const get = async (req, res, next) => {
 const save = async (req, res, next) => {
   try {
     const data = await homeService.save(req.body || {});
-    res.json({ success: true, message: "Home page saved", ...data });
+    res.json({ success: true, message: messages.home.saved, ...data });
   } catch (err) {
     next(err);
   }

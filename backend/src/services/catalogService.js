@@ -3,6 +3,8 @@ const Category = require("../models/categoryModel");
 const variantService = require("./variantService");
 const homeService = require("./homeService");
 const pricing = require("../utils/pricing");
+const { CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -276,14 +278,14 @@ const listProducts = async (query = {}) => {
 
 const getProduct = async (id) => {
   let product = await Product.findById(id).populate("category", "name slug status");
-  if (!product || product.status === "deleted") fail("Product not found", 404);
+  if (!product || product.status === "deleted") fail(messages.common.productNotFound, NOT_FOUND);
   if (product.mergedInto) {
     const parent = await Product.findById(product.mergedInto).populate("category", "name slug status");
     if (parent && parent.status === "active") product = parent;
   }
   if (product.status === "unlisted" || (product.category && product.category.status !== "active")) {
-    const error = new Error(`${product.name} is not available`);
-    error.status = 409;
+    const error = new Error(messages.product.unavailable(product.name));
+    error.status = CONFLICT;
     error.code = "PRODUCT_UNAVAILABLE";
     throw error;
   }

@@ -1,4 +1,6 @@
 const multer = require("multer");
+const { BAD_REQUEST } = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const allowed = ["image/jpeg", "image/png", "image/webp"];
 
@@ -9,8 +11,8 @@ const imageUpload = multer({
   limits: { fileSize: 2 * 1024 * 1024, files: 10 },
   fileFilter: (req, file, cb) => {
     if (!allowed.includes(file.mimetype)) {
-      const err = new Error("Use a JPG, PNG or WebP image");
-      err.status = 400;
+      const err = new Error(messages.common.imageType);
+      err.status = BAD_REQUEST;
       return cb(err);
     }
     cb(null, true);

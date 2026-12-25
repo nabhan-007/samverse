@@ -1,8 +1,11 @@
+const { FORBIDDEN } = require("../constants/httpStatus");
+const messages = require("../constants/messages");
+
 const adminOnly = (req, res, next) => {
   if (!req.user || req.user.role !== "admin") {
     return res
-      .status(403)
-      .json({ success: false, message: "Admin access only" });
+      .status(FORBIDDEN)
+      .json({ success: false, message: messages.admin.accessOnly });
   }
   next();
 };

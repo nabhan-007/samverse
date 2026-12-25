@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const messages = require("../constants/messages");
 
 const productSchema = new mongoose.Schema(
   {
@@ -33,7 +34,7 @@ const productSchema = new mongoose.Schema(
         validator: function (value) {
           return value <= this.mrp;
         },
-        message: "Selling price cannot be greater than MRP",
+        message: messages.validation.priceAboveMrp,
       },
     },
     stock: { type: Number, required: true, min: 0, default: 0 },
@@ -98,7 +99,7 @@ const productSchema = new mongoose.Schema(
 
 productSchema.path("images").validate(
   (images) => images.length >= 3 && images.length <= 10,
-  "A product needs between 3 and 10 images",
+  messages.validation.productImages,
 );
 
 module.exports = mongoose.model("Product", productSchema);

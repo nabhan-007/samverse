@@ -4,6 +4,8 @@ const Product = require("../models/productModel");
 const User = require("../models/userModel");
 const Variant = require("../models/variantModel");
 const couponService = require("./couponService");
+const { BAD_REQUEST, CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -120,7 +122,7 @@ const listAllOrders = async ({
   return {
     orders: orders.map((order) => ({
       ...orderView(order),
-      user: { name: order.user?.name || "Deleted account", email: order.user?.email || "" },
+      user: { name: order.user?.name || messages.order.deletedAccount, email: order.user?.email || "" },
     })),
     pagination: {
       page: pageNum,
@@ -147,7 +149,7 @@ const getOrderByRef = async (userId, orderRef) => {
     path: "items.product",
     select: "images",
   });
-  if (!order) fail("Order not found", 404);
+  if (!order) fail(messages.common.orderNotFound, NOT_FOUND);
   return detailView(order);
 };
 
@@ -160,7 +162,7 @@ const resolveIndexes = (order, itemIndexes) => {
       : order.items.map((_, index) => index);
   for (const index of requested) {
     if (!Number.isInteger(index) || index < 0 || index >= order.items.length) {
-      fail("Invalid item selection", 400);
+      fail(messages.order.invalidItemSelection, BAD_REQUEST);
     }
   }
   return [...new Set(requested)];
@@ -183,9 +185,9 @@ const cancelItems = async (userId, orderRef, { itemIndexes = [], reason = "" } =
   try {
     await session.withTransaction(async () => {
       const order = await Order.findOne({ orderRef, user: userId }).session(session);
-      if (!order) fail("Order not found", 404);
+      if (!order) fail(messages.common.orderNotFound, NOT_FOUND);
       if (!CANCELLABLE.includes(order.status)) {
-        fail("This order can no longer be cancelled", 409);
+        fail(messages.order.cannotCancel, CONFLICT);
       }
 
       const requested = resolveIndexes(order, itemIndexes);
@@ -221,19 +223,19 @@ const MIN_RETURN_REASON = 10;
 const requestReturn = async (userId, orderRef, { itemIndexes = [], reason = "" } = {}) => {
   const text = String(reason ?? "").trim().slice(0, 500);
   if (text.length < MIN_RETURN_REASON) {
-    fail("Tell us why you are returning this, in at least 10 characters", 400);
+    fail(messages.order.returnReasonMin, BAD_REQUEST);
   }
 
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
       const order = await Order.findOne({ orderRef, user: userId }).session(session);
-      if (!order) fail("Order not found", 404);
-      if (order.status !== "delivered") fail("Returns open after the order is delivered", 409);
+      if (!order) fail(messages.common.orderNotFound, NOT_FOUND);
+      if (order.status !== "delivered") fail(messages.order.returnsAfterDelivered, CONFLICT);
 
       for (const index of resolveIndexes(order, itemIndexes)) {
         const item = order.items[index];
-        if (item.status !== "active") fail("Only active items can be returned", 409);
+        if (item.status !== "active") fail(messages.order.onlyActiveReturn, CONFLICT);
         item.status = "return_requested";
         item.returnStatus = "requested";
         item.returnReason = text;
@@ -249,13 +251,13 @@ const requestReturn = async (userId, orderRef, { itemIndexes = [], reason = "" }
 };
 
 const reviewReturn = async (orderRef, { itemIndexes = [], decision } = {}, adminId = null) => {
-  if (!["approve", "reject"].includes(decision)) fail("Decision must be approve or reject", 400);
+  if (!["approve", "reject"].includes(decision)) fail(messages.order.decisionInvalid, BAD_REQUEST);
 
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
       const order = await Order.findOne({ orderRef }).session(session);
-      if (!order) fail("Order not found", 404);
+      if (!order) fail(messages.common.orderNotFound, NOT_FOUND);
 
       let reviewed = 0;
       for (const index of resolveIndexes(order, itemIndexes)) {
@@ -272,7 +274,7 @@ const reviewReturn = async (orderRef, { itemIndexes = [], decision } = {}, admin
         }
         reviewed += 1;
       }
-      if (reviewed === 0) fail("No pending return in that selection", 409);
+      if (reviewed === 0) fail(messages.order.noPendingReturn, CONFLICT);
 
       if (order.items.every((item) => item.status === "returned")) {
         order.status = "returned";
@@ -291,11 +293,11 @@ const adminOrderDetail = async (orderRef) => {
   const order = await Order.findOne({ orderRef })
     .populate({ path: "items.product", select: "images" })
     .populate({ path: "user", select: "name email phone" });
-  if (!order) fail("Order not found", 404);
+  if (!order) fail(messages.common.orderNotFound, NOT_FOUND);
   return {
     ...detailView(order),
     user: {
-      name: order.user?.name || "Deleted account",
+      name: order.user?.name || messages.order.deletedAccount,
       email: order.user?.email || "",
       phone: order.user?.phone || "",
     },
@@ -322,25 +324,28 @@ const NEXT_STATUS = {
 const PREV_STATUS = { packed: "placed", shipped: "packed", delivered: "shipped" };
 
 const setStatus = async (orderRef, status, adminId, reason = "") => {
-  if (!STATUS_LABEL[status]) fail("Unknown order status", 400);
+  if (!STATUS_LABEL[status]) fail(messages.order.unknownStatus, BAD_REQUEST);
   const cancelReason = String(reason ?? "").trim().slice(0, 500);
   if (status === "cancelled" && !cancelReason) {
-    fail("Enter a reason for cancelling this order", 400);
+    fail(messages.order.cancelReasonRequired, BAD_REQUEST);
   }
 
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
       const order = await Order.findOne({ orderRef }).session(session);
-      if (!order) fail("Order not found", 404);
+      if (!order) fail(messages.common.orderNotFound, NOT_FOUND);
 
       const allowed = [...(NEXT_STATUS[order.status] || []), PREV_STATUS[order.status]].filter(
         Boolean,
       );
       if (!allowed.includes(status)) {
         fail(
-          `Cannot move this order from ${STATUS_LABEL[order.status] || order.status} to ${STATUS_LABEL[status]}.`,
-          400,
+          messages.order.invalidStatusMove(
+            STATUS_LABEL[order.status] || order.status,
+            STATUS_LABEL[status],
+          ),
+          BAD_REQUEST,
         );
       }
 

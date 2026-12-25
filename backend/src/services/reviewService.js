@@ -4,6 +4,12 @@ const Product = require("../models/productModel");
 const User = require("../models/userModel");
 const Order = require("../models/orderModel");
 const imageStore = require("../utils/imageStore");
+const {
+  BAD_REQUEST,
+  CONFLICT,
+  NOT_FOUND,
+} = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -18,7 +24,7 @@ const reviewView = (review, verifiedBuyer = false, userId = null) => ({
   productId: review.product?._id || review.product,
   productName: review.product?.name || "",
   user: review.user?._id || review.user,
-  userName: review.user?.name || "Shopper",
+  userName: review.user?.name || messages.review.guestName,
   userAvatar: review.user?.avatar?.url || null,
   rating: review.rating,
   title: review.title,
@@ -78,10 +84,10 @@ const listForProduct = async (productId, userId = null) => {
 const create = async (userId, { productId, rating, title, body, images = [], files = [] }) => {
   const product = await Product.findById(productId);
   if (!product || product.status !== "active")
-    fail("This product is not available for review", 404);
+    fail(messages.review.notAvailableForReview, NOT_FOUND);
 
   if (await Review.exists({ product: productId, user: userId }))
-    fail("You have already reviewed this product", 409);
+    fail(messages.review.alreadyReviewed, CONFLICT);
 
   const saved = files.length
     ? await Promise.all(files.slice(0, 3).map((file) => imageStore.save({ buffer: file.buffer, mimetype: file.mimetype })))
@@ -114,8 +120,8 @@ const create = async (userId, { productId, rating, title, body, images = [], fil
 
 const toggleHelpful = async (userId, reviewId) => {
   const review = await Review.findById(reviewId);
-  if (!review || review.status !== "approved") fail("Review not found", 404);
-  if (String(review.user) === String(userId)) fail("You cannot mark your own review as helpful", 400);
+  if (!review || review.status !== "approved") fail(messages.common.reviewNotFound, NOT_FOUND);
+  if (String(review.user) === String(userId)) fail(messages.review.ownHelpful, BAD_REQUEST);
   const index = review.helpfulBy.findIndex((id) => String(id) === String(userId));
   if (index >= 0) review.helpfulBy.splice(index, 1);
   else review.helpfulBy.push(userId);
@@ -171,7 +177,7 @@ const listForAdmin = async ({ status = "approved", page = 1, limit = 10, search 
 
 const moderate = async (id, status) => {
   const review = await Review.findById(id);
-  if (!review) fail("Review not found", 404);
+  if (!review) fail(messages.common.reviewNotFound, NOT_FOUND);
   review.status = status;
   await review.save();
   await recalcRating(review.product);

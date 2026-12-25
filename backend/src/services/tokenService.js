@@ -7,6 +7,8 @@ const {
   hashToken,
   REFRESH_DAYS,
 } = require("../utils/token");
+const { FORBIDDEN, UNAUTHORIZED } = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const fail = (message, status) => {
   const err = new Error(message);
@@ -34,7 +36,7 @@ const issue = async (user) => ({
 });
 
 const rotate = async (raw) => {
-  if (!raw || typeof raw !== "string") fail("Sign in again", 401);
+  if (!raw || typeof raw !== "string") fail(messages.auth.signInAgain, UNAUTHORIZED);
 
   const tokenHash = hashToken(raw);
   const now = new Date();
@@ -54,15 +56,15 @@ const rotate = async (raw) => {
       );
 
       if (!record)
-        throw Object.assign(new Error("Sign in again"), { status: 401 });
+        throw Object.assign(new Error(messages.auth.signInAgain), { status: UNAUTHORIZED });
 
       const user = await User.findById(record.user)
         .select("-passwordHash")
         .session(session);
       if (!user)
-        throw Object.assign(new Error("Sign in again"), { status: 401 });
+        throw Object.assign(new Error(messages.auth.signInAgain), { status: UNAUTHORIZED });
       if (user.isBlocked)
-        throw Object.assign(new Error("Account blocked"), { status: 403 });
+        throw Object.assign(new Error(messages.auth.accountBlocked), { status: FORBIDDEN });
 
       await RefreshToken.create(
         [{ tokenHash: nextHash, user: user._id, expiresAt: expiresAt() }],

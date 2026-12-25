@@ -1,4 +1,5 @@
 const { rateLimit } = require("express-rate-limit");
+const messages = require("../constants/messages");
 
 // One bucket for every credential and OTP endpoint. A normal shopper never
 // comes close; a script guessing passwords or codes is stopped in seconds.
@@ -9,7 +10,7 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     success: false,
-    message: "Too many attempts. Wait a few minutes and try again.",
+    message: messages.common.tooManyAttempts,
   },
 });
 
@@ -26,7 +27,7 @@ const generalLimiter = rateLimit({
     ["GET", "HEAD", "OPTIONS"].includes(req.method),
   message: {
     success: false,
-    message: "Too many requests. Wait a few minutes and try again.",
+    message: messages.common.tooManyRequests,
   },
 });
 

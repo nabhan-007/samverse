@@ -1,5 +1,12 @@
 const Category = require("../models/categoryModel");
 const Product = require("../models/productModel");
+const {
+  BAD_REQUEST,
+  CONFLICT,
+  FORBIDDEN,
+  NOT_FOUND,
+} = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -83,9 +90,9 @@ const listCategories = async ({
 const createCategory = async ({ name, slug }) => {
   const finalSlug = slugify(slug || name);
   if (await Category.exists({ slug: finalSlug }))
-    fail("That category already exists", 409);
+    fail(messages.category.alreadyExists, CONFLICT);
   if (await Category.exists({ name: String(name).trim() }))
-    fail("That category already exists", 409);
+    fail(messages.category.alreadyExists, CONFLICT);
 
   const category = await Category.create({
     name: String(name).trim(),
@@ -96,15 +103,15 @@ const createCategory = async ({ name, slug }) => {
 
 const updateCategory = async (id, { name, slug }) => {
   const category = await Category.findById(id);
-  if (!category) fail("Category not found", 404);
-  if (category.isSystem) fail("The Uncategorized category cannot be renamed", 403);
+  if (!category) fail(messages.common.categoryNotFound, NOT_FOUND);
+  if (category.isSystem) fail(messages.category.uncategorizedRename, FORBIDDEN);
 
   const finalSlug = slugify(slug || name);
   const clash = await Category.exists({
     _id: { $ne: category._id },
     $or: [{ slug: finalSlug }, { name: String(name).trim() }],
   });
-  if (clash) fail("That category already exists", 409);
+  if (clash) fail(messages.category.alreadyExists, CONFLICT);
 
   category.name = String(name).trim();
   category.slug = finalSlug;
@@ -114,8 +121,8 @@ const updateCategory = async (id, { name, slug }) => {
 
 const deleteCategory = async (id) => {
   const category = await Category.findById(id);
-  if (!category) fail("Category not found", 404);
-  if (category.isSystem) fail("The Uncategorized category cannot be deleted", 403);
+  if (!category) fail(messages.common.categoryNotFound, NOT_FOUND);
+  if (category.isSystem) fail(messages.category.uncategorizedDelete, FORBIDDEN);
 
   category.status = "deleted";
   await category.save();
@@ -131,17 +138,17 @@ const deleteCategory = async (id) => {
 
 const restoreCategory = async (id) => {
   const category = await Category.findById(id);
-  if (!category) fail("Category not found", 404);
+  if (!category) fail(messages.common.categoryNotFound, NOT_FOUND);
   category.status = "active";
   await category.save();
   return categoryView(category);
 };
 
 const setCategoryStatus = async (id, status) => {
-  if (!["active", "unlisted"].includes(status)) fail("Invalid status", 400);
+  if (!["active", "unlisted"].includes(status)) fail(messages.common.invalidStatus, BAD_REQUEST);
   const category = await Category.findById(id);
-  if (!category) fail("Category not found", 404);
-  if (category.isSystem) fail("The Uncategorized category cannot be blocked", 403);
+  if (!category) fail(messages.common.categoryNotFound, NOT_FOUND);
+  if (category.isSystem) fail(messages.category.uncategorizedBlock, FORBIDDEN);
   category.status = status;
   await category.save();
   return categoryView(category);

@@ -9,6 +9,8 @@ const pricing = require("../utils/pricing");
 const variantService = require("./variantService");
 const Address = require("../models/addressModel");
 const Order = require("../models/orderModel");
+const { BAD_REQUEST, CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -118,17 +120,17 @@ const normalize = (body) => ({
 
 const create = async (body, adminId) => {
   const data = normalize(body);
-  if (await Coupon.exists({ code: data.code })) fail("That code already exists", 409);
+  if (await Coupon.exists({ code: data.code })) fail(messages.coupon.alreadyExists, CONFLICT);
   const coupon = await Coupon.create({ ...data, createdBy: adminId });
   return couponView(coupon);
 };
 
 const update = async (id, body) => {
   const coupon = await Coupon.findById(id);
-  if (!coupon) fail("Coupon not found", 404);
+  if (!coupon) fail(messages.common.couponNotFound, NOT_FOUND);
   const data = normalize(body);
   if (await Coupon.exists({ _id: { $ne: coupon._id }, code: data.code }))
-    fail("That code already exists", 409);
+    fail(messages.coupon.alreadyExists, CONFLICT);
   Object.assign(coupon, data);
   await coupon.save();
   return couponView(coupon);
@@ -136,7 +138,7 @@ const update = async (id, body) => {
 
 const toggle = async (id) => {
   const coupon = await Coupon.findById(id);
-  if (!coupon) fail("Coupon not found", 404);
+  if (!coupon) fail(messages.common.couponNotFound, NOT_FOUND);
   coupon.isActive = !coupon.isActive;
   await coupon.save();
   return couponView(coupon);
@@ -180,29 +182,29 @@ const cartLines = async (userId) => {
         lineTotal: price * line.quantity,
       };
     });
-  if (lines.length === 0) fail("Your cart is empty", 400);
+  if (lines.length === 0) fail(messages.coupon.cartEmpty, BAD_REQUEST);
   const oversold = lines.find((line) => line.quantity > line.stock);
-  if (oversold) fail(`${oversold.name} has only ${oversold.stock} left`, 400);
+  if (oversold) fail(messages.coupon.onlyLeft(oversold.name, oversold.stock), BAD_REQUEST);
   return { cart, lines, subtotal: lines.reduce((sum, line) => sum + line.lineTotal, 0) };
 };
 
 const checkCoupon = async (coupon, { subtotal, lines, address, groups, used = 0 }) => {
   const now = new Date();
-  if (!coupon.isActive) throw new Error(`${coupon.code} is not active`);
-  if (coupon.expiresAt && coupon.expiresAt < now) throw new Error(`${coupon.code} has expired`);
+  if (!coupon.isActive) throw new Error(messages.coupon.notActive(coupon.code));
+  if (coupon.expiresAt && coupon.expiresAt < now) throw new Error(messages.coupon.expired(coupon.code));
   if (subtotal < coupon.minCartValue)
-    throw new Error(`${coupon.code} needs a minimum cart of ₹${coupon.minCartValue}`);
+    throw new Error(messages.coupon.minCart(coupon.code, coupon.minCartValue));
   if (coupon.maxUses !== null && coupon.usedCount >= coupon.maxUses)
-    throw new Error(`${coupon.code} has reached its usage limit`);
+    throw new Error(messages.coupon.usageLimit(coupon.code));
   if (coupon.maxUsesPerUser !== null && used >= coupon.maxUsesPerUser)
-    throw new Error(`You have already used ${coupon.code}`);
+    throw new Error(messages.coupon.alreadyUsed(coupon.code));
   if (coupon.stackGroup && groups.has(coupon.stackGroup))
-    throw new Error(`Only one ${coupon.stackGroup} coupon can be applied`);
+    throw new Error(messages.coupon.stackGroup(coupon.stackGroup));
 
   if (coupon.eligibleCities.length && (!address || !coupon.eligibleCities.includes(String(address.city || "").toLowerCase())))
-    throw new Error(`${coupon.code} is not valid for this delivery city`);
+    throw new Error(messages.coupon.wrongCity(coupon.code));
   if (coupon.eligibleStates.length && (!address || !coupon.eligibleStates.includes(String(address.state || "").toLowerCase())))
-    throw new Error(`${coupon.code} is not valid for this delivery state`);
+    throw new Error(messages.coupon.wrongState(coupon.code));
 
   let eligible = lines;
   if (coupon.scope === "category") {
@@ -210,7 +212,7 @@ const checkCoupon = async (coupon, { subtotal, lines, address, groups, used = 0 
   } else if (coupon.scope === "product") {
     eligible = lines.filter((line) => coupon.productIds.some((id) => String(id) === String(line.productId)));
   }
-  if (eligible.length === 0) throw new Error(`${coupon.code} does not apply to your cart`);
+  if (eligible.length === 0) throw new Error(messages.coupon.notApplicable(coupon.code));
 
   const base = eligible.reduce((sum, line) => sum + line.lineTotal, 0);
   let discount = coupon.type === "percent" ? (base * coupon.value) / 100 : coupon.value;
@@ -237,7 +239,7 @@ const prepare = async (userId, { addressId } = {}) => {
   const address = addressId
     ? await Address.findOne({ _id: addressId, userId })
     : await Address.findOne({ userId, isDefault: true }) || (await Address.findOne({ userId }).sort({ createdAt: -1 }));
-  if (!address) fail("Add a delivery address before applying coupons", 400);
+  if (!address) fail(messages.coupon.addressRequired, BAD_REQUEST);
   return { lines, subtotal, address };
 };
 
@@ -252,7 +254,7 @@ const usedCounts = async (userId, couponIds) => {
 
 const quote = async (userId, { addressId, codes = [] } = {}) => {
   const wanted = [...new Set((codes || []).map((c) => String(c).trim().toUpperCase()).filter(Boolean))];
-  if (wanted.length > MAX_CODES) fail(`You can apply up to ${MAX_CODES} coupons`, 400);
+  if (wanted.length > MAX_CODES) fail(messages.coupon.maxCoupons(MAX_CODES), BAD_REQUEST);
 
   const { lines, subtotal, address } = await prepare(userId, { addressId });
   const coupons = await Coupon.find({ code: { $in: wanted } });
@@ -265,7 +267,7 @@ const quote = async (userId, { addressId, codes = [] } = {}) => {
   for (const raw of wanted) {
     const coupon = byCode.get(raw);
     if (!coupon) {
-      rejected.push({ code: raw, reason: "Unknown code" });
+      rejected.push({ code: raw, reason: messages.coupon.unknownCode });
       continue;
     }
     try {
@@ -305,7 +307,7 @@ const quote = async (userId, { addressId, codes = [] } = {}) => {
 
 const checkout = async (userId, body) => {
   const result = await quote(userId, body);
-  if (result.rejected.length) fail(result.rejected[0].reason, 400);
+  if (result.rejected.length) fail(result.rejected[0].reason, BAD_REQUEST);
 
   const orderRef = `SV-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 
@@ -329,7 +331,7 @@ const checkout = async (userId, body) => {
         },
         { returnDocument: "after", session },
       );
-      if (!clearedCart) fail("Your cart is empty", 400);
+      if (!clearedCart) fail(messages.coupon.cartEmpty, BAD_REQUEST);
 
       for (const line of result.items) {
         if (line.variantId) {
@@ -338,7 +340,7 @@ const checkout = async (userId, body) => {
             { $inc: { stock: -line.quantity } },
             { returnDocument: "after", session },
           );
-          if (!variant) fail(`${line.name} is out of stock`, 400);
+          if (!variant) fail(messages.coupon.outOfStock(line.name), BAD_REQUEST);
         }
 
         const product = await Product.findOneAndUpdate(
@@ -346,7 +348,7 @@ const checkout = async (userId, body) => {
           { $inc: { stock: -line.quantity } },
           { returnDocument: "after", session },
         );
-        if (!product) fail(`${line.name} is out of stock`, 400);
+        if (!product) fail(messages.coupon.outOfStock(line.name), BAD_REQUEST);
       }
 
       if (result.discounts.length) {
@@ -362,7 +364,7 @@ const checkout = async (userId, body) => {
 
       for (const discount of result.discounts) {
         const coupon = await Coupon.findById(discount.couponId).select("maxUses").session(session);
-        if (!coupon) fail(`${discount.code} is no longer available`, 400);
+        if (!coupon) fail(messages.coupon.noLongerAvailable(discount.code), BAD_REQUEST);
         const filter = { _id: discount.couponId };
         if (coupon.maxUses !== null && coupon.maxUses !== undefined)
           filter.usedCount = { $lt: coupon.maxUses };
@@ -370,7 +372,7 @@ const checkout = async (userId, body) => {
           returnDocument: "after",
           session,
         });
-        if (!updated) fail(`${discount.code} has reached its usage limit`, 400);
+        if (!updated) fail(messages.coupon.usageLimit(discount.code), BAD_REQUEST);
       }
 
       await Order.create(

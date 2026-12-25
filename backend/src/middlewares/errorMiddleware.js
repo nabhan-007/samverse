@@ -1,37 +1,44 @@
+const {
+  BAD_REQUEST,
+  CONFLICT,
+  INTERNAL_SERVER_ERROR,
+} = require("../constants/httpStatus");
+const messages = require("../constants/messages");
+
 const errorHandler = (err, req, res, next) => {
-  let status = err.status || 500;
-  let message = err.message || "Server error";
+  let status = err.status || INTERNAL_SERVER_ERROR;
+  let message = err.message || messages.common.serverError;
 
   if (err.code === "LIMIT_FILE_SIZE") {
-    status = 400;
-    message = "Image must be under 2MB";
+    status = BAD_REQUEST;
+    message = messages.common.imageTooLarge;
   }
 
   if (err.code === "LIMIT_UNEXPECTED_FILE") {
-    status = 400;
-    message = "Use the images field, at most 10 files";
+    status = BAD_REQUEST;
+    message = messages.common.tooManyFiles;
   }
 
   if (err.code === 11000) {
-    status = 409;
-    message = "That value is already taken";
+    status = CONFLICT;
+    message = messages.common.valueTaken;
   }
 
   if (err.name === "CastError") {
-    status = 400;
-    message = "Invalid id";
+    status = BAD_REQUEST;
+    message = messages.common.invalidId;
   }
 
   if (err.name === "ValidationError") {
-    status = 400;
+    status = BAD_REQUEST;
     message = Object.values(err.errors)[0].message;
   }
 
   // A driver, stack or proxy text is never sent to a browser. The detail
   // stays in the server log.
-  if (status >= 500) {
+  if (status >= INTERNAL_SERVER_ERROR) {
     console.error(err);
-    message = "Something went wrong on our side. Please try again.";
+    message = messages.common.somethingWentWrong;
   }
 
   const body = { success: false, message };

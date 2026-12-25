@@ -1,3 +1,5 @@
+const messages = require("../constants/messages");
+
 const NAME_PATTERN = /^[\p{L}\p{N} .,&+()-]+$/u;
 
 const readSpecs = (raw) => {
@@ -21,33 +23,33 @@ const validateProduct = (body = {}) => {
   const errors = {};
 
   const name = String(body.name ?? "").trim();
-  if (name.length < 2) errors.name = "Name must be at least 2 characters";
-  else if (name.length > 80) errors.name = "Name must be at most 80 characters";
+  if (name.length < 2) errors.name = messages.validation.nameMin2;
+  else if (name.length > 80) errors.name = messages.validation.nameMax80;
   else if (!NAME_PATTERN.test(name))
-    errors.name = "Use letters, numbers, spaces and . , & + ( ) - only";
+    errors.name = messages.validation.nameChars;
 
   if (body.slug && String(body.slug).trim() !== "") {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(body.slug).trim()))
-      errors.slug = "Use lowercase letters, numbers and hyphens";
+      errors.slug = messages.validation.slugInvalid;
   }
 
   if (!/^[0-9a-fA-F]{24}$/.test(String(body.category ?? "")))
-    errors.category = "Choose a category";
+    errors.category = messages.validation.categoryRequired;
 
   const mrp = Number(body.mrp);
   const price = Number(body.price);
-  if (!Number.isFinite(mrp) || mrp <= 0) errors.mrp = "Enter a valid MRP";
-  if (!Number.isFinite(price) || price <= 0) errors.price = "Enter a valid selling price";
+  if (!Number.isFinite(mrp) || mrp <= 0) errors.mrp = messages.validation.mrpInvalid;
+  if (!Number.isFinite(price) || price <= 0) errors.price = messages.validation.priceInvalid;
   else if (Number.isFinite(mrp) && price > mrp)
-    errors.price = "Selling price cannot be greater than MRP";
+    errors.price = messages.validation.priceAboveMrp;
 
   const stock = Number(body.stock);
   if (!Number.isInteger(stock) || stock < 0)
-    errors.stock = "Stock must be a whole number, 0 or more";
+    errors.stock = messages.validation.stockWhole;
 
   const specs = readSpecs(body.specs);
   if (specs === undefined) {
-    errors.specs = "Could not read specifications";
+    errors.specs = messages.validation.specsUnreadable;
   } else if (specs) {
     const checkNumber = (key, label, integer) => {
       const value = specs[key];
@@ -55,8 +57,8 @@ const validateProduct = (body = {}) => {
       const number = Number(value);
       if (!Number.isFinite(number) || number <= 0 || (integer && !Number.isInteger(number)))
         errors[`specs.${key}`] = integer
-          ? `${label} must be a whole number greater than 0`
-          : `${label} must be greater than 0`;
+          ? messages.validation.specWholeNumber(label)
+          : messages.validation.specPositive(label);
     };
     const checkList = (key, label, integer) => {
       const values = listValues(specs[key]);
@@ -67,8 +69,8 @@ const validateProduct = (body = {}) => {
       });
       if (!valid)
         errors[`specs.${key}`] = integer
-          ? `${label} must be whole numbers greater than 0`
-          : `${label} must be greater than 0`;
+          ? messages.validation.specWholeNumbers(label)
+          : messages.validation.specPositive(label);
     };
 
     checkNumber("displaySize", "Display size", false);

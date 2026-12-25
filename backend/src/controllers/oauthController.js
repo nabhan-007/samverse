@@ -4,15 +4,21 @@ const OauthCode = require("../models/oauthCodeModel");
 const User = require("../models/userModel");
 const cookies = require("../utils/authCookies");
 const { newRefreshToken, hashToken } = require("../utils/token");
+const {
+  FORBIDDEN,
+  SERVICE_UNAVAILABLE,
+  UNAUTHORIZED,
+} = require("../constants/httpStatus");
+const messages = require("../constants/messages");
 
 const STATE_COOKIE = "oauth_state";
 const CODE_TTL_MS = 2 * 60 * 1000;
 
 const start = (provider) => (req, res) => {
   if (!oauthService.isConfigured(provider)) {
-    return res.status(503).json({
+    return res.status(SERVICE_UNAVAILABLE).json({
       success: false,
-      message: `${provider} sign-in is not configured yet`,
+      message: messages.oauth.notConfigured(provider),
     });
   }
 
@@ -34,11 +40,11 @@ const callback = (provider) => async (req, res, next) => {
 
   try {
     const { code, state, error } = req.query;
-    if (error) return fail("Sign-in was cancelled");
-    if (!code) return fail("No authorisation code returned");
+    if (error) return fail(messages.oauth.cancelled);
+    if (!code) return fail(messages.oauth.noCode);
 
     if (!state || state !== cookies.readCookie(req, STATE_COOKIE))
-      return fail("Sign-in expired. Try again.");
+      return fail(messages.oauth.expired);
 
     res.clearCookie(STATE_COOKIE);
 
@@ -59,7 +65,7 @@ const callback = (provider) => async (req, res, next) => {
     );
   } catch (err) {
     console.error(`[oauth:${provider}]`, err.cause || err);
-    fail(err.message || "Sign-in failed");
+    fail(err.message || messages.oauth.failed);
   }
 };
 
@@ -68,8 +74,8 @@ const exchange = async (req, res, next) => {
     const raw = req.body?.code;
     if (!raw || typeof raw !== "string")
       return res
-        .status(401)
-        .json({ success: false, message: "Sign in expired. Try again." });
+        .status(UNAUTHORIZED)
+        .json({ success: false, message: messages.oauth.sessionExpired });
 
     // usedAt flips in the same atomic update that finds the code, so two
     // parallel exchanges cannot both win.
@@ -80,16 +86,18 @@ const exchange = async (req, res, next) => {
     );
     if (!record)
       return res
-        .status(401)
-        .json({ success: false, message: "Sign in expired. Try again." });
+        .status(UNAUTHORIZED)
+        .json({ success: false, message: messages.oauth.sessionExpired });
 
     const user = await User.findById(record.user).select("-passwordHash");
     if (!user)
-      return res.status(401).json({ success: false, message: "Sign in again" });
+      return res
+        .status(UNAUTHORIZED)
+        .json({ success: false, message: messages.auth.signInAgain });
     if (user.isBlocked)
       return res
-        .status(403)
-        .json({ success: false, message: "Account blocked. Contact support." });
+        .status(FORBIDDEN)
+        .json({ success: false, message: messages.auth.accountBlockedSupport });
 
     const { token, refreshToken } = await tokenService.issue(user);
     cookies.setRefresh(res, "user", refreshToken);
