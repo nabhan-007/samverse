@@ -8,6 +8,7 @@ import PageLoader from "../components/PageLoader";
 import { useShop } from "../context/ShopContext";
 import { rupees } from "../utils/money";
 import { toast } from "../utils/toast";
+import { pickAddressId, quoteMatches, resolveQuoteCodes } from "../utils/checkout";
 
 function Section({ step, title, summary, open, canOpen, onOpen, children }) {
   return (
@@ -73,6 +74,7 @@ export default function Checkout() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [codeNotice, setCodeNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [placing, setPlacing] = useState(false);
 
@@ -97,8 +99,7 @@ export default function Checkout() {
         const list = addr.addresses || addr || [];
         setItems(cart.items);
         setAddresses(list);
-        const def = list.find((a) => a.isDefault);
-        setAddressId(def?._id || list[0]?._id || "");
+        setAddressId(pickAddressId(list, params.get("address")));
         if (list.length === 0) setEditing("new");
       } catch (err) {
         if (alive())
@@ -107,7 +108,7 @@ export default function Checkout() {
         if (alive()) setLoading(false);
       }
     },
-    [navigate],
+    [navigate, params],
   );
 
   useEffect(() => {
@@ -141,45 +142,49 @@ export default function Checkout() {
     };
   }, [user, addressId, codes]);
 
-  const applyCodes = async (next, forAddressId = addressId) => {
+  const clearQuote = useCallback(() => {
+    quoteSeq.current += 1;
+    setQuote(null);
+    setBusy(false);
+    setCodeNotice("");
+  }, []);
+
+  // One path for every quote: manual codes, URL codes and address changes all
+  // drop refused codes, report why beside the coupon field, and ignore stale replies.
+  const applyQuote = useCallback(async (next, forAddressId) => {
     setBusy(true);
     setNotice("");
+    setCodeNotice("");
     const seq = ++quoteSeq.current;
     try {
       const result = await quoteCoupons(next, forAddressId);
-      // Refused codes are dropped and reported once; they never linger as red
-      // rows under the summary.
-      const rejected = result.rejected || [];
-      const kept = next.filter((c) => !rejected.some((r) => r.code === c));
-      if (rejected.length) toast(`${rejected[0].code}: ${rejected[0].reason}`);
-      if (seq === quoteSeq.current) {
-        setCodes(kept);
-        setQuote(result);
+      if (seq !== quoteSeq.current) return null;
+      const { kept, rejected, reason } = resolveQuoteCodes(next, result);
+      setCodes(kept);
+      setQuote({ ...result, codes: kept, addressId: forAddressId });
+      if (rejected.length) {
+        setCodeNotice(reason);
+        toast(`${rejected[0].code}: ${rejected[0].reason}`);
       }
       return kept;
     } catch (err) {
-      if (seq === quoteSeq.current)
-        setNotice(err.response?.data?.message || "Could not apply that code");
+      if (seq === quoteSeq.current) {
+        setQuote(null);
+        setCodeNotice(err.response?.data?.message || "Could not apply that code");
+      }
       return null;
     } finally {
-      setBusy(false);
+      if (seq === quoteSeq.current) setBusy(false);
     }
-  };
-
-  const requoteFor = async (nextAddressId) => {
-    if (!codes.length) return setQuote(null);
-    const seq = ++quoteSeq.current;
-    try {
-      const result = await quoteCoupons(codes, nextAddressId);
-      if (seq === quoteSeq.current) setQuote(result);
-    } catch {
-      if (seq === quoteSeq.current) setQuote(null);
-    }
-  };
+  }, []);
 
   const selectAddress = (id) => {
     setAddressId(id);
-    void requoteFor(id);
+    if (!codes.length) {
+      clearQuote();
+      return;
+    }
+    void applyQuote(codes, id);
   };
 
   const onAddressSaved = async (saved) => {
@@ -191,20 +196,15 @@ export default function Checkout() {
       /* the saved address below still advances the flow */
     }
     setAddressId(saved._id);
-    if (codes.length) {
-      try {
-        setQuote(await quoteCoupons(codes, saved._id));
-      } catch {
-        setQuote(null);
-      }
-    }
+    if (codes.length) await applyQuote(codes, saved._id);
+    else clearQuote();
     setOpen("payment");
   };
 
   const applyCoupon = async (e) => {
     e.preventDefault();
     if (!code.trim()) return;
-    if (await applyCodes([...codes, code.trim().toUpperCase()])) setCode("");
+    if (await applyQuote([...codes, code.trim().toUpperCase()], addressId)) setCode("");
   };
 
   const toggleCoupon = async (value) => {
@@ -213,40 +213,33 @@ export default function Checkout() {
       : [...codes, value];
     if (next.length === 0) {
       setCodes([]);
-      setQuote(null);
+      clearQuote();
       return;
     }
-    await applyCodes(next);
+    await applyQuote(next, addressId);
   };
 
   const removeCoupon = async (value) => {
     const next = codes.filter((c) => c !== value);
     setCodes(next);
-    if (next.length === 0) return setQuote(null);
-    try {
-      setQuote(await quoteCoupons(next, addressId));
-    } catch {
-      setQuote(null);
+    if (next.length === 0) {
+      clearQuote();
+      return;
     }
+    await applyQuote(next, addressId);
   };
 
-  // Quote the coupons that came from the cart once the default address is
-  // known. A ref keeps this from re-running on every later address change.
+  // Quote the coupons that came from the cart once the chosen address is known.
+  // A ref keeps this from re-running on every later address change.
   const quotedInitial = useRef(false);
   useEffect(() => {
     if (!user || !addressId || quotedInitial.current) return;
     if (initialCodes.current.length === 0) return;
     quotedInitial.current = true;
-    let alive = true;
-    quoteCoupons(initialCodes.current, addressId)
-      .then((result) => {
-        if (alive) setQuote(result);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [user, addressId]);
+    queueMicrotask(() => {
+      void applyQuote(initialCodes.current, addressId);
+    });
+  }, [user, addressId, applyQuote]);
 
   const placeOrder = async () => {
     setPlacing(true);
@@ -266,11 +259,12 @@ export default function Checkout() {
   if (!user) return <Navigate to="/signin?next=/checkout" replace />;
 
   const selected = addresses.find((a) => a._id === addressId);
-  const subtotal = quote
-    ? quote.subtotal
+  const activeQuote = quoteMatches(quote, codes, addressId) ? quote : null;
+  const subtotal = activeQuote
+    ? activeQuote.subtotal
     : items.filter((i) => i.available).reduce((s, i) => s + i.lineTotal, 0);
-  const discount = quote?.totalDiscount || 0;
-  const total = quote ? quote.total : subtotal;
+  const discount = activeQuote?.totalDiscount || 0;
+  const total = activeQuote ? activeQuote.total : subtotal;
   const blocked = items.some((item) => item.available === false);
   const itemCount = items.reduce((s, i) => s + i.quantity, 0);
 
@@ -496,6 +490,12 @@ export default function Checkout() {
               </label>
             </form>
 
+            {codeNotice && (
+              <p role="status" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+                {codeNotice}
+              </p>
+            )}
+
             {applicable.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span className="text-xs font-medium text-slate-500">
@@ -531,22 +531,30 @@ export default function Checkout() {
               </div>
             )}
 
-            {quote && (
+            {codes.length > 0 && (
               <div className="mt-3 space-y-1">
-                {quote.discounts.map((d) => (
-                  <div
-                    key={d.code}
-                    className="flex items-center justify-between text-xs text-emerald-700"
-                  >
-                    <span>
-                      {d.code}{" "}
-                      <button onClick={() => removeCoupon(d.code)} className="text-slate-400">
-                        ✕
-                      </button>
-                    </span>
-                    <span>−{rupees(d.discount)}</span>
-                  </div>
-                ))}
+                {codes.map((value) => {
+                  const row = activeQuote?.discounts.find((d) => d.code === value);
+                  return (
+                    <div
+                      key={value}
+                      className="flex items-center justify-between text-xs text-emerald-700"
+                    >
+                      <span>
+                        {value}{" "}
+                        <button
+                          type="button"
+                          onClick={() => removeCoupon(value)}
+                          aria-label={`Remove coupon ${value}`}
+                          className="text-slate-400"
+                        >
+                          ✕
+                        </button>
+                      </span>
+                      {row && <span>−{rupees(row.discount)}</span>}
+                    </div>
+                  );
+                })}
               </div>
             )}
 
@@ -584,7 +592,13 @@ export default function Checkout() {
 
             <button
               onClick={placeOrder}
-              disabled={placing || busy || blocked || !addressId}
+              disabled={
+                placing ||
+                busy ||
+                blocked ||
+                !addressId ||
+                (codes.length > 0 && !activeQuote)
+              }
               className="mt-5 h-12 w-full rounded-lg bg-brand text-sm font-semibold text-white disabled:bg-slate-300"
             >
               {placing ? "Placing your order..." : "Place order"}

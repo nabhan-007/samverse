@@ -211,9 +211,15 @@ export default function Home() {
               <DealCountdown endMs={dealEndMs} onEnd={() => setDealActive(false)} />
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link to={`/products/${deal._id}`} className="inline-flex h-11 items-center rounded-lg bg-white px-7 text-sm font-semibold text-brand hover:bg-slate-100">Shop deal</Link>
-                <button type="button" onClick={addDealToCart} disabled={dealBusy || deal.stock === 0} className="inline-flex h-11 items-center rounded-lg border border-white/60 px-7 text-sm font-semibold text-white transition hover:bg-white/10 disabled:opacity-50">
-                  {deal.stock === 0 ? "Out of stock" : dealBusy ? "Adding..." : "Add to cart"}
-                </button>
+                {deal.variantCount > 1 ? (
+                  <Link to={`/products/${deal._id}`} className="inline-flex h-11 items-center rounded-lg border border-white/60 px-7 text-sm font-semibold text-white transition hover:bg-white/10">
+                    Choose options
+                  </Link>
+                ) : (
+                  <button type="button" onClick={addDealToCart} disabled={dealBusy || deal.stock === 0} className="inline-flex h-11 items-center rounded-lg border border-white/60 px-7 text-sm font-semibold text-white transition hover:bg-white/10 disabled:opacity-50">
+                    {deal.stock === 0 ? "Out of stock" : dealBusy ? "Adding..." : "Add to cart"}
+                  </button>
+                )}
               </div>
             </div>
             <div className="hidden justify-center md:flex">

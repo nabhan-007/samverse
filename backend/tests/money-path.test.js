@@ -279,6 +279,62 @@ test("guest cart is stored on the server, isolated by session, and removable", a
   assert.equal(response.json.data.count, 0);
 });
 
+test("wishlist reports active variant count so multi-option items ask for a choice", async () => {
+  const { user, token, product, secondProduct } = await makeScenario();
+  const plain = await makeProduct();
+  const n = nextSequence();
+  await Variant.create([
+    {
+      product: product._id,
+      sku: `wishlist-${suffix}-${n}-a`,
+      attributes: { storage: "256GB" },
+      mrp: 1000,
+      price: 1000,
+      stock: 2,
+      status: "active",
+    },
+    {
+      product: product._id,
+      sku: `wishlist-${suffix}-${n}-b`,
+      attributes: { storage: "512GB" },
+      mrp: 1200,
+      price: 1200,
+      stock: 2,
+      status: "active",
+    },
+    {
+      product: product._id,
+      sku: `wishlist-${suffix}-${n}-c`,
+      attributes: { storage: "128GB" },
+      mrp: 900,
+      price: 900,
+      stock: 2,
+      status: "unlisted",
+    },
+    {
+      product: secondProduct._id,
+      sku: `wishlist-${suffix}-${n}-d`,
+      attributes: { storage: "256GB" },
+      mrp: 1000,
+      price: 1000,
+      stock: 2,
+      status: "active",
+    },
+  ]);
+  await User.findByIdAndUpdate(user._id, {
+    $set: { wishlist: [product._id, secondProduct._id, plain._id] },
+  });
+
+  const response = await request("/user/wishlist", { token });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  const byId = new Map(response.json.data.items.map((item) => [String(item.productId), item]));
+  assert.equal(byId.get(String(product._id)).variantCount, 2);
+  assert.equal(byId.get(String(secondProduct._id)).variantCount, 1);
+  assert.equal(byId.get(String(plain._id)).variantCount, 0);
+  assert.equal(byId.get(String(product._id)).name, product.name);
+  assert.equal(byId.get(String(product._id)).price, product.price);
+});
+
 test("login merge moves the guest cart into the user cart and deletes the guest cart", async () => {
   const { user, token, product, secondProduct } = await makeScenario();
   await User.findByIdAndUpdate(user._id, { $set: { wishlist: [product._id, secondProduct._id] } });

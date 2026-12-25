@@ -101,7 +101,11 @@ export default function Cart() {
     if (!item) return;
     try {
       if (user) {
-        const data = await setQuantity(id, item.quantity + delta, variantId);
+        const next = item.quantity + delta;
+        const data =
+          next <= 0
+            ? await removeFromCart(id, variantId)
+            : await setQuantity(id, next, variantId);
         setItems(data.items);
       } else {
         const next = item.quantity + delta;
@@ -208,6 +212,10 @@ export default function Cart() {
   const discount = quote?.totalDiscount || 0;
   const total = quote ? quote.total : subtotal;
   const blocked = shown.some((item) => item.available === false);
+  const checkoutParams = new URLSearchParams();
+  if (codes.length) checkoutParams.set("codes", codes.join(","));
+  if (addressId) checkoutParams.set("address", addressId);
+  const checkoutQuery = checkoutParams.toString();
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 py-8 md:px-8 xl:px-10">
@@ -307,7 +315,7 @@ export default function Cart() {
                   Some items are unavailable
                 </button>
               ) : (
-                <Link to={`/checkout${codes.length ? `?codes=${encodeURIComponent(codes.join(","))}` : ""}`} className="mt-5 flex h-11 w-full items-center justify-center rounded-lg bg-brand text-sm font-semibold text-white hover:bg-brand-dark">
+                <Link to={`/checkout${checkoutQuery ? `?${checkoutQuery}` : ""}`} className="mt-5 flex h-11 w-full items-center justify-center rounded-lg bg-brand text-sm font-semibold text-white hover:bg-brand-dark">
                   Proceed to checkout
                 </Link>
               )

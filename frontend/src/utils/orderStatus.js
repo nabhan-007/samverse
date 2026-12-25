@@ -15,3 +15,17 @@ export const displayStatus = (order) =>
   order?.status === "returned"
     ? { ...ORDER_STATUS.returned, label: "Delivered · Returned" }
     : statusMeta(order?.status);
+
+// The order list agrees with the detail page and API: only placed or packed
+// orders can be cancelled; delivered orders lead to returns.
+export const orderNextAction = (order) => {
+  if (order.status === "delivered") {
+    return order.items.some((item) => item.status === "active")
+      ? { label: "Return item", to: `/orders/${order.orderRef}` }
+      : { label: "View return", to: `/orders/${order.orderRef}` };
+  }
+  if (["placed", "packed"].includes(order.status)) {
+    return { label: "Cancel order", to: `/orders/${order.orderRef}` };
+  }
+  return null;
+};

@@ -144,14 +144,23 @@ export default function Wishlist() {
                   </div>
                   <p className={`mt-1 text-xs font-medium ${stock.tone}`}>{stock.text}</p>
                   <div className="mt-auto flex gap-2 pt-4">
-                    <button
-                      type="button"
-                      onClick={() => moveToCart(item)}
-                      disabled={busy || item.stock <= 0}
-                      className="h-9 flex-1 rounded-lg bg-brand px-3 text-xs font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {busy ? "Moving..." : item.stock <= 0 ? "Out of stock" : "Move to cart"}
-                    </button>
+                    {item.variantCount > 1 ? (
+                      <Link
+                        to={`/products/${item.productId}`}
+                        className="flex h-9 flex-1 items-center justify-center rounded-lg bg-brand px-3 text-xs font-semibold text-white transition hover:bg-brand-dark"
+                      >
+                        Choose options
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => moveToCart(item)}
+                        disabled={busy || item.stock <= 0}
+                        className="h-9 flex-1 rounded-lg bg-brand px-3 text-xs font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {busy ? "Moving..." : item.stock <= 0 ? "Out of stock" : "Move to cart"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => drop(item)}

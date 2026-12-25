@@ -4,7 +4,7 @@ import useAuth from "../api/auth";
 import { assetUrl } from "../api/axios";
 import { listOrders } from "../api/cart";
 import { rupees } from "../utils/money";
-import { displayStatus } from "../utils/orderStatus";
+import { displayStatus, orderNextAction } from "../utils/orderStatus";
 import { downloadInvoice } from "../utils/invoice";
 import { formatDate } from "../utils/date";
 import PageLoader from "../components/PageLoader";
@@ -18,18 +18,6 @@ const FILTERS = [
   { value: "cancelled", label: "Cancelled" },
   { value: "returned", label: "Returned" },
 ];
-
-const nextAction = (order) => {
-  if (order.status === "delivered") {
-    return order.items.some((item) => item.status === "active")
-      ? { label: "Return item", to: `/orders/${order.orderRef}` }
-      : { label: "View return", to: `/orders/${order.orderRef}` };
-  }
-  if (["placed", "packed", "shipped"].includes(order.status)) {
-    return { label: "Cancel order", to: `/orders/${order.orderRef}` };
-  }
-  return null;
-};
 
 function Thumbnails({ items }) {
   const thumbs = items.slice(0, 3);
@@ -221,8 +209,7 @@ export default function Orders() {
               <ul className="mt-4 space-y-3">
                 {orders.map((order) => {
                   const state = displayStatus(order);
-                  const action = nextAction(order);
-                  const canInvoice = order.status === "cancelled" || order.status === "returned";
+                  const action = orderNextAction(order);
                   return (
                     <li key={order.orderRef} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand/30 md:p-5">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -260,16 +247,14 @@ export default function Orders() {
                               </Link>
                             )}
                             <div className="flex items-center gap-3">
-                              {canInvoice && (
-                                <button
-                                  type="button"
-                                  onClick={() => invoice(order.orderRef)}
-                                  disabled={invoiceBusy === order.orderRef}
-                                  className="text-xs font-semibold text-brand hover:underline disabled:text-slate-400"
-                                >
-                                  {invoiceBusy === order.orderRef ? "Preparing…" : "Invoice"}
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                onClick={() => invoice(order.orderRef)}
+                                disabled={invoiceBusy === order.orderRef}
+                                className="text-xs font-semibold text-brand hover:underline disabled:text-slate-400"
+                              >
+                                {invoiceBusy === order.orderRef ? "Preparing…" : "Invoice"}
+                              </button>
                               <Link
                                 to={`/orders/${order.orderRef}`}
                                 className="text-xs font-semibold text-slate-500 hover:text-brand"

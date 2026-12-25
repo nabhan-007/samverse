@@ -272,17 +272,24 @@ const getWishlist = async (userId) => {
     select: "name slug images price mrp stock status",
   });
   if (!user) fail(messages.common.userNotFound, NOT_FOUND);
-  const items = user.wishlist
-    .filter((p) => p && p.status === "active")
-    .map((p) => ({
-      productId: p._id,
-      name: p.name,
-      slug: p.slug,
-      image: p.images?.[0]?.url || null,
-      price: p.price,
-      mrp: p.mrp,
-      stock: p.stock,
-    }));
+  const active = user.wishlist.filter((p) => p && p.status === "active");
+  const counts = active.length
+    ? await Variant.aggregate([
+        { $match: { product: { $in: active.map((p) => p._id) }, status: "active" } },
+        { $group: { _id: "$product", count: { $sum: 1 } } },
+      ])
+    : [];
+  const countByProduct = new Map(counts.map((row) => [String(row._id), row.count]));
+  const items = active.map((p) => ({
+    productId: p._id,
+    name: p.name,
+    slug: p.slug,
+    image: p.images?.[0]?.url || null,
+    price: p.price,
+    mrp: p.mrp,
+    stock: p.stock,
+    variantCount: countByProduct.get(String(p._id)) || 0,
+  }));
   return { items, count: items.length };
 };
 

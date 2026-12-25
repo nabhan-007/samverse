@@ -1,0 +1,72 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const api = vi.hoisted(() => ({ get: vi.fn() }));
+const addToCart = vi.hoisted(() => vi.fn());
+
+vi.mock("../api/axios", () => ({ default: api, assetUrl: (path) => path }));
+vi.mock("../context/ShopContext", () => ({ useShop: () => ({ addToCart }) }));
+
+import Home from "./Home";
+
+const deal = (overrides = {}) => ({
+  _id: "d1",
+  name: "Galaxy Deal",
+  description: "Today's offer",
+  price: 100,
+  mrp: 200,
+  stock: 5,
+  images: [],
+  variantCount: 1,
+  dealEndsAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+  ...overrides,
+});
+
+const homeData = (dealData) => ({
+  hero: null,
+  featured: [],
+  bestsellers: [],
+  deal: dealData,
+  categories: [],
+});
+
+const renderHome = () =>
+  render(
+    <MemoryRouter>
+      <Home />
+    </MemoryRouter>,
+  );
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.clearAllMocks();
+  addToCart.mockResolvedValue(undefined);
+});
+
+describe("Home deal", () => {
+  it("asks for an option choice on a multi-option deal instead of adding the default", async () => {
+    api.get.mockResolvedValue({ data: homeData(deal({ variantCount: 2 })) });
+    renderHome();
+
+    expect(await screen.findByText("Galaxy Deal")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Choose options" })).toHaveAttribute(
+      "href",
+      "/products/d1",
+    );
+    expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
+    expect(addToCart).not.toHaveBeenCalled();
+  });
+
+  it("keeps one-click add for a single-option deal", async () => {
+    api.get.mockResolvedValue({ data: homeData(deal()) });
+    renderHome();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Add to cart" }));
+
+    await waitFor(() =>
+      expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({ _id: "d1" }), 1),
+    );
+    expect(screen.queryByRole("link", { name: "Choose options" })).toBeNull();
+  });
+});
