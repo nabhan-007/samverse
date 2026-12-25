@@ -19,4 +19,7 @@ const couponUseSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// One use row per coupon per user per order; a retried checkout cannot double-count.
+couponUseSchema.index({ coupon: 1, user: 1, orderRef: 1 }, { unique: true });
+
 module.exports = mongoose.model("CouponUse", couponUseSchema);

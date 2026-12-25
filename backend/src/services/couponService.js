@@ -363,7 +363,9 @@ const checkout = async (userId, body) => {
       }
 
       for (const discount of result.discounts) {
-        const coupon = await Coupon.findById(discount.couponId).select("maxUses").session(session);
+        const coupon = await Coupon.findById(discount.couponId)
+          .select("maxUses maxUsesPerUser")
+          .session(session);
         if (!coupon) fail(messages.coupon.noLongerAvailable(discount.code), BAD_REQUEST);
         const filter = { _id: discount.couponId };
         if (coupon.maxUses !== null && coupon.maxUses !== undefined)
@@ -373,6 +375,19 @@ const checkout = async (userId, body) => {
           session,
         });
         if (!updated) fail(messages.coupon.usageLimit(discount.code), BAD_REQUEST);
+
+        // The quote read uses outside the transaction; recount here so two
+        // concurrent checkouts cannot both pass the per-user cap. The usedCount
+        // write above conflicts on the Coupon row, so the loser retries with a
+        // fresh snapshot and sees the committed row.
+        if (coupon.maxUsesPerUser !== null && coupon.maxUsesPerUser !== undefined) {
+          const used = await CouponUse.countDocuments({
+            coupon: discount.couponId,
+            user: userId,
+          }).session(session);
+          if (used > coupon.maxUsesPerUser)
+            fail(messages.coupon.alreadyUsed(discount.code), BAD_REQUEST);
+        }
       }
 
       await Order.create(

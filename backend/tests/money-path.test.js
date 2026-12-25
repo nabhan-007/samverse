@@ -542,6 +542,80 @@ test("two simultaneous checkouts place one order and take stock once", async () 
   assert.equal(cart.items.length, 0);
 });
 
+test("a coupon-use row is unique per coupon, user, and order", async () => {
+  const { user } = await makeScenario();
+  const coupon = await makeCoupon();
+  const row = {
+    coupon: coupon._id,
+    user: user._id,
+    orderRef: `SV-UNIQUE-${suffix}-${nextSequence()}`,
+  };
+  await CouponUse.create(row);
+  await assert.rejects(CouponUse.create(row), (err) => err.code === 11000);
+});
+
+test("two simultaneous checkouts cannot both pass a per-user coupon cap", async () => {
+  const { user, token, product, secondProduct, address } = await makeScenario({ price: 1000, stock: 5 });
+  await addToUserCart(token, product._id, 1);
+  const coupon = await makeCoupon({ value: 100, maxUsesPerUser: 1 });
+
+  const defer = () => {
+    let resolve;
+    const promise = new Promise((r) => {
+      resolve = r;
+    });
+    return { promise, resolve };
+  };
+  const originalStartSession = mongoose.startSession;
+  const firstHit = defer();
+  const firstGo = defer();
+  const secondHit = defer();
+  const secondGo = defer();
+  let calls = 0;
+  mongoose.startSession = function (...args) {
+    calls += 1;
+    const run = () => originalStartSession.apply(mongoose, args);
+    if (calls === 1) {
+      firstHit.resolve();
+      return firstGo.promise.then(run);
+    }
+    if (calls === 2) {
+      secondHit.resolve();
+      return secondGo.promise.then(run);
+    }
+    return run();
+  };
+
+  try {
+    // First checkout quotes only product; pause before its transaction starts.
+    const first = checkout(token, [coupon.code], address._id);
+    await firstHit.promise;
+    // A second line arrives; the second checkout quotes both lines.
+    await addToUserCart(token, secondProduct._id, 1);
+    const second = checkout(token, [coupon.code], address._id);
+    await secondHit.promise;
+
+    firstGo.resolve();
+    const firstResponse = await first;
+    assert.equal(firstResponse.status, 200, JSON.stringify(firstResponse.json));
+
+    secondGo.resolve();
+    const secondResponse = await second;
+    assert.equal(secondResponse.status, 400, JSON.stringify(secondResponse.json));
+    assert.equal(secondResponse.json.message, `You have already used ${coupon.code}`);
+
+    assert.equal(await Order.countDocuments({ user: user._id }), 1);
+    assert.equal(await CouponUse.countDocuments({ coupon: coupon._id, user: user._id }), 1);
+    assert.equal((await Coupon.findById(coupon._id).select("usedCount")).usedCount, 1);
+    const cart = await Cart.findOne({ user: user._id }).select("items");
+    assert.deepEqual(cart.items.map((item) => String(item.product)), [String(secondProduct._id)]);
+    assert.equal((await Product.findById(product._id).select("stock")).stock, 4);
+    assert.equal((await Product.findById(secondProduct._id).select("stock")).stock, 5);
+  } finally {
+    mongoose.startSession = originalStartSession;
+  }
+});
+
 test("a simulated coupon-write failure leaves stock, coupon counts, and cart unchanged", async () => {
   const { user, token, product, secondProduct, address } = await makeScenario({ price: 1000, stock: 5 });
   await addToUserCart(token, product._id, 1);
