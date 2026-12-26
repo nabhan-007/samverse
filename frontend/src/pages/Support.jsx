@@ -88,9 +88,18 @@ export default function Support() {
           <section id="returns" className={`${card} scroll-mt-24`}>
             <h2 className={heading}>Returns and warranty</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Returns are not part of this demo yet. For warranty service on a Galaxy
-              device, contact Samsung support or visit an authorised Samsung service
-              centre with your purchase details.
+              After delivery, open the order in Orders and choose Return item, then add a
+              reason of at least 10 characters. An admin approves or declines the request.
+              If approved, the item is marked returned and its stock is restocked.
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              Cash on delivery orders are paid in cash or UPI when the order arrives. For
+              refund questions, contact support. Support arranges the refund after the
+              return is inspected.
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              For warranty service on a Galaxy device, contact Samsung support or visit an
+              authorised Samsung service centre with your purchase details.
             </p>
           </section>
         </div>

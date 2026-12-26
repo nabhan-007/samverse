@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api from "../api/axios";
+import { getHome } from "../api/home";
 
 const support = [
   { label: "Help Center", to: "/support#faq" },
@@ -16,8 +16,7 @@ export default function Footer() {
 
   useEffect(() => {
     let alive = true;
-    api
-      .get("/products/home")
+    getHome()
       .then(({ data }) => {
         if (alive) {
           setCategories(
@@ -80,8 +79,8 @@ export default function Footer() {
             <a href="/privacy.html" className="hover:text-white">
               Privacy Policy
             </a>
-            <Link to="/support" className="hover:text-white">
-              Terms of Sale
+            <Link to="/support#shipping" className="hover:text-white">
+              Shipping &amp; Returns
             </Link>
           </div>
         </div>

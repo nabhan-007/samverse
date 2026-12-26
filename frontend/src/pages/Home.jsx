@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api, { assetUrl } from "../api/axios";
+import { assetUrl } from "../api/axios";
+import { getHome } from "../api/home";
 import ProductCard from "../components/ProductCard";
 import PageLoader from "../components/PageLoader";
 import { useShop } from "../context/ShopContext";
@@ -82,7 +83,7 @@ export default function Home() {
     let alive = true;
     (async () => {
       try {
-        const { data: result } = await api.get("/products/home");
+        const { data: result } = await getHome();
         if (alive) {
           setData(result);
           if (result.deal) {

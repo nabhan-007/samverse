@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import useAuth, { clearAuth } from "../api/auth";
 import api from "../api/axios";
+import { getHome } from "../api/home";
 import { useShop } from "../context/ShopContext";
 import Avatar from "./Avatar";
 import Logo from "./Logo";
@@ -214,8 +215,7 @@ export default function Header() {
 
   useEffect(() => {
     let alive = true;
-    api
-      .get("/products/home")
+    getHome()
       .then(({ data }) => {
         if (alive) setCategories((data.data?.categories || data.categories || []).filter((c) => c.slug !== "uncategorized"));
       })

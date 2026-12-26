@@ -8,6 +8,7 @@ const addToCart = vi.hoisted(() => vi.fn());
 vi.mock("../api/axios", () => ({ default: api, assetUrl: (path) => path }));
 vi.mock("../context/ShopContext", () => ({ useShop: () => ({ addToCart }) }));
 
+import { resetHomeCache } from "../api/home";
 import Home from "./Home";
 
 const deal = (overrides = {}) => ({
@@ -40,6 +41,7 @@ const renderHome = () =>
 
 beforeEach(() => {
   localStorage.clear();
+  resetHomeCache();
   vi.clearAllMocks();
   addToCart.mockResolvedValue(undefined);
 });

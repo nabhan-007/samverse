@@ -8,6 +8,70 @@ const messages = require("../constants/messages");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Mirrors utils/pricing.effectivePrice in aggregation expressions so list
+// filters and sorts see the same live price as productView.
+const effectivePriceExpr = (now) => ({
+  $let: {
+    vars: {
+      base: { $ifNull: ["$price", 0] },
+      discount: { $ifNull: ["$discount", {}] },
+    },
+    in: {
+      $let: {
+        vars: {
+          live: {
+            $and: [
+              { $in: [{ $ifNull: ["$$discount.type", ""] }, ["percent", "flat"]] },
+              { $gt: [{ $ifNull: ["$$discount.value", 0] }, 0] },
+              {
+                $or: [
+                  { $eq: [{ $ifNull: ["$$discount.startsAt", null] }, null] },
+                  { $lte: ["$$discount.startsAt", now] },
+                ],
+              },
+              {
+                $or: [
+                  { $eq: [{ $ifNull: ["$$discount.endsAt", null] }, null] },
+                  { $gt: ["$$discount.endsAt", now] },
+                ],
+              },
+            ],
+          },
+          raw: {
+            $cond: [
+              { $eq: ["$$discount.type", "percent"] },
+              { $divide: [{ $multiply: ["$$base", "$$discount.value"] }, 100] },
+              { $ifNull: ["$$discount.value", 0] },
+            ],
+          },
+        },
+        in: {
+          $cond: [
+            { $and: [{ $gt: ["$$base", 0] }, "$$live"] },
+            {
+              $max: [
+                {
+                  $subtract: [
+                    "$$base",
+                    {
+                      $min: [
+                        { $floor: { $add: ["$$raw", 0.5] } },
+                        { $subtract: ["$$base", 1] },
+                      ],
+                    },
+                  ],
+                },
+                1,
+              ],
+            },
+            "$$base",
+          ],
+        },
+      },
+    },
+  },
+});
+
 const fail = (message, status) => {
   const error = new Error(message);
   error.status = status;
@@ -181,13 +245,28 @@ const listProducts = async (query = {}) => {
     maxPrice,
   } = query;
 
+  const now = new Date();
   const base = {
     status: "active",
     mergedInto: null,
     category: { $in: await activeCategoryIds() },
   };
   const term = String(search ?? "").trim();
-  if (term) base.name = new RegExp(escapeRx(term), "i");
+  if (term) {
+    const rx = new RegExp(escapeRx(term), "i");
+    const matchedCategories = await Category.find({
+      status: "active",
+      $or: [{ name: rx }, { slug: term.toLowerCase() }],
+    }).select("_id");
+    base.$and = [
+      {
+        $or: [
+          { name: rx },
+          { category: { $in: matchedCategories.map((row) => row._id) } },
+        ],
+      },
+    ];
+  }
   if (category) {
     const categoryDoc = await Category.findOne({
       status: "active",
@@ -200,15 +279,16 @@ const listProducts = async (query = {}) => {
 
   const min = Number(minPrice);
   const max = Number(maxPrice);
-  if (Number.isFinite(min) && min > 0) base.price = { $gte: min };
-  if (Number.isFinite(max) && max > 0)
-    base.price = { ...(base.price || {}), $lte: max };
+  const bounds = {};
+  if (Number.isFinite(min) && min > 0) bounds.$gte = min;
+  if (Number.isFinite(max) && max > 0) bounds.$lte = max;
+  const priceBounds = Object.keys(bounds).length > 0;
+  const priceSort = sort === "price_asc" || sort === "price_desc";
+  const needsPipeline = sort === "featured" || priceSort || priceBounds;
 
   const filter = { ...base, ...facetFilter(query) };
   const sortMap = {
     latest: { createdAt: -1 },
-    price_asc: { price: 1 },
-    price_desc: { price: -1 },
     name_asc: { name: 1 },
     name_desc: { name: -1 },
   };
@@ -217,39 +297,51 @@ const listProducts = async (query = {}) => {
 
   let products;
   let total;
-  if (sort === "featured") {
-    const [facet] = await Product.aggregate([
+  if (needsPipeline) {
+    const pipeline = [
       { $match: filter },
-      {
-        $addFields: {
-          _featuredRank: {
-            $switch: {
-              branches: [
-                { case: { $eq: ["$homePlacement", "deal"] }, then: 0 },
-                { case: { $eq: ["$homePlacement", "featured"] }, then: 1 },
-                { case: { $eq: ["$homePlacement", "hero"] }, then: 2 },
-                { case: { $eq: ["$homePlacement", "bestseller"] }, then: 3 },
-              ],
-              default: 4,
+      { $addFields: { effPrice: effectivePriceExpr(now) } },
+    ];
+    if (priceBounds) pipeline.push({ $match: { effPrice: bounds } });
+    if (sort === "featured") {
+      pipeline.push(
+        {
+          $addFields: {
+            _featuredRank: {
+              $switch: {
+                branches: [
+                  { case: { $eq: ["$homePlacement", "deal"] }, then: 0 },
+                  { case: { $eq: ["$homePlacement", "featured"] }, then: 1 },
+                  { case: { $eq: ["$homePlacement", "hero"] }, then: 2 },
+                  { case: { $eq: ["$homePlacement", "bestseller"] }, then: 3 },
+                ],
+                default: 4,
+              },
             },
           },
         },
+        { $sort: { _featuredRank: 1, "rating.average": -1, createdAt: -1, _id: -1 } },
+      );
+    } else {
+      const sortSpec = priceSort
+        ? { effPrice: sort === "price_asc" ? 1 : -1 }
+        : sortMap[sort] || sortMap.latest;
+      pipeline.push({ $sort: sortSpec });
+    }
+    pipeline.push({
+      $facet: {
+        data: [
+          { $skip: (pageNum - 1) * limitNum },
+          { $limit: limitNum },
+          { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
+          { $unwind: { path: "$category", preserveNullAndEmptyArrays: true } },
+        ],
+        total: [{ $count: "count" }],
       },
-      { $sort: { _featuredRank: 1, "rating.average": -1, createdAt: -1, _id: -1 } },
-      {
-        $facet: {
-          data: [
-            { $skip: (pageNum - 1) * limitNum },
-            { $limit: limitNum },
-            { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
-            { $unwind: { path: "$category", preserveNullAndEmptyArrays: true } },
-          ],
-          total: [{ $count: "count" }],
-        },
-      },
-    ]);
-    products = facet.data;
-    total = facet.total[0]?.count || 0;
+    });
+    const [facet] = await Product.aggregate(pipeline);
+    products = facet?.data || [];
+    total = facet?.total?.[0]?.count || 0;
   } else {
     [products, total] = await Promise.all([
       Product.find(filter)
@@ -260,7 +352,22 @@ const listProducts = async (query = {}) => {
       Product.countDocuments(filter),
     ]);
   }
-  const facets = await buildFacets(base, query);
+  const facetBase = priceBounds
+    ? {
+        ...base,
+        $expr: {
+          $and: [
+            ...(bounds.$gte !== undefined
+              ? [{ $gte: [effectivePriceExpr(now), bounds.$gte] }]
+              : []),
+            ...(bounds.$lte !== undefined
+              ? [{ $lte: [effectivePriceExpr(now), bounds.$lte] }]
+              : []),
+          ],
+        },
+      }
+    : base;
+  const facets = await buildFacets(facetBase, query);
   await variantService.attach(products);
 
   return {

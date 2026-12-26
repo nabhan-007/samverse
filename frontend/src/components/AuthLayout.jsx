@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import api, { assetUrl } from "../api/axios";
+import { assetUrl } from "../api/axios";
+import { getHome } from "../api/home";
 
 const TRUST_POINTS = [
   "Cash on delivery on every product",
@@ -12,8 +13,7 @@ export default function AuthLayout({ title, subtitle, headline, wide, children }
 
   useEffect(() => {
     let alive = true;
-    api
-      .get("/products/home")
+    getHome()
       .then(({ data }) => {
         if (alive) setHero(data.hero || null);
       })
