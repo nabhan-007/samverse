@@ -96,6 +96,27 @@ describe("Profile", () => {
     expect(screen.queryByText("Addresses down")).toBeNull();
   });
 
+  it("signs out when retrying the address list fails unauthorized", async () => {
+    let retry = false;
+    api.get.mockImplementation((url) => {
+      if (url === "/user/profile") {
+        if (retry) return Promise.reject({ response: { status: 401 } });
+        return Promise.resolve({ data: { data: profile } });
+      }
+      if (retry) return Promise.reject({ response: { status: 401 } });
+      return Promise.reject(failure("Addresses down"));
+    });
+    renderPage();
+
+    expect(await screen.findByRole("heading", { name: "Nabhan" })).toBeInTheDocument();
+    expect(await screen.findByText("Addresses down")).toBeInTheDocument();
+    retry = true;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("signin marker")).toBeInTheDocument();
+    await waitFor(() => expect(localStorage.getItem("user")).toBeNull());
+  });
+
   it("signs out and redirects only when the profile request is unauthorized", async () => {
     api.get.mockImplementation((url) => {
       if (url === "/user/profile") return Promise.reject({ response: { status: 401 } });

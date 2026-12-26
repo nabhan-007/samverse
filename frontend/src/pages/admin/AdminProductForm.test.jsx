@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -196,6 +196,81 @@ describe("AdminProductForm", () => {
       "/admin/products/new1/variants",
       expect.any(Object),
     );
+  });
+
+  it("retries only failed option image uploads and locks option rows while resumable", async () => {
+    const variants = [
+      { _id: "v1", attributes: { storage: "128GB", colour: "Black" } },
+      { _id: "v2", attributes: { storage: "256GB", colour: "" } },
+      { _id: "v3", attributes: { storage: "512GB", colour: "" } },
+    ];
+    adminApi.patch.mockImplementation((url) => {
+      if (url === "/admin/products/p1") {
+        return Promise.resolve({ data: { product: { _id: "p1" } } });
+      }
+      if (url === "/admin/products/p1/variants") {
+        return Promise.resolve({ data: { variants } });
+      }
+      return Promise.reject(new Error(`Unexpected PATCH ${url}`));
+    });
+    let row3Uploads = 0;
+    adminApi.post.mockImplementation((url) => {
+      if (url === "/admin/products/p1/variants/v2/images") {
+        return Promise.resolve({ data: {} });
+      }
+      if (url === "/admin/products/p1/variants/v3/images") {
+        row3Uploads += 1;
+        if (row3Uploads === 1) {
+          return Promise.reject({
+            response: { status: 500, data: { message: "Upload boom" } },
+          });
+        }
+        return Promise.resolve({ data: {} });
+      }
+      return Promise.reject(new Error(`Unexpected POST ${url}`));
+    });
+    renderPage();
+
+    await screen.findByLabelText("Name");
+    fireEvent.click(screen.getByRole("button", { name: "+ Add option" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add option" }));
+    const row2 = await screen.findByRole("group", { name: "Option 2" });
+    const row3 = screen.getByRole("group", { name: "Option 3" });
+    fireEvent.change(within(row2).getByRole("textbox", { name: "Option 2 Storage" }), {
+      target: { value: "256GB" },
+    });
+    fireEvent.change(within(row3).getByRole("textbox", { name: "Option 3 Storage" }), {
+      target: { value: "512GB" },
+    });
+    fireEvent.change(within(row2).getByLabelText("Add images"), {
+      target: { files: [new File(["x"], "two.jpg", { type: "image/jpeg" })] },
+    });
+    fireEvent.change(within(row3).getByLabelText("Add images"), {
+      target: { files: [new File(["x"], "three.jpg", { type: "image/jpeg" })] },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+
+    expect(
+      await screen.findByText(/Product saved .* options\/images failed: Upload boom/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Option 2 Storage" })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "Option 3 Storage" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "+ Add option" })).toBeDisabled();
+    expect(adminApi.post).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry options" }));
+
+    expect(await screen.findByText("products marker")).toBeInTheDocument();
+    expect(adminApi.patch.mock.calls.filter(([url]) => url === "/admin/products/p1")).toHaveLength(1);
+    expect(
+      adminApi.patch.mock.calls.filter(([url]) => url === "/admin/products/p1/variants"),
+    ).toHaveLength(2);
+    expect(
+      adminApi.post.mock.calls.filter(([url]) => url === "/admin/products/p1/variants/v2/images"),
+    ).toHaveLength(1);
+    expect(row3Uploads).toBe(2);
+    await waitFor(() => expect(adminApi.post).toHaveBeenCalledTimes(3));
   });
 
   it("gives every option row a named group and unique field labels", async () => {

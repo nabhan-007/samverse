@@ -169,7 +169,6 @@ export default function Checkout() {
       return kept;
     } catch (err) {
       if (seq === quoteSeq.current) {
-        setQuote(null);
         setCodeNotice(err.response?.data?.message || "Could not apply that code");
       }
       return null;

@@ -50,6 +50,13 @@ describe("orderNextAction", () => {
     ).toEqual({ label: "View return", to: "/orders/SV-2" });
   });
 
+  it("does not crash when a delivered order arrives without items", () => {
+    expect(orderNextAction({ status: "delivered", orderRef: "SV-4" })).toEqual({
+      label: "View return",
+      to: "/orders/SV-4",
+    });
+  });
+
   it("offers no action for cancelled, returned or unknown statuses", () => {
     for (const status of ["cancelled", "returned", "teleported"]) {
       expect(orderNextAction({ status, orderRef: "SV-3", items: [] })).toBeNull();

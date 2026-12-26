@@ -71,7 +71,7 @@ describe("AdminHome", () => {
     expect(screen.getByRole("button", { name: "Save home page" })).toBeDisabled();
   });
 
-  it("saves whole-number limits and ignores a cleared limit", async () => {
+  it("lets a limit be cleared and saves the new number", async () => {
     adminApi.get.mockResolvedValue({ data: homeData() });
     adminApi.put.mockResolvedValue({ data: homeData() });
     renderHome();
@@ -79,9 +79,11 @@ describe("AdminHome", () => {
     await screen.findByText("Galaxy One");
     const input = screen.getByLabelText("featured slots shown");
     fireEvent.change(input, { target: { value: "" } });
+    expect(input).toHaveValue(null);
     expect(screen.getByText("Everything saved")).toBeInTheDocument();
 
     fireEvent.change(input, { target: { value: "6" } });
+    expect(input).toHaveValue(6);
     expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save home page" }));
 
@@ -95,5 +97,25 @@ describe("AdminHome", () => {
       },
       limits: { featured: 6, bestseller: 4 },
     });
+  });
+
+  it("clamps an out-of-range limit before saving", async () => {
+    adminApi.get.mockResolvedValue({ data: homeData() });
+    adminApi.put.mockResolvedValue({
+      data: { ...homeData(), limits: { featured: 12, bestseller: 4 } },
+    });
+    renderHome();
+
+    await screen.findByText("Galaxy One");
+    fireEvent.change(screen.getByLabelText("featured slots shown"), {
+      target: { value: "99" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save home page" }));
+
+    await waitFor(() => expect(adminApi.put).toHaveBeenCalledTimes(1));
+    expect(adminApi.put).toHaveBeenCalledWith(
+      "/admin/home",
+      expect.objectContaining({ limits: { featured: 12, bestseller: 4 } }),
+    );
   });
 });

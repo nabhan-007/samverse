@@ -1202,7 +1202,7 @@ test("a line added after the quote stays in the cart when checkout commits", asy
 
 test("cart quantity rules reject fractional, zero, negative and non-numeric values", async () => {
   const { token, product } = await makeScenario({ price: 1000, stock: 5 });
-  const invalid = [1.5, 0, -1, "abc", null];
+  const invalid = [1.5, 0, -1, "abc", null, true, false];
 
   for (const quantity of invalid) {
     const response = await request(`/user/cart/${product._id}`, {
@@ -1312,6 +1312,44 @@ test("a cash-on-delivery-ineligible product fails quote and checkout until re-en
   assert.equal(placed.status, 200, JSON.stringify(placed.json));
   assert.equal((await Product.findById(product._id).select("stock")).stock, 4);
   assert.equal((await Coupon.findById(coupon._id).select("usedCount")).usedCount, 1);
+});
+
+test("adding a product from an unlisted category fails until the category is re-activated", async () => {
+  const { token, product } = await makeScenario({ price: 1000, stock: 5 });
+  const category = await makeCategory();
+  await Product.updateOne({ _id: product._id }, { $set: { category: category._id } });
+  await categoryService.setCategoryStatus(String(category._id), "unlisted");
+
+  let added = await request(`/user/cart/${product._id}`, {
+    method: "POST",
+    token,
+    body: { quantity: 1 },
+  });
+  assert.equal(added.status, 404, JSON.stringify(added.json));
+  assert.equal(added.json.message, "This product is not available");
+
+  await categoryService.setCategoryStatus(String(category._id), "active");
+  added = await request(`/user/cart/${product._id}`, {
+    method: "POST",
+    token,
+    body: { quantity: 1 },
+  });
+  assert.equal(added.status, 200, JSON.stringify(added.json));
+  assert.equal(added.json.data.count, 1);
+});
+
+test("a cash-on-delivery-ineligible cart line is shown unavailable until re-enabled", async () => {
+  const { token, product } = await makeScenario({ price: 1000, stock: 5 });
+  await addToUserCart(token, product._id, 1);
+
+  await Product.updateOne({ _id: product._id }, { $set: { codEligible: false } });
+  let cart = await request("/user/cart", { token });
+  assert.equal(cart.status, 200, JSON.stringify(cart.json));
+  assert.equal(cart.json.data.items[0].available, false);
+
+  await Product.updateOne({ _id: product._id }, { $set: { codEligible: true } });
+  cart = await request("/user/cart", { token });
+  assert.equal(cart.json.data.items[0].available, true);
 });
 
 test("unlisting a category after add fails quote and checkout until re-enabled", async () => {
@@ -1443,6 +1481,126 @@ test("a guest cart with more than twenty lines merges every line", async () => {
   assert.equal(merged.json.data.skipped.length, 0);
   assert.equal(merged.json.data.items.length, 25);
   assert.equal(merged.json.data.count, 25);
+  assert.equal(await Cart.exists({ sessionId: session }), null);
+});
+
+test("a merge pulls each guest line as it lands so a retry cannot double quantities", async () => {
+  const { token } = await makeScenario({ price: 1000, stock: 5 });
+  const [first, second] = [await makeProduct(), await makeProduct()];
+  const session = `money-path-retry-${suffix}-${nextSequence()}`;
+  guestSessions.push(session);
+  await Cart.create({
+    sessionId: session,
+    items: [
+      { product: first._id, quantity: 2 },
+      { product: second._id, quantity: 1 },
+    ],
+  });
+
+  let merged = await request("/user/cart/merge", {
+    method: "POST",
+    token,
+    body: { items: [{ product: first._id, quantity: 2 }], sessionId: session },
+  });
+  assert.equal(merged.status, 200, JSON.stringify(merged.json));
+  assert.equal(merged.json.data.count, 2);
+  assert.ok(await Cart.exists({ sessionId: session }), "guest cart with lines left must stay");
+
+  merged = await request("/user/cart/merge", {
+    method: "POST",
+    token,
+    body: {
+      items: [
+        { product: first._id, quantity: 2 },
+        { product: second._id, quantity: 1 },
+      ],
+      sessionId: session,
+    },
+  });
+  assert.equal(merged.status, 200, JSON.stringify(merged.json));
+  assert.equal(merged.json.data.count, 3);
+  assert.equal(
+    merged.json.data.items.find((item) => String(item.productId) === String(first._id)).quantity,
+    2,
+  );
+  assert.equal(
+    merged.json.data.items.find((item) => String(item.productId) === String(second._id)).quantity,
+    1,
+  );
+  assert.equal(merged.json.data.skipped.length, 0);
+  assert.equal(await Cart.exists({ sessionId: session }), null);
+
+  // Retrying the same body after the guest cart is gone adds nothing again.
+  merged = await request("/user/cart/merge", {
+    method: "POST",
+    token,
+    body: {
+      items: [
+        { product: first._id, quantity: 2 },
+        { product: second._id, quantity: 1 },
+      ],
+      sessionId: session,
+    },
+  });
+  assert.equal(merged.status, 200, JSON.stringify(merged.json));
+  assert.equal(merged.json.data.count, 3);
+});
+
+test("a failed guest line is restored once and a retry does not add it again", async () => {
+  const { token } = await makeScenario({ price: 1000, stock: 5 });
+  const unavailable = await makeProduct({ stock: 0 });
+  const session = `money-path-failed-${suffix}-${nextSequence()}`;
+  guestSessions.push(session);
+  await Cart.create({
+    sessionId: session,
+    items: [{ product: unavailable._id, quantity: 1 }],
+  });
+  const body = {
+    items: [{ product: unavailable._id, quantity: 1 }],
+    sessionId: session,
+  };
+
+  let merged = await request("/user/cart/merge", { method: "POST", token, body });
+  assert.equal(merged.status, 200, JSON.stringify(merged.json));
+  assert.equal(merged.json.data.skipped.length, 1);
+  assert.equal(merged.json.data.count, 1);
+  assert.equal(merged.json.data.items[0].available, false);
+  assert.equal(await Cart.exists({ sessionId: session }), null);
+
+  merged = await request("/user/cart/merge", { method: "POST", token, body });
+  assert.equal(merged.status, 200, JSON.stringify(merged.json));
+  assert.equal(merged.json.data.skipped.length, 0);
+  assert.equal(merged.json.data.count, 1);
+  assert.equal(merged.json.data.items.length, 1);
+  assert.equal(merged.json.data.items[0].quantity, 1);
+});
+
+test("a merge reports an invalid-id guest line, pulls it, and deletes only an empty guest cart", async () => {
+  const { token } = await makeScenario({ price: 1000, stock: 5 });
+  const product = await makeProduct();
+  const session = `money-path-badid-${suffix}-${nextSequence()}`;
+  guestSessions.push(session);
+  await Cart.create({
+    sessionId: session,
+    items: [{ product: product._id, quantity: 1 }],
+  });
+
+  const merged = await request("/user/cart/merge", {
+    method: "POST",
+    token,
+    body: {
+      items: [
+        { product: "not-an-id", quantity: 1 },
+        { product: product._id, quantity: 1 },
+      ],
+      sessionId: session,
+    },
+  });
+  assert.equal(merged.status, 200, JSON.stringify(merged.json));
+  assert.equal(merged.json.data.skipped.length, 1);
+  assert.equal(merged.json.data.skipped[0].productId, "not-an-id");
+  assert.equal(merged.json.data.skipped[0].reason, "Invalid id");
+  assert.equal(merged.json.data.count, 1);
   assert.equal(await Cart.exists({ sessionId: session }), null);
 });
 

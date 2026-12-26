@@ -1,5 +1,5 @@
 import { Link, Navigate, NavLink, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import adminApi, { clearAdmin } from "../../api/admin";
 import Logo from "../Logo";
 import initials from "../../utils/initials";
@@ -117,12 +117,18 @@ const NAV = [
 export default function AdminShell({ title, subtitle, children }) {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
-  const drawerRef = useDialog(() => setMenuOpen(false), menuOpen);
+  const suppressDrawerRestore = useRef(false);
+  const drawerRef = useDialog(() => setMenuOpen(false), menuOpen, suppressDrawerRestore);
   const admin = JSON.parse(localStorage.getItem("adminUser") || "null");
 
   if (!admin) return <Navigate to="/admin/login" replace />;
 
   const closeMenu = () => setMenuOpen(false);
+  const onDrawerClick = (event) => {
+    if (!event.target.closest?.("a[href]")) return;
+    suppressDrawerRestore.current = true;
+    setMenuOpen(false);
+  };
 
   const signOut = () => {
     adminApi.post("/user/auth/logout", { scope: "admin" }).catch(() => {});
@@ -191,6 +197,12 @@ export default function AdminShell({ title, subtitle, children }) {
 
   return (
     <div className="min-h-dvh bg-[#f4f7fd]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:z-50 focus:m-3 focus:inline-block focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to content
+      </a>
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col overflow-hidden bg-[#0b0b10] px-4 py-6 md:flex">
         {sidebar()}
       </aside>
@@ -206,6 +218,7 @@ export default function AdminShell({ title, subtitle, children }) {
           />
           <div
             ref={drawerRef}
+            onClick={onDrawerClick}
             id="admin-mobile-nav"
             role="dialog"
             aria-modal="true"
@@ -213,7 +226,7 @@ export default function AdminShell({ title, subtitle, children }) {
             tabIndex={-1}
             className="absolute inset-y-0 left-0 flex w-64 max-w-[85vw] flex-col overflow-y-auto bg-[#0b0b10] px-4 py-6 shadow-xl outline-none"
           >
-            {sidebar(closeMenu)}
+            {sidebar()}
           </div>
         </div>
       )}
@@ -223,7 +236,10 @@ export default function AdminShell({ title, subtitle, children }) {
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
-              onClick={() => setMenuOpen(true)}
+              onClick={() => {
+                suppressDrawerRestore.current = false;
+                setMenuOpen(true);
+              }}
               aria-label="Open admin navigation"
               aria-expanded={menuOpen}
               aria-haspopup="dialog"

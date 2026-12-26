@@ -47,6 +47,13 @@ export default function Profile() {
     return null;
   };
 
+  const retryLoad = async () => {
+    const authError = await load();
+    if (!authError) return;
+    clearAuth();
+    navigate("/signin");
+  };
+
   useEffect(() => {
     if (!getUser()) return;
     let alive = true;
@@ -248,7 +255,7 @@ export default function Profile() {
           {addressError ? (
             <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
               <span>{addressError}</span>
-              <button type="button" onClick={() => load()} className="font-semibold underline">
+              <button type="button" onClick={() => retryLoad()} className="font-semibold underline">
                 Retry
               </button>
             </div>

@@ -20,7 +20,7 @@ export const displayStatus = (order) =>
 // orders can be cancelled; delivered orders lead to returns.
 export const orderNextAction = (order) => {
   if (order.status === "delivered") {
-    return order.items.some((item) => item.status === "active")
+    return (order.items || []).some((item) => item.status === "active")
       ? { label: "Return item", to: `/orders/${order.orderRef}` }
       : { label: "View return", to: `/orders/${order.orderRef}` };
   }

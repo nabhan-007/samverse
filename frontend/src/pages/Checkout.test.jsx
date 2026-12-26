@@ -116,6 +116,31 @@ describe("Checkout", () => {
     expect(screen.getByRole("radio", { name: /Office/ })).not.toBeChecked();
   });
 
+  it("keeps the accepted quote when applying another code errors", async () => {
+    cartApi.quoteCoupons
+      .mockResolvedValueOnce(
+        quote(90, { discounts: [{ code: "EID", discount: 10 }] }),
+      )
+      .mockRejectedValueOnce({ response: { data: { message: "Quote service down" } } });
+    renderCheckout("/checkout?codes=EID&address=a1");
+
+    await screen.findByRole("radio", { name: /Home/ });
+    await waitFor(() => expect(cartApi.quoteCoupons).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: /Review & place order/ }));
+    expect(await screen.findByText("₹90")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText("e.g. EID50"), {
+      target: { value: "NEW" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+
+    expect(await screen.findByText("Quote service down")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove coupon EID" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove coupon NEW" })).toBeNull();
+    expect(screen.getByText("₹90")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Place order" })).not.toBeDisabled();
+  });
+
   it("holds Place order while a quote is running and ignores a stale reply", async () => {
     const first = defer();
     const second = defer();

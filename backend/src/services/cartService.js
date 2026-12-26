@@ -19,7 +19,7 @@ const fail = (message, status) => {
 // One quantity rule for adds, updates, merges and restored lines.
 const parseQuantity = (value) => {
   const quantity = Number(value);
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QTY)
+  if (typeof value === "boolean" || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QTY)
     fail(messages.cart.invalidQuantity, BAD_REQUEST);
   return quantity;
 };
@@ -34,7 +34,7 @@ const findCart = (userId, sessionId) =>
   Cart.findOne(keyFor(userId, sessionId))
     .populate({
       path: "items.product",
-      select: "name slug images price mrp stock status discount mergedInto category",
+      select: "name slug images price mrp stock status discount mergedInto category codEligible",
       populate: { path: "category", select: "status" },
     })
     .populate({
@@ -103,7 +103,7 @@ const cartView = (cart) =>
         status,
         stock,
         lineTotal: price * item.quantity,
-        available: status === "active" && stock > 0,
+        available: status === "active" && stock > 0 && p.codEligible !== false,
       };
     });
 
@@ -127,8 +127,14 @@ const getCart = async (userId, sessionId) => {
 };
 
 const checkProduct = async (productId) => {
-  const product = await Product.findById(productId);
-  if (!product || product.status !== "active" || product.mergedInto)
+  const product = await Product.findById(productId).populate({ path: "category", select: "status" });
+  if (
+    !product ||
+    product.status !== "active" ||
+    product.mergedInto ||
+    !product.category ||
+    product.category.status !== "active"
+  )
     fail(messages.cart.productNotAvailable, NOT_FOUND);
   return product;
 };
@@ -231,8 +237,26 @@ const restoreSkippedLine = async (userId, productId, quantity, variantId) => {
   await cart.save();
 };
 
+const findGuestLine = (guestCart, productId, variantId) =>
+  guestCart?.items.find(
+    (item) =>
+      String(item.product) === String(productId) &&
+      String(item.variant || "") === String(variantId || ""),
+  );
+
+// A processed line leaves the guest cart as soon as it is merged or restored,
+// so a retry can never add the same quantities twice.
+const pullGuestLine = async (guestCart, productId, variantId) => {
+  if (!guestCart) return;
+  const line = findGuestLine(guestCart, productId, variantId);
+  if (!line) return;
+  guestCart.items.pull(line._id);
+  await guestCart.save();
+};
+
 const mergeGuestCart = async (userId, items = [], sessionId) => {
   if (!Array.isArray(items)) return getCart(userId);
+  const guestCart = sessionId ? await Cart.findOne({ sessionId: String(sessionId) }) : null;
   const skipped = [];
   for (const item of items) {
     const id = item?.product || item?.productId || item?._id;
@@ -241,6 +265,7 @@ const mergeGuestCart = async (userId, items = [], sessionId) => {
         productId: String(id ?? ""),
         reason: messages.common.invalidId,
       });
+      await pullGuestLine(guestCart, id, item?.variantId);
       continue;
     }
     let quantity;
@@ -251,6 +276,10 @@ const mergeGuestCart = async (userId, items = [], sessionId) => {
         productId: String(id),
         reason: err.message || messages.common.notAvailable,
       });
+      await pullGuestLine(guestCart, id, item?.variantId);
+      continue;
+    }
+    if (sessionId && (!guestCart || !findGuestLine(guestCart, id, item?.variantId))) {
       continue;
     }
     try {
@@ -261,8 +290,9 @@ const mergeGuestCart = async (userId, items = [], sessionId) => {
       skipped.push({ productId: String(id), reason: err.message || messages.common.notAvailable });
       await restoreSkippedLine(userId, id, quantity, item?.variantId);
     }
+    await pullGuestLine(guestCart, id, item?.variantId);
   }
-  if (sessionId) await Cart.deleteOne({ sessionId: String(sessionId) });
+  if (guestCart && guestCart.items.length === 0) await Cart.deleteOne({ _id: guestCart._id });
   return { ...(await getCart(userId)), skipped };
 };
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -60,5 +60,31 @@ describe("AdminShell mobile navigation", () => {
 
     expect(screen.queryByRole("dialog", { name: "Admin navigation" })).toBeNull();
     expect(menu).toHaveFocus();
+  });
+
+  it("lets routing own focus when a drawer link changes page", async () => {
+    renderShell();
+
+    const menu = screen.getByRole("button", { name: "Open admin navigation" });
+    menu.focus();
+    fireEvent.click(menu);
+    const drawer = screen.getByRole("dialog", { name: "Admin navigation" });
+    fireEvent.click(within(drawer).getByRole("link", { name: "Returns" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Admin navigation" })).toBeNull(),
+    );
+    expect(menu).not.toHaveFocus();
+  });
+});
+
+describe("AdminShell skip link", () => {
+  it("is the first focusable control and targets main content", () => {
+    const { container } = renderShell();
+    const skip = screen.getByRole("link", { name: "Skip to content" });
+
+    expect(skip).toHaveAttribute("href", "#main-content");
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
+    expect(container.querySelector("a[href], button, input, select, textarea")).toBe(skip);
   });
 });

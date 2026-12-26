@@ -548,6 +548,32 @@ test("rejecting a return keeps the item active with the reason", async () => {
   assert.equal(await stockOf(Product, stockProduct._id), 10);
 });
 
+test("a rejected return does not block undoing delivered to shipped", async () => {
+  const { order } = await makeCancelScenario("delivered");
+  const requested = await request(`/user/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "Changed my mind about the colour" },
+  });
+  assert.equal(requested.status, 200, JSON.stringify(requested.json));
+
+  const rejected = await request(`/admin/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: adminToken,
+    body: { itemIndexes: [0], decision: "reject" },
+  });
+  assert.equal(rejected.status, 200, JSON.stringify(rejected.json));
+
+  const undo = await request(`/admin/orders/${order.orderRef}/status`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "shipped" },
+  });
+  assert.equal(undo.status, 200, JSON.stringify(undo.json));
+  assert.equal(undo.json.data.status, "shipped");
+  assert.equal(undo.json.data.items[0].status, "active");
+});
+
 test("an admin can undo one status step and both moves stay in the timeline", async () => {
   const { order } = await makeCancelScenario("packed");
   order.statusHistory = [

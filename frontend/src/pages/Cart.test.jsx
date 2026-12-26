@@ -141,6 +141,30 @@ describe("Cart", () => {
     expect(screen.queryByText("Could not load 1 cart item.")).toBeNull();
   });
 
+  it("marks a guest cart line unavailable when the product is not cash-on-delivery eligible", async () => {
+    auth.user = null;
+    guestCart.getGuestCart.mockResolvedValue([
+      { product: "p1", variantId: null, quantity: 1 },
+    ]);
+    api.get.mockResolvedValueOnce({
+      data: {
+        product: {
+          _id: "p1",
+          name: "Guest Phone",
+          price: 100,
+          mrp: 200,
+          stock: 5,
+          images: [],
+          codEligible: false,
+        },
+      },
+    });
+    renderCart();
+
+    expect(await screen.findByText("Guest Phone")).toBeInTheDocument();
+    expect(screen.getByText(/Unavailable/)).toBeInTheDocument();
+  });
+
   it("keeps the empty cart copy for a guest cart that really is empty", async () => {
     auth.user = null;
     guestCart.getGuestCart.mockResolvedValue([]);

@@ -39,7 +39,7 @@ export function ShopProvider({ children }) {
         );
       }
     } catch {
-      setCartItems([]);
+      /* keep the previous badge count when a refresh fails */
     }
   }, [user]);
 

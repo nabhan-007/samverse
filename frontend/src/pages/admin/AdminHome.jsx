@@ -14,9 +14,19 @@ const SECTIONS = [
 const emptySections = { hero: [], deal: [], featured: [], bestseller: [] };
 const defaults = { featured: 4, bestseller: 4 };
 
+const clampLimit = (value, fallback) => {
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(12, Math.max(1, parsed));
+};
+
 export default function AdminHome() {
   const [sections, setSections] = useState(emptySections);
   const [limits, setLimits] = useState(defaults);
+  const [limitDrafts, setLimitDrafts] = useState({
+    featured: String(defaults.featured),
+    bestseller: String(defaults.bestseller),
+  });
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -27,7 +37,12 @@ export default function AdminHome() {
 
   const apply = (data) => {
     setSections({ ...emptySections, ...(data.sections || {}) });
-    setLimits({ ...defaults, ...(data.limits || {}) });
+    const nextLimits = { ...defaults, ...(data.limits || {}) };
+    setLimits(nextLimits);
+    setLimitDrafts({
+      featured: String(nextLimits.featured),
+      bestseller: String(nextLimits.bestseller),
+    });
     setProducts(data.products || []);
   };
 
@@ -77,21 +92,25 @@ export default function AdminHome() {
   };
 
   const changeLimit = (key, value) => {
-    const parsed = Number.parseInt(value, 10);
-    if (!Number.isFinite(parsed)) return;
-    setLimits({ ...limits, [key]: parsed });
-    setDirty(true);
+    setLimitDrafts((drafts) => ({ ...drafts, [key]: value }));
+    const parsed = clampLimit(value, limits[key]);
+    setLimits((current) => ({ ...current, [key]: parsed }));
+    if (parsed !== limits[key]) setDirty(true);
   };
 
   const save = async () => {
     setSaving(true);
     setNotice(null);
+    const savedLimits = {
+      featured: clampLimit(limitDrafts.featured, limits.featured),
+      bestseller: clampLimit(limitDrafts.bestseller, limits.bestseller),
+    };
     try {
       const body = {
         sections: Object.fromEntries(
           Object.entries(sections).map(([key, list]) => [key, list.map((p) => p._id)]),
         ),
-        limits,
+        limits: savedLimits,
       };
       const { data } = await adminApi.put("/admin/home", body);
       apply(data);
@@ -144,7 +163,7 @@ export default function AdminHome() {
                     type="number"
                     min="1"
                     max="12"
-                    value={limits[key]}
+                    value={limitDrafts[key]}
                     onChange={(e) => changeLimit(key, e.target.value)}
                     aria-label={`${key} slots shown`}
                     className="h-10 w-20 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
