@@ -1019,3 +1019,48 @@ clean, e2e 5/5. CI green on `bd98b91` (run `49767811441`). Manual check on the
 Galaxy S25 Ultra product: uploaded and removed option images, set Titanium /
 `#8E8E93`, saved and reloaded, storefront swatch and option gallery correct; the
 product was restored to its baseline afterwards.
+
+## 31. Owner audit (§29) executed + fixes - 25-26 Dec 2026
+
+The §29 section pass ran on disposable local stacks (Samverse untouched
+during the audit): baseline at `86df6b3` was backend 114, frontend 46,
+e2e 5/5 green. The pass produced 38 findings (A-01..A-38: 1 P0, 12 P1,
+13 P2, 12 P3), each tagged Firefox/API/Service/Source-only in the audit
+report kept with the working notes. Owner decisions applied: partial-cancel
+discount retention kept (display fixed only), COD stays product-level and
+is now enforced at checkout, guest merge never silently drops lines,
+shipped orders are not cancellable (list action removed), invoice offered
+on every order row, quick-add never silently picks an option, replay
+revocation kept with a cross-tab refresh lock added.
+
+Fixes are on local branch `fix/audit-g1-g8` (9 commits, not pushed yet):
+`cfb46e0` + `033a122` G1 order/checkout integrity (exact cart claim,
+whole quantities, availability+COD recheck, lossless merge, coupon and
+invoice reconciliation, returns queue, undo guard, checkout address carry,
+rejected-code handling); `4f74ce5` G2+G3 failed-load guards and honest
+error/stale/empty states with retry; `40926db` G5 mobile admin drawer,
+dialog focus/Escape everywhere, skip link, route titles/focus, target
+sizes; `99b0ed2` reviewer follow-ups (resumable product-save dedupe,
+dialog trap edges); `f9ff17e` G4 category search, effective-price
+filter/sort, unique seed copy for all 51 products, returns/terms copy,
+single cached home fetch; `9ef2f45` G6 visible admin dialog errors,
+searchable category pickers, returns pagination, G7 OAuth provider links,
+seed-admin session revocation, cross-tab refresh lock, production boot
+env checks; `afec0b7` polish (resumable-save no longer wipes uploaded
+option images, home cache reset on admin save, drawer focus, initial
+rejected-code notice); `d236464` seed Wi-Fi typo.
+
+Verification: backend 146/146, frontend 146/146 in 41 files, lint clean.
+Whole-branch Firefox re-verification on a disposable stack: 13 checks
+pass, polish rerun checks 10/12/15 pass live (invoice reconciles
+31998 - 3999 cancelled - 100 coupon = 27899 due); the one logged FAIL
+(#3) was a probe criterion bug — measured overlap was 0px², gap 12px.
+Left open, non-blocking: production boot now requires all five `R2_*`
+vars (confirm deployment sets them; no local-disk fallback in
+production), alternate-address carry verified by unit test only (fixture
+had one address), cross-tab lock verified for API availability only (no
+live two-tab expiry race), axe-core/non-Firefox/native-text-zoom/load
+timings untested, and a low-priority backlog (CategorySelect
+Escape/outside-close, AdminCoupons raw ID chip past 20, RouteEffects
+observer linger). Module 19 remains deferred until the owner approves
+this branch and the improved site.
