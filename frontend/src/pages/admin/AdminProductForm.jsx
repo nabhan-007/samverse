@@ -5,6 +5,7 @@ import Cropper from "react-easy-crop";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
+import CategorySelect from "../../components/admin/CategorySelect";
 import { getCroppedBlob } from "../../utils/cropImage";
 
 const NAME_PATTERN = /^[\p{L}\p{N} .,&+()-]+$/u;
@@ -65,13 +66,14 @@ const STOCK_RULE = {
     (Number.isInteger(Number(value)) && Number(value) >= 0) || "Stock must be a whole number, 0 or more",
 };
 
-function ProductEditor({ initial, categories, busy, onSave, onRetryOptions, onCancel }) {
+function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
   const s = initial.specs || {};
   const boolText = (value) => (value === true ? "true" : value === false ? "false" : "");
   const {
     register,
     handleSubmit,
     control,
+    setValue,
     setError: setFieldError,
     formState: { errors },
   } = useForm({
@@ -84,7 +86,7 @@ function ProductEditor({ initial, categories, busy, onSave, onRetryOptions, onCa
       price: initial.price ?? "",
       stock: initial.stock ?? "",
       highlights: (initial.highlights || []).join("\n"),
-      category: initial.category || categories[0]?._id || "",
+      category: initial.category || "",
       homePlacement: initial.homePlacement || "none",
       codEligible: initial.codEligible !== false,
       dealEndsAt: initial.dealEndsAt ? new Date(new Date(initial.dealEndsAt).getTime() - new Date(initial.dealEndsAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "",
@@ -118,6 +120,7 @@ function ProductEditor({ initial, categories, busy, onSave, onRetryOptions, onCa
   });
   const homePlacement = useWatch({ control, name: "homePlacement" });
   const discountType = useWatch({ control, name: "discountType" });
+  const category = useWatch({ control, name: "category" });
   const fieldError = (path) => {
     const found = path.split(".").reduce((value, key) => value?.[key], errors);
     return found ? <p role="alert" className="mt-1 text-xs text-red-600">{found.message}</p> : null;
@@ -395,9 +398,17 @@ function ProductEditor({ initial, categories, busy, onSave, onRetryOptions, onCa
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium text-slate-700">Name<input autoFocus {...register("name", NAME_RULE)} aria-invalid={!!errors.name} className={input} />{fieldError("name")}</label>
           <label className="text-sm font-medium text-slate-700">Slug <span className="font-normal text-slate-400">(optional)</span><input {...register("slug", SLUG_RULE)} aria-invalid={!!errors.slug} className={input} />{fieldError("slug")}</label>
-          <label className="text-sm font-medium text-slate-700">Category<select {...register("category", { required: "Choose a category" })} aria-invalid={!!errors.category} className={input}>
-            {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
-          </select>{fieldError("category")}</label>
+          <div className="text-sm font-medium text-slate-700">
+            <p>Category</p>
+            <input type="hidden" {...register("category", { required: "Choose a category" })} />
+            <CategorySelect
+              value={category}
+              onPick={(id) => setValue("category", id, { shouldValidate: true })}
+              selectedLabel={initial.categoryName || ""}
+              ariaLabel="Choose category"
+            />
+            {fieldError("category")}
+          </div>
           <label className="text-sm font-medium text-slate-700">MRP<input type="number" inputMode="decimal" {...register("mrp", MRP_RULE)} aria-invalid={!!errors.mrp} className={input} />{fieldError("mrp")}</label>
           <label className="text-sm font-medium text-slate-700">Selling price<input type="number" inputMode="decimal" {...register("price", PRICE_RULE)} aria-invalid={!!errors.price} className={input} />{fieldError("price")}</label>
           <label className="text-sm font-medium text-slate-700">Stock<input type="number" inputMode="numeric" {...register("stock", STOCK_RULE)} aria-invalid={!!errors.stock} className={input} />{fieldError("stock")}</label>
@@ -708,7 +719,6 @@ export default function AdminProductForm() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [initial, setInitial] = useState(id ? null : {});
-  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -718,12 +728,10 @@ export default function AdminProductForm() {
     let alive = true;
     (async () => {
       try {
-        const [cats, product] = await Promise.all([
-          adminApi.get("/admin/categories", { params: { limit: 50, status: "active" } }),
-          id ? adminApi.get(`/admin/products/${id}`) : Promise.resolve({ data: { product: {} } }),
-        ]);
+        const product = id
+          ? await adminApi.get(`/admin/products/${id}`)
+          : { data: { product: {} } };
         if (!alive) return;
-        setCategories(cats.data.categories.filter((c) => c.status === "active"));
         setInitial(product.data.product);
       } catch (err) {
         if (alive) setLoadError(err.response?.data?.message || "Could not load this product");
@@ -826,7 +834,7 @@ export default function AdminProductForm() {
     <AdminShell title={id ? "Edit product" : "New product"} subtitle={id ? initial.name : "Catalogue, images and pricing"}>
       <div className="mx-auto w-full max-w-[820px]">
         <Link to="/admin/products" className="mb-3 inline-block text-xs font-semibold text-brand hover:underline">Back to products</Link>
-        <ProductEditor initial={initial} categories={categories} busy={busy} onSave={save} onRetryOptions={retryVariants} onCancel={() => navigate("/admin/products")} />
+        <ProductEditor initial={initial} busy={busy} onSave={save} onRetryOptions={retryVariants} onCancel={() => navigate("/admin/products")} />
       </div>
     </AdminShell>
   );

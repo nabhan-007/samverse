@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const adminApi = vi.hoisted(() => ({
@@ -41,5 +41,79 @@ describe("AdminCoupons form dialog", () => {
 
     expect(screen.queryByRole("dialog", { name: "New coupon" })).toBeNull();
     expect(trigger).toHaveFocus();
+  });
+
+  it("shows a visible error and leaves the coupon unchanged when toggling fails", async () => {
+    const coupon = {
+      _id: "c1",
+      code: "SAVE10",
+      description: "Ten off",
+      type: "flat",
+      value: 10,
+      scope: "all",
+      minCartValue: 0,
+      stackGroup: "catalog",
+      usedCount: 0,
+      isActive: true,
+    };
+    adminApi.get.mockImplementation((url) => {
+      if (url === "/admin/coupons") {
+        return Promise.resolve({
+          data: { data: { coupons: [coupon], pagination: { totalPages: 1, total: 1 } } },
+        });
+      }
+      return Promise.resolve({ data: { categories: [] } });
+    });
+    adminApi.patch.mockRejectedValue({ response: { data: { message: "Toggle broke" } } });
+
+    render(<AdminCoupons />);
+    expect(await screen.findByText("SAVE10")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Disable" }));
+
+    expect(await screen.findByText("Toggle broke")).toBeInTheDocument();
+    expect(screen.getByText("Live")).toBeInTheDocument();
+    expect(adminApi.patch).toHaveBeenCalledWith("/admin/coupons/c1/toggle");
+    expect(
+      adminApi.get.mock.calls.filter(([url]) => url === "/admin/coupons"),
+    ).toHaveLength(1);
+  });
+
+  it("searches categories and keeps selected category chips across searches", async () => {
+    adminApi.get.mockImplementation((url, config = {}) => {
+      if (url === "/admin/categories") {
+        const search = config.params?.search || "";
+        if (search === "hair") {
+          return Promise.resolve({ data: { categories: [{ _id: "c2", name: "Hair" }] } });
+        }
+        return Promise.resolve({ data: { categories: [{ _id: "c1", name: "Phones" }] } });
+      }
+      return Promise.resolve({
+        data: { data: { coupons: [], pagination: { totalPages: 1, total: 0 } } },
+      });
+    });
+
+    render(<AdminCoupons />);
+    await screen.findByText("No coupons yet");
+    fireEvent.click(screen.getByRole("button", { name: "Add coupon" }));
+    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "category" } });
+
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Phones" }));
+    expect(screen.getByRole("button", { name: "Remove Phones" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Search categories for coupon scope"), {
+      target: { value: "hair" },
+    });
+    await waitFor(
+      () =>
+        expect(adminApi.get).toHaveBeenCalledWith("/admin/categories", {
+          params: { search: "hair", page: 1, limit: 20, status: "all" },
+        }),
+      { timeout: 1500 },
+    );
+
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Hair" }));
+    expect(screen.getByRole("button", { name: "Remove Phones" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove Hair" })).toBeInTheDocument();
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
   });
 });

@@ -189,6 +189,7 @@ export default function AdminCategories() {
   const [notice, setNotice] = useState("");
   const [editing, setEditing] = useState(null);
   const [target, setTarget] = useState(null);
+  const [dialogError, setDialogError] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
 
@@ -251,11 +252,17 @@ export default function AdminCategories() {
     }
   };
 
+  const openTarget = (next) => {
+    setDialogError("");
+    setTarget(next);
+  };
+
   const runAction = async () => {
     const { category, action } = target;
     setBusy(true);
     setError("");
     setNotice("");
+    setDialogError("");
     try {
       if (action === "delete") {
         await adminApi.delete(`/admin/categories/${category._id}`);
@@ -279,7 +286,7 @@ export default function AdminCategories() {
       }
       setTarget(null);
     } catch (err) {
-      setError(err.response?.data?.message || "Could not update the category");
+      setDialogError(err.response?.data?.message || "Could not update the category");
     } finally {
       setBusy(false);
     }
@@ -422,7 +429,7 @@ export default function AdminCategories() {
                       <div className="flex items-center justify-end gap-2">
                         {view === "deleted" ? (
                           <button
-                            onClick={() => setTarget({ category, action: "restore" })}
+                            onClick={() => openTarget({ category, action: "restore" })}
                             className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
                           >
                             Restore
@@ -433,7 +440,7 @@ export default function AdminCategories() {
                           <>
                             <button
                               onClick={() =>
-                                setTarget({
+                                openTarget({
                                   category,
                                   action: category.status === "unlisted" ? "unblock" : "block",
                                 })
@@ -449,7 +456,7 @@ export default function AdminCategories() {
                               Edit
                             </button>
                             <button
-                              onClick={() => setTarget({ category, action: "delete" })}
+                              onClick={() => openTarget({ category, action: "delete" })}
                               className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-[#c1121f] hover:text-[#c1121f]"
                             >
                               Delete
@@ -489,7 +496,7 @@ export default function AdminCategories() {
               <div className="flex shrink-0 gap-2">
                 {view === "deleted" ? (
                   <button
-                    onClick={() => setTarget({ category, action: "restore" })}
+                    onClick={() => openTarget({ category, action: "restore" })}
                     className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-700"
                   >
                     Restore
@@ -500,7 +507,7 @@ export default function AdminCategories() {
                   <>
                     <button
                       onClick={() =>
-                        setTarget({
+                        openTarget({
                           category,
                           action: category.status === "unlisted" ? "unblock" : "block",
                         })
@@ -516,7 +523,7 @@ export default function AdminCategories() {
                       Edit
                     </button>
                     <button
-                      onClick={() => setTarget({ category, action: "delete" })}
+                      onClick={() => openTarget({ category, action: "delete" })}
                       className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600"
                     >
                       Delete
@@ -562,8 +569,17 @@ export default function AdminCategories() {
           confirmLabel={CONFIRM[target.action].confirmLabel}
           busy={busy}
           onConfirm={runAction}
-          onClose={() => setTarget(null)}
-        />
+          onClose={() => {
+            setTarget(null);
+            setDialogError("");
+          }}
+        >
+          {dialogError && (
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-600">
+              {dialogError}
+            </p>
+          )}
+        </ConfirmDialog>
       )}
     </AdminShell>
   );

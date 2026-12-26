@@ -203,8 +203,15 @@ const listProducts = async ({ search = "", page = 1, limit = 10, status = "activ
 
   await variantService.attach(products, false);
 
+  const categoryIds = [...new Set(products.map((p) => String(p.category)).filter(Boolean))];
+  const categories = await Category.find({ _id: { $in: categoryIds } }).select("name");
+  const categoryNames = new Map(categories.map((c) => [String(c._id), c.name]));
+
   return {
-    products: products.map(productView),
+    products: products.map((product) => ({
+      ...productView(product),
+      categoryName: categoryNames.get(String(product.category)) || "No category",
+    })),
     dealNames: deals.map((d) => d.name),
     lowStock: lowStock.map((d) => ({ name: d.name, stock: d.stock })),
     pagination: {
@@ -376,7 +383,8 @@ const getProduct = async (id) => {
   const product = await Product.findById(id);
   if (!product) fail(messages.common.productNotFound, NOT_FOUND);
   await variantService.attach(product, false);
-  return productView(product);
+  const category = await Category.findById(product.category).select("name");
+  return { ...productView(product), categoryName: category?.name || "No category" };
 };
 
 module.exports = {

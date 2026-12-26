@@ -24,6 +24,7 @@ export default function AdminUserDetail() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState(null);
+  const [dialogError, setDialogError] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
 
   useEffect(() => {
@@ -74,10 +75,16 @@ export default function AdminUserDetail() {
     }
   };
 
+  const openTarget = (next) => {
+    setDialogError("");
+    setTarget(next);
+  };
+
   const runAction = async () => {
     setActionBusy(true);
     setError("");
     setNotice("");
+    setDialogError("");
     try {
       if (target.action === "delete") {
         await adminApi.delete(`/admin/users/${id}`);
@@ -89,7 +96,7 @@ export default function AdminUserDetail() {
       setNotice(target.action === "block" ? "User blocked" : "User unblocked");
       setTarget(null);
     } catch (err) {
-      setError(err.response?.data?.message || "Could not update the user");
+      setDialogError(err.response?.data?.message || "Could not update the user");
     } finally {
       setActionBusy(false);
     }
@@ -331,7 +338,7 @@ export default function AdminUserDetail() {
           <div className="mt-4 flex flex-wrap gap-3">
             <button
               onClick={() =>
-                setTarget({ action: user.isBlocked ? "unblock" : "block" })
+                openTarget({ action: user.isBlocked ? "unblock" : "block" })
               }
               className={`h-10 rounded-lg border px-4 text-sm font-semibold ${
                 user.isBlocked
@@ -342,7 +349,7 @@ export default function AdminUserDetail() {
               {user.isBlocked ? "Unblock user" : "Block user"}
             </button>
             <button
-              onClick={() => setTarget({ action: "delete" })}
+              onClick={() => openTarget({ action: "delete" })}
               className="h-10 rounded-lg border border-red-300 px-4 text-sm font-semibold text-[#c1121f] hover:bg-red-50"
             >
               Delete user
@@ -356,8 +363,17 @@ export default function AdminUserDetail() {
           {...dialog}
           busy={actionBusy}
           onConfirm={runAction}
-          onClose={() => setTarget(null)}
-        />
+          onClose={() => {
+            setTarget(null);
+            setDialogError("");
+          }}
+        >
+          {dialogError && (
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-600">
+              {dialogError}
+            </p>
+          )}
+        </ConfirmDialog>
       )}
     </AdminShell>
   );

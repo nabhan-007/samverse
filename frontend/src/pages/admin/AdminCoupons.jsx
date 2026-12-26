@@ -21,7 +21,10 @@ export default function AdminCoupons() {
   const [total, setTotal] = useState(0);
   const [form, setForm] = useState(null);
   const [formError, setFormError] = useState("");
-  const [categories, setCategories] = useState([]);
+  const [categoryOptions, setCategoryOptions] = useState([]);
+  const [categoryNames, setCategoryNames] = useState({});
+  const [categorySearch, setCategorySearch] = useState("");
+  const [categoryQuery, setCategoryQuery] = useState("");
   const [productOptions, setProductOptions] = useState([]);
   const [productSearch, setProductSearch] = useState("");
   const [productQuery, setProductQuery] = useState("");
@@ -45,17 +48,33 @@ export default function AdminCoupons() {
   }, [productSearch]);
 
   useEffect(() => {
+    const id = setTimeout(() => setCategoryQuery(categorySearch.trim()), 300);
+    return () => clearTimeout(id);
+  }, [categorySearch]);
+
+  useEffect(() => {
+    if (form?.scope !== "category") return undefined;
     let alive = true;
     adminApi
-      .get("/admin/categories", { params: { limit: 50, status: "all" } })
-      .then(({ data }) => {
-        if (alive) setCategories(data.categories || []);
+      .get("/admin/categories", {
+        params: { search: categoryQuery, page: 1, limit: 20, status: "all" },
       })
-      .catch(() => {});
+      .then(({ data }) => {
+        if (!alive) return;
+        const list = data.categories || [];
+        setCategoryOptions(list);
+        setCategoryNames((prev) => ({
+          ...prev,
+          ...Object.fromEntries(list.map((category) => [category._id, category.name])),
+        }));
+      })
+      .catch(() => {
+        if (alive) setCategoryOptions([]);
+      });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [form?.scope, categoryQuery]);
 
   useEffect(() => {
     if (form?.scope !== "product") return undefined;
@@ -117,9 +136,15 @@ export default function AdminCoupons() {
   };
 
   const toggle = async (coupon) => {
-    await adminApi.patch(`/admin/coupons/${coupon._id}/toggle`);
-    setNotice(coupon.isActive ? `${coupon.code} disabled` : `${coupon.code} enabled`);
-    reload();
+    setError("");
+    setNotice("");
+    try {
+      await adminApi.patch(`/admin/coupons/${coupon._id}/toggle`);
+      setNotice(coupon.isActive ? `${coupon.code} disabled` : `${coupon.code} enabled`);
+      reload();
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not update the coupon");
+    }
   };
 
   const input = "mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand";
@@ -136,7 +161,7 @@ export default function AdminCoupons() {
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search codes" aria-label="Search codes" className="h-10 w-full max-w-xs rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand" />
           <div className="flex items-center gap-3">
             <p className="text-sm text-slate-500">{total} {total === 1 ? "coupon" : "coupons"}</p>
-            <button onClick={() => { setFormError(""); setForm({ ...empty }); }} className="h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark">Add coupon</button>
+            <button onClick={() => { setFormError(""); setCategorySearch(""); setCategoryQuery(""); setForm({ ...empty }); }} className="h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark">Add coupon</button>
           </div>
         </div>
 
@@ -166,7 +191,7 @@ export default function AdminCoupons() {
                     <td className="px-4 py-3">{joined(coupon.expiresAt)}</td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
-                        <button onClick={() => { setFormError(""); setForm(coupon); }} className="text-xs font-semibold text-brand">Edit</button>
+                        <button onClick={() => { setFormError(""); setCategorySearch(""); setCategoryQuery(""); setForm(coupon); }} className="text-xs font-semibold text-brand">Edit</button>
                         <button onClick={() => toggle(coupon)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600">
                           {coupon.isActive ? "Disable" : "Enable"}
                         </button>
@@ -213,15 +238,43 @@ export default function AdminCoupons() {
               {form.scope === "category" && (
                 <div className="rounded-xl border border-slate-200 p-3 sm:col-span-2">
                   <p className="text-xs font-semibold text-slate-600">Categories this coupon applies to</p>
+                  {form.categoryIds.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {form.categoryIds.map((id) => (
+                        <span
+                          key={id}
+                          className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-2.5 py-1 text-xs font-medium text-brand"
+                        >
+                          {categoryNames[id] || id}
+                          <button
+                            type="button"
+                            aria-label={`Remove ${categoryNames[id] || id}`}
+                            onClick={() => toggleScopeId("categoryIds", id)}
+                            className="leading-none"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <input
+                    value={categorySearch}
+                    onChange={(e) => setCategorySearch(e.target.value)}
+                    placeholder="Search categories"
+                    aria-label="Search categories for coupon scope"
+                    className="mt-2 h-9 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand"
+                  />
                   <div className="mt-2 max-h-36 space-y-1 overflow-y-auto">
-                    {categories.map((category) => (
+                    {categoryOptions.map((category) => (
                       <label key={category._id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
                         <input type="checkbox" checked={form.categoryIds.includes(category._id)} onChange={() => toggleScopeId("categoryIds", category._id)} className="h-4 w-4 accent-brand" />
                         {category.name}
                       </label>
                     ))}
-                    {categories.length === 0 && <p className="px-2 py-1 text-sm text-slate-400">No categories loaded</p>}
+                    {categoryOptions.length === 0 && <p className="px-2 py-1 text-sm text-slate-400">No categories found</p>}
                   </div>
+                  <p className="mt-2 text-xs text-slate-400">{form.categoryIds.length} selected</p>
                 </div>
               )}
               {form.scope === "product" && (

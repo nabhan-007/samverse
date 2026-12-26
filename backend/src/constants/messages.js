@@ -115,6 +115,8 @@ module.exports = {
     profileRequestFailed: (provider) => `${provider} profile request failed`,
     tokenExchangeFailed: "Token exchange failed",
     noEmail: "That account has no email address",
+    linkedElsewhere: (provider) =>
+      `This email is already linked to a different ${provider} account`,
   },
 
   user: {

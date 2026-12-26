@@ -5,9 +5,23 @@ const mongoose = require("mongoose");
 const app = require("./app");
 const connectDB = require("./config/db");
 
-// Fail at boot, not on the first login, when a deployment is missing the two
-// values every request depends on.
-const missing = ["MONGO_URI", "JWT_SECRET"].filter((key) => !process.env[key]);
+// Fail at boot, not on the first login or OTP, when a deployment is missing
+// values it depends on. Production also needs email and image storage.
+const required = ["MONGO_URI", "JWT_SECRET"];
+if (process.env.NODE_ENV === "production") {
+  required.push(
+    "FRONTEND_URL",
+    "SMTP_HOST",
+    "SMTP_USER",
+    "SMTP_PASS",
+    "R2_ACCOUNT_ID",
+    "R2_ACCESS_KEY_ID",
+    "R2_SECRET_ACCESS_KEY",
+    "R2_BUCKET",
+    "R2_PUBLIC_URL",
+  );
+}
+const missing = required.filter((key) => !process.env[key]);
 if (missing.length) {
   console.error(`Startup failed: missing ${missing.join(", ")}`);
   process.exit(1);

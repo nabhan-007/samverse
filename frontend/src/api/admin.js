@@ -33,23 +33,30 @@ let renewal = null;
 
 const hasAdmin = () => Boolean(localStorage.getItem("adminUser"));
 
+const refresh = () =>
+  axios
+    .post(
+      `${API_BASE}/user/auth/refresh`,
+      { scope: "admin" },
+      { withCredentials: true, timeout: 15000 },
+    )
+    .then(({ data }) => {
+      adminToken = data.token;
+      return data.token;
+    });
+
 const renew = () => {
   if (!hasAdmin()) return Promise.reject(new Error("No admin session"));
 
   if (!renewal) {
-    renewal = axios
-      .post(
-        `${API_BASE}/user/auth/refresh`,
-        { scope: "admin" },
-        { withCredentials: true, timeout: 15000 },
-      )
-      .then(({ data }) => {
-        adminToken = data.token;
-        return data.token;
-      })
-      .finally(() => {
-        renewal = null;
-      });
+    // Same cross-tab lock as the shopper client, separate name for admin cookie.
+    const run = () =>
+      navigator.locks
+        ? navigator.locks.request("samverse-admin-refresh", { mode: "exclusive" }, refresh)
+        : refresh();
+    renewal = run().finally(() => {
+      renewal = null;
+    });
   }
   return renewal;
 };

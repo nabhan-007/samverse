@@ -18,6 +18,13 @@ const userSchema = new mongoose.Schema(
       default: "local",
     },
     providerId: { type: String, default: null },
+    linkedProviders: [
+      {
+        _id: false,
+        provider: { type: String, enum: ["google", "facebook"], required: true },
+        providerId: { type: String, required: true },
+      },
+    ],
     role: { type: String, enum: ["user", "admin"], default: "user" },
     isBlocked: { type: Boolean, default: false },
     avatar: { url: String, publicId: String },

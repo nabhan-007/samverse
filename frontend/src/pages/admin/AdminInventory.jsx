@@ -197,7 +197,6 @@ function Pager({ limit, onLimit, page, totalPages, total, from, to, loading, onP
 
 export default function AdminInventory() {
   const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -215,13 +214,6 @@ export default function AdminInventory() {
     }, 350);
     return () => clearTimeout(id);
   }, [search]);
-
-  useEffect(() => {
-    adminApi
-      .get("/admin/categories", { params: { limit: 50, status: "active" } })
-      .then(({ data }) => setCategories(data.categories.filter((c) => c.status === "active")))
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -252,7 +244,7 @@ export default function AdminInventory() {
 
   const filtered = Boolean(query || stockMode);
 
-  const categoryName = (id) => categories.find((c) => c._id === id)?.name || "No category";
+  const categoryName = (product) => product.categoryName || "No category";
 
   const clearFilters = () => {
     setSearch("");
@@ -406,7 +398,7 @@ export default function AdminInventory() {
                           <p className="font-medium text-slate-900">{product.name}</p>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-slate-600">{categoryName(product.category)}</td>
+                      <td className="px-4 py-3 text-slate-600">{categoryName(product)}</td>
                       <td className="px-4 py-3 text-slate-600">{rupees(product.price)}</td>
                       <td className="px-4 py-3">
                         <StockCell product={product} onSaved={onSaved} onError={onRowError} />
@@ -442,7 +434,7 @@ export default function AdminInventory() {
                   <Link to={`/admin/products/${product._id}`} className="block">
                     <p className="font-semibold text-slate-900">{product.name}</p>
                     <p className="text-xs text-slate-500">
-                      {categoryName(product.category)} · {rupees(product.price)}
+                      {categoryName(product)} · {rupees(product.price)}
                     </p>
                   </Link>
                   <div className="mt-3">

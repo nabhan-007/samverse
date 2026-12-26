@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const adminApi = vi.hoisted(() => ({
@@ -50,5 +50,36 @@ describe("AdminCategories form dialog", () => {
 
     expect(screen.queryByRole("dialog", { name: "Edit category" })).toBeNull();
     expect(editButtons[0]).toHaveFocus();
+  });
+
+  it("shows a failed category action inside the still-open confirm dialog", async () => {
+    adminApi.patch.mockRejectedValue({ response: { data: { message: "Block failed" } } });
+    render(<AdminCategories />);
+
+    const blockButtons = await screen.findAllByRole("button", { name: "Block" });
+    fireEvent.click(blockButtons[0]);
+    const dialog = await screen.findByRole("alertdialog", { name: "Block this category?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Block category" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Block failed");
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getAllByText("Phones").length).toBeGreaterThan(0);
+  });
+
+  it("closes the dialog after a successful category action", async () => {
+    adminApi.patch.mockResolvedValue({ data: { success: true } });
+    render(<AdminCategories />);
+
+    const blockButtons = await screen.findAllByRole("button", { name: "Block" });
+    fireEvent.click(blockButtons[0]);
+    const dialog = await screen.findByRole("alertdialog", { name: "Block this category?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Block category" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog", { name: "Block this category?" })).toBeNull(),
+    );
+    expect(
+      screen.getByText("Phones is blocked and hidden from the storefront"),
+    ).toBeInTheDocument();
   });
 });

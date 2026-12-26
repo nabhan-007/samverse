@@ -156,7 +156,8 @@ describe("AdminProductForm", () => {
     renderPage("/admin/products/new");
 
     fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "New Phone" } });
-    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "c1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Choose category" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Phones" }));
     fireEvent.change(screen.getByRole("spinbutton", { name: "MRP" }), { target: { value: "1200" } });
     fireEvent.change(screen.getByRole("spinbutton", { name: "Option 1 MRP" }), { target: { value: "1200" } });
     fireEvent.change(screen.getByLabelText("Selling price"), { target: { value: "1100" } });

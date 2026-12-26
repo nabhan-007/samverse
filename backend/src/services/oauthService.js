@@ -105,7 +105,12 @@ const signIn = async (provider, accessToken) => {
   const info = await providers[provider].profile(accessToken);
   if (!info.email) throw new Error(messages.oauth.noEmail);
 
-  let user = await User.findOne({ provider, providerId: info.id });
+  let user = await User.findOne({
+    $or: [
+      { provider, providerId: info.id },
+      { linkedProviders: { $elemMatch: { provider, providerId: info.id } } },
+    ],
+  });
 
   if (!user) {
     user = await User.findOne({ email: info.email });
@@ -113,8 +118,18 @@ const signIn = async (provider, accessToken) => {
 
   if (user) {
     if (user.isBlocked) throw new Error(messages.auth.accountBlockedSupport);
-    user.provider = provider;
-    user.providerId = info.id;
+    const links = user.linkedProviders || [];
+    const existing = links.find((link) => link.provider === provider);
+    const primaryId = user.provider === provider ? user.providerId : null;
+    const linkedId = existing?.providerId || primaryId;
+    if (linkedId && linkedId !== info.id) {
+      throw new Error(messages.oauth.linkedElsewhere(provider));
+    }
+    // Keep a local primary and any earlier provider as-is so password login
+    // and the original OAuth link keep working; links accumulate instead.
+    if (!existing) {
+      user.linkedProviders.push({ provider, providerId: info.id });
+    }
     user.emailVerified = true;
     if (!user.name && info.name) user.name = info.name;
     // a photo the user uploaded always wins over the provider's
@@ -129,6 +144,7 @@ const signIn = async (provider, accessToken) => {
       passwordHash: await bcrypt.hash(random, 10),
       provider,
       providerId: info.id,
+      linkedProviders: [{ provider, providerId: info.id }],
       emailVerified: true,
       avatar: info.picture ? { url: info.picture } : undefined,
     });

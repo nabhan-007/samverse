@@ -26,19 +26,27 @@ let renewal = null;
 // object is the non-secret marker that a session exists.
 const hasSession = () => Boolean(localStorage.getItem("user"));
 
+const refresh = () =>
+  axios
+    .post(`${API_BASE}/user/auth/refresh`, {}, { withCredentials: true, timeout: 15000 })
+    .then(({ data }) => {
+      setToken(data.token);
+      return data.token;
+    });
+
 const renew = () => {
   if (!hasSession()) return Promise.reject(new Error("No session to renew"));
 
   if (!renewal) {
-    renewal = axios
-      .post(`${API_BASE}/user/auth/refresh`, {}, { withCredentials: true, timeout: 15000 })
-      .then(({ data }) => {
-        setToken(data.token);
-        return data.token;
-      })
-      .finally(() => {
-        renewal = null;
-      });
+    // Tabs share the refresh cookie; one renewal at a time across all of them
+    // so two rotating requests cannot trip server-side replay revocation.
+    const run = () =>
+      navigator.locks
+        ? navigator.locks.request("samverse-refresh", { mode: "exclusive" }, refresh)
+        : refresh();
+    renewal = run().finally(() => {
+      renewal = null;
+    });
   }
   return renewal;
 };
