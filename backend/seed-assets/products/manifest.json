@@ -3562,7 +3562,7 @@
       "3700 mAh battery",
       "Android 12"
     ],
-    "description": "The Samsung Galaxy Z Flip4 256GB is a smartphone with 6.7-inch Dynamic AMOLED 2X 120 Hz display, 3700 mAh battery, cameras up to 12 MP and 128 GB/256 GB/512 GB storage. It also lists Android 12, 5G support, Wi-Fi 8, Bluetooth 5.2, a fingerprint sensor, IPX8 water resistance, Wireless PowerShare and Wireless charging.",
+    "description": "The Samsung Galaxy Z Flip4 256GB is a smartphone with 6.7-inch Dynamic AMOLED 2X 120 Hz display, 3700 mAh battery, cameras up to 12 MP and 128 GB/256 GB/512 GB storage. It also lists Android 12, 5G support, Wi-Fi 6E, Bluetooth 5.2, a fingerprint sensor, IPX8 water resistance, Wireless PowerShare and Wireless charging.",
     "images": [
       {
         "url": "/uploads/products/seed/z-flip4-1.jpg",
@@ -3610,7 +3610,7 @@
       "weightGrams": null,
       "network5g": true,
       "network4g": true,
-      "wifi": "Wi-Fi 8",
+      "wifi": "Wi-Fi 6E",
       "bluetooth": "5.2",
       "nfc": null,
       "dualSim": null,
