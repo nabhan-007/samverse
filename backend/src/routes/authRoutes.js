@@ -30,13 +30,13 @@ router.post("/forgotpassword", authLimiter, validate(validateEmailOnly), forgotP
 router.post("/verify-reset-code", authLimiter, validate(validateVerifyOtp), verifyResetCode);
 router.post("/newpassword", authLimiter, validate(validateNewPassword), newPassword);
 router.post("/login", authLimiter, validate(validateLogin), login);
-router.post("/refresh", refresh);
+router.post("/refresh", authLimiter, refresh);
 router.post("/logout", logout);
 
-router.get("/google", oauth.start("google"));
-router.get("/google/callback", oauth.callback("google"));
-router.get("/facebook", oauth.start("facebook"));
-router.get("/facebook/callback", oauth.callback("facebook"));
-router.post("/oauth/exchange", oauth.exchange);
+router.get("/google", authLimiter, oauth.start("google"));
+router.get("/google/callback", authLimiter, oauth.callback("google"));
+router.get("/facebook", authLimiter, oauth.start("facebook"));
+router.get("/facebook/callback", authLimiter, oauth.callback("facebook"));
+router.post("/oauth/exchange", authLimiter, oauth.exchange);
 
 module.exports = router;

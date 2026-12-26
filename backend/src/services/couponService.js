@@ -13,6 +13,7 @@ const Address = require("../models/addressModel");
 const Order = require("../models/orderModel");
 const { BAD_REQUEST, CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
+const { parseExpiresAt } = require("../validators/couponValidator");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -89,12 +90,6 @@ const listLive = async () => {
   return { coupons: coupons.map(liveCouponView) };
 };
 
-const toDate = (value) => {
-  if (!value) return null;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d;
-};
-
 const normalize = (body) => ({
   code: String(body.code).trim().toUpperCase(),
   description: String(body.description ?? "").trim(),
@@ -105,7 +100,7 @@ const normalize = (body) => ({
       ? null
       : Number(body.maxDiscount),
   minCartValue: Number(body.minCartValue) || 0,
-  expiresAt: toDate(body.expiresAt),
+  expiresAt: parseExpiresAt(body.expiresAt),
   maxUses:
     body.maxUses === "" || body.maxUses === undefined || body.maxUses === null
       ? null

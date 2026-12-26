@@ -19,7 +19,13 @@ const readCookie = (req, name) => {
     .split(";")
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${name}=`));
-  return hit ? decodeURIComponent(hit.slice(name.length + 1)) : null;
+  if (!hit) return null;
+  try {
+    return decodeURIComponent(hit.slice(name.length + 1));
+  } catch {
+    // A malformed percent escape is treated as a missing cookie, not a 500.
+    return null;
+  }
 };
 
 const readRefresh = (req, scope) => readCookie(req, COOKIE_NAMES[scope]);

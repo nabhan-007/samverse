@@ -1,12 +1,13 @@
 const { isPhone } = require("../utils/phone");
 const messages = require("../constants/messages");
 
-const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-const isPin = (v) => /^\d{6}$/.test(String(v));
-const isCode = (v) => /^\d{6}$/.test(String(v));
+const isEmail = (v) =>
+  typeof v === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+const isPin = (v) => typeof v === "string" && /^\d{6}$/.test(v);
+const isCode = (v) => typeof v === "string" && /^\d{6}$/.test(v);
 
 const passwordError = (password) => {
-  if (!password || password.length < 8)
+  if (typeof password !== "string" || password.length < 8)
     return messages.validation.passwordMin;
   if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password))
     return messages.validation.passwordMix;
@@ -16,11 +17,11 @@ const passwordError = (password) => {
 const validateProfileUpdate = ({ name, phone }) => {
   const errors = {};
 
-  if (!name || name.trim().length < 3)
+  if (typeof name !== "string" || name.trim().length < 3)
     errors.name = messages.validation.nameMin3;
   else if (/\d/.test(name)) errors.name = messages.validation.nameNoDigits;
 
-  if (phone && !isPhone(phone))
+  if (phone && (typeof phone !== "string" || !isPhone(phone)))
     errors.phone = messages.validation.phoneInvalid;
 
   return errors;
@@ -29,12 +30,15 @@ const validateProfileUpdate = ({ name, phone }) => {
 const validateAddress = ({ name, address, city, pin, phone }) => {
   const errors = {};
 
-  if (!name || name.trim().length < 3) errors.name = messages.validation.addressName;
-  if (!address || address.trim().length < 6)
+  if (typeof name !== "string" || name.trim().length < 3)
+    errors.name = messages.validation.addressName;
+  if (typeof address !== "string" || address.trim().length < 6)
     errors.address = messages.validation.addressFull;
-  if (!city || city.trim().length < 2) errors.city = messages.validation.cityRequired;
+  if (typeof city !== "string" || city.trim().length < 2)
+    errors.city = messages.validation.cityRequired;
   if (!isPin(pin)) errors.pin = messages.validation.pinSixDigits;
-  if (!isPhone(phone)) errors.phone = messages.validation.phoneInvalid;
+  if (typeof phone !== "string" || !isPhone(phone))
+    errors.phone = messages.validation.phoneInvalid;
 
   return errors;
 };
@@ -46,7 +50,8 @@ const validateChangePassword = ({
 }) => {
   const errors = {};
 
-  if (!currentPassword) errors.currentPassword = messages.validation.currentPasswordRequired;
+  if (typeof currentPassword !== "string" || !currentPassword)
+    errors.currentPassword = messages.validation.currentPasswordRequired;
 
   const pwError = passwordError(password);
   if (pwError) errors.password = pwError;
@@ -59,17 +64,17 @@ const validateChangePassword = ({
 
 const validateEmailChange = ({ email, currentPassword }) => {
   const errors = {};
-  if (!email || !isEmail(email)) errors.email = messages.validation.emailInvalid;
-  if (!currentPassword)
+  if (!isEmail(email)) errors.email = messages.validation.emailInvalid;
+  if (typeof currentPassword !== "string" || !currentPassword)
     errors.currentPassword = messages.validation.currentPasswordRequired;
   return errors;
 };
 
 const validateEmailChangeCode = ({ email, code, currentPassword }) => {
   const errors = {};
-  if (!email || !isEmail(email)) errors.email = messages.validation.emailInvalid;
+  if (!isEmail(email)) errors.email = messages.validation.emailInvalid;
   if (!isCode(code)) errors.code = messages.validation.codeSixDigits;
-  if (!currentPassword)
+  if (typeof currentPassword !== "string" || !currentPassword)
     errors.currentPassword = messages.validation.currentPasswordRequired;
   return errors;
 };

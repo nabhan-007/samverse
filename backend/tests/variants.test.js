@@ -97,7 +97,15 @@ const uploadImages = async (productId, variantId, token = adminToken, count = 1)
   for (let index = 0; index < count; index += 1) {
     form.append(
       "images",
-      new Blob([Buffer.from(`image-${index}`)], { type: "image/png" }),
+      new Blob(
+        [
+          Buffer.concat([
+            Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+            Buffer.from(`image-${index}`),
+          ]),
+        ],
+        { type: "image/png" },
+      ),
       `variant-${index}.png`,
     );
   }

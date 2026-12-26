@@ -23,11 +23,15 @@ const reviewController = require("../controllers/reviewController");
 const couponController = require("../controllers/couponController");
 const orderController = require("../controllers/orderController");
 const { validateCoupon } = require("../validators/couponValidator");
-const { authLimiter } = require("../middlewares/rateLimitMiddleware");
+const {
+  authLimiter,
+  generalLimiter,
+} = require("../middlewares/rateLimitMiddleware");
 
 const router = express.Router();
 
 router.post("/auth/login", authLimiter, validate(validateLogin), login);
+router.use(generalLimiter);
 router.get("/users", protect, adminOnly, listUsers);
 router.get("/users/:id", protect, adminOnly, getUser);
 router.patch(

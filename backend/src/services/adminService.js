@@ -1,8 +1,12 @@
+const mongoose = require("mongoose");
 const User = require("../models/userModel");
 const Address = require("../models/addressModel");
 const Order = require("../models/orderModel");
 const Cart = require("../models/cartModel");
 const RefreshToken = require("../models/refreshTokenModel");
+const Review = require("../models/reviewModel");
+const CouponUse = require("../models/couponUseModel");
+const tokenService = require("./tokenService");
 const { normalizePhone } = require("../utils/phone");
 const imageStore = require("../utils/imageStore");
 const { CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
@@ -101,29 +105,45 @@ const setBlocked = async (id, isBlocked) => {
   if (!user) fail(messages.common.userNotFound, NOT_FOUND);
   user.isBlocked = isBlocked;
   await user.save();
+  // Revoking on block means an unblock cannot revive a stolen or stale session.
+  if (isBlocked) await tokenService.revokeAll(user._id);
   return { id: user._id, isBlocked: user.isBlocked };
 };
 
 const deleteUser = async (id) => {
-  // Orders are financial records. Deleting the shopper would leave them
-  // pointing at nobody, so the admin blocks the account instead.
-  if (await Order.exists({ user: id })) {
-    fail(
-      messages.admin.userHasOrders,
-      CONFLICT,
-    );
+  const session = await mongoose.startSession();
+  let user;
+  let reviews = [];
+  try {
+    // Orders are financial records. Deleting the shopper would leave them
+    // pointing at nobody, so the admin blocks the account instead.
+    await session.withTransaction(async () => {
+      const order = await Order.findOne({ user: id }).select("_id").session(session);
+      if (order) fail(messages.admin.userHasOrders, CONFLICT);
+
+      user = await User.findOneAndDelete({ _id: id, role: "user" }).session(session);
+      if (!user) fail(messages.common.userNotFound, NOT_FOUND);
+
+      reviews = await Review.find({ user: user._id }).select("images").session(session);
+
+      // The account is gone, so its addresses, cart, sessions, reviews and
+      // coupon-use rows must go with it.
+      await Review.deleteMany({ user: user._id }).session(session);
+      await CouponUse.deleteMany({ user: user._id }).session(session);
+      await Address.deleteMany({ userId: user._id }).session(session);
+      await Cart.deleteMany({ user: user._id }).session(session);
+      await RefreshToken.deleteMany({ user: user._id }).session(session);
+    });
+  } finally {
+    await session.endSession();
   }
 
-  const user = await User.findOneAndDelete({ _id: id, role: "user" });
-  if (!user) fail(messages.common.userNotFound, NOT_FOUND);
-
-  // the account is gone, so its addresses, cart, sessions and uploaded photo
-  // must go too
-  await Address.deleteMany({ userId: user._id });
-  await Cart.deleteMany({ user: user._id });
-  await RefreshToken.deleteMany({ user: user._id });
-  const file = user.avatar?.publicId;
-  if (file) await imageStore.remove(file).catch(() => {});
+  // Photos live outside Mongo, so remove them only once the rows committed.
+  const files = [
+    user?.avatar?.publicId,
+    ...reviews.flatMap((review) => (review.images || []).map((image) => image.publicId)),
+  ].filter(Boolean);
+  for (const file of files) await imageStore.remove(file).catch(() => {});
 
   return { id: user._id };
 };

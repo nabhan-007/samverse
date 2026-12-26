@@ -2089,7 +2089,13 @@ test("multipart review uploads still attach server-saved review photos", async (
   form.append("rating", "5");
   form.append("title", "Uploaded photo");
   form.append("body", "A valid review body with a real multipart upload attached.");
-  form.append("images", new Blob([Buffer.from("fake-jpeg")], { type: "image/jpeg" }), "photo.jpg");
+  form.append(
+    "images",
+    new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xe0, ...Buffer.from("fake-jpeg")])], {
+      type: "image/jpeg",
+    }),
+    "photo.jpg",
+  );
   const response = await fetch(`${baseUrl}/user/reviews/${product._id}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
