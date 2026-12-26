@@ -351,7 +351,7 @@ const setStock = async (id, value) => {
   await product.save();
 
   await variantService.attach(product, false);
-  return productView(product);
+  return withCategoryName(product);
 };
 
 // Option stock moves one option at a time; the product total follows it.
@@ -372,7 +372,7 @@ const setVariantStock = async (id, variantId, value) => {
 
   const fresh = await Product.findById(product._id);
   await variantService.attach(fresh, false);
-  return productView(fresh);
+  return withCategoryName(fresh);
 };
 
 const replaceVariants = async (id, rows) => variantService.replaceVariants(id, rows);
@@ -381,12 +381,16 @@ const addVariantImages = async (id, variantId, files) =>
 const removeVariantImage = async (id, variantId, publicId) =>
   variantService.removeVariantImage(id, variantId, publicId);
 
+const withCategoryName = async (product) => {
+  const category = await Category.findById(product.category).select("name");
+  return { ...productView(product), categoryName: category?.name || "No category" };
+};
+
 const getProduct = async (id) => {
   const product = await Product.findById(id);
   if (!product) fail(messages.common.productNotFound, NOT_FOUND);
   await variantService.attach(product, false);
-  const category = await Category.findById(product.category).select("name");
-  return { ...productView(product), categoryName: category?.name || "No category" };
+  return withCategoryName(product);
 };
 
 module.exports = {

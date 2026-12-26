@@ -254,7 +254,13 @@ export default function AdminInventory() {
   };
 
   const onSaved = (product, message) => {
-    setProducts((rows) => rows.map((row) => (row._id === product._id ? product : row)));
+    setProducts((rows) =>
+      rows.map((row) =>
+        row._id === product._id
+          ? { ...product, categoryName: product.categoryName || row.categoryName }
+          : row,
+      ),
+    );
     setNotice(message);
   };
 

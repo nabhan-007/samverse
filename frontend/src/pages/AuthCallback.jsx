@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
-import { getToken, getUser, setAuth } from "../api/auth";
+import { getUser, setAuth } from "../api/auth";
 import { mergeGuestCart } from "../api/cart";
 
 export default function AuthCallback() {
@@ -13,37 +13,25 @@ export default function AuthCallback() {
   const [error, setError] = useState(() =>
     code ? "" : paramError || "No sign-in code received",
   );
+  const exchanged = useRef(false);
 
   useEffect(() => {
-    if (code) {
-      api
-        .post("/user/auth/oauth/exchange", { code })
-        .then(async ({ data }) => {
-          setAuth(data.token, data.user);
-          await mergeGuestCart();
-          navigate("/", { replace: true });
-        })
-        .catch(() => {
-          // Back on a used code: the session outlives the one-time code, so a
-          // signed-in visitor goes home instead of seeing a failure.
-          if (getUser()) return navigate("/", { replace: true });
-          setError("Could not finish sign-in. Try again.");
-        });
-      return;
-    }
-
-    // A stale provider error (for example an expired state cookie) must not
-    // punish someone who is already signed in on this device.
-    if (paramError && getToken()) {
-      api
-        .get("/user/profile")
-        .then(({ data }) => {
-          setAuth(getToken(), data.data);
-          navigate("/", { replace: true });
-        })
-        .catch(() => setError(paramError));
-    }
-  }, [code, paramError, navigate]);
+    if (!code || exchanged.current) return;
+    exchanged.current = true;
+    api
+      .post("/user/auth/oauth/exchange", { code })
+      .then(async ({ data }) => {
+        setAuth(data.token, data.user);
+        await mergeGuestCart();
+        navigate("/", { replace: true });
+      })
+      .catch(() => {
+        // Back on a used code: the session outlives the one-time code, so a
+        // signed-in visitor goes home instead of seeing a failure.
+        if (getUser()) return navigate("/", { replace: true });
+        setError("Could not finish sign-in. Try again.");
+      });
+  }, [code, navigate]);
 
   return (
     <section className="flex flex-1 items-center justify-center bg-[#f4f7fd] px-4 py-16">

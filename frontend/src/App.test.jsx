@@ -3,10 +3,11 @@ import { lazy, Suspense } from "react";
 import { Link, MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const shop = vi.hoisted(() => ({ mounts: 0 }));
+const shop = vi.hoisted(() => ({ mounts: 0, shouldThrow: false }));
 vi.mock("./context/ShopContext", () => ({
   ShopProvider: ({ children }) => {
     shop.mounts += 1;
+    if (shop.shouldThrow) throw new Error("storefront provider crash");
     return children;
   },
   useShop: () => ({ refreshCart: vi.fn(), cartCount: 0, wishlistCount: 0 }),
@@ -144,6 +145,24 @@ describe("App providers", () => {
       expect(shop.mounts).toBe(0);
     } finally {
       window.history.pushState({}, "", "/");
+    }
+  });
+
+  it("catches a storefront crash in the root boundary", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    shop.shouldThrow = true;
+    localStorage.removeItem("adminUser");
+    window.history.pushState({}, "", "/");
+    try {
+      render(<App />);
+
+      expect(
+        await screen.findByRole("heading", { name: "Something broke on our side" }),
+      ).toBeInTheDocument();
+    } finally {
+      shop.shouldThrow = false;
+      window.history.pushState({}, "", "/");
+      log.mockRestore();
     }
   });
 });

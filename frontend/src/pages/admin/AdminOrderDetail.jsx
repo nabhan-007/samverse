@@ -128,9 +128,16 @@ export default function AdminOrderDetail() {
   }
 
   const meta = displayStatus(order);
+  const hasReturn = order.items.some(
+    (item) =>
+      item.status === "return_requested" ||
+      item.status === "returned" ||
+      item.returnStatus === "requested" ||
+      item.returnStatus === "approved",
+  );
   const next = NEXT_STEP[order.status];
-  const prev = PREV_STEP[order.status];
-  const canCancel = CANCELLABLE.includes(order.status);
+  const prev = hasReturn ? null : PREV_STEP[order.status];
+  const canCancel = !hasReturn && CANCELLABLE.includes(order.status);
   const pendingReturns = order.items
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => item.status === "return_requested");

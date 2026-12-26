@@ -8,6 +8,7 @@ const mongoose = require("mongoose");
 
 const app = require("../src/app");
 const Product = require("../src/models/productModel");
+const Category = require("../src/models/categoryModel");
 const User = require("../src/models/userModel");
 const Variant = require("../src/models/variantModel");
 const { signToken } = require("../src/utils/token");
@@ -21,6 +22,7 @@ let shopperToken;
 const userIds = [];
 const productIds = [];
 const variantIds = [];
+const categoryIds = [];
 let sequence = 0;
 
 const request = async (pathname, { method = "GET", token, body } = {}) => {
@@ -36,14 +38,14 @@ const request = async (pathname, { method = "GET", token, body } = {}) => {
   return { status: response.status, json };
 };
 
-const makeProduct = async (stock = 10) => {
+const makeProduct = async (stock = 10, category = new mongoose.Types.ObjectId()) => {
   sequence += 1;
   const product = await Product.create({
     name: `Inventory Product ${suffix}-${sequence}`,
     slug: `inventory-${suffix}-${sequence}`,
     description: "Disposable product created by the inventory tests.",
     brand: "Samverse Test",
-    category: new mongoose.Types.ObjectId(),
+    category,
     images: [1, 2, 3].map((index) => ({
       url: `https://example.com/inventory/${suffix}-${sequence}-${index}.jpg`,
       publicId: `inventory-${suffix}-${sequence}-${index}`,
@@ -114,6 +116,7 @@ after(async () => {
   }
   await Product.deleteMany({ _id: { $in: productIds } });
   await Variant.deleteMany({ _id: { $in: variantIds } });
+  await Category.deleteMany({ _id: { $in: categoryIds } });
   await User.deleteMany({ _id: { $in: userIds } });
   if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
 });
@@ -128,6 +131,31 @@ test("stock edit updates a product without options", async () => {
   assert.equal(status, 200, JSON.stringify(json));
   assert.equal(json.product.stock, 7);
   assert.equal((await Product.findById(product._id)).stock, 7);
+});
+
+test("stock responses keep the product category name", async () => {
+  const category = await Category.create({
+    name: `Inventory Category ${suffix}`,
+    slug: `inventory-category-${suffix}`,
+  });
+  categoryIds.push(category._id);
+  const product = await makeProduct(10, category._id);
+  const variant = await makeVariant(product, "256GB", 3);
+
+  const productPatch = await request(`/admin/products/${product._id}/stock`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { stock: 7 },
+  });
+  assert.equal(productPatch.status, 200, JSON.stringify(productPatch.json));
+  assert.equal(productPatch.json.product.categoryName, category.name);
+
+  const variantPatch = await request(
+    `/admin/products/${product._id}/variants/${variant._id}/stock`,
+    { method: "PATCH", token: adminToken, body: { stock: 4 } },
+  );
+  assert.equal(variantPatch.status, 200, JSON.stringify(variantPatch.json));
+  assert.equal(variantPatch.json.product.categoryName, category.name);
 });
 
 test("stock edit moves the single option's stock with the product", async () => {

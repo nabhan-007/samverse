@@ -84,8 +84,31 @@ const PinIcon = () => (
   </svg>
 );
 
+const PIN_KEY = "samverse_pincode";
+const readPin = () => {
+  try {
+    return localStorage.getItem(PIN_KEY) || "";
+  } catch {
+    return "";
+  }
+};
+const writePin = (value) => {
+  try {
+    localStorage.setItem(PIN_KEY, value);
+  } catch {
+    // Storage can be blocked in private or locked-down browsers.
+  }
+};
+const removePin = () => {
+  try {
+    localStorage.removeItem(PIN_KEY);
+  } catch {
+    // Storage can be blocked in private or locked-down browsers.
+  }
+};
+
 function DeliverTo({ user }) {
-  const [savedPin, setSavedPin] = useState(() => localStorage.getItem("samverse_pincode") || "");
+  const [savedPin, setSavedPin] = useState(readPin);
   const [addressLabel, setAddressLabel] = useState("");
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
@@ -137,14 +160,14 @@ function DeliverTo({ user }) {
       setError("Enter a 6-digit pincode");
       return;
     }
-    localStorage.setItem("samverse_pincode", draft.trim());
+    writePin(draft.trim());
     setSavedPin(draft.trim());
     setOpen(false);
     setError("");
   };
 
   const clearPin = () => {
-    localStorage.removeItem("samverse_pincode");
+    removePin();
     setSavedPin("");
     setDraft("");
     setOpen(false);

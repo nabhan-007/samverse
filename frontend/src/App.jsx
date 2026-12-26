@@ -168,13 +168,15 @@ function Admin() {
 export default function App() {
   return (
     <BrowserRouter>
-      <ScrollRestoration />
-      <RouteEffects />
-      <ToastHost />
-      <Routes>
-        <Route path="/admin/*" element={<Admin />} />
-        <Route path="*" element={<Storefront />} />
-      </Routes>
+      <ErrorBoundary>
+        <ScrollRestoration />
+        <RouteEffects />
+        <ToastHost />
+        <Routes>
+          <Route path="/admin/*" element={<Admin />} />
+          <Route path="*" element={<Storefront />} />
+        </Routes>
+      </ErrorBoundary>
     </BrowserRouter>
   );
 }

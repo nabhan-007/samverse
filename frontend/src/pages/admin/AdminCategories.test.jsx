@@ -66,6 +66,19 @@ describe("AdminCategories form dialog", () => {
     expect(screen.getAllByText("Phones").length).toBeGreaterThan(0);
   });
 
+  it("shows a failed save inside the open category form", async () => {
+    adminApi.patch.mockRejectedValue({ response: { data: { message: "Could not save category" } } });
+    render(<AdminCategories />);
+
+    const editButtons = await screen.findAllByRole("button", { name: "Edit" });
+    fireEvent.click(editButtons[0]);
+    const dialog = await screen.findByRole("dialog", { name: "Edit category" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save category" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Could not save category");
+    expect(dialog).toBeInTheDocument();
+  });
+
   it("closes the dialog after a successful category action", async () => {
     adminApi.patch.mockResolvedValue({ data: { success: true } });
     render(<AdminCategories />);

@@ -5,16 +5,13 @@ import { setAuth } from "../api/auth";
 import { mergeGuestCart } from "../api/cart";
 import AuthLayout from "../components/AuthLayout";
 import SsoButtons from "../components/SsoButtons";
+import safeNext from "../utils/safeNext";
 
 export default function SignIn() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const blocked = params.get("blocked") === "1";
-  // Only same-origin paths: "//evil.example" is an off-site URL wearing a path.
-  const rawNext = params.get("next");
-  const next =
-    rawNext?.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null;
-  const safeNext = next && next.startsWith("/admin") ? "/" : next;
+  const next = safeNext(params.get("next"));
   const [form, setForm] = useState({ email: "", password: "" });
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
@@ -30,7 +27,7 @@ export default function SignIn() {
       const { data } = await api.post("/user/auth/login", form);
       setAuth(data.token, data.user);
       await mergeGuestCart();
-      navigate(safeNext || "/");
+      navigate(next);
     } catch (err) {
       const errors = err.response?.data?.errors;
       setError(

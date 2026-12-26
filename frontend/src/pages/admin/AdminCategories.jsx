@@ -99,16 +99,17 @@ function Pager({ limit, onLimit, page, totalPages, total, from, to, loading, onP
   );
 }
 
-function CategoryForm({ initial, busy, onSave, onClose }) {
+function CategoryForm({ initial, busy, error, onSave, onClose }) {
   const ref = useDialog(onClose);
   const [name, setName] = useState(initial.name || "");
   const [slug, setSlug] = useState(initial.slug || "");
-  const [error, setError] = useState("");
+  const [localError, setLocalError] = useState("");
+  const shownError = localError || error;
 
   const submit = (e) => {
     e.preventDefault();
     if (name.trim().length < 2) {
-      setError("Name must be at least 2 characters");
+      setLocalError("Name must be at least 2 characters");
       return;
     }
     onSave({ name: name.trim(), slug: slug.trim() });
@@ -123,19 +124,23 @@ function CategoryForm({ initial, busy, onSave, onClose }) {
         aria-modal="true"
         aria-label={initial._id ? "Edit category" : "New category"}
         onSubmit={submit}
-        className="w-full max-w-[420px] rounded-2xl bg-white p-6 shadow-xl outline-none"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-[420px] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl outline-none"
       >
         <h2 className="text-lg font-bold text-slate-900">
           {initial._id ? "Edit category" : "New category"}
         </h2>
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+        {shownError && (
+          <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-600">
+            {shownError}
+          </p>
+        )}
         <label className="mt-5 block text-sm font-medium text-slate-700">
           Name
           <input
             value={name}
             onChange={(e) => {
               setName(e.target.value);
-              setError("");
+              setLocalError("");
             }}
             className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
             placeholder="Phones"
@@ -188,6 +193,7 @@ export default function AdminCategories() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [editing, setEditing] = useState(null);
+  const [saveError, setSaveError] = useState("");
   const [target, setTarget] = useState(null);
   const [dialogError, setDialogError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -229,6 +235,7 @@ export default function AdminCategories() {
 
   const save = async (form) => {
     setBusy(true);
+    setSaveError("");
     setError("");
     setNotice("");
     try {
@@ -244,7 +251,7 @@ export default function AdminCategories() {
       reload();
     } catch (err) {
       const errors = err.response?.data?.errors;
-      setError(
+      setSaveError(
         errors ? Object.values(errors).join(" ") : err.response?.data?.message || "Could not save",
       );
     } finally {
@@ -375,7 +382,10 @@ export default function AdminCategories() {
             </button>
             {view === "active" && (
               <button
-                onClick={() => setEditing({ name: "", slug: "" })}
+                onClick={() => {
+                  setSaveError("");
+                  setEditing({ name: "", slug: "" });
+                }}
                 className="h-9 rounded-lg bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-dark"
               >
                 Add category
@@ -450,7 +460,10 @@ export default function AdminCategories() {
                               {category.status === "unlisted" ? "Unblock" : "Block"}
                             </button>
                             <button
-                              onClick={() => setEditing(category)}
+                              onClick={() => {
+                                setSaveError("");
+                                setEditing(category);
+                              }}
                               className="rounded-lg px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand/10"
                             >
                               Edit
@@ -517,7 +530,10 @@ export default function AdminCategories() {
                       {category.status === "unlisted" ? "Unblock" : "Block"}
                     </button>
                     <button
-                      onClick={() => setEditing(category)}
+                      onClick={() => {
+                        setSaveError("");
+                        setEditing(category);
+                      }}
                       className="rounded-lg px-2 py-1.5 text-xs font-semibold text-brand"
                     >
                       Edit
@@ -557,8 +573,12 @@ export default function AdminCategories() {
         <CategoryForm
           initial={editing}
           busy={busy}
+          error={saveError}
           onSave={save}
-          onClose={() => setEditing(null)}
+          onClose={() => {
+            setEditing(null);
+            setSaveError("");
+          }}
         />
       )}
       {target && (

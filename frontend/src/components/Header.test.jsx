@@ -57,4 +57,35 @@ describe("Header", () => {
     expect(screen.queryByLabelText("Your pincode")).toBeNull();
     expect(trigger).toHaveFocus();
   });
+
+  it("renders and saves a pincode even when storage throws", () => {
+    const getItem = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("storage blocked");
+    });
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage blocked");
+    });
+    const removeItem = vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new Error("storage blocked");
+    });
+    try {
+      renderHeader();
+
+      const trigger = screen.getByRole("button", { name: /Deliver to/i });
+      expect(trigger).toHaveTextContent("Set pincode");
+
+      fireEvent.click(trigger);
+      fireEvent.change(screen.getByLabelText("Your pincode"), { target: { value: "673001" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save pincode" }));
+      expect(trigger).toHaveTextContent("673001");
+
+      fireEvent.click(trigger);
+      fireEvent.click(screen.getByRole("button", { name: "Clear saved pincode" }));
+      expect(trigger).toHaveTextContent("Set pincode");
+    } finally {
+      getItem.mockRestore();
+      setItem.mockRestore();
+      removeItem.mockRestore();
+    }
+  });
 });

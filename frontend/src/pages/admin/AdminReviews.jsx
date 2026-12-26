@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import adminApi from "../../api/admin";
+import { assetUrl } from "../../api/axios";
 import AdminShell from "../../components/admin/AdminShell";
+import PageLoader from "../../components/PageLoader";
 
 const STATUSES = ["approved", "rejected", "all"];
 const joined = (value) =>
@@ -14,7 +16,9 @@ export default function AdminReviews() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
+  const [refresh, setRefresh] = useState(0);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -29,30 +33,42 @@ export default function AdminReviews() {
   useEffect(() => {
     let alive = true;
     (async () => {
+      setLoading(true);
       setError("");
       try {
         const { data } = await adminApi.get("/admin/reviews", {
           params: { status, page, limit: 10, search: query },
         });
         if (!alive) return;
-        setReviews(data.data.reviews);
-        setTotalPages(data.data.pagination.totalPages);
-        setTotal(data.data.pagination.total);
+        const nextReviews = data.data.reviews;
+        const { pagination } = data.data;
+        const lastPage = Math.max(1, pagination.totalPages);
+        if (nextReviews.length === 0 && page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
+        setReviews(nextReviews);
+        setTotalPages(pagination.totalPages);
+        setTotal(pagination.total);
+        setLoading(false);
       } catch (err) {
-        if (alive) setError(err.response?.data?.message || "Could not load reviews");
+        if (!alive) return;
+        setError(err.response?.data?.message || "Could not load reviews");
+        setLoading(false);
       }
     })();
     return () => {
       alive = false;
     };
-  }, [status, page, query, notice]);
+  }, [status, page, query, refresh]);
 
   const moderate = async (id, action) => {
     setBusy(id + action);
     setNotice("");
     try {
       await adminApi.patch(`/admin/reviews/${id}/${action}`);
-      setNotice(`Review ${action}`);
+      setNotice(`Review ${action === "approve" ? "approved" : "rejected"}`);
+      setRefresh((n) => n + 1);
     } catch (err) {
       setError(err.response?.data?.message || "Could not update the review");
     } finally {
@@ -87,7 +103,9 @@ export default function AdminReviews() {
           </div>
         </div>
 
-        {reviews.length === 0 ? (
+        {loading ? (
+          <PageLoader label="Loading reviews" className="px-4 py-16" />
+        ) : reviews.length === 0 ? (
           <p className="px-4 py-16 text-center text-sm text-slate-500">No {status === "all" ? "" : status} reviews</p>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -108,6 +126,26 @@ export default function AdminReviews() {
                   </span>
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">{review.body}</p>
+                {review.images?.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {review.images.map((image) => (
+                      <a
+                        key={image.publicId || image.url}
+                        href={assetUrl(image.url)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-lg border border-slate-200 bg-white p-0.5"
+                      >
+                        <img
+                          src={assetUrl(image.url)}
+                          alt=""
+                          loading="lazy"
+                          className="h-14 w-14 rounded-md object-cover"
+                        />
+                      </a>
+                    ))}
+                  </div>
+                )}
                 <div className="mt-3 flex gap-2">
                   {review.status !== "approved" && (
                     <button
