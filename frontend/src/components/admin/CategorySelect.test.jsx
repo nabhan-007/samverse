@@ -34,7 +34,7 @@ describe("CategorySelect", () => {
       }),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Category" }));
+    fireEvent.click(screen.getByRole("button", { name: "Category, Choose category" }));
     fireEvent.change(screen.getByPlaceholderText("Search categories"), {
       target: { value: "Cat 51" },
     });
@@ -63,9 +63,9 @@ describe("CategorySelect", () => {
       );
     }
     render(<Harness />);
-    await screen.findByRole("button", { name: "Category" });
+    await screen.findByRole("button", { name: "Category, Choose category" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Category" }));
+    fireEvent.click(screen.getByRole("button", { name: "Category, Choose category" }));
     fireEvent.change(screen.getByPlaceholderText("Search categories"), {
       target: { value: "Cat 51" },
     });
@@ -74,7 +74,7 @@ describe("CategorySelect", () => {
     fireEvent.click(result);
 
     expect(onPick).toHaveBeenCalledWith("c51");
-    expect(screen.getByRole("button", { name: "Category" })).toHaveTextContent("Cat 51");
+    expect(screen.getByRole("button", { name: "Category, Cat 51" })).toHaveTextContent("Cat 51");
     expect(screen.queryByPlaceholderText("Search categories")).toBeNull();
   });
 
@@ -83,6 +83,6 @@ describe("CategorySelect", () => {
     render(<CategorySelect value="c51" selectedLabel="Cat 51" onPick={vi.fn()} />);
 
     await waitFor(() => expect(adminApi.get).toHaveBeenCalled());
-    expect(screen.getByRole("button", { name: "Category" })).toHaveTextContent("Cat 51");
+    expect(screen.getByRole("button", { name: "Category, Cat 51" })).toHaveTextContent("Cat 51");
   });
 });

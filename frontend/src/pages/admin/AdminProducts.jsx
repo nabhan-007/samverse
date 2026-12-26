@@ -255,7 +255,7 @@ export default function AdminProducts() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-slate-600">{product.categoryName || "No category"}</td>
-                    <td className="px-4 py-3 text-slate-600">{rupees(product.price)} <span className="text-xs text-slate-400 line-through">{rupees(product.mrp)}</span>{product.salePrice ? <span className="block text-xs font-medium text-emerald-600">On sale at {rupees(product.salePrice)}</span> : null}</td>
+                    <td className="px-4 py-3 text-slate-600">{rupees(product.price)} <span className="text-xs text-slate-600 line-through">{rupees(product.mrp)}</span>{product.salePrice ? <span className="block text-xs font-medium text-emerald-600">On sale at {rupees(product.salePrice)}</span> : null}</td>
                     <td className="px-4 py-3 text-slate-600">
                       <span className="flex items-center gap-2">
                         {product.stock}

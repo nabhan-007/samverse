@@ -9,7 +9,7 @@ const support = [
   { label: "Contact", to: "/support#contact" },
 ];
 
-const heading = "text-[13px] font-semibold uppercase tracking-[0.12em] text-slate-500";
+const heading = "text-[13px] font-semibold uppercase tracking-[0.12em] text-slate-400";
 
 export default function Footer() {
   const [categories, setCategories] = useState([]);

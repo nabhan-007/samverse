@@ -51,7 +51,7 @@ export default function ProductCard({ product }) {
             <span className="max-w-full truncate rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Deal of the Day</span>
           )}
           {product.homePlacement === "bestseller" && (
-            <span className="max-w-full truncate rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Bestseller</span>
+            <span className="max-w-full truncate rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-ink shadow-sm">Bestseller</span>
           )}
           {product.homePlacement === "featured" && (
             <span className="max-w-full truncate rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Featured</span>
@@ -80,10 +80,10 @@ export default function ProductCard({ product }) {
         {product.rating?.count > 0 && (
           <p className="mt-1 text-xs text-slate-500">★ {product.rating.average} ({product.rating.count})</p>
         )}
-        <p className="mt-1.5 text-sm">
-          {product.priceFrom && <span className="text-xs font-medium text-slate-500">From </span>}
+        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-sm">
+          {product.priceFrom && <span className="text-xs font-medium text-slate-500">From</span>}
           <span className="font-bold text-brand">{rupees(product.price)}</span>
-          {product.mrp > product.price && <span className="ml-2 text-xs text-slate-500 line-through">{rupees(product.mrp)}</span>}
+          {product.mrp > product.price && <span className="text-xs text-slate-500 line-through">{rupees(product.mrp)}</span>}
         </p>
         {product.saleEndsAt && (
           <p className="mt-0.5 text-[11px] font-medium text-rose-600">

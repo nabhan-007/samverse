@@ -354,7 +354,7 @@ export default function Cart() {
                 Sign in to checkout
               </Link>
             )}
-            <p className="mt-2 text-center text-xs text-slate-400">Cash on delivery available at checkout.</p>
+            <p className="mt-2 text-center text-xs text-slate-600">Cash on delivery available at checkout.</p>
           </aside>
         </div>
       )}

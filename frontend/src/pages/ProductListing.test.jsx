@@ -77,4 +77,13 @@ describe("ProductListing", () => {
     expect(await screen.findByText("No products match these filters")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("labels the product grid with an h2 between the h1 and card headings", async () => {
+    api.get.mockResolvedValueOnce({ data: listing() });
+    renderPage();
+
+    expect(await screen.findByRole("heading", { level: 2, name: "Products" })).toBeInTheDocument();
+    const headings = screen.getAllByRole("heading").map((h) => h.tagName);
+    expect(headings.indexOf("H2")).toBeGreaterThan(headings.indexOf("H1"));
+  });
 });

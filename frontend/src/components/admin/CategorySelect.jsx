@@ -66,7 +66,7 @@ export default function CategorySelect({
             setQuery("");
           }
         }}
-        aria-label={ariaLabel}
+        aria-label={shown === ariaLabel ? ariaLabel : `${ariaLabel}, ${shown}`}
         aria-expanded={open}
         {...errorProps}
         className="h-11 min-w-[160px] rounded-xl border border-slate-200 bg-white px-3 text-left text-sm text-slate-700 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"

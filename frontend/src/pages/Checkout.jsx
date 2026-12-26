@@ -356,7 +356,7 @@ export default function Checkout() {
                           {[a.city, a.state, a.pin].filter(Boolean).join(", ")}
                         </span>
                         {a.phone && (
-                          <span className="block text-sm text-slate-500">{a.phone}</span>
+                          <span className="block text-sm text-slate-600">{a.phone}</span>
                         )}
                       </span>
                       <button

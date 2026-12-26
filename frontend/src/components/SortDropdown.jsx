@@ -38,7 +38,7 @@ export default function SortDropdown({ value, options, onChange }) {
         <button
           ref={buttonRef}
           type="button"
-          aria-label="Sort products"
+          aria-label={`Sort by ${selected.label}`}
           aria-haspopup="listbox"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}

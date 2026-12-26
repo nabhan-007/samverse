@@ -99,7 +99,7 @@ export default function SignIn() {
             <button
               type="button"
               onClick={() => setShow(!show)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 hover:text-slate-600"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600 hover:text-slate-800"
             >
               {show ? "Hide" : "Show"}
             </button>

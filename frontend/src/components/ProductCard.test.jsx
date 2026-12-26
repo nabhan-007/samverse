@@ -125,4 +125,13 @@ describe("ProductCard", () => {
       "top-2",
     );
   });
+
+  it("uses dark text on the amber badge and lets the price row wrap", async () => {
+    renderCard({ homePlacement: "bestseller" });
+
+    const badge = await screen.findByText("Bestseller");
+    expect(badge).toHaveClass("bg-amber-500", "text-ink");
+    expect(badge).not.toHaveClass("text-white");
+    expect(screen.getByText(/1,000/).parentElement).toHaveClass("flex", "flex-wrap");
+  });
 });

@@ -137,7 +137,7 @@ export default function Wishlist() {
                     <span className="text-lg font-bold text-ink">{rupees(item.price)}</span>
                     {off > 0 && (
                       <>
-                        <span className="text-xs text-slate-400 line-through">{rupees(item.mrp)}</span>
+                        <span className="text-xs text-slate-600 line-through">{rupees(item.mrp)}</span>
                         <span className="text-xs font-semibold text-emerald-600">{off}% off</span>
                       </>
                     )}

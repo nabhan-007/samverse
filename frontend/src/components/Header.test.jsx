@@ -32,8 +32,8 @@ describe("Header", () => {
     renderHeader();
 
     expect(screen.getByRole("button", { name: "Search" })).toHaveClass("h-11", "w-11");
-    expect(await screen.findByRole("link", { name: "Wishlist" })).toHaveClass("h-11", "w-11");
-    expect(screen.getByRole("link", { name: "Cart" })).toHaveClass("h-11", "w-11");
+    expect(await screen.findByRole("link", { name: "Wishlist, 2 items" })).toHaveClass("h-11", "w-11");
+    expect(screen.getByRole("link", { name: "Cart, 1 item" })).toHaveClass("h-11", "w-11");
   });
 
   it("hides the wordmark below 375px so the header fits 320px", () => {

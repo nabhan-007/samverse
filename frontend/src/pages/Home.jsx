@@ -156,7 +156,7 @@ export default function Home() {
           {hero && (
             <div className="mt-6 flex items-baseline gap-3">
               <span className="text-3xl font-bold text-ink">{rupees(hero.price)}</span>
-              {hero.mrp > hero.price && <span className="text-lg text-slate-400 line-through">{rupees(hero.mrp)}</span>}
+              {hero.mrp > hero.price && <span className="text-lg text-slate-600 line-through">{rupees(hero.mrp)}</span>}
             </div>
           )}
           <Link to={hero ? `/products/${hero._id}` : "/products"} className="mt-7 inline-flex h-11 items-center rounded-lg bg-brand px-7 text-sm font-semibold text-white hover:bg-brand-dark">
@@ -194,7 +194,7 @@ export default function Home() {
       {dealActive && (
         <section className="mt-14 overflow-hidden rounded-3xl bg-gradient-to-r from-brand via-[#2258ea] to-[#3f7bff] text-white">
           <div className="grid items-center gap-6 p-8 md:grid-cols-[1.15fr_1fr] md:p-10">
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/80">Deal of the Day</p>
               <h2 className="mt-2 text-2xl font-semibold md:text-3xl">{deal.name}</h2>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-white/85">

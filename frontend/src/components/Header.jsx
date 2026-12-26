@@ -278,11 +278,11 @@ export default function Header() {
           <button type="button" onClick={() => setMobileSearchOpen((v) => !v)} aria-label="Search" aria-expanded={mobileSearchOpen} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-600 md:hidden">
             <SearchIcon />
           </button>
-          <Link to="/wishlist" aria-label="Wishlist" title="Wishlist" className="relative grid h-11 w-11 place-items-center text-brand hover:opacity-70">
+          <Link to="/wishlist" aria-label={counts.wishlist > 0 ? `Wishlist, ${counts.wishlist} ${counts.wishlist === 1 ? "item" : "items"}` : "Wishlist"} title="Wishlist" className="relative grid h-11 w-11 place-items-center text-brand hover:opacity-70">
             <HeartIcon />
             {badge(counts.wishlist)}
           </Link>
-          <Link to="/cart" aria-label="Cart" title="Cart" className="relative grid h-11 w-11 place-items-center text-brand hover:opacity-70">
+          <Link to="/cart" aria-label={counts.cart > 0 ? `Cart, ${counts.cart} ${counts.cart === 1 ? "item" : "items"}` : "Cart"} title="Cart" className="relative grid h-11 w-11 place-items-center text-brand hover:opacity-70">
             <CartIcon />
             {badge(counts.cart)}
           </Link>
@@ -336,12 +336,12 @@ export default function Header() {
         </nav>
       </div>
       <nav aria-label="Product categories" className="hidden border-t border-slate-100 md:block">
-        <div className="mx-auto flex h-10 w-full max-w-[1440px] items-center gap-1 px-4 md:px-12">
+        <div className="mx-auto flex min-h-10 w-full max-w-[1440px] flex-wrap items-center gap-1 px-4 md:px-12">
           <Link to="/products" className={navCls(location.pathname === "/products" && !categoryParam)}>All Products</Link>
           {categories.map((c) => (
             <Link key={c._id} to={`/products?category=${c.slug}`} className={navCls(categoryParam === c.slug)}>{c.name}</Link>
           ))}
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex flex-wrap items-center gap-1">
             <Link to="/coupons" className={navCls(location.pathname === "/coupons")}>Coupons</Link>
             <Link to="/support" className={navCls(location.pathname === "/support")}>Support</Link>
           </div>

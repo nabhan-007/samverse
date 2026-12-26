@@ -90,4 +90,34 @@ describe("ProductDetail coupons", () => {
     expect(screen.getByText("Available offers")).toBeInTheDocument();
     expect(screen.queryByText("Coupons down")).toBeNull();
   });
+
+  it("keeps the image navigation buttons outside the zoom button", async () => {
+    const withImages = {
+      ...product,
+      images: [
+        { url: "/one.jpg", publicId: "one" },
+        { url: "/two.jpg", publicId: "two" },
+      ],
+    };
+    api.get.mockImplementation((url) => {
+      if (url === "/products/p1") return Promise.resolve({ data: { product: withImages, related: [] } });
+      if (url === "/products/coupons") return Promise.resolve({ data: { data: { coupons: [] } } });
+      return Promise.reject(new Error(`Unexpected request ${url}`));
+    });
+    renderPage();
+
+    const zoom = await screen.findByRole("button", { name: "Zoom in: Galaxy Phone" });
+    const next = screen.getByRole("button", { name: "Next image" });
+    expect(zoom.contains(next)).toBe(false);
+
+    fireEvent.click(next);
+    expect(screen.getByText("2 / 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Zoom in: Galaxy Phone" })).toBeInTheDocument();
+
+    fireEvent.click(zoom);
+    expect(screen.getByRole("button", { name: "Zoom out: Galaxy Phone" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous image" }));
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+  });
 });

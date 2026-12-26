@@ -280,32 +280,34 @@ export default function ProductDetail() {
               </button>
             ))}
           </div>
-          <div
-            className={`relative aspect-square min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 ${zoom ? "cursor-zoom-out" : "cursor-zoom-in"}`}
-            onClick={() => setZoom((z) => !z)}
-            onMouseMove={onMove}
-            role="button"
-            aria-label={zoom ? "Zoom out" : "Zoom in"}
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                setZoom((z) => !z);
-              }
-            }}
-          >
-            <img
-              src={imageUrl}
-              alt={product.name}
-              className="h-full w-full"
-              style={{ objectFit: "contain", transform: zoom ? "scale(1.8)" : "scale(1)", transformOrigin: origin, transition: zoom ? "transform 120ms ease-out" : "transform 200ms ease-out" }}
-            />
-            <div className="absolute left-4 top-4 flex flex-col items-start gap-1.5">
+          <div className="relative aspect-square min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
+            <div
+              className={`absolute inset-0 p-3 ${zoom ? "cursor-zoom-out" : "cursor-zoom-in"}`}
+              onClick={() => setZoom((z) => !z)}
+              onMouseMove={onMove}
+              role="button"
+              aria-label={`${zoom ? "Zoom out" : "Zoom in"}: ${product.name}`}
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setZoom((z) => !z);
+                }
+              }}
+            >
+              <img
+                src={imageUrl}
+                alt={product.name}
+                className="h-full w-full"
+                style={{ objectFit: "contain", transform: zoom ? "scale(1.8)" : "scale(1)", transformOrigin: origin, transition: zoom ? "transform 120ms ease-out" : "transform 200ms ease-out" }}
+              />
+            </div>
+            <div className="pointer-events-none absolute left-4 top-4 flex flex-col items-start gap-1.5">
               {product.homePlacement === "deal" && (
                 <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-bold text-white shadow-sm">Deal of the Day</span>
               )}
               {product.homePlacement === "bestseller" && (
-                <span className="rounded-full bg-amber-500 px-3 py-1 text-xs font-bold text-white shadow-sm">Bestseller</span>
+                <span className="rounded-full bg-amber-500 px-3 py-1 text-xs font-bold text-ink shadow-sm">Bestseller</span>
               )}
               {product.homePlacement === "featured" && (
                 <span className="rounded-full bg-brand px-3 py-1 text-xs font-bold text-white shadow-sm">Featured</span>
@@ -342,8 +344,8 @@ export default function ProductDetail() {
                 </button>
               </>
             )}
-            <span className="absolute bottom-3 left-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">{active + 1} / {images.length}</span>
-            <span className="absolute bottom-3 right-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">{zoom ? "Click to zoom out" : "Click to zoom"}</span>
+            <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">{active + 1} / {images.length}</span>
+            <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">{zoom ? "Click to zoom out" : "Click to zoom"}</span>
           </div>
         </div>
 
@@ -381,7 +383,7 @@ export default function ProductDetail() {
                         )}
                         {variant.label}
                       </span>
-                      <span className="mt-0.5 block text-xs text-slate-500">
+                      <span className="mt-0.5 block text-xs text-slate-600">
                         {rupees(variant.price)}
                         {gone ? " · Sold out" : variant.stock <= 5 ? ` · Only ${variant.stock} left` : ""}
                       </span>
@@ -396,7 +398,7 @@ export default function ProductDetail() {
             <span className="text-3xl font-bold text-ink">{rupees(price)}</span>
             {mrp > price && (
               <>
-                <span className="text-lg text-slate-400 line-through">{rupees(mrp)}</span>
+                <span className="text-lg text-slate-600 line-through">{rupees(mrp)}</span>
                 <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">You save {rupees(mrp - price)}</span>
               </>
             )}
