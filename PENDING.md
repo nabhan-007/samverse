@@ -1062,5 +1062,11 @@ had one address), cross-tab lock verified for API availability only (no
 live two-tab expiry race), axe-core/non-Firefox/native-text-zoom/load
 timings untested, and a low-priority backlog (CategorySelect
 Escape/outside-close, AdminCoupons raw ID chip past 20, RouteEffects
-observer linger). Module 19 remains deferred until the owner approves
-this branch and the improved site.
+observer linger). A later full-test pass (commit `c41585f`) closed the
+axe and reflow gaps: axe 0 critical / 0 serious / 0 moderate on the
+seven audited routes (was 12 serious rules, 37 nodes), repo e2e 5/5,
+Chromium and Edge key checks pass, live two-tab refresh race and
+alternate-address carry pass, production boot with all env vars present
+serves `/health`, and a proper 200% zoom check (640x400 viewport) shows
+no horizontal overflow; frontend is now 151/151. Module 19 remains
+deferred until the owner approves this branch and the improved site.
