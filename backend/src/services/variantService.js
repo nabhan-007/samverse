@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Product = require("../models/productModel");
 const Variant = require("../models/variantModel");
 const imageStore = require("../utils/imageStore");
@@ -46,11 +47,14 @@ const storageFromName = (product) => {
   return first ? `${first}GB` : "";
 };
 
-const skuFor = (product, storage, fallback) =>
-  `sv-${product.slug}-${storage || fallback}`
+const skuFor = (product, storage, colour, fallback) =>
+  `sv-${product.slug}-${[storage, colour].filter(Boolean).join("-") || fallback}`
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
+
+const optionKey = (storage, colour) =>
+  `${String(storage ?? "").trim().toUpperCase()}|${String(colour ?? "").trim().toLowerCase()}`;
 
 const ensureDefault = async (product) => {
   const existing = await Variant.findOne({ product: product._id }).sort({ createdAt: 1 });
@@ -58,7 +62,7 @@ const ensureDefault = async (product) => {
   const storage = storageFromName(product);
   return Variant.create({
     product: product._id,
-    sku: skuFor(product, storage, "default"),
+    sku: skuFor(product, storage, "", "default"),
     attributes: { storage },
     mrp: product.mrp,
     price: product.price,
@@ -70,30 +74,37 @@ const ensureDefault = async (product) => {
 
 // Product.price, mrp and stock mirror the active variants: cheapest price,
 // its MRP, and total stock. Sorting and stock badges read those fields.
-const syncProduct = async (productId) => {
-  const variants = await Variant.find({ product: productId, status: "active" }).sort({
+const syncProduct = async (productId, session = null) => {
+  const query = Variant.find({ product: productId, status: "active" }).sort({
     price: 1,
     createdAt: 1,
   });
+  if (session) query.session(session);
+  const variants = await query;
   if (variants.length === 0) return null;
 
   const cheapest = variants[0];
   await Variant.updateMany(
     { product: productId, _id: { $ne: cheapest._id } },
     { $set: { isDefault: false } },
+    session ? { session } : {},
   );
   if (!cheapest.isDefault) {
     cheapest.isDefault = true;
-    await cheapest.save();
+    await cheapest.save(session ? { session } : {});
   }
 
-  await Product.findByIdAndUpdate(productId, {
-    $set: {
-      price: cheapest.price,
-      mrp: cheapest.mrp,
-      stock: variants.reduce((sum, variant) => sum + variant.stock, 0),
+  await Product.findByIdAndUpdate(
+    productId,
+    {
+      $set: {
+        price: cheapest.price,
+        mrp: cheapest.mrp,
+        stock: variants.reduce((sum, variant) => sum + variant.stock, 0),
+      },
     },
-  });
+    session ? { session } : {},
+  );
   return variants;
 };
 
@@ -151,32 +162,6 @@ const replaceVariants = async (productId, rows) => {
   if (!Array.isArray(rows) || rows.length === 0) fail(messages.variant.atLeastOneOption, BAD_REQUEST);
   if (rows.length > MAX_VARIANTS) fail(messages.variant.maxOptions(MAX_VARIANTS), BAD_REQUEST);
 
-  const product = await Product.findById(productId);
-  if (!product) fail(messages.common.productNotFound, NOT_FOUND);
-
-  const existing = await Variant.find({ product: productId });
-  const byId = new Map(existing.map((variant) => [String(variant._id), variant]));
-  const owned = new Map((product.images || []).map((image) => [image.publicId, image]));
-  const pickedImages = (row) => {
-    if (!Array.isArray(row.images)) return null;
-    // An option row also sends its own uploaded images back, so a public id is
-    // valid when the product owns it or it already sits on this same option.
-    const own = new Map(
-      (byId.get(String(row._id))?.images || []).map((image) => [image.publicId, image]),
-    );
-    const seenImages = new Set();
-    const images = [];
-    for (const image of row.images) {
-      const publicId = String(image?.publicId ?? "").trim();
-      const source = owned.get(publicId) || own.get(publicId);
-      if (!publicId || !source) fail(messages.variant.imageNotOwned, BAD_REQUEST);
-      if (seenImages.has(publicId)) continue;
-      seenImages.add(publicId);
-      images.push({ url: source.url, publicId });
-    }
-    return images;
-  };
-
   const cleaned = rows.map((row) => {
     const storage = cleanText(row.storage).toUpperCase();
     const colour = cleanText(row.colour);
@@ -196,63 +181,98 @@ const replaceVariants = async (productId, rows) => {
       mrp,
       price,
       stock,
-      images: pickedImages(row),
+      images: row.images,
     };
   });
 
   const seen = new Set();
   for (const row of cleaned) {
-    const key = `${row.storage}|${row.colour}`.toLowerCase();
+    const key = optionKey(row.storage, row.colour);
     if (seen.has(key)) fail(messages.variant.uniqueOption, BAD_REQUEST);
     seen.add(key);
   }
 
-  const kept = new Set();
+  const session = await mongoose.startSession();
+  let active = null;
+  try {
+    await session.withTransaction(async () => {
+      const product = await Product.findById(productId).session(session);
+      if (!product) fail(messages.common.productNotFound, NOT_FOUND);
 
-  for (const row of cleaned) {
-    let variant = row._id ? byId.get(row._id) : null;
-    if (row._id && !variant) fail(messages.variant.optionGone, NOT_FOUND);
-    if (!variant) {
-      variant = existing.find(
-        (candidate) =>
-          candidate.attributes?.storage === row.storage &&
-          candidate.attributes?.colour === row.colour,
-      );
-    }
-    if (variant) {
-      variant.attributes = { storage: row.storage, colour: row.colour, colourHex: row.colourHex };
-      variant.mrp = row.mrp;
-      variant.price = row.price;
-      variant.stock = row.stock;
-      variant.status = "active";
-      // An empty list means "use the product images", the same rule a new
-      // option follows, so both paths store the fallback.
-      if (row.images && row.images.length === 0) variant.images = product.images;
-      else if (row.images) variant.images = row.images;
-      else if (variant.images.length === 0) variant.images = product.images;
-      await variant.save();
-    } else {
-      variant = await Variant.create({
-        product: productId,
-        sku: skuFor(product, row.storage || row.colour, `v${existing.length + kept.size + 1}`),
-        attributes: { storage: row.storage, colour: row.colour, colourHex: row.colourHex },
-        mrp: row.mrp,
-        price: row.price,
-        stock: row.stock,
-        images: row.images && row.images.length > 0 ? row.images : product.images,
-      });
-    }
-    kept.add(String(variant._id));
+      const existing = await Variant.find({ product: productId }).session(session);
+      const byId = new Map(existing.map((variant) => [String(variant._id), variant]));
+      const owned = new Map((product.images || []).map((image) => [image.publicId, image]));
+      const pickedImages = (row) => {
+        if (!Array.isArray(row.images)) return null;
+        // An option row also sends its own uploaded images back, so a public id is
+        // valid when the product owns it or it already sits on this same option.
+        const own = new Map(
+          (byId.get(String(row._id))?.images || []).map((image) => [image.publicId, image]),
+        );
+        const seenImages = new Set();
+        const images = [];
+        for (const image of row.images) {
+          const publicId = String(image?.publicId ?? "").trim();
+          const source = owned.get(publicId) || own.get(publicId);
+          if (!publicId || !source) fail(messages.variant.imageNotOwned, BAD_REQUEST);
+          if (seenImages.has(publicId)) continue;
+          seenImages.add(publicId);
+          images.push({ url: source.url, publicId });
+        }
+        return images;
+      };
+
+      const kept = new Set();
+      for (const row of cleaned) {
+        const images = pickedImages(row);
+        let variant = row._id ? byId.get(row._id) : null;
+        if (row._id && !variant) fail(messages.variant.optionGone, NOT_FOUND);
+        if (!variant) {
+          const key = optionKey(row.storage, row.colour);
+          variant = existing.find(
+            (candidate) => optionKey(candidate.attributes?.storage, candidate.attributes?.colour) === key,
+          );
+        }
+        if (variant) {
+          variant.attributes = { storage: row.storage, colour: row.colour, colourHex: row.colourHex };
+          variant.mrp = row.mrp;
+          variant.price = row.price;
+          variant.stock = row.stock;
+          variant.status = "active";
+          // An empty list means "use the product images", the same rule a new
+          // option follows, so both paths store the fallback.
+          if (images && images.length === 0) variant.images = product.images;
+          else if (images) variant.images = images;
+          else if (variant.images.length === 0) variant.images = product.images;
+          await variant.save({ session });
+        } else {
+          variant = new Variant({
+            product: productId,
+            sku: skuFor(product, row.storage, row.colour, `v${existing.length + kept.size + 1}`),
+            attributes: { storage: row.storage, colour: row.colour, colourHex: row.colourHex },
+            mrp: row.mrp,
+            price: row.price,
+            stock: row.stock,
+            images: images && images.length > 0 ? images : product.images,
+          });
+          await variant.save({ session });
+        }
+        kept.add(String(variant._id));
+      }
+
+      for (const variant of existing) {
+        if (kept.has(String(variant._id))) continue;
+        variant.status = "unlisted";
+        variant.isDefault = false;
+        await variant.save({ session });
+      }
+
+      active = await syncProduct(productId, session);
+    });
+  } finally {
+    await session.endSession();
   }
 
-  for (const variant of existing) {
-    if (kept.has(String(variant._id))) continue;
-    variant.status = "unlisted";
-    variant.isDefault = false;
-    await variant.save();
-  }
-
-  const active = await syncProduct(productId);
   return (active || []).map(view);
 };
 

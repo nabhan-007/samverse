@@ -994,6 +994,45 @@ test("a partly cancelled invoice shows the unused discount so the rows reach zer
   );
 });
 
+test("approving the last return closes the order when another line was cancelled", async () => {
+  const { stockProduct, variant, order } = await makeCancelScenario("placed");
+  const cancelled = await request(`/user/orders/${order.orderRef}/cancel`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "Ordered the wrong model" },
+  });
+  assert.equal(cancelled.status, 200, JSON.stringify(cancelled.json));
+
+  for (const status of ["packed", "shipped", "delivered"]) {
+    const moved = await request(`/admin/orders/${order.orderRef}/status`, {
+      method: "PATCH",
+      token: adminToken,
+      body: { status },
+    });
+    assert.equal(moved.status, 200, JSON.stringify(moved.json));
+  }
+
+  const requested = await request(`/user/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [1], reason: "Screen flickers after two days" },
+  });
+  assert.equal(requested.status, 200, JSON.stringify(requested.json));
+
+  const approved = await request(`/admin/orders/${order.orderRef}/return`, {
+    method: "POST",
+    token: adminToken,
+    body: { itemIndexes: [1], decision: "approve" },
+  });
+  assert.equal(approved.status, 200, JSON.stringify(approved.json));
+  assert.equal(approved.json.data.status, "returned");
+  assert.equal(approved.json.data.statusHistory.at(-1).status, "returned");
+  assert.equal(approved.json.data.items[0].status, "cancelled");
+  assert.equal(approved.json.data.items[1].status, "returned");
+  assert.equal(await stockOf(Product, stockProduct._id), 13);
+  assert.equal(await stockOf(Variant, variant._id), 6);
+});
+
 test("an approved partial return blocks status moves, cancellation and double restock", async () => {
   const { stockProduct, variant, order } = await makeCancelScenario("delivered");
   const path = `/admin/orders/${order.orderRef}/status`;

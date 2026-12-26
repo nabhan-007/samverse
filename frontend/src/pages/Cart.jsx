@@ -210,6 +210,7 @@ export default function Cart() {
     const next = codes.filter((c) => c !== value);
     if (next.length === 0) {
       setCodes(next);
+      quoteSeq.current += 1;
       return setQuote(null);
     }
     await applyCodes(next);

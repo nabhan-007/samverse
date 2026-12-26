@@ -25,10 +25,10 @@ export const getGuestCart = async () => {
   }));
 };
 
-export const addGuestItem = async (product, variantId) => {
+export const addGuestItem = async (product, variantId, quantity = 1) => {
   const { data } = await api.post(
     `/cart/${product._id}`,
-    { quantity: 1, variantId },
+    { quantity, variantId },
     config(),
   );
   return data.data.items || [];

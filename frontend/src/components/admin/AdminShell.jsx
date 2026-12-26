@@ -1,6 +1,6 @@
 import { Link, Navigate, NavLink, useNavigate } from "react-router-dom";
 import { useRef, useState } from "react";
-import adminApi, { clearAdmin } from "../../api/admin";
+import adminApi, { clearAdmin, getAdminUser } from "../../api/admin";
 import Logo from "../Logo";
 import initials from "../../utils/initials";
 import useDialog from "../../utils/useDialog";
@@ -119,7 +119,7 @@ export default function AdminShell({ title, subtitle, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const suppressDrawerRestore = useRef(false);
   const drawerRef = useDialog(() => setMenuOpen(false), menuOpen, suppressDrawerRestore);
-  const admin = JSON.parse(localStorage.getItem("adminUser") || "null");
+  const admin = getAdminUser();
 
   if (!admin) return <Navigate to="/admin/login" replace />;
 

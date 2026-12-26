@@ -24,12 +24,15 @@ vi.mock("../utils/guestCart", () => guest);
 import { ShopProvider, useShop } from "./ShopContext";
 
 function Probe() {
-  const { cartCount, refreshCart } = useShop();
+  const { cartCount, refreshCart, addToCart } = useShop();
   return (
     <div>
       <span data-testid="count">{cartCount}</span>
       <button type="button" onClick={() => refreshCart()}>
         Refresh cart
+      </button>
+      <button type="button" onClick={() => addToCart({ _id: "p1" }, 3, "v1")}>
+        Add three
       </button>
     </div>
   );
@@ -59,5 +62,22 @@ describe("ShopContext", () => {
     await act(async () => {});
 
     expect(screen.getByTestId("count")).toHaveTextContent("2");
+  });
+
+  it("forwards the quantity and variant when a guest adds to the cart", async () => {
+    guest.getGuestCart.mockResolvedValue([]);
+    guest.addGuestItem.mockResolvedValue([]);
+    render(
+      <ShopProvider>
+        <Probe />
+      </ShopProvider>,
+    );
+
+    await waitFor(() => expect(guest.getGuestCart).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Add three" }));
+
+    await waitFor(() =>
+      expect(guest.addGuestItem).toHaveBeenCalledWith({ _id: "p1" }, "v1", 3),
+    );
   });
 });

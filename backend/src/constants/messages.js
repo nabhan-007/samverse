@@ -158,6 +158,8 @@ module.exports = {
 
   home: {
     saved: "Home page saved",
+    invalidSections: "Home sections must list active products",
+    invalidLimits: "Home limits must be numbers from 1 to 12",
   },
 
   category: {

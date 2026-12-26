@@ -1,9 +1,21 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { lazy, Suspense } from "react";
 import { Link, MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { RouteEffects } from "./App";
+const shop = vi.hoisted(() => ({ mounts: 0 }));
+vi.mock("./context/ShopContext", () => ({
+  ShopProvider: ({ children }) => {
+    shop.mounts += 1;
+    return children;
+  },
+  useShop: () => ({ refreshCart: vi.fn(), cartCount: 0, wishlistCount: 0 }),
+}));
+vi.mock("./pages/admin/AdminSignIn", () => ({
+  default: () => <h1>Admin sign in</h1>,
+}));
+
+import App, { RouteEffects } from "./App";
 import AdminShell from "./components/admin/AdminShell";
 
 function Shell() {
@@ -117,5 +129,21 @@ describe("RouteEffects", () => {
 
     expect(await screen.findByText("Returns content")).toBeInTheDocument();
     await waitFor(() => expect(document.getElementById("main-content")).toHaveFocus());
+  });
+});
+
+describe("App providers", () => {
+  it("does not mount the shopper context on admin routes", async () => {
+    shop.mounts = 0;
+    localStorage.removeItem("adminUser");
+    window.history.pushState({}, "", "/admin/login");
+    try {
+      render(<App />);
+
+      expect(await screen.findByRole("heading", { name: "Admin sign in" })).toBeInTheDocument();
+      expect(shop.mounts).toBe(0);
+    } finally {
+      window.history.pushState({}, "", "/");
+    }
   });
 });

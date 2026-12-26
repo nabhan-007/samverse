@@ -88,6 +88,7 @@ export function RouteEffects() {
 
 function Storefront() {
   return (
+    <ShopProvider>
     <div className="flex min-h-dvh flex-col">
       <a
         href="#main-content"
@@ -127,6 +128,7 @@ function Storefront() {
       </main>
       <Footer />
     </div>
+    </ShopProvider>
   );
 }
 
@@ -169,12 +171,10 @@ export default function App() {
       <ScrollRestoration />
       <RouteEffects />
       <ToastHost />
-      <ShopProvider>
-        <Routes>
-          <Route path="/admin/*" element={<Admin />} />
-          <Route path="*" element={<Storefront />} />
-        </Routes>
-      </ShopProvider>
+      <Routes>
+        <Route path="/admin/*" element={<Admin />} />
+        <Route path="*" element={<Storefront />} />
+      </Routes>
     </BrowserRouter>
   );
 }

@@ -278,7 +278,7 @@ const reviewReturn = async (orderRef, { itemIndexes = [], decision } = {}, admin
       }
       if (reviewed === 0) fail(messages.order.noPendingReturn, CONFLICT);
 
-      if (order.items.every((item) => item.status === "returned")) {
+      if (order.items.every((item) => ["returned", "cancelled"].includes(item.status))) {
         order.status = "returned";
         order.statusHistory.push({ status: "returned", at: new Date(), by: adminId });
       }

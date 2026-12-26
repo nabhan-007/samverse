@@ -133,7 +133,7 @@ before(async () => {
   };
 
   await mongoose.connect(process.env.MONGO_URI);
-  await Promise.all([User.init(), Product.init()]);
+  await Promise.all([User.init(), Product.init(), Variant.init()]);
 
   const [admin, shopper] = await Promise.all([
     User.create({
@@ -353,6 +353,71 @@ test("a failed object delete does not fail the request", async () => {
 
   const stored = await Variant.findById(variant._id);
   assert.equal(stored.images.length, 0);
+});
+
+test("options with the same storage in different colours get different SKUs", async () => {
+  const product = await makeProduct();
+  const { status, json } = await saveVariants(product._id, [
+    rowFor({ storage: "256GB", colour: "Blue" }),
+    rowFor({ storage: "256GB", colour: "Red" }),
+  ]);
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.equal(json.variants.length, 2);
+  const skus = json.variants.map((variant) => variant.sku);
+  assert.equal(new Set(skus).size, 2);
+  for (const variant of json.variants) {
+    const colour = variant.attributes.colour.toLowerCase();
+    assert.ok(variant.sku.includes(colour), `${variant.sku} should include ${colour}`);
+  }
+  assert.equal(await Variant.countDocuments({ product: product._id }), 2);
+});
+
+test("an existing option is matched regardless of case and whitespace", async () => {
+  const product = await makeProduct();
+  const existing = await makeVariant(product, {
+    attributes: { storage: "128gb", colour: "titanium" },
+  });
+  const { status, json } = await saveVariants(product._id, [
+    rowFor({ storage: "128GB", colour: "Titanium" }),
+  ]);
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.equal(json.variants.length, 1);
+  assert.equal(String(json.variants[0]._id), String(existing._id));
+  assert.equal(json.variants[0].attributes.storage, "128GB");
+  assert.equal(json.variants[0].attributes.colour, "Titanium");
+  const stored = await Variant.findById(existing._id);
+  assert.equal(stored.status, "active");
+  assert.equal(stored.attributes.storage, "128GB");
+  assert.equal(stored.attributes.colour, "Titanium");
+});
+
+test("a failed option save leaves every earlier change untouched", async () => {
+  const product = await makeProduct();
+  const existing = await makeVariant(product, {
+    attributes: { storage: "128GB", colour: "Titanium" },
+    price: 1800,
+  });
+  const other = await makeProduct();
+  const foreign = await makeVariant(other, {
+    sku: `sv-${product.slug}-1tb-blue`,
+    attributes: { storage: "1TB", colour: "Blue" },
+  });
+
+  const { status } = await saveVariants(product._id, [
+    rowFor({ _id: String(existing._id), storage: "128GB", colour: "Titanium", price: 1500 }),
+    rowFor({ storage: "1TB", colour: "Blue", price: 1600 }),
+  ]);
+
+  assert.notEqual(status, 200);
+  const stored = await Variant.findById(existing._id);
+  assert.equal(stored.price, 1800);
+  assert.equal(stored.attributes.storage, "128GB");
+  assert.equal(stored.attributes.colour, "Titanium");
+  assert.equal(await Variant.countDocuments({ product: product._id, status: "active" }), 1);
+  const storedProduct = await Product.findById(product._id);
+  assert.equal(storedProduct.price, 1800);
+  assert.equal(storedProduct.stock, 10);
+  assert.equal(foreign.sku, `sv-${product.slug}-1tb-blue`);
 });
 
 test("unknown products and options are 404s", async () => {

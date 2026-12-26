@@ -199,4 +199,45 @@ describe("Cart", () => {
     expect(controls).toHaveClass("w-full", "shrink-0", "lg:w-auto");
     expect(controls.parentElement).toHaveClass("flex-wrap", "lg:flex-nowrap");
   });
+
+  it("does not let an in-flight quote restore a coupon the shopper removed", async () => {
+    let resolveQuote;
+    const pending = new Promise((resolve) => {
+      resolveQuote = resolve;
+    });
+    cartApi.quoteCoupons
+      .mockResolvedValueOnce({
+        subtotal: 100,
+        totalDiscount: 50,
+        discounts: [{ code: "FIRST", discount: 50 }],
+        rejected: [],
+      })
+      .mockImplementationOnce(() => pending);
+    renderCart();
+
+    const input = await screen.findByPlaceholderText("e.g. EID50");
+    fireEvent.change(input, { target: { value: "first" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(await screen.findByText(/FIRST/)).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "second" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(cartApi.quoteCoupons).toHaveBeenCalledTimes(2));
+
+    const firstRow = screen.getByText(/FIRST/).closest("div");
+    fireEvent.click(firstRow.querySelector("button"));
+    expect(screen.queryByText(/FIRST/)).toBeNull();
+
+    resolveQuote({
+      subtotal: 100,
+      totalDiscount: 30,
+      discounts: [{ code: "SECOND", discount: 30 }],
+      rejected: [],
+    });
+    await waitFor(() => expect(screen.queryByText(/SECOND/)).toBeNull());
+    expect(screen.getByRole("link", { name: "Proceed to checkout" })).toHaveAttribute(
+      "href",
+      "/checkout?address=a1",
+    );
+  });
 });

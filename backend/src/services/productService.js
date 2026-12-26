@@ -179,7 +179,9 @@ const discard = (images) =>
 
 const listProducts = async ({ search = "", page = 1, limit = 10, status = "active", category = "", stockMode = "" } = {}) => {
   const filter = { mergedInto: null };
-  if (status !== "all") filter.status = status === "deleted" ? "deleted" : "active";
+  if (status === "deleted") filter.status = "deleted";
+  else if (status === "unlisted") filter.status = "unlisted";
+  else if (status !== "all") filter.status = { $in: ["active", "unlisted"] };
 
   const term = String(search ?? "").trim();
   if (term) filter.name = new RegExp(escapeRx(term), "i");

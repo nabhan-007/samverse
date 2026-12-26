@@ -70,10 +70,12 @@ api.interceptors.response.use(
         const token = await renew();
         config.headers = { ...config.headers, Authorization: `Bearer ${token}` };
         return api(config);
-      } catch {
-        clearAuth();
-        if (!["/signin", "/admin/login"].includes(window.location.pathname))
-          window.location.replace("/signin");
+      } catch (renewError) {
+        if ([401, 403].includes(renewError?.response?.status)) {
+          clearAuth();
+          if (!["/signin", "/admin/login"].includes(window.location.pathname))
+            window.location.replace("/signin");
+        }
         return Promise.reject(error);
       }
     }

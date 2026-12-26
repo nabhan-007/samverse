@@ -10,6 +10,15 @@ localStorage.removeItem("adminToken");
 
 export const getAdminToken = () => adminToken;
 
+export const getAdminUser = () => {
+  try {
+    const user = JSON.parse(localStorage.getItem("adminUser") || "null");
+    return user && typeof user === "object" && !Array.isArray(user) ? user : null;
+  } catch {
+    return null;
+  }
+};
+
 // The admin refresh token lives in its own httpOnly cookie.
 export const setAdmin = (token, user) => {
   adminToken = token;
@@ -31,7 +40,7 @@ adminApi.interceptors.request.use((config) => {
 
 let renewal = null;
 
-const hasAdmin = () => Boolean(localStorage.getItem("adminUser"));
+const hasAdmin = () => Boolean(getAdminUser());
 
 const refresh = () =>
   axios
@@ -79,10 +88,12 @@ adminApi.interceptors.response.use(
         const token = await renew();
         config.headers = { ...config.headers, Authorization: `Bearer ${token}` };
         return adminApi(config);
-      } catch {
-        clearAdmin();
-        if (window.location.pathname !== "/admin/login")
-          window.location.replace("/admin/login");
+      } catch (renewError) {
+        if ([401, 403].includes(renewError?.response?.status)) {
+          clearAdmin();
+          if (window.location.pathname !== "/admin/login")
+            window.location.replace("/admin/login");
+        }
         return Promise.reject(error);
       }
     }

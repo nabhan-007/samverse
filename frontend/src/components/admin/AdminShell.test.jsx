@@ -1,11 +1,15 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const adminApi = vi.hoisted(() => ({ post: vi.fn(() => Promise.resolve({})) }));
 const clearAdmin = vi.hoisted(() => vi.fn());
 
-vi.mock("../../api/admin", () => ({ default: adminApi, clearAdmin }));
+vi.mock("../../api/admin", async (importOriginal) => ({
+  ...(await importOriginal()),
+  default: adminApi,
+  clearAdmin,
+}));
 
 import AdminShell from "./AdminShell";
 
@@ -86,5 +90,28 @@ describe("AdminShell skip link", () => {
     expect(skip).toHaveAttribute("href", "#main-content");
     expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
     expect(container.querySelector("a[href], button, input, select, textarea")).toBe(skip);
+  });
+});
+
+describe("AdminShell session guard", () => {
+  it("sends a corrupt stored admin marker to the login page instead of crashing", () => {
+    localStorage.setItem("adminUser", "{not-json");
+    render(
+      <MemoryRouter initialEntries={["/admin/orders"]}>
+        <Routes>
+          <Route
+            path="/admin/orders"
+            element={
+              <AdminShell title="Orders">
+                <p>Admin content</p>
+              </AdminShell>
+            }
+          />
+          <Route path="/admin/login" element={<p>Admin login</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Admin login")).toBeInTheDocument();
   });
 });

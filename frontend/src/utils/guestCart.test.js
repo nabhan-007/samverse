@@ -98,4 +98,16 @@ describe("addGuestItem", () => {
       { headers: { "x-cart-session": expect.any(String) } },
     );
   });
+
+  it("posts the requested quantity instead of always adding one", async () => {
+    api.post.mockResolvedValue({ data: { data: { items: [] } } });
+
+    await addGuestItem({ _id: "p1" }, "v1", 3);
+
+    expect(api.post).toHaveBeenCalledWith(
+      "/cart/p1",
+      { quantity: 3, variantId: "v1" },
+      { headers: { "x-cart-session": expect.any(String) } },
+    );
+  });
 });
