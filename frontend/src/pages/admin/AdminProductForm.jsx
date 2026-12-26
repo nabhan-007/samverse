@@ -121,9 +121,9 @@ function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
   const homePlacement = useWatch({ control, name: "homePlacement" });
   const discountType = useWatch({ control, name: "discountType" });
   const category = useWatch({ control, name: "category" });
-  const fieldError = (path) => {
+  const fieldError = (path, id) => {
     const found = path.split(".").reduce((value, key) => value?.[key], errors);
-    return found ? <p role="alert" className="mt-1 text-xs text-red-600">{found.message}</p> : null;
+    return found ? <p id={id} role="alert" className="mt-1 text-xs text-red-600">{found.message}</p> : null;
   };
   const [slots, setSlots] = useState(() =>
     (initial.images || []).map((image) => ({ ...image, kind: "kept" })),
@@ -406,8 +406,9 @@ function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
               onPick={(id) => setValue("category", id, { shouldValidate: true })}
               selectedLabel={initial.categoryName || ""}
               ariaLabel="Choose category"
+              error={errors.category?.message}
             />
-            {fieldError("category")}
+            {fieldError("category", "category-error")}
           </div>
           <label className="text-sm font-medium text-slate-700">MRP<input type="number" inputMode="decimal" {...register("mrp", MRP_RULE)} aria-invalid={!!errors.mrp} className={input} />{fieldError("mrp")}</label>
           <label className="text-sm font-medium text-slate-700">Selling price<input type="number" inputMode="decimal" {...register("price", PRICE_RULE)} aria-invalid={!!errors.price} className={input} />{fieldError("price")}</label>
@@ -710,9 +711,12 @@ const uploadQueuedVariantImages = async (productId, rows, variants, uploaded) =>
   }
 };
 
-const saveVariants = async (productId, rows, payload, uploaded) => {
-  const patched = await adminApi.patch(`/admin/products/${productId}/variants`, { variants: payload });
-  await uploadQueuedVariantImages(productId, rows, patched.data.variants, uploaded);
+const saveVariants = async (pending) => {
+  if (!pending.variants) {
+    const patched = await adminApi.patch(`/admin/products/${pending.productId}/variants`, { variants: pending.payload });
+    pending.variants = patched.data.variants;
+  }
+  await uploadQueuedVariantImages(pending.productId, pending.rows, pending.variants, pending.uploaded);
 };
 
 export default function AdminProductForm() {
@@ -746,12 +750,7 @@ export default function AdminProductForm() {
     if (!pendingSave) return { ok: false, message: "Nothing to retry" };
     setBusy(true);
     try {
-      await saveVariants(
-        pendingSave.productId,
-        pendingSave.rows,
-        pendingSave.payload,
-        pendingSave.uploaded,
-      );
+      await saveVariants(pendingSave);
       setPendingSave(null);
       navigate("/admin/products", { state: { notice: id ? "Product updated" : "Product created" } });
       return { ok: true };
@@ -789,10 +788,11 @@ export default function AdminProductForm() {
       }));
       if (saved?._id && rows.length > 0) {
         const uploaded = new Set();
+        const pending = { productId: saved._id, rows, payload, uploaded };
         try {
-          await saveVariants(saved._id, rows, payload, uploaded);
+          await saveVariants(pending);
         } catch (err) {
-          setPendingSave({ productId: saved._id, rows, payload, uploaded });
+          setPendingSave(pending);
           return {
             ok: false,
             resumable: true,

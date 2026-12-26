@@ -11,6 +11,7 @@ export default function CategorySelect({
   selectedLabel = "",
   ariaLabel = "Category",
   placeholder = "Search categories",
+  error = "",
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -50,6 +51,9 @@ export default function CategorySelect({
     setSearch("");
     setQuery("");
   };
+  const errorProps = error
+    ? { "aria-invalid": "true", "aria-describedby": "category-error" }
+    : {};
 
   return (
     <div className="relative">
@@ -64,6 +68,7 @@ export default function CategorySelect({
         }}
         aria-label={ariaLabel}
         aria-expanded={open}
+        {...errorProps}
         className="h-11 min-w-[160px] rounded-xl border border-slate-200 bg-white px-3 text-left text-sm text-slate-700 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
       >
         {shown}
@@ -76,6 +81,7 @@ export default function CategorySelect({
             onChange={(e) => setSearch(e.target.value)}
             placeholder={placeholder}
             aria-label={placeholder}
+            {...errorProps}
             className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand"
           />
           {allLabel && (

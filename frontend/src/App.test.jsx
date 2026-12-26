@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { lazy, Suspense } from "react";
 import { Link, MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { RouteEffects } from "./App";
+import AdminShell from "./components/admin/AdminShell";
 
 function Shell() {
   const navigate = useNavigate();
@@ -69,5 +71,51 @@ describe("RouteEffects", () => {
 
     expect(document.title).toBe("Samverse");
     expect(screen.getByRole("main")).not.toHaveFocus();
+  });
+
+  it("moves focus to main after a lazy admin page replaces the drawer", async () => {
+    localStorage.setItem("adminUser", JSON.stringify({ name: "Admin" }));
+    const OrdersPage = () => (
+      <AdminShell title="Orders">
+        <p>Orders content</p>
+      </AdminShell>
+    );
+    const ReturnsPage = () => (
+      <AdminShell title="Returns">
+        <p>Returns content</p>
+      </AdminShell>
+    );
+    let loadReturns;
+    const returnsReady = new Promise((resolve) => {
+      loadReturns = resolve;
+    });
+    const LazyReturns = lazy(() => returnsReady.then(() => ({ default: ReturnsPage })));
+
+    render(
+      <MemoryRouter initialEntries={["/admin/orders"]}>
+        <RouteEffects />
+        <Suspense fallback={<p>Loading admin page</p>}>
+          <Routes>
+            <Route path="/admin/orders" element={<OrdersPage />} />
+            <Route path="/admin/returns" element={<LazyReturns />} />
+          </Routes>
+        </Suspense>
+      </MemoryRouter>,
+    );
+
+    const menu = screen.getByRole("button", { name: "Open admin navigation" });
+    menu.focus();
+    fireEvent.click(menu);
+    const drawer = screen.getByRole("dialog", { name: "Admin navigation" });
+    fireEvent.click(within(drawer).getByRole("link", { name: "Returns" }));
+
+    await waitFor(() => expect(loadReturns).toBeTypeOf("function"));
+    await act(async () => {
+      loadReturns();
+      await returnsReady;
+    });
+
+    expect(await screen.findByText("Returns content")).toBeInTheDocument();
+    await waitFor(() => expect(document.getElementById("main-content")).toHaveFocus());
   });
 });

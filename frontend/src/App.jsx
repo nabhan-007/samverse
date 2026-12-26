@@ -68,8 +68,19 @@ export function RouteEffects() {
   useEffect(() => {
     const previous = previousPathname.current;
     previousPathname.current = pathname;
-    if (previous === pathname || navigationType === "POP" || hash) return;
-    document.getElementById("main-content")?.focus({ preventScroll: true });
+    if (previous === pathname || navigationType === "POP" || hash) return undefined;
+    let focused = document.getElementById("main-content");
+    focused?.focus({ preventScroll: true });
+    // Lazy routes keep the old page (or a fallback) on screen until the chunk
+    // lands, so focus the replacement main when it mounts.
+    const observer = new MutationObserver(() => {
+      const main = document.getElementById("main-content");
+      if (!main || main === focused) return;
+      main.focus({ preventScroll: true });
+      observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
   }, [pathname, hash, navigationType]);
 
   return null;

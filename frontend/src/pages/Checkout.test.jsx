@@ -109,6 +109,28 @@ describe("Checkout", () => {
     await waitFor(() => expect(cartApi.checkout).toHaveBeenCalledWith([], "a2", "cod"));
   });
 
+  it("shows a rejected URL code reason on first load with no discount", async () => {
+    cartApi.quoteCoupons.mockResolvedValue(
+      quote(100, {
+        rejected: [{ code: "NO_SUCH_CODE", reason: "Unknown code" }],
+      }),
+    );
+    renderCheckout("/checkout?codes=NO_SUCH_CODE");
+
+    const status = await screen.findByText("NO_SUCH_CODE: Unknown code");
+    expect(status).toHaveAttribute("role", "status");
+    expect(cartApi.quoteCoupons).toHaveBeenCalledWith(["NO_SUCH_CODE"], "a1");
+    expect(screen.queryByRole("button", { name: "Remove coupon NO_SUCH_CODE" })).toBeNull();
+    expect(screen.getByText(/1 item · ₹100/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Review & place order/ }));
+    const place = await screen.findByRole("button", { name: "Place order" });
+    expect(place).not.toBeDisabled();
+    expect(screen.queryByText("Coupon savings")).toBeNull();
+    fireEvent.click(place);
+    await waitFor(() => expect(cartApi.checkout).toHaveBeenCalledWith([], "a1", "cod"));
+  });
+
   it("falls back to the default address when the carried address no longer exists", async () => {
     renderCheckout("/checkout?address=deleted");
 

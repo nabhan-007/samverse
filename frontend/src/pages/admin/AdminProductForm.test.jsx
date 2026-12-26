@@ -266,12 +266,29 @@ describe("AdminProductForm", () => {
     expect(adminApi.patch.mock.calls.filter(([url]) => url === "/admin/products/p1")).toHaveLength(1);
     expect(
       adminApi.patch.mock.calls.filter(([url]) => url === "/admin/products/p1/variants"),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(
       adminApi.post.mock.calls.filter(([url]) => url === "/admin/products/p1/variants/v2/images"),
     ).toHaveLength(1);
     expect(row3Uploads).toBe(2);
     await waitFor(() => expect(adminApi.post).toHaveBeenCalledTimes(3));
+  });
+
+  it("links the category picker to its validation error", async () => {
+    renderPage("/admin/products/new");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Save product" }));
+
+    const error = await screen.findByText("Choose a category");
+    expect(error).toHaveAttribute("id", "category-error");
+    const picker = screen.getByRole("button", { name: "Choose category" });
+    expect(picker).toHaveAttribute("aria-invalid", "true");
+    expect(picker).toHaveAttribute("aria-describedby", "category-error");
+
+    fireEvent.click(picker);
+    const search = await screen.findByPlaceholderText("Search categories");
+    expect(search).toHaveAttribute("aria-invalid", "true");
+    expect(search).toHaveAttribute("aria-describedby", "category-error");
   });
 
   it("gives every option row a named group and unique field labels", async () => {

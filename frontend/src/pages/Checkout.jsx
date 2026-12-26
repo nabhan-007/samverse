@@ -289,6 +289,11 @@ export default function Checkout() {
       {notice && (
         <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{notice}</p>
       )}
+      {codeNotice && (
+        <p role="status" className="mt-4 rounded-lg bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
+          {codeNotice}
+        </p>
+      )}
 
       {loading ? (
         <PageLoader label="Loading checkout" />
@@ -488,12 +493,6 @@ export default function Checkout() {
                 </div>
               </label>
             </form>
-
-            {codeNotice && (
-              <p role="status" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
-                {codeNotice}
-              </p>
-            )}
 
             {applicable.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-2">

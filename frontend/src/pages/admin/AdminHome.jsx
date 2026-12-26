@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import adminApi from "../../api/admin";
+import { resetHomeCache } from "../../api/home";
 import { assetUrl } from "../../api/axios";
 import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
@@ -113,6 +114,7 @@ export default function AdminHome() {
         limits: savedLimits,
       };
       const { data } = await adminApi.put("/admin/home", body);
+      resetHomeCache();
       apply(data);
       setDirty(false);
       setNotice({ text: "Home page saved" });

@@ -7,9 +7,10 @@ const adminApi = vi.hoisted(() => ({
   put: vi.fn(),
   delete: vi.fn(),
 }));
+const http = vi.hoisted(() => ({ get: vi.fn() }));
 
 vi.mock("../../api/admin", () => ({ default: adminApi, clearAdmin: vi.fn() }));
-vi.mock("../../api/axios", () => ({ assetUrl: (path) => path || "" }));
+vi.mock("../../api/axios", () => ({ default: http, assetUrl: (path) => path || "" }));
 vi.mock("../../components/admin/AdminShell", () => ({
   default: ({ children, title }) => (
     <div>
@@ -20,6 +21,7 @@ vi.mock("../../components/admin/AdminShell", () => ({
 }));
 
 import AdminHome from "./AdminHome";
+import { getHome, resetHomeCache } from "../../api/home";
 
 const product = (id, name) => ({
   _id: id,
@@ -47,6 +49,7 @@ const renderHome = () =>
   );
 
 beforeEach(() => {
+  resetHomeCache();
   vi.clearAllMocks();
 });
 
@@ -117,5 +120,25 @@ describe("AdminHome", () => {
       "/admin/home",
       expect.objectContaining({ limits: { featured: 12, bestseller: 4 } }),
     );
+  });
+
+  it("clears the cached storefront home after a successful save", async () => {
+    http.get.mockResolvedValue({ data: { sections: {} } });
+    adminApi.get.mockResolvedValue({ data: homeData() });
+    adminApi.put.mockResolvedValue({ data: homeData() });
+    renderHome();
+
+    await screen.findByText("Galaxy One");
+    await getHome();
+    expect(http.get).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(screen.getByLabelText("featured slots shown"), {
+      target: { value: "6" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save home page" }));
+
+    expect(await screen.findByText("Home page saved")).toBeInTheDocument();
+    await getHome();
+    expect(http.get).toHaveBeenCalledTimes(2);
   });
 });
