@@ -45,4 +45,24 @@ const sendOtpMail = async (to, code, purpose = "signup") => {
   console.log(`[mail] OTP sent to ${to}`);
 };
 
-module.exports = { sendOtpMail };
+const sendEmailChangedMail = async (to, newEmail) => {
+  if (!process.env.SMTP_HOST) {
+    console.log(`[mail:dev] Email changed for ${to} to ${newEmail}`);
+    return null;
+  }
+
+  await getTransporter().sendMail({
+    from: process.env.MAIL_FROM || "Samverse <no-reply@samverse.in>",
+    to,
+    subject: "Your Samverse email address was changed",
+    text: `The email address on your Samverse account was changed to ${newEmail}. If this was not you, contact support immediately.`,
+    html: `
+      <div style="font-family:Arial,sans-serif;padding:24px">
+        <h2 style="color:#1a44d6;margin:0 0 12px">Samverse</h2>
+        <p style="color:#334155;margin:0 0 16px">The email address on your account was changed to <strong>${newEmail}</strong>.</p>
+        <p style="color:#64748b;font-size:13px;margin:0">If this was not you, contact support immediately.</p>
+      </div>`,
+  });
+};
+
+module.exports = { sendOtpMail, sendEmailChangedMail };

@@ -121,7 +121,14 @@ export default function AdminCoupons() {
     setBusy(true);
     setError("");
     try {
-      const payload = { ...form };
+      const emptyToNull = (value) =>
+        value === "" || value === undefined || value === null ? null : value;
+      const payload = {
+        ...form,
+        maxDiscount: emptyToNull(form.maxDiscount),
+        maxUses: emptyToNull(form.maxUses),
+        maxUsesPerUser: emptyToNull(form.maxUsesPerUser),
+      };
       if (form._id) await adminApi.patch(`/admin/coupons/${form._id}`, payload);
       else await adminApi.post("/admin/coupons", payload);
       setForm(null);
@@ -191,7 +198,7 @@ export default function AdminCoupons() {
                     <td className="px-4 py-3">{joined(coupon.expiresAt)}</td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
-                        <button onClick={() => { setFormError(""); setCategorySearch(""); setCategoryQuery(""); setForm(coupon); }} className="text-xs font-semibold text-brand">Edit</button>
+                        <button onClick={() => { setFormError(""); setCategorySearch(""); setCategoryQuery(""); setForm({ ...coupon, maxDiscount: coupon.maxDiscount ?? "", maxUses: coupon.maxUses ?? "", maxUsesPerUser: coupon.maxUsesPerUser ?? "" }); }} className="text-xs font-semibold text-brand">Edit</button>
                         <button onClick={() => toggle(coupon)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600">
                           {coupon.isActive ? "Disable" : "Enable"}
                         </button>

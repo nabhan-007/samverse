@@ -35,6 +35,7 @@ module.exports = {
     dateInvalid: "Enter a valid date",
     scopeInvalid: "Invalid scope",
     groupInvalid: "Invalid group",
+    codesInvalid: "Coupon codes must be a list",
     ratingInvalid: "Choose a rating from 1 to 5",
     reviewBodyMin: "Write at least 10 characters",
     reviewBodyMax: "Keep the review under 1000 characters",
@@ -115,6 +116,11 @@ module.exports = {
     profileRequestFailed: (provider) => `${provider} profile request failed`,
     tokenExchangeFailed: "Token exchange failed",
     noEmail: "That account has no email address",
+    missingProfileId: (provider) =>
+      `${provider} did not return an account id`,
+    emailNotVerified: "Google account email is not verified",
+    localAccount: "This email already has a password account. Sign in with your password.",
+    adminBlocked: "Admin accounts must sign in with email and password",
     linkedElsewhere: (provider) =>
       `This email is already linked to a different ${provider} account`,
   },
@@ -258,5 +264,6 @@ module.exports = {
     notAvailableForReview: "This product is not available for review",
     alreadyReviewed: "You have already reviewed this product",
     ownHelpful: "You cannot mark your own review as helpful",
+    imagesNotAllowed: "Review photos must be uploaded from your device",
   },
 };

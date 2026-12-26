@@ -15,13 +15,13 @@ const validateCoupon = (body = {}) => {
   else if (body.type === "percent" && value > 100)
     errors.value = messages.validation.percentMax;
 
-  if (body.minCartValue !== undefined && body.minCartValue !== "" && Number(body.minCartValue) < 0)
+  if (body.minCartValue !== undefined && body.minCartValue !== null && body.minCartValue !== "" && Number(body.minCartValue) < 0)
     errors.minCartValue = messages.validation.minCartNegative;
-  if (body.maxDiscount !== undefined && body.maxDiscount !== "" && Number(body.maxDiscount) < 0)
+  if (body.maxDiscount !== undefined && body.maxDiscount !== null && body.maxDiscount !== "" && Number(body.maxDiscount) < 0)
     errors.maxDiscount = messages.validation.maxDiscountNegative;
-  if (body.maxUses !== undefined && body.maxUses !== "" && (!Number.isInteger(Number(body.maxUses)) || Number(body.maxUses) < 1))
+  if (body.maxUses !== undefined && body.maxUses !== null && body.maxUses !== "" && (!Number.isInteger(Number(body.maxUses)) || Number(body.maxUses) < 1))
     errors.maxUses = messages.validation.wholeNumberMin1;
-  if (body.maxUsesPerUser !== undefined && body.maxUsesPerUser !== "" && (!Number.isInteger(Number(body.maxUsesPerUser)) || Number(body.maxUsesPerUser) < 1))
+  if (body.maxUsesPerUser !== undefined && body.maxUsesPerUser !== null && body.maxUsesPerUser !== "" && (!Number.isInteger(Number(body.maxUsesPerUser)) || Number(body.maxUsesPerUser) < 1))
     errors.maxUsesPerUser = messages.validation.wholeNumberMin1;
   if (body.expiresAt && Number.isNaN(Date.parse(body.expiresAt)))
     errors.expiresAt = messages.validation.dateInvalid;

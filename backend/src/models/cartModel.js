@@ -34,7 +34,7 @@ const cartSchema = new mongoose.Schema(
     addressId: { type: mongoose.Schema.Types.ObjectId, ref: "Address", default: null },
     expiresAt: { type: Date, default: null },
   },
-  { timestamps: true },
+  { timestamps: true, optimisticConcurrency: true },
 );
 
 // Guest carts expire 7 days after the last write. Mongo's TTL monitor ignores

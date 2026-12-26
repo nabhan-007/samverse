@@ -5,6 +5,7 @@ const otpService = require("./otpService");
 const pinService = require("./pinService");
 const tokenService = require("./tokenService");
 const imageStore = require("../utils/imageStore");
+const mailer = require("../utils/mailer");
 const { normalizePhone } = require("../utils/phone");
 const {
   BAD_REQUEST,
@@ -82,9 +83,15 @@ const changePassword = async (userId, { currentPassword, password, refreshToken 
   await tokenService.revokeAllExcept(user._id, refreshToken);
 };
 
-const requestEmailChange = async (userId, { email }) => {
+const requestEmailChange = async (userId, { email, currentPassword }) => {
   const user = await User.findById(userId);
   if (!user) fail(messages.common.userNotFound, NOT_FOUND);
+
+  if (user.provider !== "local")
+    fail(messages.user.oauthPassword(user.provider), BAD_REQUEST);
+
+  const matches = await bcrypt.compare(String(currentPassword ?? ""), user.passwordHash);
+  if (!matches) fail(messages.user.wrongPassword, UNAUTHORIZED);
 
   if (email.toLowerCase() === user.email)
     fail(messages.user.sameEmail, BAD_REQUEST);
@@ -98,24 +105,40 @@ const requestEmailChange = async (userId, { email }) => {
   });
 };
 
-const confirmEmailChange = async (userId, { email, code }) => {
-  const payload = await otpService.verify({
-    email,
-    purpose: "email-change",
-    code,
-  });
-
-  if (payload.userId !== String(userId))
-    fail(messages.user.codeOtherAccount, FORBIDDEN);
-
-  if (await User.findOne({ email })) fail(messages.auth.emailRegistered, CONFLICT);
-
+const confirmEmailChange = async (
+  userId,
+  { email, code, currentPassword, refreshToken },
+) => {
   const user = await User.findById(userId);
   if (!user) fail(messages.common.userNotFound, NOT_FOUND);
 
+  const matches = await bcrypt.compare(String(currentPassword ?? ""), user.passwordHash);
+  if (!matches) fail(messages.user.wrongPassword, UNAUTHORIZED);
+
+  if (await User.findOne({ email })) fail(messages.auth.emailRegistered, CONFLICT);
+
+  // Scope the code to the requesting user in the query so another account's
+  // code is neither accepted nor consumed by this request.
+  await otpService.verify({
+    email,
+    purpose: "email-change",
+    code,
+    ownerId: String(userId),
+    filter: { "payload.userId": String(userId) },
+  });
+
+  const oldEmail = user.email;
   user.email = email;
   user.emailVerified = true;
   await user.save();
+
+  await mailer.sendEmailChangedMail(oldEmail, email).catch((err) => {
+    console.error("[mail] email-change notice failed", err);
+  });
+
+  // Changing the sign-in email ends every other session.
+  if (refreshToken) await tokenService.revokeAllExcept(user._id, refreshToken);
+  else await tokenService.revokeAll(user._id);
 
   return publicUser(user);
 };

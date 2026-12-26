@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Cart = require("../models/cartModel");
 const User = require("../models/userModel");
 const Product = require("../models/productModel");
@@ -9,6 +10,7 @@ const messages = require("../constants/messages");
 
 const MAX_QTY = 10;
 const GUEST_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_WRITE_RETRIES = 50;
 
 const fail = (message, status) => {
   const error = new Error(message);
@@ -42,15 +44,35 @@ const findCart = (userId, sessionId) =>
       select: "price mrp stock status attributes isDefault images",
     });
 
+// A single atomic upsert means two first requests for the same new cart cannot
+// race a find-then-create into a duplicate-key 500. The unique indexes still
+// decide the winner; the loser of an insert race reads the winner's cart.
 const ensureCart = async (userId, sessionId) => {
   const key = keyFor(userId, sessionId);
-  const cart = await Cart.findOne(key);
-  if (cart) return cart;
-  return Cart.create({
+  const insert = {
     ...key,
     items: [],
     expiresAt: userId ? null : new Date(Date.now() + GUEST_TTL_MS),
-  });
+  };
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const cart = await Cart.findOneAndUpdate(
+        key,
+        { $setOnInsert: insert },
+        { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
+      );
+      if (cart) return cart;
+    } catch (err) {
+      if (err?.code !== 11000) throw err;
+      const existing = await Cart.findOne(key);
+      if (existing) return existing;
+    }
+  }
+
+  const existing = await Cart.findOne(key);
+  if (existing) return existing;
+  return Cart.create(insert);
 };
 
 // Every guest write pushes the expiry out, so an active shopper never loses
@@ -139,30 +161,52 @@ const checkProduct = async (productId) => {
   return product;
 };
 
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Optimistic concurrency turns a concurrent write into a stale-version error
+// instead of a silent lost update; re-reading and replaying the change lets
+// both requests land in order.
+const withCartRetry = async (load, change) => {
+  for (let attempt = 0; ; attempt += 1) {
+    const cart = await load();
+    const outcome = await change(cart);
+    try {
+      await cart.save();
+      return outcome;
+    } catch (err) {
+      if (err?.name !== "VersionError" || attempt >= MAX_WRITE_RETRIES - 1) throw err;
+      await pause(Math.random() * (attempt + 1));
+    }
+  }
+};
+
 const addToCart = async (userId, productId, quantity = 1, sessionId, variantId) => {
   const wanted = parseQuantity(quantity);
   const product = await checkProduct(productId);
   const variant = await variantService.resolve(product._id, variantId);
-  const cart = await ensureCart(userId, sessionId);
 
-  const existing = cart.items.find((item) => {
-    if (String(item.product?._id || item.product) !== String(product._id)) return false;
-    if (!variant) return true;
-    if (!item.variant) return Boolean(variant.isDefault);
-    return itemVariantId(item) === String(variant._id);
-  });
-  const current = existing?.quantity || 0;
-  const stock = variant ? variant.stock : product.stock;
-  const next = Math.min(current + wanted, Math.min(stock, MAX_QTY));
-  if (next <= 0) fail(messages.cart.outOfStock, BAD_REQUEST);
-  if (existing) {
-    existing.quantity = next;
-    if (variant && !existing.variant) existing.variant = variant._id;
-  } else {
-    cart.items.push({ product: product._id, variant: variant?._id || null, quantity: next });
-  }
-  stampExpiry(cart, userId);
-  await cart.save();
+  await withCartRetry(
+    () => ensureCart(userId, sessionId),
+    (cart) => {
+      const existing = cart.items.find((item) => {
+        if (String(item.product?._id || item.product) !== String(product._id)) return false;
+        if (!variant) return true;
+        if (!item.variant) return Boolean(variant.isDefault);
+        return itemVariantId(item) === String(variant._id);
+      });
+      const current = existing?.quantity || 0;
+      const stock = variant ? variant.stock : product.stock;
+      const next = Math.min(current + wanted, Math.min(stock, MAX_QTY));
+      if (next <= 0) fail(messages.cart.outOfStock, BAD_REQUEST);
+      if (existing) {
+        existing.quantity = next;
+        if (variant && !existing.variant) existing.variant = variant._id;
+      } else {
+        cart.items.push({ product: product._id, variant: variant?._id || null, quantity: next });
+      }
+      stampExpiry(cart, userId);
+    },
+  );
 
   if (userId) {
     await User.findByIdAndUpdate(userId, {
@@ -173,39 +217,44 @@ const addToCart = async (userId, productId, quantity = 1, sessionId, variantId) 
 };
 
 const setQuantity = async (userId, productId, quantity, sessionId, variantId) => {
-  const cart = await findCart(userId, sessionId);
-  if (!cart) fail(messages.cart.empty, NOT_FOUND);
-  const item = findLine(cart, productId, variantId);
-  if (!item) fail(messages.cart.notInCart, NOT_FOUND);
-
-  const n = parseQuantity(quantity);
-  const product = await checkProduct(productId);
-  const variant = item.variant
-    ? await variantService.resolve(product._id, item.variant._id)
-    : item.variant;
-  if (item.variant && !variant) fail(messages.cart.optionGone, NOT_FOUND);
-  const stock = variant ? variant.stock : product.stock;
-  const cap = Math.min(stock, MAX_QTY);
-  if (cap <= 0) fail(messages.cart.outOfStock, BAD_REQUEST);
-  if (n > cap)
-    fail(
-      stock <= MAX_QTY ? messages.cart.onlyLeft(cap) : messages.cart.maxAllowed(MAX_QTY),
-      BAD_REQUEST,
-    );
-  item.quantity = n;
-  stampExpiry(cart, userId);
-  await cart.save();
+  await withCartRetry(
+    () => findCart(userId, sessionId),
+    async (cart) => {
+      if (!cart) fail(messages.cart.empty, NOT_FOUND);
+      const item = findLine(cart, productId, variantId);
+      if (!item) fail(messages.cart.notInCart, NOT_FOUND);
+      const n = parseQuantity(quantity);
+      const product = await checkProduct(productId);
+      const variant = item.variant
+        ? await variantService.resolve(product._id, item.variant._id)
+        : item.variant;
+      if (item.variant && !variant) fail(messages.cart.optionGone, NOT_FOUND);
+      const stock = variant ? variant.stock : product.stock;
+      const cap = Math.min(stock, MAX_QTY);
+      if (cap <= 0) fail(messages.cart.outOfStock, BAD_REQUEST);
+      if (n > cap)
+        fail(
+          stock <= MAX_QTY ? messages.cart.onlyLeft(cap) : messages.cart.maxAllowed(MAX_QTY),
+          BAD_REQUEST,
+        );
+      item.quantity = n;
+      stampExpiry(cart, userId);
+    },
+  );
   return getCart(userId, sessionId);
 };
 
 const removeFromCart = async (userId, productId, sessionId, variantId) => {
-  const cart = await findCart(userId, sessionId);
-  if (!cart) fail(messages.cart.empty, NOT_FOUND);
-  const item = findLine(cart, productId, variantId);
-  if (!item) fail(messages.cart.notInCart, NOT_FOUND);
-  cart.items.pull(item._id);
-  stampExpiry(cart, userId);
-  await cart.save();
+  await withCartRetry(
+    () => findCart(userId, sessionId),
+    (cart) => {
+      if (!cart) fail(messages.cart.empty, NOT_FOUND);
+      const item = findLine(cart, productId, variantId);
+      if (!item) fail(messages.cart.notInCart, NOT_FOUND);
+      cart.items.pull(item._id);
+      stampExpiry(cart, userId);
+    },
+  );
   return getCart(userId, sessionId);
 };
 
@@ -227,14 +276,18 @@ const restoreSkippedLine = async (userId, productId, quantity, variantId) => {
   } else {
     variant = await variantService.resolve(product._id);
   }
-  const cart = await ensureCart(userId);
-  if (cart.items.some((item) => sameLine(item, product._id, variant?._id || null))) return;
-  cart.items.push({
-    product: product._id,
-    variant: variant?._id || null,
-    quantity: restoredQuantity,
-  });
-  await cart.save();
+
+  await withCartRetry(
+    () => ensureCart(userId),
+    (cart) => {
+      if (cart.items.some((item) => sameLine(item, product._id, variant?._id || null))) return;
+      cart.items.push({
+        product: product._id,
+        variant: variant?._id || null,
+        quantity: restoredQuantity,
+      });
+    },
+  );
 };
 
 const findGuestLine = (guestCart, productId, variantId) =>
@@ -244,55 +297,92 @@ const findGuestLine = (guestCart, productId, variantId) =>
       String(item.variant || "") === String(variantId || ""),
   );
 
-// A processed line leaves the guest cart as soon as it is merged or restored,
-// so a retry can never add the same quantities twice.
-const pullGuestLine = async (guestCart, productId, variantId) => {
-  if (!guestCart) return;
-  const line = findGuestLine(guestCart, productId, variantId);
-  if (!line) return;
-  guestCart.items.pull(line._id);
-  await guestCart.save();
+// Claiming one line with a conditional atomic pull means two concurrent merges
+// cannot both process it; only the caller whose filter still matches adds it.
+const claimGuestLine = async (guestCartId, lineId) => {
+  if (!guestCartId || !lineId) return false;
+  const claimed = await Cart.findOneAndUpdate(
+    { _id: guestCartId, "items._id": lineId },
+    { $pull: { items: { _id: lineId } }, $inc: { __v: 1 } },
+    { returnDocument: "before" },
+  );
+  return Boolean(claimed);
 };
 
-const mergeGuestCart = async (userId, items = [], sessionId) => {
-  if (!Array.isArray(items)) return getCart(userId);
-  const guestCart = sessionId ? await Cart.findOne({ sessionId: String(sessionId) }) : null;
+const mergeLegacy = async (userId, items) => {
   const skipped = [];
   for (const item of items) {
     const id = item?.product || item?.productId || item?._id;
     if (!/^[0-9a-fA-F]{24}$/.test(String(id))) {
-      skipped.push({
-        productId: String(id ?? ""),
-        reason: messages.common.invalidId,
-      });
-      await pullGuestLine(guestCart, id, item?.variantId);
+      skipped.push({ productId: String(id ?? ""), reason: messages.common.invalidId });
       continue;
     }
     let quantity;
     try {
       quantity = parseQuantity(item?.quantity === undefined ? 1 : item.quantity);
     } catch (err) {
-      skipped.push({
-        productId: String(id),
-        reason: err.message || messages.common.notAvailable,
-      });
-      await pullGuestLine(guestCart, id, item?.variantId);
-      continue;
-    }
-    if (sessionId && (!guestCart || !findGuestLine(guestCart, id, item?.variantId))) {
+      skipped.push({ productId: String(id), reason: err.message || messages.common.notAvailable });
       continue;
     }
     try {
       await addToCart(userId, id, quantity, undefined, item?.variantId);
     } catch (err) {
-      // Carry the reason back so the shopper learns which item did not come
-      // across instead of watching it vanish.
       skipped.push({ productId: String(id), reason: err.message || messages.common.notAvailable });
       await restoreSkippedLine(userId, id, quantity, item?.variantId);
     }
-    await pullGuestLine(guestCart, id, item?.variantId);
   }
-  if (guestCart && guestCart.items.length === 0) await Cart.deleteOne({ _id: guestCart._id });
+  return skipped;
+};
+
+const mergeGuestCart = async (userId, items = [], sessionId) => {
+  if (!Array.isArray(items)) return getCart(userId);
+
+  if (!sessionId) {
+    const skipped = await mergeLegacy(userId, items);
+    return { ...(await getCart(userId)), skipped };
+  }
+
+  // With a guest session the DB cart is authoritative for quantities: a
+  // client can pick which DB lines to merge, but cannot invent quantities or
+  // lines. Each line is pulled atomically before it is added so two concurrent
+  // merges cannot process it twice.
+  const guestCart = await Cart.findOne({ sessionId: String(sessionId) });
+  const skipped = [];
+  for (const item of items) {
+    const id = item?.product || item?.productId || item?._id;
+    if (!/^[0-9a-fA-F]{24}$/.test(String(id))) {
+      skipped.push({ productId: String(id ?? ""), reason: messages.common.invalidId });
+      continue;
+    }
+    const guestLine = findGuestLine(guestCart, id, item?.variantId);
+    if (!guestLine) continue;
+
+    let quantity;
+    try {
+      quantity = parseQuantity(guestLine.quantity);
+    } catch (err) {
+      const claimed = await claimGuestLine(guestCart._id, guestLine._id);
+      if (claimed)
+        skipped.push({
+          productId: String(guestLine.product),
+          reason: err.message || messages.common.notAvailable,
+        });
+      continue;
+    }
+    if (!(await claimGuestLine(guestCart._id, guestLine._id))) continue;
+
+    const productId = String(guestLine.product);
+    const variantId = guestLine.variant ? String(guestLine.variant) : undefined;
+    try {
+      await addToCart(userId, productId, quantity, undefined, variantId);
+    } catch (err) {
+      skipped.push({ productId, reason: err.message || messages.common.notAvailable });
+      await restoreSkippedLine(userId, productId, quantity, variantId);
+    }
+  }
+  if (guestCart) {
+    await Cart.deleteOne({ _id: guestCart._id, items: { $size: 0 } });
+  }
   return { ...(await getCart(userId)), skipped };
 };
 

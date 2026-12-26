@@ -21,6 +21,9 @@ const productService = require("../src/services/productService");
 const variantService = require("../src/services/variantService");
 const categoryService = require("../src/services/categoryService");
 const reviewService = require("../src/services/reviewService");
+const couponService = require("../src/services/couponService");
+const { validateCoupon } = require("../src/validators/couponValidator");
+const messages = require("../src/constants/messages");
 const imageStore = require("../src/utils/imageStore");
 const { signToken } = require("../src/utils/token");
 
@@ -598,7 +601,7 @@ test("two simultaneous checkouts place one order and take stock once", async () 
     checkout(token, [], address._id),
     checkout(token, [], address._id),
   ]);
-  assert.deepEqual([first.status, second.status].sort(), [200, 400]);
+  assert.deepEqual([first.status, second.status].sort(), [200, 409]);
 
   assert.equal(await Order.countDocuments({ user: user._id }), 1);
   const refreshed = await Product.findById(product._id).select("stock");
@@ -666,8 +669,8 @@ test("two simultaneous checkouts cannot both pass a per-user coupon cap", async 
 
     secondGo.resolve();
     const secondResponse = await second;
-    assert.equal(secondResponse.status, 400, JSON.stringify(secondResponse.json));
-    assert.equal(secondResponse.json.message, `You have already used ${coupon.code}`);
+    assert.equal(secondResponse.status, 409, JSON.stringify(secondResponse.json));
+    assert.equal(secondResponse.json.message, "Your cart has changed. Please refresh and try again.");
 
     assert.equal(await Order.countDocuments({ user: user._id }), 1);
     assert.equal(await CouponUse.countDocuments({ coupon: coupon._id, user: user._id }), 1);
@@ -893,24 +896,29 @@ test("review list reports star distribution and verified buyers from persisted o
   assert.equal(byRating.get(1).verifiedBuyer, false);
 });
 
-test("helpful votes toggle per user and review photos cap at three", async () => {
+test("helpful votes toggle per user and review photos cap at three", async (t) => {
   const { user, token, product, address } = await makeScenario({ price: 1000, stock: 5 });
   const other = await makeScenario({ price: 1000, stock: 5 });
   await addToUserCart(token, product._id, 1);
   const bought = await checkout(token, [], address._id);
   assert.equal(bought.status, 200, JSON.stringify(bought.json));
 
-  const img = (i) => ({
-    url: `https://example.com/review-photos/${suffix}-${i}.jpg`,
-    publicId: `review-photos-${suffix}-${i}`,
+  let saved = 0;
+  t.mock.method(imageStore, "save", async () => {
+    saved += 1;
+    return {
+      url: `https://example.com/review-photos/${suffix}-${saved}.jpg`,
+      publicId: `review-photos-${suffix}-${saved}`,
+    };
   });
   const review = await reviewService.create(user._id, {
     productId: String(product._id),
     rating: 4,
     title: "Good",
     body: "Works well overall, happy with it.",
-    images: [img(1), img(2), img(3), img(4)],
+    files: [1, 2, 3, 4].map((i) => ({ buffer: Buffer.from(String(i)), mimetype: "image/jpeg" })),
   });
+  assert.equal(saved, 3);
   assert.equal(review.images.length, 3);
   assert.equal(review.helpfulCount, 0);
 
@@ -1101,7 +1109,8 @@ test("an overlapping checkout cannot sell the same quoted line twice and keeps t
 
     secondGo.resolve();
     const secondResponse = await second;
-    assert.equal(secondResponse.status, 400, JSON.stringify(secondResponse.json));
+    assert.equal(secondResponse.status, 409, JSON.stringify(secondResponse.json));
+    assert.match(secondResponse.json.message, /changed/i);
 
     assert.equal(await Order.countDocuments({ user: user._id }), 1);
     assert.equal((await Product.findById(product._id).select("stock")).stock, 4);
@@ -1147,7 +1156,7 @@ test("a quoted line whose quantity changed before commit rejects checkout withou
     assert.equal(changed.status, 200, JSON.stringify(changed.json));
     go.resolve();
     const response = await pending;
-    assert.equal(response.status, 400, JSON.stringify(response.json));
+    assert.equal(response.status, 409, JSON.stringify(response.json));
     assert.match(response.json.message, /changed/i);
 
     assert.equal(await Order.countDocuments({ user: user._id }), 0);
@@ -1698,4 +1707,398 @@ test("a coupon that allocates nothing is still consumed but has no display row",
   for (const coupon of [first, second, third]) {
     assert.equal((await Coupon.findById(coupon._id).select("usedCount")).usedCount, 1);
   }
+});
+
+test("coupon null caps stay unlimited through validation, create and update", async () => {
+  const { user } = await makeScenario();
+  const code = `NULLCAP${nextSequence()}`;
+  const body = {
+    code,
+    description: "Null cap coupon",
+    type: "flat",
+    value: 100,
+    maxDiscount: null,
+    minCartValue: null,
+    maxUses: null,
+    maxUsesPerUser: null,
+    expiresAt: null,
+    scope: "all",
+    stackGroup: "catalog",
+    isActive: true,
+  };
+  assert.deepEqual(validateCoupon(body), {});
+  const created = await couponService.create(body, user._id);
+  fixtureIds.coupons.push(created._id);
+  assert.equal(created.maxDiscount, null);
+  assert.equal(created.maxUses, null);
+  assert.equal(created.maxUsesPerUser, null);
+
+  const updated = await couponService.update(created._id, { ...body, maxUses: 2 });
+  assert.equal(updated.maxUses, 2);
+  assert.equal(updated.maxDiscount, null);
+  assert.equal(updated.maxUsesPerUser, null);
+
+  const cleared = await couponService.update(created._id, body);
+  assert.equal(cleared.maxUses, null);
+  assert.equal(cleared.maxUsesPerUser, null);
+  assert.equal(cleared.maxDiscount, null);
+});
+
+test("coupon quote, applicable and checkout reject non-array codes with 400", async () => {
+  const { user, token, product, address } = await makeScenario({ price: 1000, stock: 5 });
+  await addToUserCart(token, product._id, 1);
+
+  for (const endpoint of ["/user/coupons/quote", "/user/checkout"]) {
+    for (const codes of ["SAVE10", 123, null]) {
+      const response = await request(endpoint, {
+        method: "POST",
+        token,
+        body: { codes, addressId: address._id },
+      });
+      assert.equal(response.status, 400, JSON.stringify(response.json));
+      assert.equal(response.json.message, messages.validation.codesInvalid);
+    }
+  }
+  for (const codes of ["SAVE10", 123, null]) {
+    const response = await request("/user/coupons/applicable", {
+      method: "POST",
+      token,
+      body: { codes, addressId: address._id },
+    });
+    assert.equal(response.status, 400, JSON.stringify(response.json));
+    assert.equal(response.json.message, messages.validation.codesInvalid);
+  }
+
+  assert.equal(await Order.countDocuments({ user: user._id }), 0);
+  const cart = await request("/user/cart", { token });
+  assert.equal(cart.json.data.count, 1);
+  assert.equal((await Product.findById(product._id).select("stock")).stock, 5);
+});
+
+test("checkout aborts with 409 and no side effects when the quote drifts", async () => {
+  const runWithDrift = async (mutate) => {
+    const originalStartSession = mongoose.startSession;
+    let calls = 0;
+    mongoose.startSession = function (...args) {
+      calls += 1;
+      if (calls === 1) {
+        mongoose.startSession = originalStartSession;
+        return Promise.resolve(mutate()).then(() =>
+          originalStartSession.apply(mongoose, args),
+        );
+      }
+      return originalStartSession.apply(mongoose, args);
+    };
+    try {
+      const response = await request("/user/checkout", {
+        method: "POST",
+        token: runWithDrift.token,
+        body: { codes: runWithDrift.codes || [], addressId: runWithDrift.address._id },
+      });
+      return response;
+    } finally {
+      mongoose.startSession = originalStartSession;
+    }
+  };
+
+  const assertUnchanged = async ({ user, token, product, coupon, quantity, couponUsed = 0 }) => {
+    assert.equal(await Order.countDocuments({ user: user._id }), 0);
+    assert.equal((await Product.findById(product._id).select("stock")).stock, 5);
+    if (coupon) {
+      assert.equal((await Coupon.findById(coupon._id).select("usedCount")).usedCount, couponUsed);
+      assert.equal(await CouponUse.countDocuments({ user: user._id }), 0);
+    }
+    if (quantity !== undefined) {
+      const cart = await request("/user/cart", { token });
+      assert.equal(cart.json.data.count, quantity);
+    }
+  };
+
+  // Product price changed between the checkout quote and commit.
+  {
+    const scenario = await makeScenario({ price: 1000, stock: 5 });
+    const { token, product, address } = scenario;
+    await addToUserCart(token, product._id, 2);
+    runWithDrift.token = token;
+    runWithDrift.address = address;
+    const placed = await runWithDrift(() =>
+      Product.updateOne({ _id: product._id }, { $set: { price: 1200 } }),
+    );
+    assert.equal(placed.status, 409, JSON.stringify(placed.json));
+    assert.equal(placed.json.message, messages.coupon.cartChanged);
+    await assertUnchanged({ ...scenario, quantity: 2 });
+  }
+
+  // A live discount window ends between quote and commit.
+  {
+    const scenario = await makeScenario({ price: 1000, stock: 5 });
+    const { token, product, address } = scenario;
+    await Product.updateOne(
+      { _id: product._id },
+      { $set: { discount: { type: "percent", value: 25, startsAt: null, endsAt: null } } },
+    );
+    await addToUserCart(token, product._id, 1);
+    const quoted = await quote(token, [], address._id);
+    assert.equal(quoted.json.data.total, 750);
+    runWithDrift.token = token;
+    runWithDrift.address = address;
+    const placed = await runWithDrift(() =>
+      Product.updateOne(
+        { _id: product._id },
+        { $set: { "discount.endsAt": new Date(Date.now() - 1000) } },
+      ),
+    );
+    assert.equal(placed.status, 409, JSON.stringify(placed.json));
+    assert.equal(placed.json.message, messages.coupon.cartChanged);
+    await assertUnchanged({ ...scenario, quantity: 1 });
+  }
+
+  // Coupon deactivated between quote and commit.
+  {
+    const scenario = await makeScenario({ price: 1000, stock: 5 });
+    const { token, product, address } = scenario;
+    await addToUserCart(token, product._id, 1);
+    const coupon = await makeCoupon({ value: 100 });
+    const quoted = await quote(token, [coupon.code], address._id);
+    assert.equal(quoted.json.data.totalDiscount, 100);
+    runWithDrift.token = token;
+    runWithDrift.address = address;
+    runWithDrift.codes = [coupon.code];
+    const placed = await runWithDrift(() =>
+      Coupon.updateOne({ _id: coupon._id }, { $set: { isActive: false } }),
+    );
+    assert.equal(placed.status, 409, JSON.stringify(placed.json));
+    assert.equal(placed.json.message, messages.coupon.cartChanged);
+    await assertUnchanged({ ...scenario, coupon, quantity: 1 });
+    runWithDrift.codes = null;
+  }
+
+  // Coupon exhausted by another checkout between quote and commit.
+  {
+    const scenario = await makeScenario({ price: 1000, stock: 5 });
+    const { token, product, address } = scenario;
+    await addToUserCart(token, product._id, 1);
+    const coupon = await makeCoupon({ value: 100, maxUses: 1 });
+    const quoted = await quote(token, [coupon.code], address._id);
+    assert.equal(quoted.json.data.totalDiscount, 100);
+    runWithDrift.token = token;
+    runWithDrift.address = address;
+    runWithDrift.codes = [coupon.code];
+    const placed = await runWithDrift(() =>
+      Coupon.updateOne({ _id: coupon._id }, { $set: { usedCount: 1 } }),
+    );
+    assert.equal(placed.status, 409, JSON.stringify(placed.json));
+    assert.equal(placed.json.message, messages.coupon.cartChanged);
+    await assertUnchanged({ ...scenario, coupon, quantity: 1, couponUsed: 1 });
+    runWithDrift.codes = null;
+  }
+
+  // Address edited between quote and commit.
+  {
+    const scenario = await makeScenario({ price: 1000, stock: 5 });
+    const { token, product, address } = scenario;
+    await addToUserCart(token, product._id, 1);
+    runWithDrift.token = token;
+    runWithDrift.address = address;
+    const placed = await runWithDrift(() =>
+      Address.updateOne({ _id: address._id }, { $set: { city: "kochi" } }),
+    );
+    assert.equal(placed.status, 409, JSON.stringify(placed.json));
+    assert.equal(placed.json.message, messages.coupon.cartChanged);
+    await assertUnchanged({ ...scenario, quantity: 1 });
+  }
+
+  // A line added after the quote stays in the cart and is not ordered.
+  {
+    const { user, token, product, secondProduct, address } = await makeScenario({ price: 1000, stock: 5 });
+    await addToUserCart(token, product._id, 1);
+    const originalStartSession = mongoose.startSession;
+    const hit = defer();
+    const go = defer();
+    let calls = 0;
+    mongoose.startSession = function (...args) {
+      calls += 1;
+      const run = () => originalStartSession.apply(mongoose, args);
+      if (calls === 1) {
+        hit.resolve();
+        return go.promise.then(run);
+      }
+      return run();
+    };
+    try {
+      const pending = checkout(token, [], address._id);
+      await hit.promise;
+      await addToUserCart(token, secondProduct._id, 2);
+      go.resolve();
+      const placed = await pending;
+      assert.equal(placed.status, 200, JSON.stringify(placed.json));
+      const order = await Order.findOne({ user: user._id });
+      assert.equal(order.items.length, 1);
+      assert.equal(String(order.items[0].product), String(product._id));
+      const cart = await request("/user/cart", { token });
+      assert.equal(cart.json.data.items.length, 1);
+      assert.equal(String(cart.json.data.items[0].productId), String(secondProduct._id));
+      assert.equal(cart.json.data.count, 2);
+    } finally {
+      mongoose.startSession = originalStartSession;
+    }
+  }
+});
+
+test("ten concurrent first adds to one new guest session all land", async () => {
+  const products = [];
+  for (let index = 0; index < 10; index += 1) {
+    products.push(await makeProduct({ price: 500, stock: 5 }));
+  }
+  const session = `money-path-first-add-${suffix}-${nextSequence()}`;
+  guestSessions.push(session);
+
+  const responses = await Promise.all(
+    products.map((product) =>
+      request(`/cart/${product._id}`, {
+        method: "POST",
+        session,
+        body: { quantity: 1 },
+      }),
+    ),
+  );
+  for (const response of responses) {
+    assert.equal(response.status, 200, JSON.stringify(response.json));
+  }
+  const cart = await request("/cart", { session });
+  assert.equal(cart.status, 200, JSON.stringify(cart.json));
+  assert.equal(cart.json.data.count, 10);
+  assert.equal(cart.json.data.items.length, 10);
+  assert.equal(new Set(cart.json.data.items.map((item) => String(item.productId))).size, 10);
+  assert.equal(await Cart.countDocuments({ sessionId: session }), 1);
+});
+
+test("concurrent increments to one cart line lose no quantity", async () => {
+  const { token, product } = await makeScenario({ price: 500, stock: 5 });
+  await Product.updateOne({ _id: product._id }, { $set: { stock: 100 } });
+  await addToUserCart(token, product._id, 1);
+
+  const responses = await Promise.all(
+    Array.from({ length: 9 }, () =>
+      request(`/user/cart/${product._id}`, {
+        method: "POST",
+        token,
+        body: { quantity: 1 },
+      }),
+    ),
+  );
+  for (const response of responses) {
+    assert.equal(response.status, 200, JSON.stringify(response.json));
+  }
+  const cart = await request("/user/cart", { token });
+  assert.equal(cart.json.data.count, 10);
+  assert.equal(cart.json.data.items.length, 1);
+  assert.equal(cart.json.data.items[0].quantity, 10);
+});
+
+test("two concurrent guest merges add the DB line once", async () => {
+  const { token, product } = await makeScenario({ price: 500, stock: 5 });
+  const session = `money-path-merge-race-${suffix}-${nextSequence()}`;
+  guestSessions.push(session);
+  let response = await request(`/cart/${product._id}`, {
+    method: "POST",
+    session,
+    body: { quantity: 2 },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+
+  const body = {
+    items: [{ product: product._id, quantity: 2 }],
+    sessionId: session,
+  };
+  const results = await Promise.all([
+    request("/user/cart/merge", { method: "POST", token, body }),
+    request("/user/cart/merge", { method: "POST", token, body }),
+  ]);
+  for (const merged of results) {
+    assert.equal(merged.status, 200, JSON.stringify(merged.json));
+  }
+  const cart = await request("/user/cart", { token });
+  assert.equal(cart.json.data.items.length, 1);
+  assert.equal(String(cart.json.data.items[0].productId), String(product._id));
+  assert.equal(cart.json.data.items[0].quantity, 2);
+  assert.equal(cart.json.data.count, 2);
+  assert.equal(await Cart.exists({ sessionId: session }), null);
+});
+
+test("merge uses DB quantities and ignores client lines not in the guest cart", async () => {
+  const { token, product } = await makeScenario({ price: 500, stock: 5 });
+  const fake = await makeProduct({ price: 500, stock: 5 });
+  const session = `money-path-merge-tamper-${suffix}-${nextSequence()}`;
+  guestSessions.push(session);
+  let response = await request(`/cart/${product._id}`, {
+    method: "POST",
+    session,
+    body: { quantity: 2 },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+
+  const merged = await request("/user/cart/merge", {
+    method: "POST",
+    token,
+    body: {
+      items: [
+        { product: product._id, quantity: 9 },
+        { product: fake._id, quantity: 3 },
+      ],
+      sessionId: session,
+    },
+  });
+  assert.equal(merged.status, 200, JSON.stringify(merged.json));
+  assert.equal(merged.json.data.count, 2);
+  assert.equal(merged.json.data.items.length, 1);
+  assert.equal(String(merged.json.data.items[0].productId), String(product._id));
+  assert.equal(merged.json.data.items[0].quantity, 2);
+  assert.equal(await Cart.exists({ sessionId: session }), null);
+});
+
+test("review JSON cannot inject image URLs or storage ids", async () => {
+  const { user, token, product } = await makeScenario({ price: 1000, stock: 5 });
+  const response = await request(`/user/reviews/${product._id}`, {
+    method: "POST",
+    token,
+    body: {
+      rating: 5,
+      title: "Forged images",
+      body: "This review body is long enough to pass validation.",
+      images: [{ url: "https://evil.example/review.jpg", publicId: "evil-review" }],
+    },
+  });
+  assert.equal(response.status, 400, JSON.stringify(response.json));
+  assert.equal(response.json.message, messages.review.imagesNotAllowed);
+  assert.equal(await Review.exists({ product: product._id, user: user._id }), null);
+});
+
+test("multipart review uploads still attach server-saved review photos", async (t) => {
+  const { user, token, product } = await makeScenario({ price: 1000, stock: 5 });
+  let saved = 0;
+  t.mock.method(imageStore, "save", async () => {
+    saved += 1;
+    return {
+      url: `https://example.test/review-upload/${suffix}-${saved}.jpg`,
+      publicId: `review-upload-${suffix}-${saved}`,
+    };
+  });
+
+  const form = new FormData();
+  form.append("rating", "5");
+  form.append("title", "Uploaded photo");
+  form.append("body", "A valid review body with a real multipart upload attached.");
+  form.append("images", new Blob([Buffer.from("fake-jpeg")], { type: "image/jpeg" }), "photo.jpg");
+  const response = await fetch(`${baseUrl}/user/reviews/${product._id}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  const json = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(json));
+  assert.equal(saved, 1);
+  assert.equal(json.data.images.length, 1);
+  assert.equal(json.data.images[0].publicId, `review-upload-${suffix}-1`);
+  assert.ok(await Review.exists({ product: product._id, user: user._id }));
 });

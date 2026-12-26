@@ -11,6 +11,9 @@ const {
 } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
 
+// Hash of a random throwaway value; only used to equalise login timing.
+const DUMMY_HASH = bcrypt.hashSync("samverse-dummy-timing-password", 10);
+
 const fail = (message, status) => {
   const err = new Error(message);
   err.status = status;
@@ -97,7 +100,12 @@ const resetPassword = async ({ email, code, password }) => {
 
 const login = async ({ email, password }) => {
   const user = await User.findOne({ email });
-  if (!user) fail(messages.auth.invalidCredentials, UNAUTHORIZED);
+  if (!user) {
+    // Spend the same bcrypt work on unknown emails so response time does not
+    // reveal whether an account exists.
+    await bcrypt.compare(String(password ?? ""), DUMMY_HASH);
+    fail(messages.auth.invalidCredentials, UNAUTHORIZED);
+  }
   if (user.isBlocked) fail(messages.auth.accountBlockedSupport, FORBIDDEN);
 
   const matches = await bcrypt.compare(password, user.passwordHash);

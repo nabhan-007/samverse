@@ -116,4 +116,57 @@ describe("AdminCoupons form dialog", () => {
     expect(screen.getByRole("button", { name: "Remove Hair" })).toBeInTheDocument();
     expect(screen.getByText("2 selected")).toBeInTheDocument();
   });
+
+  it("clears null caps in the edit form and saves blank caps as null", async () => {
+    const coupon = {
+      _id: "c2",
+      code: "NULLCAP",
+      description: "Unlimited coupon",
+      type: "flat",
+      value: 100,
+      maxDiscount: null,
+      minCartValue: 0,
+      expiresAt: null,
+      maxUses: null,
+      maxUsesPerUser: null,
+      usedCount: 0,
+      scope: "all",
+      categoryIds: [],
+      productIds: [],
+      eligibleCities: [],
+      eligibleStates: [],
+      stackGroup: "catalog",
+      isActive: true,
+    };
+    adminApi.get.mockImplementation((url) => {
+      if (url === "/admin/coupons") {
+        return Promise.resolve({
+          data: { data: { coupons: [coupon], pagination: { totalPages: 1, total: 1 } } },
+        });
+      }
+      return Promise.resolve({ data: { categories: [] } });
+    });
+    adminApi.patch.mockResolvedValue({ data: { data: {} } });
+
+    render(<AdminCoupons />);
+    expect(await screen.findByText("NULLCAP")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(await screen.findByRole("dialog", { name: "Edit coupon" })).toBeInTheDocument();
+
+    expect(screen.getByLabelText("Max discount (₹)").value).toBe("");
+    expect(screen.getByLabelText("Max uses").value).toBe("");
+    expect(screen.getByLabelText("Max uses per user").value).toBe("");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save coupon" }));
+    await waitFor(() =>
+      expect(adminApi.patch).toHaveBeenCalledWith(
+        "/admin/coupons/c2",
+        expect.objectContaining({
+          maxDiscount: null,
+          maxUses: null,
+          maxUsesPerUser: null,
+        }),
+      ),
+    );
+  });
 });

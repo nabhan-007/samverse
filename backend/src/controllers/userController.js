@@ -61,7 +61,10 @@ const confirmEmailChange = async (req, res, next) => {
   try {
     ok(
       res,
-      await userService.confirmEmailChange(req.user.id, req.body),
+      await userService.confirmEmailChange(req.user.id, {
+        ...req.body,
+        refreshToken: cookies.readRefresh(req, "user"),
+      }),
       messages.user.emailUpdated,
     );
   } catch (err) {

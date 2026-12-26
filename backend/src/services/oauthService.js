@@ -27,6 +27,7 @@ const providers = {
         name: data.name,
         email: data.email,
         picture: data.picture,
+        emailVerified: data.email_verified === true,
       };
     },
   },
@@ -103,6 +104,10 @@ const exchangeCode = async (provider, code) => {
 
 const signIn = async (provider, accessToken) => {
   const info = await providers[provider].profile(accessToken);
+  if (!String(info.id ?? "").trim())
+    throw new Error(messages.oauth.missingProfileId(provider));
+  if (provider === "google" && info.emailVerified !== true)
+    throw new Error(messages.oauth.emailNotVerified);
   if (!info.email) throw new Error(messages.oauth.noEmail);
 
   let user = await User.findOne({
@@ -113,10 +118,16 @@ const signIn = async (provider, accessToken) => {
   });
 
   if (!user) {
-    user = await User.findOne({ email: info.email });
+    const byEmail = await User.findOne({ email: info.email });
+    if (byEmail?.role === "admin") throw new Error(messages.oauth.adminBlocked);
+    if (byEmail?.provider === "local" && byEmail.passwordHash) {
+      throw new Error(messages.oauth.localAccount);
+    }
+    user = byEmail;
   }
 
   if (user) {
+    if (user.role === "admin") throw new Error(messages.oauth.adminBlocked);
     if (user.isBlocked) throw new Error(messages.auth.accountBlockedSupport);
     const links = user.linkedProviders || [];
     const existing = links.find((link) => link.provider === provider);

@@ -5,6 +5,7 @@ import OtpInput from "../OtpInput";
 export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
   const [step, setStep] = useState("idle");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -13,6 +14,7 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
   const reset = () => {
     setStep("idle");
     setEmail("");
+    setPassword("");
     setDigits(["", "", "", "", "", ""]);
     setError("");
     setInfo("");
@@ -20,10 +22,14 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
 
   const sendCode = async (e) => {
     e.preventDefault();
+    if (!password) {
+      setError("Enter your current password");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
-      await client.post("/user/email-change", { email });
+      await client.post("/user/email-change", { email, currentPassword: password });
       setStep("verify");
       setInfo(`We sent a 6-digit code to ${email}`);
     } catch (err) {
@@ -52,6 +58,7 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
       const { data } = await client.post("/user/email-change/verify", {
         email,
         code,
+        currentPassword: password,
       });
       onChanged(data.data);
       reset();
@@ -91,6 +98,17 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
               setError("");
             }}
             placeholder="new@example.com"
+            className="h-11 w-full rounded-lg border border-slate-300 px-4 text-[15px] outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+          />
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setError("");
+            }}
+            placeholder="Current password"
+            aria-label="Current password"
             className="h-11 w-full rounded-lg border border-slate-300 px-4 text-[15px] outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
           />
           {error && <p className="text-xs text-red-600">{error}</p>}

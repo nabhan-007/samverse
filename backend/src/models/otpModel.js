@@ -8,7 +8,8 @@ const otpSchema = new mongoose.Schema(
       enum: ["signup", "reset", "email-change"],
       default: "signup",
     },
-    code: { type: String, required: true },
+    // Only the SHA-256 hash is ever stored; the raw code lives in the mail.
+    codeHash: { type: String, required: true },
     payload: { type: Object, default: {} },
     attempts: { type: Number, default: 0 },
     expiresAt: { type: Date, required: true },

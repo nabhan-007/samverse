@@ -100,11 +100,20 @@ const normalize = (body) => ({
   description: String(body.description ?? "").trim(),
   type: body.type,
   value: Number(body.value),
-  maxDiscount: body.maxDiscount === "" || body.maxDiscount === undefined ? null : Number(body.maxDiscount),
+  maxDiscount:
+    body.maxDiscount === "" || body.maxDiscount === undefined || body.maxDiscount === null
+      ? null
+      : Number(body.maxDiscount),
   minCartValue: Number(body.minCartValue) || 0,
   expiresAt: toDate(body.expiresAt),
-  maxUses: body.maxUses === "" || body.maxUses === undefined ? null : Number(body.maxUses),
-  maxUsesPerUser: body.maxUsesPerUser === "" || body.maxUsesPerUser === undefined ? null : Number(body.maxUsesPerUser),
+  maxUses:
+    body.maxUses === "" || body.maxUses === undefined || body.maxUses === null
+      ? null
+      : Number(body.maxUses),
+  maxUsesPerUser:
+    body.maxUsesPerUser === "" || body.maxUsesPerUser === undefined || body.maxUsesPerUser === null
+      ? null
+      : Number(body.maxUsesPerUser),
   scope: body.scope || "all",
   categoryIds: Array.isArray(body.categoryIds) ? body.categoryIds : [],
   productIds: Array.isArray(body.productIds) ? body.productIds : [],
@@ -235,9 +244,9 @@ const checkCoupon = async (coupon, { subtotal, lines, address, groups, used = 0 
   if (coupon.expiresAt && coupon.expiresAt < now) throw new Error(messages.coupon.expired(coupon.code));
   if (subtotal < coupon.minCartValue)
     throw new Error(messages.coupon.minCart(coupon.code, coupon.minCartValue));
-  if (coupon.maxUses !== null && coupon.usedCount >= coupon.maxUses)
+  if (coupon.maxUses != null && coupon.usedCount >= coupon.maxUses)
     throw new Error(messages.coupon.usageLimit(coupon.code));
-  if (coupon.maxUsesPerUser !== null && used >= coupon.maxUsesPerUser)
+  if (coupon.maxUsesPerUser != null && used >= coupon.maxUsesPerUser)
     throw new Error(messages.coupon.alreadyUsed(coupon.code));
   if (coupon.stackGroup && groups.has(coupon.stackGroup))
     throw new Error(messages.coupon.stackGroup(coupon.stackGroup));
@@ -257,7 +266,8 @@ const checkCoupon = async (coupon, { subtotal, lines, address, groups, used = 0 
 
   const base = eligible.reduce((sum, line) => sum + line.lineTotal, 0);
   let discount = coupon.type === "percent" ? (base * coupon.value) / 100 : coupon.value;
-  if (coupon.maxDiscount !== null) discount = Math.min(discount, coupon.maxDiscount);
+  if (coupon.maxDiscount !== null && coupon.maxDiscount !== undefined)
+    discount = Math.min(discount, coupon.maxDiscount);
   discount = Math.min(Math.round(discount), base);
 
   groups.add(coupon.stackGroup);
@@ -284,12 +294,14 @@ const prepare = async (userId, { addressId, strict = false } = {}) => {
   return { lines, subtotal, address };
 };
 
-const usedCounts = async (userId, couponIds) => {
+const usedCounts = async (userId, couponIds, session = null) => {
   if (!couponIds.length) return new Map();
-  const rows = await CouponUse.aggregate([
+  const query = CouponUse.aggregate([
     { $match: { user: new mongoose.Types.ObjectId(userId), coupon: { $in: couponIds } } },
     { $group: { _id: "$coupon", count: { $sum: 1 } } },
   ]);
+  if (session) query.session(session);
+  const rows = await query;
   return new Map(rows.map((row) => [String(row._id), row.count]));
 };
 
@@ -305,7 +317,9 @@ const allocateDiscounts = (applied, subtotal) => {
 };
 
 const computeQuote = async (userId, { addressId, codes = [] } = {}) => {
-  const wanted = [...new Set((codes || []).map((c) => String(c).trim().toUpperCase()).filter(Boolean))];
+  if (codes !== undefined && !Array.isArray(codes))
+    fail(messages.validation.codesInvalid, BAD_REQUEST);
+  const wanted = [...new Set(codes.map((c) => String(c).trim().toUpperCase()).filter(Boolean))];
   if (wanted.length > MAX_CODES) fail(messages.coupon.maxCoupons(MAX_CODES), BAD_REQUEST);
 
   const { lines, subtotal, address } = await prepare(userId, { addressId, strict: true });
@@ -365,6 +379,121 @@ const computeQuote = async (userId, { addressId, codes = [] } = {}) => {
 
 const quote = async (userId, body = {}) => (await computeQuote(userId, body)).response;
 
+const checkoutChanged = () => fail(messages.coupon.cartChanged, CONFLICT);
+
+// Everything the quote promised is checked again inside the transaction before
+// any row is written, so a price, coupon, address or cart change cannot be
+// charged at a stale total.
+const freshCheckoutState = async (userId, body, result, applied, session) => {
+  const cart = await Cart.findOne({ user: userId }).session(session);
+  if (!cart) checkoutChanged();
+  const storedItems = cart.items || [];
+  const lines = [];
+
+  for (const quoted of result.items) {
+    const stored = storedItems.find((item) => String(item._id) === String(quoted.id));
+    if (!stored || stored.quantity !== quoted.quantity) checkoutChanged();
+
+    const product = await Product.findById(stored.product).session(session);
+    const variant = stored.variant
+      ? await Variant.findById(stored.variant).session(session)
+      : null;
+    if (!product || (stored.variant && !variant)) checkoutChanged();
+
+    const category = await Category.findById(product.category).select("status").session(session);
+    const name = lineName(product, variant);
+    try {
+      checkSellable({ product, variant, category, quantity: stored.quantity, name });
+    } catch {
+      checkoutChanged();
+    }
+
+    const price = pricing.effectivePrice(variant?.price ?? product.price, product.discount);
+    const line = {
+      id: stored._id,
+      productId: product._id,
+      variantId: variant?._id || null,
+      variantLabel: variant ? variantService.labelOf(variant) : "",
+      name,
+      category: product.category?._id || product.category,
+      mrp: variant?.mrp ?? product.mrp,
+      price,
+      stock: variant?.stock ?? product.stock,
+      quantity: stored.quantity,
+      lineTotal: price * stored.quantity,
+    };
+    if (
+      String(line.productId) !== String(quoted.productId) ||
+      String(line.variantId || "") !== String(quoted.variantId || "") ||
+      String(line.category) !== String(quoted.category) ||
+      line.quantity !== quoted.quantity ||
+      line.price !== quoted.price ||
+      line.lineTotal !== quoted.lineTotal ||
+      line.mrp !== quoted.mrp ||
+      line.name !== quoted.name ||
+      String(line.variantLabel || "") !== String(quoted.variantLabel || "")
+    )
+      checkoutChanged();
+    lines.push(line);
+  }
+
+  const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+  if (subtotal !== result.subtotal) checkoutChanged();
+
+  const address = body?.addressId
+    ? await Address.findOne({ _id: body.addressId, userId }).session(session)
+    : (await Address.findOne({ userId, isDefault: true }).session(session)) ||
+      (await Address.findOne({ userId }).sort({ createdAt: -1 }).session(session));
+  if (!address || String(address._id) !== String(result.address.id)) checkoutChanged();
+  for (const key of ["name", "address", "city", "state", "pin", "phone"]) {
+    if (String(address[key] ?? "") !== String(result.address[key] ?? "")) checkoutChanged();
+  }
+
+  const couponIds = applied.map((item) => item.couponId);
+  const coupons = couponIds.length
+    ? await Coupon.find({ _id: { $in: couponIds } }).session(session)
+    : [];
+  const byId = new Map(coupons.map((coupon) => [String(coupon._id), coupon]));
+  const used = await usedCounts(userId, couponIds, session);
+  const groups = new Set();
+  const raw = [];
+  try {
+    for (const item of applied) {
+      const coupon = byId.get(String(item.couponId));
+      if (!coupon) checkoutChanged();
+      raw.push(
+        await checkCoupon(coupon, {
+          subtotal,
+          lines,
+          address,
+          groups,
+          used: used.get(String(coupon._id)) || 0,
+        }),
+      );
+    }
+  } catch {
+    checkoutChanged();
+  }
+
+  const allocated = allocateDiscounts(raw, subtotal);
+  const totalDiscount = allocated.reduce((sum, item) => sum + item.discount, 0);
+  const total = subtotal - totalDiscount;
+  if (
+    allocated.length !== applied.length ||
+    allocated.some(
+      (item, index) =>
+        String(item.couponId) !== String(applied[index].couponId) ||
+        item.code !== applied[index].code ||
+        item.discount !== applied[index].discount,
+    ) ||
+    totalDiscount !== result.totalDiscount ||
+    total !== result.total
+  )
+    checkoutChanged();
+
+  return { cart, lines, subtotal, totalDiscount, total, allocated };
+};
+
 const checkout = async (userId, body) => {
   const { response: result, applied } = await computeQuote(userId, body);
   if (result.rejected.length) fail(result.rejected[0].reason, BAD_REQUEST);
@@ -376,10 +505,13 @@ const checkout = async (userId, body) => {
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
+      const fresh = await freshCheckoutState(userId, body, result, applied, session);
+      const { cart, lines, subtotal, totalDiscount, total, allocated } = fresh;
+
       // Consume every applied coupon, even one whose allocated row is zero.
-      if (applied.length) {
+      if (allocated.length) {
         await CouponUse.insertMany(
-          applied.map((discount) => ({
+          allocated.map((discount) => ({
             coupon: discount.couponId,
             user: userId,
             orderRef,
@@ -388,11 +520,11 @@ const checkout = async (userId, body) => {
         );
       }
 
-      for (const discount of applied) {
+      for (const discount of allocated) {
         const coupon = await Coupon.findById(discount.couponId)
           .select("maxUses maxUsesPerUser")
           .session(session);
-        if (!coupon) fail(messages.coupon.noLongerAvailable(discount.code), BAD_REQUEST);
+        if (!coupon) checkoutChanged();
         const filter = { _id: discount.couponId };
         if (coupon.maxUses !== null && coupon.maxUses !== undefined)
           filter.usedCount = { $lt: coupon.maxUses };
@@ -400,67 +532,54 @@ const checkout = async (userId, body) => {
           returnDocument: "after",
           session,
         });
-        if (!updated) fail(messages.coupon.usageLimit(discount.code), BAD_REQUEST);
+        if (!updated) checkoutChanged();
 
-        // The quote read uses outside the transaction; recount here so two
-        // concurrent checkouts cannot both pass the per-user cap. The usedCount
-        // write above conflicts on the Coupon row, so the loser retries with a
-        // fresh snapshot and sees the committed row.
         if (coupon.maxUsesPerUser !== null && coupon.maxUsesPerUser !== undefined) {
           const used = await CouponUse.countDocuments({
             coupon: discount.couponId,
             user: userId,
           }).session(session);
-          if (used > coupon.maxUsesPerUser)
-            fail(messages.coupon.alreadyUsed(discount.code), BAD_REQUEST);
+          if (used > coupon.maxUsesPerUser) checkoutChanged();
         }
       }
 
-      // Claim only when every quoted line is still present with its quoted
-      // quantity: a missing or changed line fails here with no leftover effects,
-      // and a line added in another tab after the quote stays in the cart.
-      const currentCart = await Cart.findOne({ user: userId }).session(session);
-      const storedItems = currentCart?.items || [];
-      const missing = result.items.some(
-        (line) => !storedItems.some((item) => String(item._id) === String(line.id)),
-      );
-      if (missing) fail(messages.coupon.cartEmpty, BAD_REQUEST);
-      const changed = result.items.some((line) => {
-        const stored = storedItems.find((item) => String(item._id) === String(line.id));
-        return !stored || stored.quantity !== line.quantity;
-      });
-      if (changed) fail(messages.coupon.cartChanged, BAD_REQUEST);
-
-      const lineIds = result.items.map((line) => line.id);
+      // Claim only the quoted lines: a line added in another tab after the
+      // quote stays in the cart.
+      const lineIds = lines.map((line) => line.id);
       const clearedCart = await Cart.findOneAndUpdate(
-        { _id: currentCart._id, user: userId },
+        { _id: cart._id, user: userId },
         {
           $pull: { items: { _id: { $in: lineIds } } },
           $set: {
             couponCodes: (body?.codes || []).map((code) => String(code).trim().toUpperCase()),
             addressId: body?.addressId || null,
           },
+          $inc: { __v: 1 },
         },
         { returnDocument: "after", session },
       );
-      if (!clearedCart) fail(messages.coupon.cartEmpty, BAD_REQUEST);
+      if (!clearedCart) checkoutChanged();
 
-      for (const line of result.items) {
+      for (const line of lines) {
         const product = await Product.findById(line.productId).session(session);
         const variant = line.variantId
           ? await Variant.findById(line.variantId).session(session)
           : null;
-        if (line.variantId && !variant) fail(messages.coupon.unavailable(line.name), BAD_REQUEST);
+        if (line.variantId && !variant) checkoutChanged();
         const category = product
           ? await Category.findById(product.category).select("status").session(session)
           : null;
-        checkSellable({
-          product,
-          variant,
-          category,
-          quantity: line.quantity,
-          name: line.name,
-        });
+        try {
+          checkSellable({
+            product,
+            variant,
+            category,
+            quantity: line.quantity,
+            name: line.name,
+          });
+        } catch {
+          checkoutChanged();
+        }
 
         if (line.variantId) {
           const updatedVariant = await Variant.findOneAndUpdate(
@@ -468,7 +587,7 @@ const checkout = async (userId, body) => {
             { $inc: { stock: -line.quantity } },
             { returnDocument: "after", session },
           );
-          if (!updatedVariant) fail(messages.coupon.outOfStock(line.name), BAD_REQUEST);
+          if (!updatedVariant) checkoutChanged();
         }
 
         const updatedProduct = await Product.findOneAndUpdate(
@@ -482,7 +601,7 @@ const checkout = async (userId, body) => {
           { $inc: { stock: -line.quantity } },
           { returnDocument: "after", session },
         );
-        if (!updatedProduct) fail(messages.coupon.outOfStock(line.name), BAD_REQUEST);
+        if (!updatedProduct) checkoutChanged();
       }
 
       await Order.create(
@@ -490,7 +609,7 @@ const checkout = async (userId, body) => {
           {
             orderRef,
             user: userId,
-            items: result.items.map((line) => ({
+            items: lines.map((line) => ({
               product: line.productId,
               variant: line.variantId,
               variantLabel: line.variantLabel,
@@ -501,10 +620,12 @@ const checkout = async (userId, body) => {
               lineTotal: line.lineTotal,
             })),
             address: result.address,
-            discounts: result.discounts.map((d) => ({ code: d.code, discount: d.discount })),
-            subtotal: result.subtotal,
-            totalDiscount: result.totalDiscount,
-            total: result.total,
+            discounts: allocated
+              .filter((item) => item.discount > 0)
+              .map((d) => ({ code: d.code, discount: d.discount })),
+            subtotal,
+            totalDiscount,
+            total,
             // shortcut: COD only until online payments land (out of scope for M18)
             paymentMethod: "cod",
             statusHistory: [{ status: "placed", at: new Date(), by: userId }],
@@ -521,12 +642,14 @@ const checkout = async (userId, body) => {
 };
 
 const listApplicable = async (userId, { addressId, codes = [] } = {}) => {
+  if (codes !== undefined && !Array.isArray(codes))
+    fail(messages.validation.codesInvalid, BAD_REQUEST);
   const coupons = await Coupon.find(liveFilter()).sort({ createdAt: -1 }).limit(50);
   const { lines, subtotal, address } = await prepare(userId, { addressId });
   const used = await usedCounts(userId, coupons.map((coupon) => coupon._id));
   // Codes the shopper already holds. A coupon from the same stack group cannot
   // be offered on top of them, so the panel never promises a doomed combination.
-  const held = new Set((Array.isArray(codes) ? codes : []).map((code) => String(code).toUpperCase()));
+  const held = new Set(codes.map((code) => String(code).toUpperCase()));
   const groups = new Set(coupons.filter((coupon) => held.has(coupon.code)).map((coupon) => coupon.stackGroup));
   const applicable = [];
   const ineligible = [];

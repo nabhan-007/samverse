@@ -57,16 +57,20 @@ const validateChangePassword = ({
   return errors;
 };
 
-const validateEmailChange = ({ email }) => {
+const validateEmailChange = ({ email, currentPassword }) => {
   const errors = {};
   if (!email || !isEmail(email)) errors.email = messages.validation.emailInvalid;
+  if (!currentPassword)
+    errors.currentPassword = messages.validation.currentPasswordRequired;
   return errors;
 };
 
-const validateEmailChangeCode = ({ email, code }) => {
+const validateEmailChangeCode = ({ email, code, currentPassword }) => {
   const errors = {};
   if (!email || !isEmail(email)) errors.email = messages.validation.emailInvalid;
   if (!isCode(code)) errors.code = messages.validation.codeSixDigits;
+  if (!currentPassword)
+    errors.currentPassword = messages.validation.currentPasswordRequired;
   return errors;
 };
 
