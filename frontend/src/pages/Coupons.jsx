@@ -10,6 +10,7 @@ export default function Coupons() {
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
   const [copied, setCopied] = useState("");
+  const [copyError, setCopyError] = useState("");
 
   const retry = () => {
     setLoading(true);
@@ -27,11 +28,14 @@ export default function Coupons() {
   }, [reload]);
 
   const copy = async (code) => {
+    setCopyError("");
     try {
       await navigator.clipboard.writeText(code);
       setCopied(code);
+      window.setTimeout(() => setCopied((current) => (current === code ? "" : current)), 1600);
     } catch {
       setCopied("");
+      setCopyError(code);
     }
   };
 
@@ -78,6 +82,7 @@ export default function Coupons() {
               </div>
               <div className="mt-4 flex items-center gap-3">
                 <button
+                  type="button"
                   onClick={() => copy(coupon.code)}
                   className="h-9 rounded-lg border border-brand px-4 text-xs font-semibold text-brand hover:bg-brand/5"
                 >
@@ -85,6 +90,11 @@ export default function Coupons() {
                 </button>
                 <Link to="/cart" className="text-xs font-semibold text-slate-500 hover:text-brand">Apply in cart →</Link>
               </div>
+              {copyError === coupon.code && (
+                <p role="status" className="mt-2 text-xs text-red-600">
+                  Couldn&apos;t copy. Select the code and copy it yourself.
+                </p>
+              )}
             </article>
           ))}
         </div>

@@ -380,6 +380,26 @@ test("options with the same storage in different colours get different SKUs", as
   assert.equal(await Variant.countDocuments({ product: product._id }), 2);
 });
 
+test("colours that differ only in punctuation get distinct SKUs", async () => {
+  const product = await makeProduct();
+  const { status, json } = await saveVariants(product._id, [
+    rowFor({ storage: "256GB", colour: "Midnight Blue" }),
+    rowFor({ storage: "256GB", colour: "Midnight-Blue" }),
+  ]);
+  assert.equal(status, 200, JSON.stringify(json));
+  const skus = json.variants.map((variant) => variant.sku);
+  assert.equal(new Set(skus).size, 2);
+  assert.equal(await Variant.countDocuments({ product: product._id }), 2);
+});
+
+test("a blank stock is refused instead of saved as zero", async () => {
+  const product = await makeProduct();
+  const { status, json } = await saveVariants(product._id, [rowFor({ stock: "" })]);
+  assert.equal(status, 400, JSON.stringify(json));
+  assert.equal(json.message, "Stock is required");
+  assert.equal(await Variant.countDocuments({ product: product._id }), 0);
+});
+
 test("an existing option is matched regardless of case and whitespace", async () => {
   const product = await makeProduct();
   const existing = await makeVariant(product, {

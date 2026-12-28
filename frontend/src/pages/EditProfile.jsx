@@ -7,6 +7,7 @@ import ChangePassword from "../components/profile/ChangePassword";
 import PhoneField from "../components/PhoneField";
 import SettingsNav from "../components/profile/SettingsNav";
 import { localPhone } from "../utils/phone";
+import scrollToHash from "../utils/scrollToHash";
 
 export default function EditProfile() {
   const navigate = useNavigate();
@@ -46,9 +47,7 @@ export default function EditProfile() {
   }, [navigate, reload]);
 
   useEffect(() => {
-    if (location.hash) {
-      document.querySelector(location.hash)?.scrollIntoView({ behavior: "smooth" });
-    }
+    scrollToHash(location.hash);
   }, [location.hash, profile]);
 
   if (!getUser()) return <Navigate to="/signin" replace />;

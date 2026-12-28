@@ -16,16 +16,6 @@ const stockLine = (item) => {
   return { text: "In stock", tone: "text-emerald-600" };
 };
 
-const ratingLine = (item) => {
-  if (!item.rating) return null;
-  if (typeof item.rating === "object") {
-    return item.rating.count > 0
-      ? `${item.rating.average} (${item.rating.count})`
-      : null;
-  }
-  return item.rating > 0 ? String(item.rating) : null;
-};
-
 const TrashIcon = () => (
   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v6M14 11v6" />
@@ -135,7 +125,6 @@ export default function Wishlist() {
           {items.map((item) => {
             const off = discountPercent(item);
             const stock = stockLine(item);
-            const rating = ratingLine(item);
             const busy = busyId === item.productId;
             return (
               <article key={item.productId} className="group flex flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white transition hover:border-slate-300 hover:shadow-sm">
@@ -155,12 +144,6 @@ export default function Wishlist() {
                   <Link to={`/products/${item.productId}`} className="line-clamp-2 text-xs font-semibold leading-snug text-ink hover:text-brand sm:text-sm">
                     {item.name}
                   </Link>
-                  {rating && (
-                    <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-slate-500">
-                      <span className="text-amber-500" aria-hidden="true">★</span>
-                      {rating}
-                    </p>
-                  )}
                   <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
                     <span className="text-sm font-bold text-ink sm:text-base">{rupees(item.price)}</span>
                     {off > 0 && (

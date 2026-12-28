@@ -49,6 +49,7 @@ module.exports = {
     variantMrpPositive: "MRP must be greater than zero",
     variantPricePositive: "Selling price must be greater than zero",
     variantStockWhole: "Stock must be a whole number",
+    variantFieldRequired: (field) => `${field} is required`,
     variantFieldNonNegative: (field) => `${field} must be zero or more`,
     colourHex: "Colour hex must look like #1a2b3c",
   },

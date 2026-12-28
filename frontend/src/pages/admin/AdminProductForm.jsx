@@ -157,6 +157,26 @@ function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
 
   const productImageIds = new Set((initial.images || []).map((image) => image.publicId));
 
+  // With more than one option the server mirrors the cheapest option's price
+  // and MRP and the total stock onto the product, so the base fields follow
+  // the option rows instead of being separately editable.
+  const multiOption = variantRows.length > 1;
+  const pricedRows = variantRows.filter(
+    (row) => String(row.mrp).trim() !== "" && String(row.price).trim() !== "",
+  );
+  const cheapestRow = pricedRows
+    .map((row) => ({ mrp: Number(row.mrp), price: Number(row.price) }))
+    .filter((row) => Number.isFinite(row.mrp) && row.mrp > 0 && Number.isFinite(row.price) && row.price > 0)
+    .sort((a, b) => a.price - b.price)[0];
+  const derived = {
+    mrp: cheapestRow?.mrp || "",
+    price: cheapestRow?.price || "",
+    stock: pricedRows.reduce((sum, row) => {
+      const n = Number(row.stock);
+      return sum + (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
+    }, 0),
+  };
+
   const patchRow = (index, change) =>
     setVariantRows((rows) => rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
 
@@ -331,11 +351,25 @@ function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
     setResumable(false);
     if (slots.length < 3) return setError("Add at least 3 images");
     if (slots.length > 10) return setError("At most 10 images per product");
+    if (
+      variantRows.some(
+        (row) =>
+          String(row.mrp).trim() !== "" &&
+          String(row.price).trim() !== "" &&
+          String(row.stock).trim() === "",
+      )
+    ) {
+      return setError("Enter stock for every option");
+    }
 
     const data = new FormData();
-    ["name", "slug", "brand", "description", "mrp", "price", "stock", "highlights", "category", "homePlacement", "codEligible", "dealEndsAt", "discountType", "discountValue", "discountStartsAt", "discountEndsAt"].forEach((key) =>
-      data.append(key, values[key]),
-    );
+    const override = multiOption
+      ? { mrp: derived.mrp, price: derived.price, stock: derived.stock }
+      : {};
+    ["name", "slug", "brand", "description", "mrp", "price", "stock", "highlights", "category", "homePlacement", "codEligible", "dealEndsAt", "discountType", "discountValue", "discountStartsAt", "discountEndsAt"].forEach((key) => {
+      const value = key in override ? override[key] : values[key];
+      data.append(key, value ?? "");
+    });
     data.append(
       "images",
       JSON.stringify(
@@ -411,9 +445,19 @@ function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
             />
             {fieldError("category", "category-error")}
           </div>
-          <label className="text-sm font-medium text-slate-700">MRP<input type="number" inputMode="decimal" {...register("mrp", MRP_RULE)} aria-invalid={!!errors.mrp} className={input} />{fieldError("mrp")}</label>
-          <label className="text-sm font-medium text-slate-700">Selling price<input type="number" inputMode="decimal" {...register("price", PRICE_RULE)} aria-invalid={!!errors.price} className={input} />{fieldError("price")}</label>
-          <label className="text-sm font-medium text-slate-700">Stock<input type="number" inputMode="numeric" {...register("stock", STOCK_RULE)} aria-invalid={!!errors.stock} className={input} />{fieldError("stock")}</label>
+          {multiOption ? (
+            <>
+              <label className="text-sm font-medium text-slate-700">MRP <span className="font-normal text-slate-400">(from options)</span><input disabled value={derived.mrp} inputMode="decimal" className={`${input} bg-slate-50 text-slate-500`} /></label>
+              <label className="text-sm font-medium text-slate-700">Selling price <span className="font-normal text-slate-400">(from options)</span><input disabled value={derived.price} inputMode="decimal" className={`${input} bg-slate-50 text-slate-500`} /></label>
+              <label className="text-sm font-medium text-slate-700">Stock <span className="font-normal text-slate-400">(from options)</span><input disabled value={derived.stock} inputMode="numeric" className={`${input} bg-slate-50 text-slate-500`} /></label>
+            </>
+          ) : (
+            <>
+              <label className="text-sm font-medium text-slate-700">MRP<input type="number" inputMode="decimal" {...register("mrp", MRP_RULE)} aria-invalid={!!errors.mrp} className={input} />{fieldError("mrp")}</label>
+              <label className="text-sm font-medium text-slate-700">Selling price<input type="number" inputMode="decimal" {...register("price", PRICE_RULE)} aria-invalid={!!errors.price} className={input} />{fieldError("price")}</label>
+              <label className="text-sm font-medium text-slate-700">Stock<input type="number" inputMode="numeric" {...register("stock", STOCK_RULE)} aria-invalid={!!errors.stock} className={input} />{fieldError("stock")}</label>
+            </>
+          )}
 
           <div className="sm:col-span-2">
             <div className="flex items-baseline justify-between">
@@ -421,7 +465,7 @@ function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
               <button type="button" onClick={addVariant} disabled={resumable} className="text-xs font-semibold text-brand hover:underline disabled:opacity-50">+ Add option</button>
             </div>
             <p className="mt-0.5 text-xs text-slate-400">
-              Each row can be a storage and colour combination (e.g. 256GB · Titanium Gray). Leave one row for a single-option product. Colour variants show as swatches on the product page. With more than one row, the price shown on cards becomes the cheapest option and stock becomes the total.
+              Each row can be a storage and colour combination (e.g. 256GB · Titanium Gray). Leave one row for a single-option product. Colour variants show as swatches on the product page. With more than one row, the base MRP, selling price and stock are not editable: they follow the cheapest option&apos;s price and MRP and the total stock.
             </p>
             <div className="mt-2 space-y-2">
               {variantRows.map((row, index) => {

@@ -291,6 +291,43 @@ describe("AdminProductForm", () => {
     expect(search).toHaveAttribute("aria-describedby", "category-error");
   });
 
+  it("mirrors the base price and stock from the options when there are several", async () => {
+    renderPage();
+    await screen.findByLabelText("Name");
+    fireEvent.click(screen.getByRole("button", { name: "+ Add option" }));
+    const row2 = await screen.findByRole("group", { name: "Option 2" });
+    fireEvent.change(within(row2).getByRole("spinbutton", { name: "Option 2 MRP" }), {
+      target: { value: "1200" },
+    });
+    fireEvent.change(within(row2).getByRole("spinbutton", { name: "Option 2 Price" }), {
+      target: { value: "1100" },
+    });
+    fireEvent.change(within(row2).getByRole("spinbutton", { name: "Option 2 Stock" }), {
+      target: { value: "3" },
+    });
+
+    const mrp = screen.getByLabelText("MRP (from options)");
+    const price = screen.getByLabelText("Selling price (from options)");
+    const stock = screen.getByLabelText("Stock (from options)");
+    expect(mrp).toBeDisabled();
+    expect(mrp).toHaveValue("1000");
+    expect(price).toHaveValue("900");
+    expect(stock).toHaveValue("8");
+  });
+
+  it("blocks saving when an option has a price but no stock", async () => {
+    renderPage();
+    await screen.findByLabelText("Name");
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Option 1 Stock" }), {
+      target: { value: "" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+
+    expect(await screen.findByText("Enter stock for every option")).toBeInTheDocument();
+    expect(adminApi.patch).not.toHaveBeenCalled();
+  });
+
   it("gives every option row a named group and unique field labels", async () => {
     renderPage();
 

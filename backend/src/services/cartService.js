@@ -92,8 +92,27 @@ const findLine = (cart, productId, variantId) => {
   const matches = cart.items.filter(
     (item) => String(item.product?._id || item.product) === String(productId),
   );
-  if (matches.length > 1) fail(messages.cart.chooseOption, BAD_REQUEST);
+  if (matches.length > 1) {
+    const legacy = matches.find((item) => !item.variant);
+    if (legacy) return legacy;
+    fail(messages.cart.chooseOption, BAD_REQUEST);
+  }
   return matches[0];
+};
+
+// Old carts carry lines saved before options existed (variant: null). The UI
+// sends the default option's id for those lines, so match them as the default.
+const findVariantLine = async (cart, productId, variantId) => {
+  const items = cart.items.filter(
+    (item) => String(item.product?._id || item.product) === String(productId),
+  );
+  const exact = items.find((item) => itemVariantId(item) === String(variantId));
+  if (exact) return { item: exact, variant: null };
+  const legacy = items.find((item) => !item.variant);
+  if (!legacy) return null;
+  const variant = await variantService.resolve(productId, variantId).catch(() => null);
+  if (!variant || !variant.isDefault || String(variant._id) !== String(variantId)) return null;
+  return { item: legacy, variant };
 };
 
 const cartView = (cart) =>
@@ -187,13 +206,30 @@ const addToCart = async (userId, productId, quantity = 1, sessionId, variantId) 
 
   await withCartRetry(
     () => ensureCart(userId, sessionId),
-    (cart) => {
-      const existing = cart.items.find((item) => {
-        if (String(item.product?._id || item.product) !== String(product._id)) return false;
-        if (!variant) return true;
-        if (!item.variant) return Boolean(variant.isDefault);
-        return itemVariantId(item) === String(variant._id);
-      });
+    async (cart) => {
+      const items = cart.items.filter(
+        (item) => String(item.product?._id || item.product) === String(product._id),
+      );
+      const legacy = items.find((item) => !item.variant);
+      let existing;
+      if (!variant) {
+        existing = items[0];
+      } else {
+        existing = items.find((item) => itemVariantId(item) === String(variant._id));
+        if (existing) {
+          if (legacy) {
+            existing.quantity = Math.min((existing.quantity || 0) + (legacy.quantity || 0), MAX_QTY);
+            cart.items.pull(legacy._id);
+          }
+        } else if (legacy && variant.isDefault) {
+          existing = legacy;
+        } else if (legacy) {
+          // A legacy line stands for the default option; give it its real
+          // option so the new option can sit beside it as its own line.
+          const fallback = await variantService.resolve(product._id);
+          if (fallback) legacy.variant = fallback._id;
+        }
+      }
       const current = existing?.quantity || 0;
       const stock = variant ? variant.stock : product.stock;
       const next = Math.min(current + wanted, Math.min(stock, MAX_QTY));
@@ -221,13 +257,22 @@ const setQuantity = async (userId, productId, quantity, sessionId, variantId) =>
     () => findCart(userId, sessionId),
     async (cart) => {
       if (!cart) fail(messages.cart.empty, NOT_FOUND);
-      const item = findLine(cart, productId, variantId);
-      if (!item) fail(messages.cart.notInCart, NOT_FOUND);
+      let item;
+      let legacyDefault = null;
+      if (variantId) {
+        const found = await findVariantLine(cart, productId, variantId);
+        if (!found) fail(messages.cart.notInCart, NOT_FOUND);
+        item = found.item;
+        legacyDefault = found.variant;
+      } else {
+        item = findLine(cart, productId, variantId);
+        if (!item) fail(messages.cart.notInCart, NOT_FOUND);
+      }
       const n = parseQuantity(quantity);
       const product = await checkProduct(productId);
       const variant = item.variant
         ? await variantService.resolve(product._id, item.variant._id)
-        : item.variant;
+        : legacyDefault;
       if (item.variant && !variant) fail(messages.cart.optionGone, NOT_FOUND);
       const stock = variant ? variant.stock : product.stock;
       const cap = Math.min(stock, MAX_QTY);
@@ -238,6 +283,7 @@ const setQuantity = async (userId, productId, quantity, sessionId, variantId) =>
           BAD_REQUEST,
         );
       item.quantity = n;
+      if (!item.variant && variant) item.variant = variant._id;
       stampExpiry(cart, userId);
     },
   );
@@ -247,9 +293,15 @@ const setQuantity = async (userId, productId, quantity, sessionId, variantId) =>
 const removeFromCart = async (userId, productId, sessionId, variantId) => {
   await withCartRetry(
     () => findCart(userId, sessionId),
-    (cart) => {
+    async (cart) => {
       if (!cart) fail(messages.cart.empty, NOT_FOUND);
-      const item = findLine(cart, productId, variantId);
+      let item;
+      if (variantId) {
+        const found = await findVariantLine(cart, productId, variantId);
+        item = found?.item;
+      } else {
+        item = findLine(cart, productId, variantId);
+      }
       if (!item) fail(messages.cart.notInCart, NOT_FOUND);
       cart.items.pull(item._id);
       stampExpiry(cart, userId);

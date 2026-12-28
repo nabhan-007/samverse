@@ -6,6 +6,7 @@ import Avatar from "../components/Avatar";
 import AddressModal from "../components/profile/AddressModal";
 import SettingsNav from "../components/profile/SettingsNav";
 import { formatPhone } from "../utils/phone";
+import scrollToHash from "../utils/scrollToHash";
 
 const CheckIcon = () => (
   <svg viewBox="0 0 24 24" className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -157,9 +158,7 @@ export default function Profile() {
   }, [navigate, reload]);
 
   useEffect(() => {
-    if (location.hash) {
-      document.querySelector(location.hash)?.scrollIntoView({ behavior: "smooth" });
-    }
+    scrollToHash(location.hash);
   }, [location.hash, profile]);
 
   if (!getUser()) return <Navigate to="/signin" replace />;

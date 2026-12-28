@@ -1,12 +1,21 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { assetUrl } from "../api/axios";
 import { getHome } from "../api/home";
 
-const TRUST_POINTS = [
-  "Cash on delivery on every product",
-  "Cart and wishlist follow you after sign-in",
-  "Offers applied right in your cart",
-];
+const TRUST_POINTS = ["Cash on delivery", "Saved addresses", "Offers in cart"];
+
+const CheckIcon = () => (
+  <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M20 6 9 17l-5-5" />
+  </svg>
+);
+
+const ArrowIcon = () => (
+  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
 
 export default function AuthLayout({ title, subtitle, headline, wide, children }) {
   const [hero, setHero] = useState(null);
@@ -23,64 +32,67 @@ export default function AuthLayout({ title, subtitle, headline, wide, children }
     };
   }, []);
 
+  const lines = (headline || "Welcome back\nto Samverse").split("\n");
+
   return (
     <section className="grid flex-1 lg:grid-cols-[1.05fr_1fr]">
-      <div className="relative hidden overflow-hidden bg-[#080d1c] lg:block">
-        <div className="absolute inset-0 bg-[radial-gradient(90%_80%_at_12%_8%,rgba(26,68,214,0.42),transparent_58%),radial-gradient(70%_60%_at_92%_96%,rgba(26,68,214,0.22),transparent_60%),linear-gradient(160deg,#0b1226_0%,#080d1c_55%,#050811_100%)]" />
+      <div className="relative hidden overflow-hidden border-r border-[#dce5f7] bg-[#eef3ff] lg:flex lg:flex-col">
         <div
-          className="absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.6) 1px, transparent 1px)",
-            backgroundSize: "56px 56px",
-          }}
           aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#f8faff_0%,#eef3ff_55%,#e7eeff_100%)]"
         />
 
-        <div className="relative flex h-full flex-col justify-between gap-6 p-8 xl:p-12">
+        <div className="relative flex h-full flex-col px-10 py-9 xl:px-14 xl:py-11">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-blue-300/90">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand">
               Galaxy · Tablets · Wearables
             </p>
-            <h2 className="mt-3 whitespace-pre-line text-4xl font-bold leading-[1.08] tracking-tight text-white xl:text-5xl">
-              {headline || "Welcome back\nto Samverse"}
+            <h2 className="mt-4 text-[34px] font-bold leading-[1.06] tracking-[-0.03em] text-[#0a1738] xl:text-[40px]">
+              {lines.map((line, i) => (
+                <span key={i} className={`block ${i === lines.length - 1 ? "text-brand" : ""}`}>
+                  {line}
+                </span>
+              ))}
             </h2>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-300/80">
-              Your cart, wishlist, and addresses stay with you after sign-in, on this device and the next.
+            <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-slate-600">
+              Sign in to keep your cart and wishlist on every device.
             </p>
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="relative flex flex-1 items-center justify-center py-4">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1/2 h-[350px] w-[350px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(26,68,214,0.16)_0%,rgba(26,68,214,0)_68%)]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1/2 h-[310px] w-[310px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/80"
+            />
             {hero?.images?.[0] ? (
-              <>
-                <div className="grid h-52 w-44 shrink-0 place-items-center rounded-3xl bg-gradient-to-br from-white/15 to-white/[0.04] p-4 ring-1 ring-white/10 xl:h-60 xl:w-52">
-                  <img
-                    src={assetUrl(hero.images[0].url)}
-                    alt={hero.name}
-                    className="max-h-full w-full object-contain drop-shadow-[0_18px_24px_rgba(0,0,0,0.4)]"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-300/80">
-                    Featured
-                  </p>
-                  <p className="mt-1 text-xl font-semibold tracking-tight text-white xl:text-2xl">
-                    {hero.name}
-                  </p>
-                </div>
-              </>
+              <Link
+                to={`/products/${hero._id}`}
+                className="group relative flex flex-col items-center rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-4 focus-visible:ring-offset-[#eef3ff]"
+              >
+                <img
+                  src={assetUrl(hero.images[0].url)}
+                  alt={hero.name}
+                  className="h-56 w-auto max-w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-[1.03] xl:h-64"
+                />
+                <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/60 px-3.5 py-1 text-xs font-medium text-slate-700 ring-1 ring-white/80 backdrop-blur transition-colors group-hover:text-brand">
+                  {hero.name}
+                  <ArrowIcon />
+                </span>
+              </Link>
             ) : (
-              <div className="h-52 w-full max-w-md animate-pulse rounded-3xl bg-white/[0.06]" aria-hidden="true" />
+              <div className="h-56 w-56 animate-pulse rounded-full bg-white/60" aria-hidden="true" />
             )}
           </div>
 
-          <ul className="flex flex-wrap gap-x-6 gap-y-2">
+          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#d5dff5] pt-5">
             {TRUST_POINTS.map((point) => (
-              <li key={point} className="flex items-center gap-2 text-[13px] text-slate-300/85">
-                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-400/15 text-emerald-300">
-                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M20 6 9 17l-5-5" />
-                  </svg>
+              <li key={point} className="flex items-center gap-1.5 text-[13px] font-medium text-slate-600">
+                <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-brand/10 text-brand">
+                  <CheckIcon />
                 </span>
                 {point}
               </li>
@@ -91,7 +103,7 @@ export default function AuthLayout({ title, subtitle, headline, wide, children }
 
       <div className="flex items-center justify-center bg-[#f4f7fd] px-4 py-3 sm:px-6 sm:py-3">
         <div
-          className={`w-full ${wide ? "max-w-[520px]" : "max-w-[460px]"} rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]`}
+          className={`w-full ${wide ? "max-w-[520px]" : "max-w-[460px]"} rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.06)]`}
         >
           <h1 className="text-center text-[26px] font-bold tracking-tight text-slate-900 sm:text-[28px]">
             {title}

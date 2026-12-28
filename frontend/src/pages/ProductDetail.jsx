@@ -45,6 +45,7 @@ export default function ProductDetail() {
   const [couponsError, setCouponsError] = useState("");
   const [couponsReload, setCouponsReload] = useState(0);
   const [copied, setCopied] = useState("");
+  const [copyFailed, setCopyFailed] = useState("");
   const [selectedVariantId, setSelectedVariantId] = useState("");
 
   useEffect(() => {
@@ -196,11 +197,17 @@ export default function ProductDetail() {
   };
 
   const copyCode = async (code) => {
+    setCopyFailed("");
     try {
       await navigator.clipboard.writeText(code);
-    } catch { /* clipboard unavailable, the code is still visible */ }
-    setCopied(code);
-    window.setTimeout(() => setCopied(""), 1600);
+      setCopied(code);
+      window.setTimeout(() => setCopied((current) => (current === code ? "" : current)), 1600);
+    } catch {
+      // Clipboard blocked: say so instead of pretending it copied.
+      setCopied("");
+      setCopyFailed(code);
+      window.setTimeout(() => setCopyFailed((current) => (current === code ? "" : current)), 2400);
+    }
   };
 
   const offerLabel = (c) =>
@@ -612,7 +619,7 @@ export default function ProductDetail() {
                       onClick={() => copyCode(c.code)}
                       className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-brand hover:text-brand"
                     >
-                      {copied === c.code ? "Copied" : "Copy"}
+                      {copied === c.code ? "Copied" : copyFailed === c.code ? "Copy failed" : "Copy"}
                     </button>
                   </div>
                 ))}

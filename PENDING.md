@@ -1080,3 +1080,42 @@ admin UI edges); fixes landed as `b35e048`, `e41c21a`, `04bbe8f`,
 backend 190/190 and frontend 196/196. Reviewer re-check of `ce30765`
 closed every item: zero P0/P1 remain, branch ready to push on the
 owner's go (production deploys must set all five `R2_*` env vars).
+
+## 32. Walkthrough polish - 27-28 Dec 2026
+
+Owner walkthrough feedback (15 items) plus independent audit on branch
+`feat/walkthrough-polish` (from `fix/audit-g1-g8` at `8f1c32a`; local
+commits only, not pushed):
+
+- `a8d1335` Batch A: Facebook sign-in removed everywhere; AuthLayout first
+  redesign; PhoneField (+91 prefix) on signup/profile/address/admin; password
+  show/hide toggles wired. privacy.html and data-deletion.html updated.
+- `8de2c69` Batch B+C: AddressForm, AddressModal, SettingsNav, EditProfile,
+  Profile and Orders redesign; Header Offers rename + badges; Coupons heading
+  "Offers & coupons"; Wishlist compact cards; ProductListing battery presets
+  and tighter top gap.
+- `99d9177` + `7bc074d` Batch D: colour variants end to end. Manifest
+  `colours` expands to base storage rows x colours (MAX_VARIANTS 24), stock
+  split; official Samsung India colour names + per-colour images (51
+  products, 159 colour rows, 279 JPEGs, uploaded to R2). Storefront colour
+  swatches, storage chips, OOS handling, gallery reset; admin swatch
+  preview; ProductCard colour dots.
+- Final pass (this commit): code-review findings fixed - admin base
+  price/stock read-only and derived when more than one option; blank option
+  stock refused (400 "Stock is required"); legacy variant:null cart lines
+  matched as the default option and upgraded beside new colour lines; SKU
+  collisions from punctuation deduped; seedCatalog applies manifest price to
+  single-option products; hash scrolling safe for non-selector hashes
+  (#/foo); dead wishlist rating branch removed; clipboard failures no longer
+  claim "Copied" (Coupons + PDP). AuthLayout v2 after AGY review: light
+  editorial panel, halo locked behind product, quieter caption link, 34/40px
+  headline, distinct trust chips (Cash on delivery / Saved addresses / Offers
+  in cart), card lift shadow. Tests added: backend legacy cart + SKU
+  punctuation + blank stock; frontend admin multi-option derived fields +
+  blank stock, coupon clipboard failure, scrollToHash.
+
+Verification: backend 201/201, frontend 230/230 in 53 files, lint clean,
+build passes. Auth pages re-shot at 1366x768 and 390x844: 0 console errors,
+0 horizontal overflow, hero loaded. Disposable walkthrough user
+`walkthrough@samverse.test` and its cart/tokens deleted from the dev DB.
+Skipped: push to remote and deployment (Module 20 is the first deploy).

@@ -1066,6 +1066,54 @@ test("two options of one product keep their own stock and cart line", async () =
   assert.equal((await Product.findById(product._id).select("stock")).stock, 6);
 });
 
+test("legacy cart lines match the default option and upgrade beside new options", async () => {
+  const { user, token, product } = await makeScenario({ price: 1000, stock: 9 });
+  const variants = await variantService.replaceVariants(product._id, [
+    { storage: "128GB", mrp: 1000, price: 900, stock: 4 },
+    { storage: "256GB", mrp: 1200, price: 1100, stock: 5 },
+  ]);
+  const base = variants.find((variant) => variant.label === "128GB");
+  const rich = variants.find((variant) => variant.label === "256GB");
+  const seedLegacy = () =>
+    Cart.updateOne(
+      { user: user._id },
+      { $set: { items: [{ product: product._id, variant: null, quantity: 2 }] } },
+      { upsert: true },
+    );
+
+  await seedLegacy();
+  let response = await request(`/user/cart/${product._id}`, {
+    method: "PATCH",
+    token,
+    body: { quantity: 3, variantId: String(base._id) },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  assert.equal(response.json.data.items.length, 1);
+  assert.equal(String(response.json.data.items[0].variantId), String(base._id));
+  assert.equal(response.json.data.items[0].quantity, 3);
+
+  await seedLegacy();
+  response = await request(`/user/cart/${product._id}`, {
+    method: "POST",
+    token,
+    body: { quantity: 1, variantId: String(rich._id) },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  assert.equal(response.json.data.items.length, 2);
+  const upgraded = response.json.data.items.find((item) => item.variantLabel === "128GB");
+  assert.equal(String(upgraded.variantId), String(base._id));
+  assert.equal(upgraded.quantity, 2);
+  assert.equal(response.json.data.items.find((item) => item.variantLabel === "256GB").quantity, 1);
+
+  response = await request(`/user/cart/${product._id}?variantId=${base._id}`, {
+    method: "DELETE",
+    token,
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  assert.equal(response.json.data.items.length, 1);
+  assert.equal(response.json.data.items[0].variantLabel, "256GB");
+});
+
 test("a live discount lowers the price, a coupon cannot pass zero, and an ended sale restores it", async () => {
   const { token, product, address } = await makeScenario({ price: 1000, stock: 3 });
   await Product.updateOne(

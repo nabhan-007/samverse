@@ -153,6 +153,8 @@ const cleanHex = (value) => {
 };
 
 const rowNumber = (value, field) => {
+  if (value === "" || value === null || value === undefined)
+    fail(messages.validation.variantFieldRequired(field), BAD_REQUEST);
   const number = Number(value);
   if (!Number.isFinite(number) || number < 0) fail(messages.validation.variantFieldNonNegative(field), BAD_REQUEST);
   return number;
@@ -201,6 +203,15 @@ const replaceVariants = async (productId, rows) => {
 
       const existing = await Variant.find({ product: productId }).session(session);
       const byId = new Map(existing.map((variant) => [String(variant._id), variant]));
+      // Unlisted rows keep their SKU too, so every stored SKU is taken.
+      const usedSkus = new Set(existing.map((variant) => variant.sku));
+      const newSku = (row) => {
+        const base = skuFor(product, row.storage, row.colour, `v${existing.length + kept.size + 1}`);
+        let sku = base;
+        for (let n = 2; usedSkus.has(sku); n += 1) sku = `${base}-${n}`;
+        usedSkus.add(sku);
+        return sku;
+      };
       const owned = new Map((product.images || []).map((image) => [image.publicId, image]));
       const pickedImages = (row) => {
         if (!Array.isArray(row.images)) return null;
@@ -248,7 +259,7 @@ const replaceVariants = async (productId, rows) => {
         } else {
           variant = new Variant({
             product: productId,
-            sku: skuFor(product, row.storage, row.colour, `v${existing.length + kept.size + 1}`),
+            sku: newSku(row),
             attributes: { storage: row.storage, colour: row.colour, colourHex: row.colourHex },
             mrp: row.mrp,
             price: row.price,

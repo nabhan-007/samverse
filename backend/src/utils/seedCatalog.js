@@ -86,7 +86,7 @@ const ONLY = process.argv.slice(2);
     if (rows.length) {
       await variantService.replaceVariants(product._id, rows);
     } else {
-      await variantService.ensureDefault(product);
+      await variantService.applyProductFields(product);
       await variantService.syncProduct(product._id);
     }
     count += 1;
