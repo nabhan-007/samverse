@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import AuthLayout from "../components/AuthLayout";
+import PasswordField from "../components/PasswordField";
+import PhoneField from "../components/PhoneField";
 import SsoButtons from "../components/SsoButtons";
 import { isPhone } from "../utils/phone";
 
@@ -36,37 +38,15 @@ const validate = (form) => {
   return e;
 };
 
+const labelClass =
+  "mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-600";
+
 const inputClass = (error) =>
-  `h-12 w-full rounded-lg border px-4 text-[15px] outline-none transition focus:ring-2 ${
+  `h-11 w-full rounded-lg border px-3.5 text-[15px] outline-none transition placeholder:text-slate-400 focus:ring-2 ${
     error
       ? "border-red-400 focus:border-red-500 focus:ring-red-100"
       : "border-slate-300 focus:border-brand focus:ring-brand/15"
   }`;
-
-function Field({ label, name, type = "text", placeholder, value, error, onChange, onBlur, right, autoComplete }) {
-  return (
-    <div>
-      <label htmlFor={name} className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
-        {label}
-      </label>
-      <div className="relative">
-        <input
-          id={name}
-          autoComplete={autoComplete}
-          name={name}
-          type={type}
-          value={value}
-          placeholder={placeholder}
-          onChange={onChange}
-          onBlur={onBlur}
-          className={`${inputClass(error)} ${right ? "pr-12" : ""}`}
-        />
-        {right}
-      </div>
-      {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
-    </div>
-  );
-}
 
 export default function SignUp() {
   const navigate = useNavigate();
@@ -74,7 +54,6 @@ export default function SignUp() {
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [show, setShow] = useState(false);
 
   const change = (e) => {
     const next = { ...form, [e.target.name]: e.target.value };
@@ -82,9 +61,14 @@ export default function SignUp() {
     if (errors[e.target.name]) setErrors({ ...errors, [e.target.name]: "" });
   };
 
+  const setField = (name, value) => {
+    setForm((f) => ({ ...f, [name]: value }));
+    if (errors[name]) setErrors((e) => ({ ...e, [name]: "" }));
+  };
+
   const blur = (e) => {
     const all = validate(form);
-    setErrors({ ...errors, [e.target.name]: all[e.target.name] || "" });
+    setErrors((prev) => ({ ...prev, [e.target.name]: all[e.target.name] || "" }));
   };
 
   const submit = async (e) => {
@@ -120,101 +104,103 @@ export default function SignUp() {
       subtitle="Join Samverse in less than a minute."
       headline={"Your next Galaxy\nstarts here"}
     >
-      <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+      <form onSubmit={submit} className="mt-3 space-y-2.5" noValidate>
         {serverError && (
-          <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">
+          <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">
             {serverError}
           </p>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label="Full name"
+        <div>
+          <label htmlFor="name" className={labelClass}>
+            Full name
+          </label>
+          <input
+            id="name"
             name="name"
             autoComplete="name"
             placeholder="Rahul Sharma"
             value={form.name}
-            error={errors.name}
             onChange={change}
             onBlur={blur}
+            aria-invalid={Boolean(errors.name)}
+            className={inputClass(errors.name)}
           />
+          {errors.name && <p className="mt-1.5 text-xs text-red-600">{errors.name}</p>}
+        </div>
 
-          <Field
-            label="Phone number"
-            name="phone"
-            autoComplete="tel"
-            type="tel"
-            placeholder="98765 43210"
-            value={form.phone}
-            error={errors.phone}
+        <PhoneField
+          id="phone"
+          label="Phone number"
+          value={form.phone}
+          onChange={(digits) => setField("phone", digits)}
+          onBlur={() => {
+            const all = validate(form);
+            setErrors((prev) => ({ ...prev, phone: all.phone || "" }));
+          }}
+          error={errors.phone}
+        />
+
+        <div>
+          <label htmlFor="email" className={labelClass}>
+            Email address
+          </label>
+          <input
+            id="email"
+            name="email"
+            autoComplete="email"
+            type="email"
+            placeholder="name@example.com"
+            value={form.email}
             onChange={change}
             onBlur={blur}
+            aria-invalid={Boolean(errors.email)}
+            className={inputClass(errors.email)}
           />
+          {errors.email && <p className="mt-1.5 text-xs text-red-600">{errors.email}</p>}
+        </div>
 
-          <div className="sm:col-span-2">
-            <Field
-              label="Email address"
-              name="email"
-              autoComplete="email"
-              type="email"
-              placeholder="name@example.com"
-              value={form.email}
-              error={errors.email}
-              onChange={change}
-              onBlur={blur}
-            />
-          </div>
-
-          <Field
-            label="Password"
+        <div className="grid gap-3 sm:grid-cols-2">
+          <PasswordField
+            id="password"
             name="password"
+            label="Password"
             autoComplete="new-password"
-            type={show ? "text" : "password"}
             placeholder="At least 8 characters"
             value={form.password}
-            error={errors.password}
             onChange={change}
             onBlur={blur}
-            right={
-              <button
-                type="button"
-                onClick={() => setShow(!show)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 hover:text-slate-600"
-              >
-                {show ? "Hide" : "Show"}
-              </button>
-            }
+            error={errors.password}
           />
-
-          <Field
-            label="Confirm password"
+          <PasswordField
+            id="confirmPassword"
             name="confirmPassword"
+            label="Confirm password"
             autoComplete="new-password"
-            type={show ? "text" : "password"}
             placeholder="Repeat your password"
             value={form.confirmPassword}
-            error={errors.confirmPassword}
             onChange={change}
             onBlur={blur}
+            error={errors.confirmPassword}
           />
         </div>
 
-        <button
-          disabled={loading}
-          className="h-13 w-full rounded-lg bg-brand text-[15px] font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
-        >
-          {loading ? "Creating account..." : "Create Account"}
-        </button>
-
-        <p className="text-center text-xs text-slate-500">
+        <p className="text-[11px] leading-relaxed text-slate-500">
           By creating an account you agree to our Terms of Sale and Privacy
           Policy. We'll email you a 6-digit code to verify it.
         </p>
+
+        <button
+          disabled={loading}
+          className="h-11 w-full rounded-lg bg-brand text-[15px] font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
+        >
+          {loading ? "Creating account..." : "Create Account"}
+        </button>
       </form>
 
       <SsoButtons />
 
-      <p className="mt-6 text-center text-sm text-slate-600">
+      <p className="mt-3 text-center text-sm text-slate-600">
         Already have an account?{" "}
         <Link to="/signin" className="font-medium text-brand hover:underline">
           Sign in

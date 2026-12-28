@@ -71,33 +71,19 @@ test("google sign-in never silently links a local password account", async () =>
   assert.ok(login.token, "password login must keep working for a local account");
 });
 
-test("google-primary account links facebook without changing its primary provider", async () => {
-  const email = `oauth-google-${suffix}@samverse.test`;
+test("facebook sign-in is no longer offered", async () => {
+  const email = `oauth-facebook-${suffix}@samverse.test`;
   emails.push(email);
 
-  stubFetch(googleProfile(email, `google2-${suffix}`)());
-  await oauthService.signIn("google", "access-token");
-
-  const facebookId = `facebook-${suffix}`;
+  assert.equal(oauthService.isConfigured("facebook"), false);
   stubFetch({
-    id: facebookId,
+    id: `facebook-${suffix}`,
     name: "OAuth User",
     email,
     picture: { data: { url: "https://example.test/fb.jpg" } },
   });
-  await oauthService.signIn("facebook", "access-token");
-
-  const user = await User.findOne({ email });
-  assert.equal(user.provider, "google");
-  assert.equal(user.providerId, `google2-${suffix}`);
-  assert.deepEqual(
-    user.linkedProviders.map((link) => link.provider).sort(),
-    ["facebook", "google"],
-  );
-  assert.equal(
-    user.linkedProviders.find((link) => link.provider === "facebook").providerId,
-    facebookId,
-  );
+  await assert.rejects(() => oauthService.signIn("facebook", "access-token"));
+  assert.equal(await User.exists({ email }), null);
 });
 
 test("repeat google sign-in does not duplicate the link or the user", async () => {
@@ -174,16 +160,6 @@ test("a provider profile with a blank account id is rejected", async () => {
     /did not return an account id/i,
   );
   assert.equal(await User.exists({ email }), null);
-
-  stubFetch({
-    id: "",
-    name: "No Id",
-    email: `oauth-noid-fb-${suffix}@samverse.test`,
-  });
-  await assert.rejects(
-    () => oauthService.signIn("facebook", "access-token"),
-    /did not return an account id/i,
-  );
 });
 
 test("OAuth sign-in is blocked for admin accounts and never links them", async () => {

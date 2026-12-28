@@ -1,6 +1,7 @@
 import { useState } from "react";
 import api from "../../api/axios";
 import OtpInput from "../OtpInput";
+import PasswordField from "../PasswordField";
 
 export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
   const [step, setStep] = useState("idle");
@@ -90,28 +91,38 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
 
       {step === "email" && (
         <form onSubmit={sendCode} className="mt-4 space-y-3">
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              setError("");
-            }}
-            placeholder="new@example.com"
-            className="h-11 w-full rounded-lg border border-slate-300 px-4 text-[15px] outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
-          />
-          <input
-            type="password"
+          <div>
+            <label
+              htmlFor="email-change-new"
+              className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-600"
+            >
+              New email address
+            </label>
+            <input
+              id="email-change-new"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError("");
+              }}
+              placeholder="new@example.com"
+              className="h-11 w-full rounded-lg border border-slate-300 px-3.5 text-[15px] outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/15"
+            />
+          </div>
+          <PasswordField
+            id="email-change-password"
+            label="Current password"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
               setError("");
             }}
-            placeholder="Current password"
-            aria-label="Current password"
-            className="h-11 w-full rounded-lg border border-slate-300 px-4 text-[15px] outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+            placeholder="Your current password"
           />
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
           <div className="flex gap-3">
             <button
               disabled={loading}

@@ -4,6 +4,7 @@ import api from "../api/axios";
 import { setAuth } from "../api/auth";
 import { mergeGuestCart } from "../api/cart";
 import AuthLayout from "../components/AuthLayout";
+import PasswordField from "../components/PasswordField";
 import SsoButtons from "../components/SsoButtons";
 import safeNext from "../utils/safeNext";
 
@@ -13,7 +14,6 @@ export default function SignIn() {
   const blocked = params.get("blocked") === "1";
   const next = safeNext(params.get("next"));
   const [form, setForm] = useState({ email: "", password: "" });
-  const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -45,7 +45,7 @@ export default function SignIn() {
       title="Sign In"
       subtitle="Enter your credentials to access your account."
     >
-      <form onSubmit={submit} className="mt-6 space-y-4">
+      <form onSubmit={submit} className="mt-4 space-y-3">
         {blocked && !error && (
           <p
             role="status"
@@ -57,13 +57,13 @@ export default function SignIn() {
         )}
 
         {error && (
-          <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">
+          <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">
             {error}
           </p>
         )}
 
         <div>
-          <label htmlFor="signin-email" className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
+          <label htmlFor="signin-email" className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-600">
             Email address
           </label>
           <input
@@ -74,34 +74,19 @@ export default function SignIn() {
             value={form.email}
             onChange={change}
             placeholder="name@example.com"
-            className="h-12 w-full rounded-lg border border-slate-300 px-4 text-[15px] outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+            className="h-11 w-full rounded-lg border border-slate-300 px-3.5 text-[15px] outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/15"
           />
         </div>
 
-        <div>
-          <label htmlFor="signin-password" className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
-            Password
-          </label>
-          <div className="relative">
-            <input
-              id="signin-password"
-              autoComplete="current-password"
-              name="password"
-              type={show ? "text" : "password"}
-              value={form.password}
-              onChange={change}
-              placeholder="••••••••"
-              className="h-12 w-full rounded-lg border border-slate-300 px-4 pr-12 text-[15px] outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
-            />
-            <button
-              type="button"
-              onClick={() => setShow(!show)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600 hover:text-slate-800"
-            >
-              {show ? "Hide" : "Show"}
-            </button>
-          </div>
-        </div>
+        <PasswordField
+          id="signin-password"
+          name="password"
+          label="Password"
+          autoComplete="current-password"
+          value={form.password}
+          onChange={change}
+          placeholder="••••••••"
+        />
 
         <div className="flex items-center justify-end text-sm">
           <Link
@@ -114,7 +99,7 @@ export default function SignIn() {
 
         <button
           disabled={loading}
-          className="h-13 w-full rounded-lg bg-brand text-[15px] font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
+          className="h-11 w-full rounded-lg bg-brand text-[15px] font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
         >
           {loading ? "Signing in..." : "Sign In"}
         </button>
@@ -122,7 +107,7 @@ export default function SignIn() {
 
       <SsoButtons />
 
-      <p className="mt-6 text-center text-sm text-slate-600">
+      <p className="mt-3 text-center text-sm text-slate-600">
         Don't have an account?{" "}
         <Link to="/signup" className="font-medium text-brand hover:underline">
           Sign up

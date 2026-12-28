@@ -4,6 +4,7 @@ import api from "../api/axios";
 import { clearAuth, getUser, getToken, setAuth } from "../api/auth";
 import ChangeEmail from "../components/profile/ChangeEmail";
 import ChangePassword from "../components/profile/ChangePassword";
+import PhoneField from "../components/PhoneField";
 import SettingsNav from "../components/profile/SettingsNav";
 import PageLoader from "../components/PageLoader";
 import { localPhone } from "../utils/phone";
@@ -193,24 +194,17 @@ export default function EditProfile() {
                 )}
               </div>
 
-              <div>
-                <label htmlFor="phone" className={label}>
-                  Phone number
-                </label>
-                <input
-                  id="phone"
-                  value={form.phone}
-                  onChange={(e) => {
-                    setForm({ ...form, phone: e.target.value });
-                    setErrors({ ...errors, phone: "" });
-                  }}
-                  placeholder="98765 43210"
-                  className={input("phone")}
-                />
-                {errors.phone && (
-                  <p className="mt-1.5 text-xs text-red-600">{errors.phone}</p>
-                )}
-              </div>
+              <PhoneField
+                id="phone"
+                label="Phone number"
+                labelClassName={label}
+                value={form.phone}
+                onChange={(digits) => {
+                  setForm({ ...form, phone: digits });
+                  setErrors({ ...errors, phone: "" });
+                }}
+                error={errors.phone}
+              />
             </div>
 
             <div className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-4 py-3">

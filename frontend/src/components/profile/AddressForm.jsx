@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import api from "../../api/axios";
+import PhoneField from "../PhoneField";
 
 const blank = {
   name: "",
@@ -180,7 +181,17 @@ export default function AddressForm({ initial, onSaved, onCancel }) {
         </div>
       </div>
 
-      {field("Phone", "phone", "98765 43210", { type: "tel" })}
+      <PhoneField
+        id="address-phone"
+        label="Phone number"
+        labelClassName="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-600"
+        value={form.phone}
+        onChange={(digits) => {
+          setForm({ ...form, phone: digits });
+          setErrors({ ...errors, phone: "" });
+        }}
+        error={errors.phone}
+      />
 
       <label className="flex items-center gap-2 text-sm text-slate-600">
         <input

@@ -5,6 +5,7 @@ import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import Avatar from "../../components/Avatar";
+import PhoneField from "../../components/PhoneField";
 import { formatPhone, localPhone } from "../../utils/phone";
 import { formatDatePadded as joined } from "../../utils/date";
 
@@ -255,24 +256,17 @@ export default function AdminUserDetail() {
               )}
             </div>
 
-            <div>
-              <label htmlFor="phone" className={label}>
-                Phone number
-              </label>
-              <input
-                id="phone"
-                value={form.phone}
-                onChange={(e) => {
-                  setForm({ ...form, phone: e.target.value });
-                  setErrors({ ...errors, phone: "" });
-                }}
-                placeholder="98765 43210"
-                className={input("phone")}
-              />
-              {errors.phone && (
-                <p className="mt-1.5 text-xs text-red-600">{errors.phone}</p>
-              )}
-            </div>
+            <PhoneField
+              id="phone"
+              label="Phone number"
+              labelClassName={label}
+              value={form.phone}
+              onChange={(digits) => {
+                setForm({ ...form, phone: digits });
+                setErrors({ ...errors, phone: "" });
+              }}
+              error={errors.phone}
+            />
 
             <div className="flex justify-end sm:col-span-2">
               <button
