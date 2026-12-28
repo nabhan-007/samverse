@@ -1069,4 +1069,14 @@ Chromium and Edge key checks pass, live two-tab refresh race and
 alternate-address carry pass, production boot with all env vars present
 serves `/health`, and a proper 200% zoom check (640x400 viewport) shows
 no horizontal overflow; frontend is now 151/151. Module 19 remains
-deferred until the owner approves this branch and the improved site.
+deferred until the owner approves this branch and the improved site. A
+later fresh full-codebase review found 17 further P1s (OTP/email-change/
+OAuth hardening, in-transaction checkout re-verification, cart
+concurrency, atomic guest merge, variant SKU/transaction, home-PUT
+safety, session isolation) plus a P2 bundle (rate limiters, upload magic
+bytes, validator types, block/delete cleanup, coupon expiry timezone,
+admin UI edges); fixes landed as `b35e048`, `e41c21a`, `04bbe8f`,
+`d9b44b6` and sign-off blocker fix `ce30765`, taking the suites to
+backend 190/190 and frontend 196/196. Reviewer re-check of `ce30765`
+closed every item: zero P0/P1 remain, branch ready to push on the
+owner's go (production deploys must set all five `R2_*` env vars).
