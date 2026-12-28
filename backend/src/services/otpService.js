@@ -107,8 +107,14 @@ const verify = async ({
       _id: otp._id,
       codeHash: storedHash,
       expiresAt: { $gt: new Date() },
+      attempts: { $lt: MAX_ATTEMPTS },
     });
-    if (!claimed) fail(messages.otp.noActiveCode, BAD_REQUEST);
+    if (!claimed) {
+      const latest = await Otp.findById(otp._id).select("attempts").lean();
+      if (latest && latest.attempts >= MAX_ATTEMPTS)
+        fail(messages.otp.tooManyWrongAttempts, TOO_MANY_REQUESTS);
+      fail(messages.otp.noActiveCode, BAD_REQUEST);
+    }
   }
   return otp.payload;
 };

@@ -306,6 +306,18 @@ test("deleteUser still refuses a user who owns orders", async () => {
   assert.ok(await User.findById(user._id));
 });
 
+test("coupon validation rejects non-numeric minimum cart and discount cap", () => {
+  const errors = validateCoupon({
+    code: "BADNUM",
+    type: "flat",
+    value: 100,
+    minCartValue: "abc",
+    maxDiscount: "abc",
+  });
+  assert.equal(errors.minCartValue, messages.validation.minCartNegative);
+  assert.equal(errors.maxDiscount, messages.validation.maxDiscountNegative);
+});
+
 test("date-only coupon expiry is end of local day, datetimes stay as-is", async () => {
   const local = parseExpiresAt("2026-12-31");
   assert.equal(local.getFullYear(), 2026);

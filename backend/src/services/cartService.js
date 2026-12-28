@@ -339,7 +339,7 @@ const mergeGuestCart = async (userId, items = [], sessionId) => {
 
   if (!sessionId) {
     const skipped = await mergeLegacy(userId, items);
-    return { ...(await getCart(userId)), skipped };
+    return { ...(await getCart(userId)), skipped, guestRemaining: null };
   }
 
   // With a guest session the DB cart is authoritative for quantities: a
@@ -380,10 +380,13 @@ const mergeGuestCart = async (userId, items = [], sessionId) => {
       await restoreSkippedLine(userId, productId, quantity, variantId);
     }
   }
+  let guestRemaining = 0;
   if (guestCart) {
     await Cart.deleteOne({ _id: guestCart._id, items: { $size: 0 } });
+    const remaining = await Cart.findById(guestCart._id).select("items").lean();
+    guestRemaining = remaining?.items?.length || 0;
   }
-  return { ...(await getCart(userId)), skipped };
+  return { ...(await getCart(userId)), skipped, guestRemaining };
 };
 
 const getWishlist = async (userId) => {

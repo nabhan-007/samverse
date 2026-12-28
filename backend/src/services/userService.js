@@ -83,6 +83,15 @@ const changePassword = async (userId, { currentPassword, password, refreshToken 
   await tokenService.revokeAllExcept(user._id, refreshToken);
 };
 
+const normalizeEmail = (email) =>
+  typeof email === "string" ? email.trim().toLowerCase() : "";
+
+const requireNormalizedEmail = (email) => {
+  const normalized = normalizeEmail(email);
+  if (!normalized) fail(messages.validation.emailInvalid, BAD_REQUEST);
+  return normalized;
+};
+
 const requestEmailChange = async (userId, { email, currentPassword }) => {
   const user = await User.findById(userId);
   if (!user) fail(messages.common.userNotFound, NOT_FOUND);
@@ -93,13 +102,16 @@ const requestEmailChange = async (userId, { email, currentPassword }) => {
   const matches = await bcrypt.compare(String(currentPassword ?? ""), user.passwordHash);
   if (!matches) fail(messages.user.wrongPassword, UNAUTHORIZED);
 
-  if (email.toLowerCase() === user.email)
+  const normalizedEmail = requireNormalizedEmail(email);
+
+  if (normalizedEmail === user.email)
     fail(messages.user.sameEmail, BAD_REQUEST);
 
-  if (await User.findOne({ email })) fail(messages.auth.emailRegistered, CONFLICT);
+  if (await User.findOne({ email: normalizedEmail }))
+    fail(messages.auth.emailRegistered, CONFLICT);
 
   return otpService.issue({
-    email,
+    email: normalizedEmail,
     purpose: "email-change",
     payload: { userId: String(user._id) },
   });
@@ -112,15 +124,21 @@ const confirmEmailChange = async (
   const user = await User.findById(userId);
   if (!user) fail(messages.common.userNotFound, NOT_FOUND);
 
+  if (user.provider !== "local")
+    fail(messages.user.oauthPassword(user.provider), BAD_REQUEST);
+
   const matches = await bcrypt.compare(String(currentPassword ?? ""), user.passwordHash);
   if (!matches) fail(messages.user.wrongPassword, UNAUTHORIZED);
 
-  if (await User.findOne({ email })) fail(messages.auth.emailRegistered, CONFLICT);
+  const normalizedEmail = requireNormalizedEmail(email);
+
+  if (await User.findOne({ email: normalizedEmail }))
+    fail(messages.auth.emailRegistered, CONFLICT);
 
   // Scope the code to the requesting user in the query so another account's
   // code is neither accepted nor consumed by this request.
   await otpService.verify({
-    email,
+    email: normalizedEmail,
     purpose: "email-change",
     code,
     ownerId: String(userId),
@@ -128,11 +146,11 @@ const confirmEmailChange = async (
   });
 
   const oldEmail = user.email;
-  user.email = email;
+  user.email = normalizedEmail;
   user.emailVerified = true;
   await user.save();
 
-  await mailer.sendEmailChangedMail(oldEmail, email).catch((err) => {
+  await mailer.sendEmailChangedMail(oldEmail, normalizedEmail).catch((err) => {
     console.error("[mail] email-change notice failed", err);
   });
 

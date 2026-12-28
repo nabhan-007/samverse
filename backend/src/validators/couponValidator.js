@@ -32,9 +32,11 @@ const validateCoupon = (body = {}) => {
   else if (body.type === "percent" && value > 100)
     errors.value = messages.validation.percentMax;
 
-  if (body.minCartValue !== undefined && body.minCartValue !== null && body.minCartValue !== "" && Number(body.minCartValue) < 0)
+  const minCartValue = Number(body.minCartValue);
+  if (body.minCartValue !== undefined && body.minCartValue !== null && body.minCartValue !== "" && (!Number.isFinite(minCartValue) || minCartValue < 0))
     errors.minCartValue = messages.validation.minCartNegative;
-  if (body.maxDiscount !== undefined && body.maxDiscount !== null && body.maxDiscount !== "" && Number(body.maxDiscount) < 0)
+  const maxDiscount = Number(body.maxDiscount);
+  if (body.maxDiscount !== undefined && body.maxDiscount !== null && body.maxDiscount !== "" && (!Number.isFinite(maxDiscount) || maxDiscount < 0))
     errors.maxDiscount = messages.validation.maxDiscountNegative;
   if (body.maxUses !== undefined && body.maxUses !== null && body.maxUses !== "" && (!Number.isInteger(Number(body.maxUses)) || Number(body.maxUses) < 1))
     errors.maxUses = messages.validation.wholeNumberMin1;

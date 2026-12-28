@@ -35,7 +35,7 @@ export const removeFromWishlist = (id) =>
   api.delete(`/user/wishlist/${id}`).then((r) => r.data.data);
 
 // Called after a successful login: copy the server-side guest cart into the
-// user's cart, then drop the guest session.
+// user's cart, then drop the guest session only once the server cart is empty.
 export const mergeGuestCart = async () => {
   const sessionId = getSessionId();
   try {
@@ -43,7 +43,16 @@ export const mergeGuestCart = async () => {
     if (items.length === 0) return null;
     const { data } = await api.post("/user/cart/merge", { items, sessionId });
     const merged = data.data;
-    clearGuestCart();
+    let serverNowEmpty = merged?.guestRemaining === 0;
+    if (merged?.guestRemaining === undefined) {
+      // Older servers omit guestRemaining; check the guest cart directly.
+      try {
+        serverNowEmpty = (await getGuestCart()).length === 0;
+      } catch {
+        serverNowEmpty = false;
+      }
+    }
+    if (serverNowEmpty) clearGuestCart();
     // The server reports items it could not add; say so instead of letting
     // them disappear without a word.
     if (merged?.skipped?.length)
@@ -52,7 +61,7 @@ export const mergeGuestCart = async () => {
   } catch {
     // The items stay in localStorage; say so rather than showing an empty cart
     // with no explanation.
-    toast("Signed in, but your guest cart could not be merged. Try again from the cart page.");
+    toast("Signed in, but your guest cart could not be merged. Your guest items are saved; sign out and sign in again to retry the merge.");
     return null;
   }
 };

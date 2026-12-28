@@ -363,6 +363,7 @@ test("login merge moves the guest cart into the user cart and deletes the guest 
 
   assert.equal(merged.status, 200, JSON.stringify(merged.json));
   assert.equal(merged.json.data.count, 3);
+  assert.equal(merged.json.data.guestRemaining, 0);
   assert.equal(merged.json.data.items.find((item) => String(item.productId) === String(product._id)).quantity, 2);
   assert.equal(merged.json.data.items.find((item) => String(item.productId) === String(secondProduct._id)).quantity, 1);
 
@@ -372,6 +373,30 @@ test("login merge moves the guest cart into the user cart and deletes the guest 
 
   const refreshedUser = await User.findById(user._id).select("wishlist");
   assert.deepEqual(refreshedUser.wishlist.map(String), []);
+});
+
+test("a merge reports guestRemaining > 0 when a guest line missing from the client snapshot remains", async () => {
+  const { token, product, secondProduct } = await makeScenario({ price: 1000, stock: 5 });
+  const session = `money-path-merge-remaining-${suffix}-${nextSequence()}`;
+  guestSessions.push(session);
+
+  await request(`/cart/${product._id}`, { method: "POST", session, body: { quantity: 1 } });
+  // Another tab adds a line after this client snapshot was taken.
+  await request(`/cart/${secondProduct._id}`, { method: "POST", session, body: { quantity: 1 } });
+
+  const merged = await request("/user/cart/merge", {
+    method: "POST",
+    token,
+    body: {
+      items: [{ product: product._id, quantity: 1 }],
+      sessionId: session,
+    },
+  });
+
+  assert.equal(merged.status, 200, JSON.stringify(merged.json));
+  assert.equal(merged.json.data.count, 1);
+  assert.equal(merged.json.data.guestRemaining, 1);
+  assert.ok(await Cart.exists({ sessionId: session }));
 });
 
 test("a guest cart item that cannot be added is reported and kept as unavailable", async () => {
@@ -384,6 +409,7 @@ test("a guest cart item that cannot be added is reported and kept as unavailable
   });
 
   assert.equal(merged.status, 200, JSON.stringify(merged.json));
+  assert.equal(merged.json.data.guestRemaining, null);
   assert.equal(merged.json.data.skipped.length, 1);
   assert.equal(String(merged.json.data.skipped[0].productId), String(product._id));
   assert.match(merged.json.data.skipped[0].reason, /out of stock/i);

@@ -4,6 +4,14 @@ const messages = require("../constants/messages");
 
 let transporter = null;
 
+const escapeHtml = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
 const getTransporter = () => {
   if (!transporter) {
     transporter = nodemailer.createTransport({
@@ -59,7 +67,7 @@ const sendEmailChangedMail = async (to, newEmail) => {
     html: `
       <div style="font-family:Arial,sans-serif;padding:24px">
         <h2 style="color:#1a44d6;margin:0 0 12px">Samverse</h2>
-        <p style="color:#334155;margin:0 0 16px">The email address on your account was changed to <strong>${newEmail}</strong>.</p>
+        <p style="color:#334155;margin:0 0 16px">The email address on your account was changed to <strong>${escapeHtml(newEmail)}</strong>.</p>
         <p style="color:#64748b;font-size:13px;margin:0">If this was not you, contact support immediately.</p>
       </div>`,
   });

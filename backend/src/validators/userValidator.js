@@ -2,7 +2,7 @@ const { isPhone } = require("../utils/phone");
 const messages = require("../constants/messages");
 
 const isEmail = (v) =>
-  typeof v === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  typeof v === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 const isPin = (v) => typeof v === "string" && /^\d{6}$/.test(v);
 const isCode = (v) => typeof v === "string" && /^\d{6}$/.test(v);
 

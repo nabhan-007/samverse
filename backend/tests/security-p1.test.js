@@ -156,6 +156,7 @@ test("OTP wrong attempts increment atomically, cap at five, then reject", async 
     () => otpService.verify({ email, purpose: "reset", code }),
     (err) => err.status === 429 && err.message === messages.otp.tooManyWrongAttempts,
   );
+  assert.ok(await Otp.exists({ email, purpose: "reset" }));
 
   const second = nextId("otp-atomic");
   await otpService.issue({ email: second, purpose: "reset", payload: { email: second } });
@@ -280,4 +281,69 @@ test("email change without a current refresh cookie revokes every session", asyn
     () => tokenService.rotate(second.refreshToken),
     (err) => err.status === 401,
   );
+});
+
+test("email change verify refuses OAuth accounts with the password guidance message", async () => {
+  const user = await User.create({
+    name: "P1 OAuth User",
+    email: nextId("oauth-change"),
+    phone: null,
+    passwordHash: await bcrypt.hash("OAuthPass1", 4),
+    provider: "google",
+    providerId: `google-${suffix}`,
+    emailVerified: true,
+  });
+  userIds.push(user._id);
+  const token = signToken(user);
+  const newEmail = nextId("oauth-new");
+
+  const response = await request("/user/email-change/verify", {
+    method: "POST",
+    token,
+    body: { email: newEmail, code: "123456", currentPassword: "OAuthPass1" },
+  });
+  assert.equal(response.status, 400, JSON.stringify(response.json));
+  assert.equal(response.json.message, messages.user.oauthPassword("google"));
+});
+
+test("email change trims and lowercases the new address before saving", async (t) => {
+  const sent = captureMail(t);
+  const user = await makeUser("normalize");
+  const oldEmail = user.email;
+  const newEmail = nextId("normalized");
+  const padded = `  ${newEmail.toUpperCase()}  `;
+  const token = signToken(user);
+
+  let response = await request("/user/email-change", {
+    method: "POST",
+    token,
+    body: { email: padded, currentPassword: "OldPass1" },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  const code = lastCode(sent, newEmail);
+  assert.ok(await Otp.exists({ email: newEmail, purpose: "email-change" }));
+
+  response = await request("/user/email-change/verify", {
+    method: "POST",
+    token,
+    body: { email: padded, code, currentPassword: "OldPass1" },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  assert.equal(response.json.data.email, newEmail);
+  assert.equal((await User.findById(user._id)).email, newEmail);
+  assert.deepEqual(sent.changed, [{ to: oldEmail, newEmail }]);
+  emails.push(newEmail);
+});
+
+test("email change rejects a non-string email as a validation error", async () => {
+  const user = await makeUser("nonstring");
+  const token = signToken(user);
+
+  const response = await request("/user/email-change", {
+    method: "POST",
+    token,
+    body: { email: 12345, currentPassword: "OldPass1" },
+  });
+  assert.equal(response.status, 400, JSON.stringify(response.json));
+  assert.equal(response.json.errors.email, messages.validation.emailInvalid);
 });

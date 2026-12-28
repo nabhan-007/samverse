@@ -43,6 +43,9 @@ const providers = {
       );
       if (!res.ok) throw new Error(messages.oauth.profileRequestFailed("Facebook"));
       const data = await res.json();
+      // Facebook exposes no email_verified equivalent. Mitigations in signIn:
+      // a profile id is required, local-password accounts are refused, and
+      // admins are blocked.
       return {
         id: data.id,
         name: data.name,
