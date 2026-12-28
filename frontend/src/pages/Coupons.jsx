@@ -40,9 +40,9 @@ export default function Coupons() {
       <nav className="text-xs text-slate-500" aria-label="Breadcrumb">
         <Link to="/" className="hover:text-brand">Home</Link>
         <span className="mx-2">/</span>
-        <span className="text-slate-700">Coupons</span>
+        <span className="text-slate-700">Offers</span>
       </nav>
-      <h1 className="mt-3 text-2xl font-bold text-ink md:text-3xl">Live coupons</h1>
+      <h1 className="mt-3 text-2xl font-bold text-ink md:text-3xl">Offers &amp; coupons</h1>
       <p className="mt-1 text-sm text-slate-500">Copy a code and apply it in your cart. Offers shown on products apply to everyone and need no code.</p>
 
       {loading ? (

@@ -69,20 +69,16 @@ the callback lives on the 5173 origin:
 
 ```
 https://<id>-5173.<region>.devtunnels.ms/api/user/auth/google/callback
-https://<id>-5173.<region>.devtunnels.ms/api/user/auth/facebook/callback
 ```
 
-Keep the localhost pair registered too, so the app still works without a tunnel:
+Keep the localhost entry registered too, so the app still works without a tunnel:
 
 ```
 http://localhost:5173/api/user/auth/google/callback
-http://localhost:5173/api/user/auth/facebook/callback
 ```
 
 - Google: Cloud console → APIs & Services → Credentials → the OAuth 2.0 client →
   Authorized redirect URIs.
-- Meta: developers.facebook.com → the app → Use cases → Facebook Login →
-  Settings → Valid OAuth Redirect URIs.
 
 The tunnel id changes when the machine name or tunnel changes, so a forwarded
 callback can go stale. Re-copy the address and update both consoles, or demo SSO

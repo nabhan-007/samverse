@@ -206,7 +206,7 @@ function DeliverTo({ user }) {
                   ref={inputRef}
                   id="header-pin"
                   value={draft}
-                  onChange={(e) => { setDraft(e.target.value); setError(""); }}
+                  onChange={(e) => { setDraft(e.target.value.replace(/\D/g, "").slice(0, 6)); setError(""); }}
                   inputMode="numeric"
                   maxLength={6}
                   placeholder="e.g. 673001"
@@ -270,14 +270,20 @@ export default function Header() {
 
   const badge = (n) =>
     n > 0 ? (
-      <span key={n} className="badge-pop absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+      <span
+        key={n}
+        aria-hidden="true"
+        className="badge-pop pointer-events-none absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white"
+      >
         {n}
       </span>
     ) : null;
 
   const categoryParam = location.pathname === "/products" ? params.get("category") || "" : "";
   const navCls = (active) =>
-    `rounded-md px-3 py-1.5 text-sm transition ${active ? "font-semibold text-brand" : "text-slate-600 hover:text-brand"}`;
+    `rounded-md px-3 py-1.5 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${active ? "font-semibold text-brand" : "text-slate-600 hover:text-brand"}`;
+  const iconLinkCls =
+    "relative grid h-11 w-11 place-items-center rounded-xl text-brand transition hover:bg-brand/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
@@ -301,11 +307,11 @@ export default function Header() {
           <button type="button" onClick={() => setMobileSearchOpen((v) => !v)} aria-label="Search" aria-expanded={mobileSearchOpen} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-600 md:hidden">
             <SearchIcon />
           </button>
-          <Link to="/wishlist" aria-label={counts.wishlist > 0 ? `Wishlist, ${counts.wishlist} ${counts.wishlist === 1 ? "item" : "items"}` : "Wishlist"} title="Wishlist" className="relative grid h-11 w-11 place-items-center text-brand hover:opacity-70">
+          <Link to="/wishlist" aria-label={counts.wishlist > 0 ? `Wishlist, ${counts.wishlist} ${counts.wishlist === 1 ? "item" : "items"}` : "Wishlist"} title="Wishlist" className={iconLinkCls}>
             <HeartIcon />
             {badge(counts.wishlist)}
           </Link>
-          <Link to="/cart" aria-label={counts.cart > 0 ? `Cart, ${counts.cart} ${counts.cart === 1 ? "item" : "items"}` : "Cart"} title="Cart" className="relative grid h-11 w-11 place-items-center text-brand hover:opacity-70">
+          <Link to="/cart" aria-label={counts.cart > 0 ? `Cart, ${counts.cart} ${counts.cart === 1 ? "item" : "items"}` : "Cart"} title="Cart" className={iconLinkCls}>
             <CartIcon />
             {badge(counts.cart)}
           </Link>
@@ -316,7 +322,8 @@ export default function Header() {
                 onClick={() => setMenuOpen((v) => !v)}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
-                className="flex items-center gap-1.5 text-[15px] font-medium text-brand"
+                aria-label={`Account menu for ${user.name || "your account"}`}
+                className="flex items-center gap-1.5 rounded-xl px-1 py-1 text-[15px] font-medium text-brand transition hover:bg-brand/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 <Avatar url={user.avatar} name={user.name} className="h-8 w-8" textClassName="text-xs" />
                 <span className="hidden sm:inline">{user.name?.split(" ")[0]}</span>
@@ -331,7 +338,7 @@ export default function Header() {
                       ["My orders", "/orders"],
                       ["Saved addresses", "/profile#addresses"],
                       ["My wishlist", "/wishlist"],
-                      ["Coupons", "/coupons"],
+                      ["Offers", "/coupons"],
                     ].map(([label, to]) => (
                       <Link key={to} to={to} role="menuitem" onClick={() => setMenuOpen(false)} className="block rounded-lg px-3 py-2.5 text-[15px] text-slate-800 hover:bg-slate-50">{label}</Link>
                     ))}
@@ -360,13 +367,13 @@ export default function Header() {
       </div>
       <nav aria-label="Product categories" className="hidden border-t border-slate-100 md:block">
         <div className="mx-auto flex min-h-10 w-full max-w-[1440px] flex-wrap items-center gap-1 px-4 md:px-12">
-          <Link to="/products" className={navCls(location.pathname === "/products" && !categoryParam)}>All Products</Link>
+          <Link to="/products" aria-current={location.pathname === "/products" && !categoryParam ? "page" : undefined} className={navCls(location.pathname === "/products" && !categoryParam)}>All Products</Link>
           {categories.map((c) => (
-            <Link key={c._id} to={`/products?category=${c.slug}`} className={navCls(categoryParam === c.slug)}>{c.name}</Link>
+            <Link key={c._id} to={`/products?category=${c.slug}`} aria-current={categoryParam === c.slug ? "page" : undefined} className={navCls(categoryParam === c.slug)}>{c.name}</Link>
           ))}
           <div className="ml-auto flex flex-wrap items-center gap-1">
-            <Link to="/coupons" className={navCls(location.pathname === "/coupons")}>Coupons</Link>
-            <Link to="/support" className={navCls(location.pathname === "/support")}>Support</Link>
+            <Link to="/coupons" aria-current={location.pathname === "/coupons" ? "page" : undefined} className={navCls(location.pathname === "/coupons")}>Offers</Link>
+            <Link to="/support" aria-current={location.pathname === "/support" ? "page" : undefined} className={navCls(location.pathname === "/support")}>Support</Link>
           </div>
         </div>
       </nav>

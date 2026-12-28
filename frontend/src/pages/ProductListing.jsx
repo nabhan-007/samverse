@@ -101,19 +101,30 @@ function PriceFilter({ minPrice, maxPrice, onApply }) {
   );
 }
 
+const BATTERY_PRESETS = ["", "3000", "4000", "5000", "6000"];
+
 function BatteryFilter({ value, onApply }) {
-  const [draft, setDraft] = useState(value);
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        onApply(draft);
-      }}
-      className="flex gap-2"
-    >
-      <input type="number" min="0" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="mAh and above" aria-label="Minimum battery capacity" className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
-      <button type="submit" className="h-9 rounded-lg bg-brand px-3 text-xs font-semibold text-white hover:bg-brand-dark">Go</button>
-    </form>
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Minimum battery capacity">
+      {BATTERY_PRESETS.map((preset) => {
+        const active = String(value || "") === preset;
+        return (
+          <button
+            key={preset || "any"}
+            type="button"
+            onClick={() => onApply(preset)}
+            aria-pressed={active}
+            className={`rounded-full border px-2.5 py-1 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+              active
+                ? "border-brand bg-brand/10 text-brand"
+                : "border-slate-300 text-slate-600 hover:border-brand hover:text-brand"
+            }`}
+          >
+            {preset ? `${preset}+` : "Any"}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -286,20 +297,20 @@ export default function ProductListing() {
         })}
 
         <FilterSection title="Battery" open={isOpen("battery")} onToggle={() => toggleSection("battery")}>
-          <BatteryFilter key={paramsKey} value={batteryMin} onApply={(value) => updateParams({ batteryMin: value || undefined })} />
+          <BatteryFilter value={batteryMin} onApply={(value) => updateParams({ batteryMin: value || undefined })} />
         </FilterSection>
       </div>
     </aside>
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-4 py-8 md:px-8 xl:px-10">
+    <div className="mx-auto w-full max-w-[1440px] px-4 py-4 md:px-8 md:py-5 xl:px-10">
       <nav className="text-xs text-slate-500" aria-label="Breadcrumb">
         <Link to="/" className="hover:text-brand">Home</Link>
         <span className="mx-2">/</span>
         <span className="text-slate-700">Products</span>
       </nav>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-ink md:text-3xl">All products</h1>
           {hasLoaded && !paramsChanged && (
@@ -313,14 +324,20 @@ export default function ProductListing() {
         <SortDropdown value={sort} options={SORTS} onChange={(value) => updateParams({ sort: value === "featured" ? undefined : value })} />
       </div>
 
-      <div className="mt-4 lg:hidden">
-        <button onClick={() => setShowFilters((v) => !v)} className="h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700">
+      <div className="mt-3 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setShowFilters((v) => !v)}
+          aria-expanded={showFilters}
+          aria-controls="product-filters"
+          className="h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700"
+        >
           {showFilters ? "Hide filters" : "Filters"}
         </button>
       </div>
 
-      <div className="mt-5 flex flex-col gap-6 lg:flex-row">
-        <div className={`${showFilters ? "block" : "hidden"} w-full lg:block lg:w-auto lg:sticky lg:top-24 lg:self-start`}>{sidebar}</div>
+      <div className="mt-4 flex flex-col gap-6 lg:flex-row">
+        <div id="product-filters" className={`${showFilters ? "block" : "hidden"} w-full lg:sticky lg:top-[118px] lg:block lg:w-auto lg:self-start`}>{sidebar}</div>
 
         <div className="min-w-0 flex-1">
           {chips.length > 0 && (

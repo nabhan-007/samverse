@@ -6,7 +6,6 @@ import ChangeEmail from "../components/profile/ChangeEmail";
 import ChangePassword from "../components/profile/ChangePassword";
 import PhoneField from "../components/PhoneField";
 import SettingsNav from "../components/profile/SettingsNav";
-import PageLoader from "../components/PageLoader";
 import { localPhone } from "../utils/phone";
 
 export default function EditProfile() {
@@ -55,24 +54,48 @@ export default function EditProfile() {
   if (!getUser()) return <Navigate to="/signin" replace />;
   if (!profile) {
     return (
-      <section className="flex flex-1 items-center justify-center bg-[#f4f7fd] px-4 py-16">
-        {loadError ? (
-          <div role="alert" className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center">
-            <p className="text-sm text-red-600">{loadError}</p>
-            <button
-              type="button"
-              onClick={() => {
-                setLoadError("");
-                setReload((n) => n + 1);
-              }}
-              className="mt-4 h-10 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark"
+      <section className="flex flex-1 bg-[#f4f7fd] px-4 py-6 md:px-12 md:py-8">
+        <div className="mx-auto w-full max-w-[1120px]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+            <Link to="/" className="hover:text-brand">
+              Home
+            </Link>{" "}
+            ›{" "}
+            <Link to="/profile" className="hover:text-brand">
+              Profile
+            </Link>{" "}
+            › <span className="text-slate-700">Edit</span>
+          </p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">
+            Edit profile
+          </h1>
+          {loadError ? (
+            <div
+              role="alert"
+              className="mx-auto mt-8 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm"
             >
-              Retry
-            </button>
-          </div>
-        ) : (
-          <PageLoader label="Loading your profile" className="py-2" />
-        )}
+              <p className="text-sm text-red-600">{loadError}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoadError("");
+                  setReload((n) => n + 1);
+                }}
+                className="mt-4 h-10 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark"
+              >
+                Retry
+              </button>
+            </div>
+          ) : (
+            <div className="mt-6 grid items-start gap-6 lg:grid-cols-[280px_1fr]">
+              <div className="hidden h-72 animate-pulse rounded-2xl border border-slate-200 bg-white lg:block" aria-hidden="true" />
+              <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white" aria-hidden="true" />
+              <span className="sr-only" role="status" aria-live="polite">
+                Loading your profile…
+              </span>
+            </div>
+          )}
+        </div>
       </section>
     );
   }
@@ -107,8 +130,11 @@ export default function EditProfile() {
 
   return (
     <section className="flex-1 bg-[#f4f7fd] px-4 py-6 md:px-12 md:py-8">
-      <div className="mx-auto w-full max-w-[1000px]">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+      <div className="mx-auto w-full max-w-[1120px]">
+        <nav
+          aria-label="Breadcrumb"
+          className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500"
+        >
           <Link to="/" className="hover:text-brand">
             Home
           </Link>{" "}
@@ -117,16 +143,16 @@ export default function EditProfile() {
             Profile
           </Link>{" "}
           › <span className="text-slate-700">Edit</span>
-        </p>
+        </nav>
 
         <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
           <h1 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">
-            My Profile
+            Edit profile
           </h1>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-2.5 sm:gap-3">
             <Link
               to="/profile"
-              className="grid h-11 place-items-center rounded-lg border border-slate-300 px-5 text-sm font-medium text-slate-600 transition hover:bg-white"
+              className="grid h-11 place-items-center rounded-lg border border-slate-300 bg-white px-5 text-sm font-medium text-slate-600 transition hover:border-slate-400"
             >
               Cancel
             </Link>
@@ -155,15 +181,14 @@ export default function EditProfile() {
         <div className="mt-5 grid items-start gap-6 lg:grid-cols-[280px_1fr]">
           <SettingsNav
             profile={profile}
-            active="edit"
             onSignOut={() => {
               api.post("/user/auth/logout").catch(() => {});
               clearAuth();
               navigate("/");
             }}
           />
-          <div className="min-w-0 space-y-6">
-        <div id="personal" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+          <div className="min-w-0 space-y-5">
+        <div id="personal" className="scroll-mt-[122px] rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-lg font-bold text-slate-900">
               Edit personal information
@@ -223,7 +248,7 @@ export default function EditProfile() {
           </form>
         </div>
 
-        <div id="email" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+        <div id="email" className="scroll-mt-[122px] rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
           <h2 className="text-lg font-bold text-slate-900">Change email</h2>
           <p className="text-sm text-slate-500">
             A 6-digit code goes to the new address before it replaces the old one.
@@ -238,7 +263,7 @@ export default function EditProfile() {
           />
         </div>
 
-        <div id="password" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+        <div id="password" className="scroll-mt-[122px] rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
           <h2 className="text-lg font-bold text-slate-900">Security settings</h2>
           <p className="text-sm text-slate-500">
             Use upper case, lower case and a number.

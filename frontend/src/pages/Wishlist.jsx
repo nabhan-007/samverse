@@ -16,6 +16,22 @@ const stockLine = (item) => {
   return { text: "In stock", tone: "text-emerald-600" };
 };
 
+const ratingLine = (item) => {
+  if (!item.rating) return null;
+  if (typeof item.rating === "object") {
+    return item.rating.count > 0
+      ? `${item.rating.average} (${item.rating.count})`
+      : null;
+  }
+  return item.rating > 0 ? String(item.rating) : null;
+};
+
+const TrashIcon = () => (
+  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v6M14 11v6" />
+  </svg>
+);
+
 export default function Wishlist() {
   const user = useAuth();
   const { addToCart, refreshWishlist } = useShop();
@@ -82,7 +98,7 @@ export default function Wishlist() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-4 py-8 md:px-8 xl:px-10">
+    <div className="mx-auto w-full max-w-[1440px] px-4 py-6 md:px-8 xl:px-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-ink md:text-3xl">Your wishlist</h1>
@@ -106,7 +122,7 @@ export default function Wishlist() {
       {loading ? (
         <PageLoader label="Loading wishlist" />
       ) : items.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
+        <div className="mt-6 rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" className="mx-auto h-14 w-14 text-slate-300" aria-hidden="true">
             <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
           </svg>
@@ -115,39 +131,48 @@ export default function Wishlist() {
           <Link to="/products" className="mt-5 inline-block rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark">Browse products</Link>
         </div>
       ) : (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
           {items.map((item) => {
             const off = discountPercent(item);
             const stock = stockLine(item);
+            const rating = ratingLine(item);
             const busy = busyId === item.productId;
             return (
-              <article key={item.productId} className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition hover:border-slate-300 hover:shadow-sm">
-                <Link to={`/products/${item.productId}`} className="block bg-white p-5">
+              <article key={item.productId} className="group flex flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white transition hover:border-slate-300 hover:shadow-sm">
+                <Link to={`/products/${item.productId}`} className="relative block bg-white px-3 pb-2 pt-3">
+                  {off > 0 && (
+                    <span className="absolute left-2.5 top-2.5 z-10 rounded-full bg-[#c1121f] px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                      {off}% off
+                    </span>
+                  )}
                   {item.image ? (
-                    <img src={assetUrl(item.image)} alt={item.name} loading="lazy" className="mx-auto h-40 w-full object-contain transition duration-300 group-hover:scale-[1.03]" />
+                    <img src={assetUrl(item.image)} alt={item.name} loading="lazy" className="mx-auto h-28 w-full object-contain transition duration-300 group-hover:scale-[1.03] sm:h-32 xl:h-36" />
                   ) : (
-                    <div className="grid h-40 place-items-center text-xs text-slate-400">No image</div>
+                    <div className="grid h-28 place-items-center text-[11px] text-slate-400 sm:h-32 xl:h-36">No image</div>
                   )}
                 </Link>
-                <div className="flex flex-1 flex-col border-t border-slate-100 p-4">
-                  <Link to={`/products/${item.productId}`} className="line-clamp-2 text-sm font-semibold text-ink hover:text-brand">
+                <div className="flex flex-1 flex-col border-t border-slate-100 p-3">
+                  <Link to={`/products/${item.productId}`} className="line-clamp-2 text-xs font-semibold leading-snug text-ink hover:text-brand sm:text-sm">
                     {item.name}
                   </Link>
-                  <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <span className="text-lg font-bold text-ink">{rupees(item.price)}</span>
+                  {rating && (
+                    <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-slate-500">
+                      <span className="text-amber-500" aria-hidden="true">★</span>
+                      {rating}
+                    </p>
+                  )}
+                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                    <span className="text-sm font-bold text-ink sm:text-base">{rupees(item.price)}</span>
                     {off > 0 && (
-                      <>
-                        <span className="text-xs text-slate-600 line-through">{rupees(item.mrp)}</span>
-                        <span className="text-xs font-semibold text-emerald-600">{off}% off</span>
-                      </>
+                      <span className="text-[11px] text-slate-500 line-through">{rupees(item.mrp)}</span>
                     )}
                   </div>
-                  <p className={`mt-1 text-xs font-medium ${stock.tone}`}>{stock.text}</p>
-                  <div className="mt-auto flex gap-2 pt-4">
+                  <p className={`mt-1 text-[11px] font-medium ${stock.tone}`}>{stock.text}</p>
+                  <div className="mt-auto flex gap-1.5 pt-3">
                     {item.variantCount > 1 ? (
                       <Link
                         to={`/products/${item.productId}`}
-                        className="flex h-9 flex-1 items-center justify-center rounded-lg bg-brand px-3 text-xs font-semibold text-white transition hover:bg-brand-dark"
+                        className="flex h-9 min-w-0 flex-1 items-center justify-center rounded-lg bg-brand px-2 text-[11px] font-semibold text-white transition hover:bg-brand-dark sm:text-xs"
                       >
                         Choose options
                       </Link>
@@ -156,7 +181,7 @@ export default function Wishlist() {
                         type="button"
                         onClick={() => moveToCart(item)}
                         disabled={busy || item.stock <= 0}
-                        className="h-9 flex-1 rounded-lg bg-brand px-3 text-xs font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+                        className="h-9 min-w-0 flex-1 rounded-lg bg-brand px-2 text-[11px] font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50 sm:text-xs"
                       >
                         {busy ? "Moving..." : item.stock <= 0 ? "Out of stock" : "Move to cart"}
                       </button>
@@ -166,9 +191,10 @@ export default function Wishlist() {
                       onClick={() => drop(item)}
                       disabled={busy}
                       aria-label={`Remove ${item.name} from wishlist`}
-                      className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50"
+                      title="Remove from wishlist"
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                     >
-                      Remove
+                      <TrashIcon />
                     </button>
                   </div>
                 </div>

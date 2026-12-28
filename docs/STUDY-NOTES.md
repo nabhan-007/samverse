@@ -191,7 +191,7 @@ the code is sent, so the plain password never touches the database or the mail.
   city when it is empty. It is advisory — a failed lookup returns `502` and never
   blocks saving an address; six digits are still enforced on save.
 
-### 4.6 SSO (Google, Facebook)
+### 4.6 SSO (Google)
 
 `GET /user/auth/google` → 302 to Google → `GET /user/auth/google/callback`.
 
@@ -205,7 +205,6 @@ the code is sent, so the plain password never touches the database or the mail.
   posts the code to `/user/auth/oauth/exchange`, receives the access token
   (memory only), the response sets the refresh cookie, the profile is loaded,
   the guest cart is merged, and the shopper lands on the next page.
-- Facebook Graph API is pinned to `v26.0`; older versions are retired.
 - No keys configured → `503 google sign-in is not configured yet`.
 
 ### 4.7 Admin user management
@@ -495,7 +494,7 @@ capture. Delivery is free and taxes are included in the demo.
    the display page. Show Cancel discarding a change.
 5. On the edit page, change password, then sign out and sign in with the new one.
 6. `/forgot-password` — full reset.
-7. Sign in with Google, then sign out and sign in with Facebook — both live.
+7. Sign in with Google, then sign out and sign in with your password.
 8. `/admin/login` → the user list. Search `gmail` → matching rows; clear it with
    the ✕. Open the rows-per-page selector (10 / 25 / 50). Click a row → detail
    page → change the phone → save.
@@ -545,7 +544,7 @@ the 21 of them.
    storefront chrome; `/admin/*` is routed before the storefront branch.
 9. **What did you change from the Figma?** Point at
    `FromHub/Module 16/Learnings/Project-RAW/FIGMA-CHANGES.md` sections E1, E9 and
-   E10: cart icon, wider search, Facebook button, gradient hero, invented mobile
+   E10: cart icon, wider search, gradient hero, invented mobile
    layout, screens Figma never had, and the profile blocks that M16 scope
    excludes.
 10. **What is not finished?** CD: no host picked yet (`docs/CD-PROPOSAL.md`).
