@@ -9,7 +9,16 @@ import PageLoader from "../components/PageLoader";
 import NotAvailable from "./NotAvailable";
 import { rupees } from "../utils/money";
 import { applicableOffers as selectOffers } from "../utils/offers";
-import { colourSwatch } from "../utils/variant";
+import {
+  availableStorages,
+  chooseColour as pickColour,
+  chooseStorage as pickStorage,
+  colourSwatch,
+  initialVariant,
+  soldOutColour,
+  variantColours,
+  variantStorages,
+} from "../utils/variant";
 
 const Stars = ({ value }) => (
   <span className="text-amber-500" aria-label={`${value} out of 5`}>
@@ -111,18 +120,24 @@ export default function ProductDetail() {
 
   const product = data.product;
   const variants = product.variants || [];
+  const colours = variantColours(variants);
+  const storages = variantStorages(variants);
   const selected =
     variants.find((variant) => String(variant._id) === String(selectedVariantId)) ||
-    variants.find((variant) => variant.isDefault) ||
-    variants[0] ||
-    null;
+    initialVariant(variants);
   const variantId = selected?._id || null;
+  const selectedColour = selected?.attributes?.colour || "";
+  const selectedStorage = selected?.attributes?.storage || "";
+  const showColours = colours.length > 1;
+  const showStorages = storages.length > 1;
+  const legacyOptions = variants.length > 1 && !showColours && !showStorages;
   const price = selected?.price ?? product.price;
   const mrp = selected?.mrp ?? product.mrp;
   const stock = selected?.stock ?? product.stock;
   const offer = mrp > price && mrp ? Math.round(((mrp - price) / mrp) * 100) : 0;
-  const images = selected?.images?.length ? selected.images : product.images;
-  const imageUrl = assetUrl(images[active]?.url);
+  const images = selected?.images?.length ? selected.images : product.images || [];
+  const imageIndex = Math.min(Math.max(active, 0), Math.max(images.length - 1, 0));
+  const imageUrl = assetUrl(images[imageIndex]?.url);
   const soldOut = stock === 0;
 
   const onMove = (event) => {
@@ -139,11 +154,16 @@ export default function ProductDetail() {
   }, 0);
   const saved = wishlistIds.includes(String(product._id));
 
-  const chooseVariant = (nextId) => {
-    setSelectedVariantId(String(nextId));
+  const changeVariant = (next) => {
+    if (!next) return;
+    setSelectedVariantId(String(next._id));
     setActive(0);
     setZoom(false);
   };
+
+  const onColour = (colour) => changeVariant(pickColour(variants, selected, colour));
+
+  const onStorage = (storage) => changeVariant(pickStorage(variants, selected, storage));
 
   const addToCart = async () => {
     if (soldOut) return;
@@ -270,11 +290,11 @@ export default function ProductDetail() {
           <div className="flex max-h-[340px] shrink-0 flex-col gap-2 overflow-y-auto pb-1 pr-0.5 sm:max-h-[520px] lg:max-h-[660px]" aria-label="Product images">
             {images.map((image, index) => (
               <button
-                key={image.publicId}
+                key={`${image.publicId}-${index}`}
                 onClick={() => setActive(index)}
                 aria-label={`View image ${index + 1}`}
-                aria-pressed={index === active}
-                className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 bg-white p-1 lg:h-16 lg:w-16 ${index === active ? "border-brand" : "border-slate-200 hover:border-slate-400"}`}
+                aria-pressed={index === imageIndex}
+                className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 bg-white p-1 lg:h-16 lg:w-16 ${index === imageIndex ? "border-brand" : "border-slate-200 hover:border-slate-400"}`}
               >
                 <img src={assetUrl(image.url)} alt="" loading="lazy" className="h-full w-full object-contain" />
               </button>
@@ -323,7 +343,7 @@ export default function ProductDetail() {
                   onClick={(e) => {
                     e.stopPropagation();
                     setZoom(false);
-                    setActive((a) => (a - 1 + images.length) % images.length);
+                    setActive((imageIndex - 1 + images.length) % images.length);
                   }}
                   aria-label="Previous image"
                   className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow transition hover:bg-white"
@@ -335,7 +355,7 @@ export default function ProductDetail() {
                   onClick={(e) => {
                     e.stopPropagation();
                     setZoom(false);
-                    setActive((a) => (a + 1) % images.length);
+                    setActive((imageIndex + 1) % images.length);
                   }}
                   aria-label="Next image"
                   className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow transition hover:bg-white"
@@ -344,7 +364,7 @@ export default function ProductDetail() {
                 </button>
               </>
             )}
-            <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">{active + 1} / {images.length}</span>
+            <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">{imageIndex + 1} / {images.length}</span>
             <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-slate-900/60 px-2.5 py-1 text-[10px] font-medium text-white">{zoom ? "Click to zoom out" : "Click to zoom"}</span>
           </div>
         </div>
@@ -357,36 +377,131 @@ export default function ProductDetail() {
             <span className="text-slate-500">{product.rating?.count || 0} ratings</span>
           </div>
 
-          {variants.length > 1 && (
-            <div className="mt-5">
+          {showColours && (
+            <div className="mt-5" role="group" aria-label="Colour">
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Colour</span>
+                <span className="text-sm font-semibold text-ink">{selectedColour}</span>
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {colours.map((colour) => {
+                  const chosen = colour === selectedColour;
+                  const swatch =
+                    variants
+                      .filter((variant) => (variant.attributes?.colour || "") === colour)
+                      .map(colourSwatch)
+                      .find(Boolean) || "";
+                  const gone = soldOutColour(variants, colour);
+                  const label = `${colour}${gone ? " (sold out)" : ""}`;
+                  if (!swatch) {
+                    return (
+                      <button
+                        key={colour}
+                        type="button"
+                        title={colour}
+                        aria-label={label}
+                        aria-pressed={chosen}
+                        onClick={() => onColour(colour)}
+                        className={`h-10 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
+                          chosen
+                            ? "border-brand bg-brand/5 text-brand ring-2 ring-brand ring-offset-1"
+                            : "border-slate-300 bg-white text-slate-700 hover:border-slate-500"
+                        } ${gone ? "line-through opacity-55" : ""}`}
+                      >
+                        {colour}
+                      </button>
+                    );
+                  }
+                  return (
+                    <button
+                      key={colour}
+                      type="button"
+                      title={colour}
+                      aria-label={label}
+                      aria-pressed={chosen}
+                      onClick={() => onColour(colour)}
+                      className={`relative grid h-10 w-10 place-items-center rounded-full border-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
+                        chosen ? "border-brand ring-2 ring-brand ring-offset-2" : "border-slate-300 hover:border-slate-500"
+                      } ${gone ? "opacity-55" : ""}`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="h-7 w-7 rounded-full border border-black/10"
+                        style={{ backgroundColor: swatch }}
+                      />
+                      {gone && (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute h-0.5 w-7 rotate-45 rounded bg-slate-600"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {showStorages && (
+            <div className="mt-5" role="group" aria-label="Storage">
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Storage</span>
+                <span className="text-sm font-semibold text-ink">{selectedStorage}</span>
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {storages.map((storage) => {
+                  const chosen = storage === selectedStorage;
+                  const exists = variants.some(
+                    (variant) =>
+                      (variant.attributes?.colour || "") === selectedColour &&
+                      (variant.attributes?.storage || "") === storage,
+                  );
+                  const inStock = availableStorages(variants, selectedColour).includes(storage);
+                  const disabled = !inStock;
+                  const status = !exists ? "unavailable" : !inStock ? "sold out" : "";
+                  const label = status ? `${storage} (${status})` : storage;
+                  return (
+                    <button
+                      key={storage}
+                      type="button"
+                      aria-label={label}
+                      aria-pressed={chosen}
+                      disabled={disabled}
+                      onClick={() => onStorage(storage)}
+                      className={`h-10 rounded-full border px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ${
+                        chosen
+                          ? "border-brand bg-brand/5 text-brand ring-1 ring-brand"
+                          : "border-slate-300 bg-white text-slate-700 hover:border-slate-500"
+                      } ${disabled ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400 line-through hover:border-slate-200" : ""}`}
+                    >
+                      {storage}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {legacyOptions && (
+            <div className="mt-5" role="group" aria-label="Option">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Choose an option</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {variants.map((variant) => {
                   const chosen = String(variant._id) === String(variantId);
                   const gone = variant.stock === 0;
-                  const swatch = colourSwatch(variant);
                   return (
                     <button
                       key={variant._id}
                       type="button"
-                      onClick={() => chooseVariant(variant._id)}
+                      onClick={() => changeVariant(variant)}
                       aria-pressed={chosen}
-                      className={`min-w-[92px] rounded-xl border px-4 py-2.5 text-left transition ${
+                      className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
                         chosen
-                          ? "border-brand bg-brand/5 ring-1 ring-brand"
-                          : "border-slate-200 bg-white hover:border-slate-400"
+                          ? "border-brand bg-brand/5 text-brand ring-1 ring-brand"
+                          : "border-slate-300 bg-white text-slate-700 hover:border-slate-500"
                       } ${gone ? "opacity-60" : ""}`}
                     >
-                      <span className="block text-sm font-semibold text-ink">
-                        {swatch && (
-                          <span className="mr-1.5 inline-block h-3.5 w-3.5 rounded-full border border-slate-300 align-[-2px]" style={{ backgroundColor: swatch }} aria-hidden="true" />
-                        )}
-                        {variant.label}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-slate-600">
-                        {rupees(variant.price)}
-                        {gone ? " · Sold out" : variant.stock <= 5 ? ` · Only ${variant.stock} left` : ""}
-                      </span>
+                      {variant.label}
                     </button>
                   );
                 })}

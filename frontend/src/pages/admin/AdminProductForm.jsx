@@ -7,6 +7,7 @@ import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
 import CategorySelect from "../../components/admin/CategorySelect";
 import { getCroppedBlob } from "../../utils/cropImage";
+import { colourSwatch } from "../../utils/variant";
 
 const NAME_PATTERN = /^[\p{L}\p{N} .,&+()-]+$/u;
 
@@ -420,16 +421,30 @@ function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
               <button type="button" onClick={addVariant} disabled={resumable} className="text-xs font-semibold text-brand hover:underline disabled:opacity-50">+ Add option</button>
             </div>
             <p className="mt-0.5 text-xs text-slate-400">
-              Storage or colour rows a shopper picks from. Leave one row for a single-option product. With more than one, the price shown on cards becomes the cheapest option and stock becomes the total.
+              Each row can be a storage and colour combination (e.g. 256GB · Titanium Gray). Leave one row for a single-option product. Colour variants show as swatches on the product page. With more than one row, the price shown on cards becomes the cheapest option and stock becomes the total.
             </p>
             <div className="mt-2 space-y-2">
-              {variantRows.map((row, index) => (
+              {variantRows.map((row, index) => {
+                const preview = colourSwatch({ attributes: { colourHex: row.colourHex } });
+                return (
                 <fieldset key={row._id || index} className="rounded-xl border border-slate-200 p-2.5">
                   <legend className="px-1 text-xs font-semibold text-slate-600">Option {index + 1}</legend>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                     <label className="text-xs text-slate-500">Storage<input disabled={resumable} aria-label={`Option ${index + 1} Storage`} value={row.storage} onChange={(e) => setVariant(index, "storage", e.target.value)} placeholder="256GB" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand disabled:opacity-60" /></label>
                     <div className="text-xs text-slate-500">
-                      <label>Colour<input disabled={resumable} aria-label={`Option ${index + 1} Colour`} value={row.colour} onChange={(e) => setVariant(index, "colour", e.target.value)} placeholder="Titanium" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand disabled:opacity-60" /></label>
+                      <label className="block">
+                        <span className="flex items-center gap-1.5">
+                          Colour
+                          {preview && (
+                            <span
+                              aria-hidden="true"
+                              className="inline-block h-3 w-3 rounded-full border border-slate-300"
+                              style={{ backgroundColor: preview }}
+                            />
+                          )}
+                        </span>
+                        <input disabled={resumable} aria-label={`Option ${index + 1} Colour`} value={row.colour} onChange={(e) => setVariant(index, "colour", e.target.value)} placeholder="Titanium" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand disabled:opacity-60" />
+                      </label>
                       <div className="mt-1 flex gap-1">
                         <input disabled={resumable} type="color" aria-label={`Option ${index + 1} Colour swatch`} value={row.colourHex || "#000000"} onChange={(e) => setVariant(index, "colourHex", e.target.value)} className="h-10 w-10 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5 disabled:opacity-60" />
                         <input disabled={resumable} value={row.colourHex} onChange={(e) => setVariant(index, "colourHex", e.target.value)} placeholder="#1a2b3c" maxLength={7} aria-label={`Option ${index + 1} Colour hex`} className="h-10 w-full min-w-0 rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand disabled:opacity-60" />
@@ -483,7 +498,8 @@ function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
                     <button type="button" disabled={resumable} onClick={() => removeVariant(index)} className="mt-2 inline-flex min-h-6 items-center px-1 text-xs font-semibold text-red-600 disabled:opacity-50">Remove this option</button>
                   )}
                 </fieldset>
-              ))}
+                );
+              })}
             </div>
           </div>
 

@@ -134,4 +134,61 @@ describe("ProductCard", () => {
     expect(badge).not.toHaveClass("text-white");
     expect(screen.getByText(/1,000/).parentElement).toHaveClass("flex", "flex-wrap");
   });
+
+  it("shows colour dots and an accessible label for multi-colour variants", async () => {
+    renderCard({
+      variants: [
+        { attributes: { colour: "Titanium Gray", colourHex: "#6B6B6B" } },
+        { attributes: { colour: "Titanium Black", colourHex: "#111111" } },
+        { attributes: { colour: "Titanium Silverblue", colourHex: "#B8C5D6" } },
+        { attributes: { colour: "Titanium Gray", colourHex: "#6B6B6B" } },
+      ],
+    });
+
+    const swatches = await screen.findByRole("img", {
+      name: "Available in 3 colours: Titanium Gray, Titanium Black, Titanium Silverblue",
+    });
+    const dots = [...swatches.querySelectorAll('span[aria-hidden="true"]')].filter(
+      (node) => node.style.backgroundColor,
+    );
+    expect(dots).toHaveLength(3);
+    expect(dots[0]).toHaveStyle({ backgroundColor: "#6b6b6b" });
+  });
+
+  it("caps colour dots at five and shows the remaining count", async () => {
+    const colours = ["One", "Two", "Three", "Four", "Five", "Six", "Seven"];
+    renderCard({
+      variants: colours.map((colour, index) => ({
+        attributes: { colour, colourHex: `#00000${index}` },
+      })),
+    });
+
+    const swatches = await screen.findByRole("img", {
+      name: `Available in 7 colours: ${colours.join(", ")}`,
+    });
+    const dots = [...swatches.querySelectorAll('span[aria-hidden="true"]')].filter(
+      (node) => node.style.backgroundColor,
+    );
+    expect(dots).toHaveLength(5);
+    expect(swatches).toHaveTextContent("+2");
+  });
+
+  it("hides colour dots when there are no colour variants", async () => {
+    renderCard();
+
+    expect(await screen.findByText("Galaxy Test")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /Available in/ })).toBeNull();
+  });
+
+  it("skips dots when no colour variant has a valid hex", async () => {
+    renderCard({
+      variants: [
+        { attributes: { colour: "Mystery", colourHex: "red" } },
+        { attributes: { colour: "Ghost", colourHex: "" } },
+      ],
+    });
+
+    expect(await screen.findByText("Galaxy Test")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /Available in/ })).toBeNull();
+  });
 });

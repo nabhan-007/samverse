@@ -3,12 +3,26 @@ import { Link, useNavigate } from "react-router-dom";
 import { assetUrl } from "../api/axios";
 import { useShop } from "../context/ShopContext";
 import { rupees } from "../utils/money";
+import { colourSwatch, variantColours } from "../utils/variant";
 
 export default function ProductCard({ product }) {
   const navigate = useNavigate();
   const { user, cartItems, wishlistIds, addToCart, changeQuantity, toggleWishlist } = useShop();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const colourNames = variantColours(product.variants || []);
+  const colourDots = colourNames
+    .map((name) => ({
+      name,
+      hex:
+        (product.variants || [])
+          .filter((variant) => (variant.attributes?.colour || "") === name)
+          .map(colourSwatch)
+          .find(Boolean) || "",
+    }))
+    .filter((entry) => entry.hex);
+  const visibleDots = colourDots.slice(0, 5);
+  const extraColours = colourDots.length - visibleDots.length;
   const defaultVariant = product.defaultVariantId ? String(product.defaultVariantId) : "";
   const qty = cartItems.reduce((sum, item) => {
     if (String(item.productId) !== String(product._id)) return sum;
@@ -79,6 +93,27 @@ export default function ProductCard({ product }) {
         <h3 className="mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{product.name}</h3>
         {product.rating?.count > 0 && (
           <p className="mt-1 text-xs text-slate-500">★ {product.rating.average} ({product.rating.count})</p>
+        )}
+        {colourDots.length > 0 && (
+          <div
+            className="mt-1.5 flex flex-wrap items-center gap-1.5"
+            role="img"
+            aria-label={`Available in ${colourNames.length} ${colourNames.length === 1 ? "colour" : "colours"}: ${colourNames.join(", ")}`}
+          >
+            {visibleDots.map((entry) => (
+              <span
+                key={entry.name}
+                aria-hidden="true"
+                className="h-3 w-3 rounded-full border border-slate-300"
+                style={{ backgroundColor: entry.hex }}
+              />
+            ))}
+            {extraColours > 0 && (
+              <span aria-hidden="true" className="text-[10px] font-semibold text-slate-500">
+                +{extraColours}
+              </span>
+            )}
+          </div>
         )}
         <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-sm">
           {product.priceFrom && <span className="text-xs font-medium text-slate-500">From</span>}

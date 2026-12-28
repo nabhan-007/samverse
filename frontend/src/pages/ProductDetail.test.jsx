@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -119,5 +119,301 @@ describe("ProductDetail coupons", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Previous image" }));
     expect(screen.getByText("1 / 2")).toBeInTheDocument();
+  });
+});
+
+const variant = (
+  id,
+  { colour = "", colourHex = "", storage = "", price = 100, mrp = 120, stock = 5, images = [], isDefault = false } = {},
+) => ({
+  _id: id,
+  attributes: { storage, colour, colourHex },
+  label: [storage, colour].filter(Boolean).join(" / ") || "Default",
+  price,
+  mrp,
+  stock,
+  images,
+  isDefault,
+  status: "active",
+});
+
+const mockProduct = (mock) => {
+  api.get.mockImplementation((url) => {
+    if (url === "/products/p1") return Promise.resolve({ data: { product: mock, related: [] } });
+    if (url === "/products/coupons") return Promise.resolve({ data: { data: { coupons: [] } } });
+    return Promise.reject(new Error(`Unexpected request ${url}`));
+  });
+};
+
+describe("ProductDetail variant selectors", () => {
+  const colourProduct = {
+    ...product,
+    stock: 9,
+    variants: [
+      variant("grey-256", {
+        colour: "Titanium Gray",
+        colourHex: "#6B6B6B",
+        storage: "256GB",
+        price: 75000,
+        mrp: 85000,
+        stock: 0,
+        isDefault: true,
+        images: [{ url: "/grey-256.jpg", publicId: "grey-256" }],
+      }),
+      variant("silver-256", {
+        colour: "Titanium Silverblue",
+        colourHex: "#B8C5D6",
+        storage: "256GB",
+        price: 80000,
+        mrp: 90000,
+        stock: 3,
+        images: [{ url: "/silver-256.jpg", publicId: "silver-256" }],
+      }),
+      variant("grey-512", {
+        colour: "Titanium Gray",
+        colourHex: "#6B6B6B",
+        storage: "512GB",
+        price: 90000,
+        mrp: 100000,
+        stock: 4,
+        images: [
+          { url: "/grey-512-a.jpg", publicId: "grey-512-a" },
+          { url: "/grey-512-b.jpg", publicId: "grey-512-b" },
+        ],
+      }),
+      variant("silver-512", {
+        colour: "Titanium Silverblue",
+        colourHex: "#B8C5D6",
+        storage: "512GB",
+        price: 95000,
+        mrp: 105000,
+        stock: 2,
+        images: [{ url: "/silver-512.jpg", publicId: "silver-512" }],
+      }),
+    ],
+  };
+
+  it("renders colour and storage selectors and updates price, stock, gallery and headings", async () => {
+    mockProduct(colourProduct);
+    renderPage();
+
+    const colourGroup = await screen.findByRole("group", { name: "Colour" });
+    const storageGroup = screen.getByRole("group", { name: "Storage" });
+    expect(within(colourGroup).getByText("Colour").parentElement).toHaveTextContent("Titanium Silverblue");
+    expect(within(storageGroup).getByText("Storage").parentElement).toHaveTextContent("256GB");
+
+    const gray = within(colourGroup).getByRole("button", { name: "Titanium Gray" });
+    const silver = within(colourGroup).getByRole("button", { name: "Titanium Silverblue" });
+    expect(gray).toHaveAttribute("aria-pressed", "false");
+    expect(gray).toHaveAttribute("title", "Titanium Gray");
+    expect(silver).toHaveAttribute("aria-pressed", "true");
+
+    expect(screen.getByText("₹80,000")).toBeInTheDocument();
+    expect(screen.getByText("Only 3 left in stock")).toBeInTheDocument();
+    expect(screen.getByAltText("Galaxy Phone")).toHaveAttribute("src", "/silver-256.jpg");
+    expect(screen.getByText("1 / 1")).toBeInTheDocument();
+    expect(within(storageGroup).getByRole("button", { name: "256GB" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(storageGroup).getByRole("button", { name: "512GB" })).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(gray);
+
+    expect(gray).toHaveAttribute("aria-pressed", "true");
+    expect(silver).toHaveAttribute("aria-pressed", "false");
+    expect(within(colourGroup).getByText("Colour").parentElement).toHaveTextContent("Titanium Gray");
+    expect(within(storageGroup).getByText("Storage").parentElement).toHaveTextContent("512GB");
+    expect(screen.getByText("₹90,000")).toBeInTheDocument();
+    expect(screen.getByText("Only 4 left in stock")).toBeInTheDocument();
+    expect(screen.getByAltText("Galaxy Phone")).toHaveAttribute("src", "/grey-512-a.jpg");
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+
+    const soldOutCombo = within(storageGroup).getByRole("button", { name: "256GB (sold out)" });
+    expect(soldOutCombo).toBeDisabled();
+    expect(soldOutCombo).toHaveClass("line-through");
+    expect(within(storageGroup).getByRole("button", { name: "512GB" })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next image" }));
+    expect(screen.getByText("2 / 2")).toBeInTheDocument();
+    expect(screen.getByAltText("Galaxy Phone")).toHaveAttribute("src", "/grey-512-b.jpg");
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in: Galaxy Phone" }));
+    expect(screen.getByRole("button", { name: "Zoom out: Galaxy Phone" })).toBeInTheDocument();
+
+    fireEvent.click(silver);
+
+    expect(screen.getByAltText("Galaxy Phone")).toHaveAttribute("src", "/silver-512.jpg");
+    expect(screen.getByText("1 / 1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Zoom in: Galaxy Phone" })).toBeInTheDocument();
+    expect(screen.getByText("₹95,000")).toBeInTheDocument();
+    expect(screen.getByText("Only 2 left in stock")).toBeInTheDocument();
+    expect(within(storageGroup).getByRole("button", { name: "512GB" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(storageGroup).getByRole("button", { name: "512GB" })).toBeEnabled();
+    expect(within(storageGroup).getByRole("button", { name: "256GB" })).toBeEnabled();
+  });
+
+  it("shows a sold-out colour but lets the shopper switch back to an in-stock colour", async () => {
+    mockProduct({
+      ...product,
+      stock: 3,
+      variants: [
+        variant("black-256", {
+          colour: "Phantom Black",
+          colourHex: "#000000",
+          storage: "256GB",
+          price: 70000,
+          mrp: 80000,
+          stock: 0,
+          images: [{ url: "/black-256.jpg", publicId: "black-256" }],
+        }),
+        variant("blue-256", {
+          colour: "Ocean Blue",
+          colourHex: "#1E3A8A",
+          storage: "256GB",
+          price: 75000,
+          mrp: 85000,
+          stock: 2,
+          isDefault: true,
+          images: [{ url: "/blue-256.jpg", publicId: "blue-256" }],
+        }),
+        variant("black-512", {
+          colour: "Phantom Black",
+          colourHex: "#000000",
+          storage: "512GB",
+          price: 80000,
+          mrp: 90000,
+          stock: 0,
+        }),
+        variant("blue-512", {
+          colour: "Ocean Blue",
+          colourHex: "#1E3A8A",
+          storage: "512GB",
+          price: 85000,
+          mrp: 95000,
+          stock: 1,
+        }),
+      ],
+    });
+    renderPage();
+
+    const colourGroup = await screen.findByRole("group", { name: "Colour" });
+    const storageGroup = screen.getByRole("group", { name: "Storage" });
+    const black = within(colourGroup).getByRole("button", { name: "Phantom Black (sold out)" });
+    const blue = within(colourGroup).getByRole("button", { name: "Ocean Blue" });
+    expect(black).toBeEnabled();
+    expect(black).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(black);
+
+    expect(black).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("₹70,000")).toBeInTheDocument();
+    expect(screen.getByText("Out of stock")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Currently unavailable" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
+    expect(screen.getByAltText("Galaxy Phone")).toHaveAttribute("src", "/black-256.jpg");
+    expect(within(storageGroup).getByRole("button", { name: "256GB (sold out)" })).toBeDisabled();
+    expect(within(storageGroup).getByRole("button", { name: "512GB (sold out)" })).toBeDisabled();
+
+    fireEvent.click(blue);
+
+    expect(blue).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("₹75,000")).toBeInTheDocument();
+    expect(screen.getByText("Only 2 left in stock")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to cart" })).toBeEnabled();
+    expect(screen.queryByText("Out of stock")).toBeNull();
+  });
+
+  it("hides the colour group for a single-colour product but shows storage", async () => {
+    mockProduct({
+      ...product,
+      variants: [
+        variant("silver-256", {
+          colour: "Titanium Silverblue",
+          colourHex: "#B8C5D6",
+          storage: "256GB",
+          price: 1200,
+          mrp: 1400,
+          stock: 2,
+          isDefault: true,
+        }),
+        variant("silver-512", {
+          colour: "Titanium Silverblue",
+          colourHex: "#B8C5D6",
+          storage: "512GB",
+          price: 1600,
+          mrp: 1800,
+          stock: 1,
+        }),
+      ],
+    });
+    renderPage();
+
+    const storageGroup = await screen.findByRole("group", { name: "Storage" });
+    expect(screen.queryByRole("group", { name: "Colour" })).toBeNull();
+    expect(within(storageGroup).getByText("Storage").parentElement).toHaveTextContent("256GB");
+    expect(screen.getByText("₹1,200")).toBeInTheDocument();
+
+    fireEvent.click(within(storageGroup).getByRole("button", { name: "512GB" }));
+
+    expect(screen.getByText("₹1,600")).toBeInTheDocument();
+    expect(screen.getByText("Only 1 left in stock")).toBeInTheDocument();
+    expect(within(storageGroup).getByText("Storage").parentElement).toHaveTextContent("512GB");
+  });
+
+  it("disables storages that do not exist for the selected colour", async () => {
+    mockProduct({
+      ...product,
+      variants: [
+        variant("black-128", {
+          colour: "Black",
+          colourHex: "#111111",
+          storage: "128GB",
+          price: 699,
+          mrp: 799,
+          stock: 2,
+          isDefault: true,
+        }),
+        variant("blue-256", {
+          colour: "Blue",
+          colourHex: "#1E3A8A",
+          storage: "256GB",
+          price: 799,
+          mrp: 899,
+          stock: 2,
+        }),
+      ],
+    });
+    renderPage();
+
+    const colourGroup = await screen.findByRole("group", { name: "Colour" });
+    const storageGroup = screen.getByRole("group", { name: "Storage" });
+    expect(within(storageGroup).getByRole("button", { name: "256GB (unavailable)" })).toBeDisabled();
+    expect(within(storageGroup).getByRole("button", { name: "128GB" })).toBeEnabled();
+
+    fireEvent.click(within(colourGroup).getByRole("button", { name: "Blue" }));
+
+    expect(within(storageGroup).getByRole("button", { name: "128GB (unavailable)" })).toBeDisabled();
+    expect(within(storageGroup).getByRole("button", { name: "256GB" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(storageGroup).getByRole("button", { name: "256GB" })).toBeEnabled();
+    expect(within(storageGroup).getByText("Storage").parentElement).toHaveTextContent("256GB");
+    expect(screen.getByText("₹799")).toBeInTheDocument();
+  });
+
+  it("keeps legacy anonymous variants selectable without colour or storage groups", async () => {
+    mockProduct({
+      ...product,
+      variants: [
+        { ...variant("legacy-a", { price: 500, mrp: 600, stock: 3, isDefault: true }), label: "Standard" },
+        { ...variant("legacy-b", { price: 800, mrp: 900, stock: 2 }), label: "Plus" },
+      ],
+    });
+    renderPage();
+
+    const optionGroup = await screen.findByRole("group", { name: "Option" });
+    expect(screen.queryByRole("group", { name: "Colour" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Storage" })).toBeNull();
+    expect(screen.getByText("₹500")).toBeInTheDocument();
+
+    fireEvent.click(within(optionGroup).getByRole("button", { name: "Plus" }));
+
+    expect(screen.getByText("₹800")).toBeInTheDocument();
+    expect(within(optionGroup).getByRole("button", { name: "Plus" })).toHaveAttribute("aria-pressed", "true");
   });
 });

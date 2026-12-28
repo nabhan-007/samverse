@@ -9,7 +9,7 @@ const {
 } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
 
-const MAX_VARIANTS = 10;
+const MAX_VARIANTS = 24;
 const MAX_IMAGES = 10;
 
 const fail = (message, status) => {
