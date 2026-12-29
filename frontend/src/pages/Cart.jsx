@@ -321,7 +321,7 @@ export default function Cart() {
                         aria-busy={savingLine === lineKey}
                         className="py-1 text-sm font-semibold text-brand hover:underline disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {savingLine === lineKey ? "Saving..." : "Save for later"}
+                        {savingLine === lineKey ? "Saving…" : "Save for later"}
                       </button>
                     ) : (
                       <Link to="/signin?next=/cart" className="py-1 text-sm font-semibold text-brand hover:underline">

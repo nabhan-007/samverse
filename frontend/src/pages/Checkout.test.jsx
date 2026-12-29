@@ -175,7 +175,7 @@ describe("Checkout", () => {
     expect(place).toHaveTextContent("100");
 
     fireEvent.click(place);
-    const busy = await screen.findByRole("button", { name: "Placing your order..." });
+    const busy = await screen.findByRole("button", { name: "Placing your order…" });
     expect(busy).toBeDisabled();
     fireEvent.click(busy);
     expect(cartApi.checkout).toHaveBeenCalledTimes(1);

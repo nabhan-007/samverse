@@ -1205,3 +1205,60 @@ Owner feedback plus audit against Module 16-19 docs.
 
 Skipped: full browser click-through of the reverted auth page and stepper,
 Module 19 build (still deferred per section 32), push/deploy.
+
+## 34. Storefront UX audit phases 1-5 - 29 Dec 2026
+
+Same branch `feat/walkthrough-polish`, local commits only (not pushed, not
+merged). Implemented AGY's audit order in revertible phase commits.
+
+- Phase 1 `8bec32a` Require three images for product options: non-empty variant
+  image override needs 3-10 images; empty falls back to product images.
+- Phase 2 `57fd824` Redesign auth pages and make Remember me real: dark navy
+  AuthLayout and credential pages; unchecked Remember me = 1 day refresh token
+  (cookie without maxAge), checked = long session; rotate keeps the flag; Google
+  is the only SSO (Facebook removed from UI, routes, service, model, tests);
+  OAuth returns to `next` via `oauth_next` cookie + safeNext.
+- Phase 3 `e706659` Improve storefront error states and accessibility: error
+  and status roles, form labels, retry states, listbox keyboard navigation,
+  unsaved-changes cancel guard.
+- Phase 4a `a46284f` Add mobile quick purchase bar and polish PDP and header
+  a11y: mobile-only quick purchase region after scroll (inline row inert),
+  PDP main image eager/fetchpriority high, lazy thumbnails, Stars role,
+  breadcrumb aria-current; header icons aria-hidden, account menu
+  aria-controls + Escape returns focus.
+- Phase 4b `078624c` Share filter panel with a mobile draft drawer: shared
+  FilterPanel, mobile dialog with draft state applied on Apply, focus trap,
+  Escape returns focus, backdrop/resize close, body scroll lock; disjunctive
+  facet test added (catalog already counted facets per group).
+- Phase 4c `c4a4fdf` Add save-for-later, checkout pending total and polish:
+  Cart save-for-later adds to Wishlist then removes the cart line (skips
+  add-off if already wishlisted; guests get `/signin?next=/cart`); Checkout
+  Place order shows the payable total, is disabled with aria-busy while
+  pending and ignores re-entry; Hero image eager/high LCP; Cart, Checkout,
+  Orders, OrderDetail images lazy/async; search/coupon/reason autocomplete
+  off; tabular-nums on money and quantity displays.
+- Phase 5 verification gate (this commit): mobile drawer scroll
+  `overscroll-contain`, price filter autocomplete off, ellipsis loading labels
+  (`Saving…`, `Placing your order…`).
+
+Verification:
+- Backend `npm test`: 212/212 pass (temp local mongod rs0 on 27017).
+- Frontend `npx vitest run`: 285/285 in 57 files; `npm run lint` clean;
+  `npm run build` passes.
+- Browser (Firefox, 390x844 and 1440x900): 64/64 checks pass on a disposable
+  local e2e stack (temp local `samverse_e2e` with seeded catalog and fixtures,
+  API :5100 + Vite mode e2e :5174, torn down and DB dropped afterwards):
+  Google-only sign-in + Remember me, hero LCP attrs, skip link/main landmark
+  and route title, mobile filter drawer focus/Escape/focus return, desktop
+  inline filters, PDP hero image, quick bar visible on mobile and hidden on
+  desktop, cart lazy image/tabular-nums/save-for-later remove + wishlist,
+  checkout total/pending disabled/re-entry guard/declined recovery, orders
+  search attrs, no horizontal overflow, zero unexpected console errors.
+- Atlas was unreachable during the gate: every connection failed with
+  `0A000438 ssl3_read_bytes:tlsv1 alert internal error` (SSL alert 80) from
+  the Atlas side, so dev API :5000 could not be restarted after checking; Vite
+  :5173 was left running. Start `npm run dev` from backend/ once Atlas is
+  reachable (its `predev` re-adds the current IP, which also changed).
+
+Deferred/skipped: guest checkout (mitigated by `?next=` preservation),
+Cart cross-sell, Module 19; push/merge.

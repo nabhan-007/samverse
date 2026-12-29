@@ -93,9 +93,9 @@ function PriceFilter({ minPrice, maxPrice, onApply }) {
         })}
       </div>
       <div className="flex items-center gap-2">
-        <input type="number" min="0" value={min} onChange={(e) => setMin(e.target.value)} placeholder="Min" aria-label="Minimum price" className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
-        <span className="text-slate-400">–</span>
-        <input type="number" min="0" value={max} onChange={(e) => setMax(e.target.value)} placeholder="Max" aria-label="Maximum price" className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
+        <input type="number" min="0" value={min} onChange={(e) => setMin(e.target.value)} placeholder="Min" aria-label="Minimum price" autoComplete="off" className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
+        <span className="text-slate-400">-</span>
+        <input type="number" min="0" value={max} onChange={(e) => setMax(e.target.value)} placeholder="Max" aria-label="Maximum price" autoComplete="off" className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
       </div>
       <button type="submit" className="mt-2 h-8 w-full rounded-lg bg-brand text-xs font-semibold text-white hover:bg-brand-dark">Apply price</button>
     </form>
@@ -594,7 +594,7 @@ export default function ProductListing() {
                 </svg>
               </button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
               <FilterPanel
                 idPrefix="mobile"
                 filters={draft}

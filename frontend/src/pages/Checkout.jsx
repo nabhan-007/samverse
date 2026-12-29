@@ -607,7 +607,7 @@ export default function Checkout() {
               aria-busy={placing}
               className="mt-5 h-12 w-full rounded-lg bg-brand text-sm font-semibold text-white tabular-nums disabled:cursor-not-allowed disabled:bg-slate-300"
             >
-              {placing ? "Placing your order..." : `Place order · ${rupees(total)}`}
+              {placing ? "Placing your order…" : `Place order · ${rupees(total)}`}
             </button>
             <p className="mt-2 text-center text-xs text-slate-400">
               Pay {rupees(total)} on delivery. Cash on delivery, no payment taken
