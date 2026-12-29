@@ -240,4 +240,19 @@ describe("Cart", () => {
       "/checkout?address=a1",
     );
   });
+
+  it("clears a stale quantity error after the line is removed", async () => {
+    cartApi.setQuantity.mockRejectedValueOnce({
+      response: { data: { message: "Only 2 left in stock" } },
+    });
+    renderCart();
+
+    await screen.findByText("Galaxy Test");
+    fireEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
+    expect(await screen.findByText("Only 2 left in stock")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(await screen.findByText("Your cart is empty")).toBeInTheDocument();
+    expect(screen.queryByText("Only 2 left in stock")).toBeNull();
+  });
 });

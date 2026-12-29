@@ -107,6 +107,7 @@ export default function Cart() {
         String(x.variantId || "") === String(variantId || ""),
     );
     if (!item) return;
+    setNotice("");
     try {
       if (user) {
         const next = item.quantity + delta;
@@ -129,6 +130,7 @@ export default function Cart() {
   };
 
   const drop = async (id, variantId) => {
+    setNotice("");
     try {
       if (user) {
         const data = await removeFromCart(id, variantId);

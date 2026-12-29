@@ -1119,3 +1119,20 @@ build passes. Auth pages re-shot at 1366x768 and 390x844: 0 console errors,
 0 horizontal overflow, hero loaded. Disposable walkthrough user
 `walkthrough@samverse.test` and its cart/tokens deleted from the dev DB.
 Skipped: push to remote and deployment (Module 20 is the first deploy).
+
+Live browser click-through (29 Dec 2026, Patchright Chrome, dev servers,
+disposable walkthrough@samverse.test, DB read after each step):
+- Legacy `variant: null` cart line: qty +/-/remove work (stock checked at
+  product level); PDP stepper on the default option upgrades the legacy
+  line to the default variant (variant id persisted, qty 2).
+- Variant line: stock cap shows "Only 2 left in stock" at stock 2; remove
+  works. Found live: that notice stayed visible after removing the line or
+  retrying. Fixed: Cart.jsx clears `notice` at the start of changeQty and
+  drop; regression test in Cart.test.jsx.
+- Non-default colour added beside legacy: legacy upgraded to default +
+  second line; cart +/- and Remove hit only the right line (DB matched).
+- Hash scroll: `/profile#addresses` and `/profile/edit#password` put the
+  section at the 122px scroll margin; `#/not-a-selector` and `#/bad`
+  render with scrollY 0 and no JS error.
+Re-verified after the fix: frontend 231/231, lint clean, build passes.
+Next: owner review -> approve -> push branch -> Module 20 (deploy).
