@@ -24,8 +24,8 @@ const deal = (overrides = {}) => ({
   ...overrides,
 });
 
-const homeData = (dealData) => ({
-  hero: null,
+const homeData = (dealData, hero = null) => ({
+  hero,
   featured: [],
   bestsellers: [],
   deal: dealData,
@@ -70,6 +70,21 @@ describe("Home deal", () => {
       expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({ _id: "d1" }), 1),
     );
     expect(screen.queryByRole("link", { name: "Choose options" })).toBeNull();
+  });
+
+  it("uses the third product image as the hero image", async () => {
+    const hero = {
+      _id: "h1",
+      name: "Galaxy S25 Ultra",
+      description: "Flagship",
+      price: 129999,
+      mrp: 149999,
+      images: [{ url: "/one.jpg" }, { url: "/two.jpg" }, { url: "/three.jpg" }],
+    };
+    api.get.mockResolvedValue({ data: homeData(null, hero) });
+    renderHome();
+
+    expect(await screen.findByAltText("Galaxy S25 Ultra")).toHaveAttribute("src", "/three.jpg");
   });
 
   it("shows a retryable alert when the home request fails", async () => {
