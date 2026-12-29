@@ -1262,3 +1262,44 @@ Verification:
 
 Deferred/skipped: guest checkout (mitigated by `?next=` preservation),
 Cart cross-sell, Module 19; push/merge.
+
+## 35. Visual pass follow-up - 29 Dec 2026
+
+Same branch `feat/walkthrough-polish`, local commits only (not pushed, not
+merged).
+
+- Atlas outage resolved: the SSL alert 80 was an access-list rejection for
+  the laptop's current public IP, not a cluster fault. `scripts/atlas-allow-ip.ps1`
+  added the IP; dev API :5000 (`npm run dev` from backend/) and Vite :5173 are
+  serving again (`/health` 200, `/products` 200, `/api/products` proxy 200).
+- Visual pass in Patchright (Chromium, 1440x900 and 390x844) against dev API
+  and Atlas, using a disposable `visualpass@samverse.test` user:
+  storefront Home, Products (filters + mobile drawer), PDP (gallery, variants,
+  quick bar, reviews), Cart, Checkout (address, payment, review, placed a COD
+  order), OrderSuccess, Orders, OrderDetail, Wishlist (empty + saved), Coupons,
+  Support, Profile, Edit Profile, Sign Up, Sign In, Forgot password, 404,
+  account menu, mobile search; admin Sign in, Home page, Users, User detail,
+  Products, Edit product, New product, Inventory, Categories, Reviews, Coupons,
+  Orders, Order detail, Returns, plus admin mobile nav drawer. Every page
+  checked for horizontal overflow, broken images, and key copy; screenshots in
+  `%TEMP%\opencode\Samverse-visual-pass`.
+- Finding 1 (fixed `c7d2f73`): `/admin/home` at 390px had a 5px horizontal
+  overflow because the sections grid (`grid gap-4 lg:grid-cols-2`) had an
+  implicit auto column whose min-content was widened by product rows; adding
+  `grid-cols-1` clamps the track (`minmax(0, 1fr)`).
+- Finding 2 (fixed `c7d2f73`): PDP and Reviews header said "1 ratings" and
+  "1 reviews"; both now use the singular for a count of 1.
+- Left as-is: mobile filter drawer is `w-full max-w-sm` (384px) so a 6px
+  backdrop sliver shows at 390px - intentional sheet peek, not changed.
+  AdminCoupons table scrolls inside its `overflow-x-auto` wrapper (no page
+  overflow).
+- Verification: frontend `npx vitest run` 287/287 in 57 files (2 new tests),
+  `npm run lint` clean, `npm run build` passes; live checks after fix:
+  `/admin/home` 390 no overflow (track 343.2px), PDP "1 rating" and
+  "5 / 5 · 1 review".
+- Disposable pass data removed from Atlas: order `SV-1798539202229-113720`
+  deleted with stock restored (product + variant +1), address, cart, refresh
+  tokens and the temp user deleted; 8 users remain. Browser session logged out
+  (admin + user scopes) and closed.
+
+Deferred/skipped: guest checkout, Cart cross-sell, Module 19, push/merge.
