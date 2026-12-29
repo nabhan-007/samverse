@@ -129,7 +129,7 @@ test("colour-only products use the product storage, price, MRP and stock", () =>
   );
 });
 
-test("pads short colour image lists from the product gallery, leaving empty lists empty", () => {
+test("keeps only the colour's own images and never pads from the product gallery", () => {
   const rows = expandColourVariants(
     {
       stock: 3,
@@ -150,32 +150,23 @@ test("pads short colour image lists from the product gallery, leaving empty list
     "64GB",
   );
 
-  assert.deepEqual(rows[0].images, [
-    { publicId: "blue-1" },
-    { publicId: "front" },
-    { publicId: "back" },
-  ]);
-  assert.deepEqual(rows[1].images, [
-    { publicId: "red-1" },
-    { publicId: "front" },
-    { publicId: "back" },
-  ]);
+  assert.deepEqual(rows[0].images, [{ publicId: "blue-1" }, { publicId: "front" }]);
+  assert.deepEqual(rows[1].images, [{ publicId: "red-1" }]);
   assert.deepEqual(rows[2].images, []);
 });
 
-test("padding stops once a colour has three images", () => {
-  const productImages = Array.from({ length: 12 }, (_, index) => ({ publicId: `p${index}` }));
+test("keeps at most ten images for a colour", () => {
+  const ownImages = Array.from({ length: 12 }, (_, index) => ({ publicId: `own-${index}` }));
   const rows = expandColourVariants(
     {
       stock: 1,
       mrp: 100,
       price: 90,
-      images: productImages,
-      colours: [{ name: "Blue", images: [{ publicId: "blue-1" }] }],
+      colours: [{ name: "Blue", images: ownImages }],
     },
     "64GB",
   );
-  assert.equal(rows[0].images.length, 3);
+  assert.equal(rows[0].images.length, 10);
 });
 
 test("a colour without images gets an empty image list", () => {

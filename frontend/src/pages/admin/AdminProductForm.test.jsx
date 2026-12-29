@@ -328,7 +328,7 @@ describe("AdminProductForm", () => {
     expect(adminApi.patch).not.toHaveBeenCalled();
   });
 
-  it("blocks saving when an option has fewer than three images", async () => {
+  it("saves an option that has fewer than three images", async () => {
     adminApi.get.mockImplementation((url) => {
       if (url === "/admin/categories") return Promise.resolve(categoriesResponse);
       if (url === "/admin/products/p1") {
@@ -343,13 +343,26 @@ describe("AdminProductForm", () => {
       }
       return Promise.reject(new Error(`Unexpected GET ${url}`));
     });
+    adminApi.patch.mockImplementation((url) => {
+      if (url === "/admin/products/p1") {
+        return Promise.resolve({ data: { product: { _id: "p1" } } });
+      }
+      if (url === "/admin/products/p1/variants") {
+        return Promise.resolve({
+          data: { variants: [{ _id: "v1", attributes: { storage: "128GB", colour: "Black" } }] },
+        });
+      }
+      return Promise.reject(new Error(`Unexpected PATCH ${url}`));
+    });
     renderPage();
     await screen.findByLabelText("Name");
 
     fireEvent.click(screen.getByRole("button", { name: "Save product" }));
 
-    expect(await screen.findByText("An option needs at least 3 images")).toBeInTheDocument();
-    expect(adminApi.patch).not.toHaveBeenCalled();
+    expect(await screen.findByText("products marker")).toBeInTheDocument();
+    expect(
+      adminApi.patch.mock.calls.filter(([url]) => url === "/admin/products/p1/variants"),
+    ).toHaveLength(1);
   });
 
   it("gives every option row a named group and unique field labels", async () => {

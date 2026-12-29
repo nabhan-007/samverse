@@ -233,15 +233,16 @@ test("uploading images appends them to one option", async () => {
   assert.equal(stored.images.length, 3);
 });
 
-test("uploading fewer than three images to an empty option is refused", async () => {
+test("uploading a single image to an empty option is allowed", async () => {
   const product = await makeProduct();
   const variant = await makeVariant(product, { images: [] });
 
-  const { status, json } = await uploadImages(product._id, variant._id, adminToken, 2);
-  assert.equal(status, 400, JSON.stringify(json));
-  assert.equal(json.message, "An option needs at least 3 images");
+  const { status, json } = await uploadImages(product._id, variant._id, adminToken, 1);
+  assert.equal(status, 200, JSON.stringify(json));
+  const updated = json.variants.find((row) => String(row._id) === String(variant._id));
+  assert.equal(updated.images.length, 1);
   const stored = await Variant.findById(variant._id);
-  assert.equal(stored.images.length, 0);
+  assert.equal(stored.images.length, 1);
 });
 
 test("uploading images removes the objects it saved when a later save fails", async () => {
@@ -286,25 +287,30 @@ test("saving an option keeps the images it uploaded", async () => {
   );
 });
 
-test("saving fewer than three option images is refused", async () => {
+test("saving one or two option images is allowed", async () => {
   const product = await makeProduct();
   const two = product.images.slice(0, 2);
 
   let result = await saveVariants(product._id, [rowFor({ images: two })]);
-  assert.equal(result.status, 400, JSON.stringify(result.json));
-  assert.equal(result.json.message, "An option needs at least 3 images");
+  assert.equal(result.status, 200, JSON.stringify(result.json));
+  assert.deepEqual(
+    result.json.variants[0].images.map((image) => image.publicId),
+    two.map((image) => image.publicId),
+  );
 
-  // Duplicates collapse before the count, so three references to one image fail too.
+  // Duplicates collapse before saving, so three references to one image store one.
   const duplicate = product.images[0];
   result = await saveVariants(product._id, [
     rowFor({ images: [duplicate, duplicate, duplicate] }),
   ]);
-  assert.equal(result.status, 400, JSON.stringify(result.json));
-  assert.equal(result.json.message, "An option needs at least 3 images");
-  assert.equal(await Variant.countDocuments({ product: product._id }), 0);
+  assert.equal(result.status, 200, JSON.stringify(result.json));
+  assert.deepEqual(
+    result.json.variants[0].images.map((image) => image.publicId),
+    [duplicate.publicId],
+  );
 });
 
-test("saving an empty image list falls back to the product images", async () => {
+test("saving an empty image list stores no option images", async () => {
   const product = await makeProduct();
   const variant = await makeVariant(product, { images: [] });
 
@@ -313,10 +319,17 @@ test("saving an empty image list falls back to the product images", async () => 
   ]);
   assert.equal(status, 200, JSON.stringify(json));
   const updated = json.variants.find((row) => String(row._id) === String(variant._id));
-  assert.deepEqual(
-    updated.images.map((image) => image.publicId),
-    product.images.map((image) => image.publicId),
-  );
+  assert.deepEqual(updated.images, []);
+  const stored = await Variant.findById(variant._id);
+  assert.deepEqual(stored.images, []);
+
+  // A new option with no images is stored empty too, not given the product gallery.
+  const created = await saveVariants(product._id, [
+    rowFor({ _id: String(variant._id), storage: "128GB", images: [] }),
+    rowFor({ storage: "512GB", images: [] }),
+  ]);
+  assert.equal(created.status, 200, JSON.stringify(created.json));
+  for (const row of created.json.variants) assert.deepEqual(row.images, []);
 });
 
 test("an option cannot pass ten images", async () => {
@@ -341,16 +354,18 @@ test("only an admin can upload option images", async () => {
   assert.equal(status, 403, JSON.stringify(json));
 });
 
-test("removing an option image that leaves fewer than three is refused", async () => {
+test("removing an option image can leave fewer than three", async () => {
   const product = await makeProduct();
   const variant = await makeVariant(product, { images: product.images });
   removed.length = 0;
 
   const { status, json } = await removeImage(product._id, variant._id, product.images[0].publicId);
-  assert.equal(status, 400, JSON.stringify(json));
-  assert.equal(json.message, "An option needs at least 3 images");
+  assert.equal(status, 200, JSON.stringify(json));
   const stored = await Variant.findById(variant._id);
-  assert.equal(stored.images.length, 3);
+  assert.deepEqual(
+    stored.images.map((image) => image.publicId),
+    product.images.slice(1).map((image) => image.publicId),
+  );
   assert.deepEqual(removed, []);
 });
 

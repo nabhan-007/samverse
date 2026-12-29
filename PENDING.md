@@ -1213,6 +1213,8 @@ merged). Implemented AGY's audit order in revertible phase commits.
 
 - Phase 1 `8bec32a` Require three images for product options: non-empty variant
   image override needs 3-10 images; empty falls back to product images.
+  (Option minimum later relaxed to 1-10 in section 36; product gallery still
+  requires 3-10.)
 - Phase 2 `57fd824` Redesign auth pages and make Remember me real: dark navy
   AuthLayout and credential pages; unchecked Remember me = 1 day refresh token
   (cookie without maxAge), checked = long session; rotate keeps the flag; Google
@@ -1303,3 +1305,44 @@ merged).
   (admin + user scopes) and closed.
 
 Deferred/skipped: guest checkout, Cart cross-sell, Module 19, push/merge.
+
+## 36. Variant colour galleries + default-colour hero order - 29 Dec 2026
+
+Same branch `feat/walkthrough-polish`, local commit only (not pushed, not
+merged). Fixes Watch8 Graphite showing a white/silver watch and makes the
+first product image the default colour's own hero.
+
+- Root cause 1: `seedVariants.expandColourVariants` padded 1-2 colour photos
+  up to 3 using the generic product gallery (other colours). It now keeps
+  only the colour's own deduped images (max 10); empty stays empty.
+- Root cause 2: `variantService.replaceVariants` copied `product.images`
+  into any option saved with `images: []` (and new options / single-variant
+  sync did the same via `applyProductFields`), freezing other colours'
+  photos into the variant. Option images now store `[]`; the storefront
+  falls back to product images at display time (ProductDetail/Cart already
+  do). `ensureDefault` also starts empty instead of copying the gallery.
+- Min-3 option image rule from `8bec32a` relaxed to 1-10 (or empty):
+  removed `variant.minImages` from `messages.js` and the admin form check;
+  product gallery still requires 3-10. Tests updated in
+  `seedVariants.test.js`, `variants.test.js`, `AdminProductForm.test.jsx`.
+- Manifest reordered: first colour = default colour for all 51 products;
+  product hero + colour images lead with default-colour own photos (48/51
+  products changed). Reseeded 51 manifest slugs into Atlas, then the 4
+  zero-own products after the empty-list fix. Post-reseed audit: active
+  products clean (no foreign images), `firstIsColour=true` for 48/51.
+- Open: 4 active products / 8 colours have no own-colour photos, so their
+  variants store `[]` and the PDP falls back to the product gallery:
+  `galaxy-tab-s8-256gb` Graphite + Pink Gold, `galaxy-tab-s8-plus-256gb`
+  Graphite + Silver, `galaxy-watch5-40mm` Pink Gold, `gear-iconx`
+  Black/Blue/White. Samsung press has no clean solo product shots for
+  those colours (tab-s8 graphite/silver only family/eco; tab-s8-plus
+  graphite/silver only family/eco; watch5 pink gold hands-on/lifestyle
+  only; gear-iconx only old low-res 2016 set). Verified generics could
+  cover tab-s8 Graphite (dark-bezel `tab-s8-1/2`) and gear-iconx Blue
+  (`gear-iconx-1`); awaiting user choice between mapping verified generics
+  or leaving the fallback.
+- Verification: backend `npm test` 212/212; frontend `npx vitest run`
+  287/287 in 57 files; `npm run lint` clean; `npm run build` passes. Live
+  API check: watch8-40mm returns hero `seed-watch8-40mm-graphite-1.jpg`,
+  Graphite 2 own photos, Silver 2 own photos; zero-own colours return
+  `images: []` (display fallback).

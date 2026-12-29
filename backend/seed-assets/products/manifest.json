@@ -15,6 +15,14 @@
     "description": "The Samsung Galaxy Buds FE is a pair of wireless earbuds. Key highlights include Noise cancellation, Wireless charging and Long battery life.",
     "images": [
       {
+        "url": "/uploads/products/seed/buds-fe-graphite-1.jpg",
+        "publicId": "seed-buds-fe-graphite-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds-fe-graphite-2.jpg",
+        "publicId": "seed-buds-fe-graphite-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/buds-fe-1.jpg",
         "publicId": "seed-buds-fe-1.jpg"
       },
@@ -25,14 +33,6 @@
       {
         "url": "/uploads/products/seed/buds-fe-3.jpg",
         "publicId": "seed-buds-fe-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds-fe-graphite-1.jpg",
-        "publicId": "seed-buds-fe-graphite-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds-fe-graphite-2.jpg",
-        "publicId": "seed-buds-fe-graphite-2.jpg"
       },
       {
         "url": "/uploads/products/seed/buds-fe-mystic-white-1.jpg",
@@ -167,6 +167,14 @@
     "description": "The Samsung Galaxy Buds2 Pro is a pair of wireless earbuds with 5.5 g weight. It also lists IPX7 water resistance.",
     "images": [
       {
+        "url": "/uploads/products/seed/buds2-pro-bora-purple-1.jpg",
+        "publicId": "seed-buds2-pro-bora-purple-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds2-pro-bora-purple-2.jpg",
+        "publicId": "seed-buds2-pro-bora-purple-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/buds2-pro-1.jpg",
         "publicId": "seed-buds2-pro-1.jpg"
       },
@@ -177,14 +185,6 @@
       {
         "url": "/uploads/products/seed/buds2-pro-3.jpg",
         "publicId": "seed-buds2-pro-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds2-pro-bora-purple-1.jpg",
-        "publicId": "seed-buds2-pro-bora-purple-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds2-pro-bora-purple-2.jpg",
-        "publicId": "seed-buds2-pro-bora-purple-2.jpg"
       },
       {
         "url": "/uploads/products/seed/buds2-pro-graphite-1.jpg",
@@ -357,6 +357,14 @@
     "description": "The Samsung Galaxy Buds3 is a pair of wireless earbuds. It also lists IP57 water resistance. Key highlights include Noise cancellation, Wireless charging and Long battery life.",
     "images": [
       {
+        "url": "/uploads/products/seed/buds3-silver-1.jpg",
+        "publicId": "seed-buds3-silver-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-silver-2.jpg",
+        "publicId": "seed-buds3-silver-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/buds3-1.jpg",
         "publicId": "seed-buds3-1.jpg"
       },
@@ -367,14 +375,6 @@
       {
         "url": "/uploads/products/seed/buds3-3.jpg",
         "publicId": "seed-buds3-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds3-silver-1.jpg",
-        "publicId": "seed-buds3-silver-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds3-silver-2.jpg",
-        "publicId": "seed-buds3-silver-2.jpg"
       },
       {
         "url": "/uploads/products/seed/buds3-white-1.jpg",
@@ -511,6 +511,14 @@
     "description": "The Samsung Galaxy Buds3 FE is a pair of wireless earbuds. It also lists IP54 water resistance. Key highlights include Noise cancellation, Wireless charging and Long battery life.",
     "images": [
       {
+        "url": "/uploads/products/seed/buds3-fe-black-1.jpg",
+        "publicId": "seed-buds3-fe-black-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-fe-black-2.jpg",
+        "publicId": "seed-buds3-fe-black-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/buds3-fe-1.jpg",
         "publicId": "seed-buds3-fe-1.jpg"
       },
@@ -521,14 +529,6 @@
       {
         "url": "/uploads/products/seed/buds3-fe-3.jpg",
         "publicId": "seed-buds3-fe-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds3-fe-black-1.jpg",
-        "publicId": "seed-buds3-fe-black-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds3-fe-black-2.jpg",
-        "publicId": "seed-buds3-fe-black-2.jpg"
       },
       {
         "url": "/uploads/products/seed/buds3-fe-gray-1.jpg",
@@ -665,6 +665,14 @@
     "description": "The Samsung Galaxy Buds3 Pro is a pair of wireless earbuds. It also lists IP57 water resistance. Key highlights include Noise cancellation, Wireless charging and Long battery life.",
     "images": [
       {
+        "url": "/uploads/products/seed/buds3-pro-silver-1.jpg",
+        "publicId": "seed-buds3-pro-silver-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds3-pro-silver-2.jpg",
+        "publicId": "seed-buds3-pro-silver-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/buds3-pro-1.jpg",
         "publicId": "seed-buds3-pro-1.jpg"
       },
@@ -675,14 +683,6 @@
       {
         "url": "/uploads/products/seed/buds3-pro-3.jpg",
         "publicId": "seed-buds3-pro-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds3-pro-silver-1.jpg",
-        "publicId": "seed-buds3-pro-silver-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds3-pro-silver-2.jpg",
-        "publicId": "seed-buds3-pro-silver-2.jpg"
       },
       {
         "url": "/uploads/products/seed/buds3-pro-white-1.jpg",
@@ -819,6 +819,10 @@
     "description": "The Samsung Galaxy Buds4 is a pair of wireless earbuds. It also lists IP54 water resistance. Key highlights include Noise cancellation, Wireless charging and Long battery life.",
     "images": [
       {
+        "url": "/uploads/products/seed/buds4-white-1.jpg",
+        "publicId": "seed-buds4-white-1.jpg"
+      },
+      {
         "url": "/uploads/products/seed/buds4-1.jpg",
         "publicId": "seed-buds4-1.jpg"
       },
@@ -829,10 +833,6 @@
       {
         "url": "/uploads/products/seed/buds4-3.jpg",
         "publicId": "seed-buds4-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds4-white-1.jpg",
-        "publicId": "seed-buds4-white-1.jpg"
       },
       {
         "url": "/uploads/products/seed/buds4-black-1.jpg",
@@ -943,6 +943,10 @@
     "description": "The Samsung Galaxy Buds4 Pro is a pair of wireless earbuds. It also lists IP57 water resistance. Key highlights include Noise cancellation, Wireless charging and Long battery life.",
     "images": [
       {
+        "url": "/uploads/products/seed/buds4-pro-pink-gold-1.jpg",
+        "publicId": "seed-buds4-pro-pink-gold-1.jpg"
+      },
+      {
         "url": "/uploads/products/seed/buds4-pro-1.jpg",
         "publicId": "seed-buds4-pro-1.jpg"
       },
@@ -953,10 +957,6 @@
       {
         "url": "/uploads/products/seed/buds4-pro-3.jpg",
         "publicId": "seed-buds4-pro-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds4-pro-pink-gold-1.jpg",
-        "publicId": "seed-buds4-pro-pink-gold-1.jpg"
       },
       {
         "url": "/uploads/products/seed/buds4-pro-white-1.jpg",
@@ -1088,6 +1088,14 @@
     "description": "The Samsung Galaxy S21 Ultra 256GB is a smartphone with 6.8-inch Dynamic AMOLED 2X 120 Hz display, 5000 mAh battery, cameras up to 108 MP and 128 GB/256 GB/512 GB storage. It also lists Android 11, 5G support, Wi-Fi 6, NFC, a fingerprint sensor, IP68 water resistance, Wireless PowerShare and Wireless charging.",
     "images": [
       {
+        "url": "/uploads/products/seed/s21-ultra-phantom-black-1.jpg",
+        "publicId": "seed-s21-ultra-phantom-black-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s21-ultra-phantom-black-2.jpg",
+        "publicId": "seed-s21-ultra-phantom-black-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/s21-ultra-1.jpg",
         "publicId": "seed-s21-ultra-1.jpg"
       },
@@ -1098,14 +1106,6 @@
       {
         "url": "/uploads/products/seed/s21-ultra-3.jpg",
         "publicId": "seed-s21-ultra-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s21-ultra-phantom-black-1.jpg",
-        "publicId": "seed-s21-ultra-phantom-black-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s21-ultra-phantom-black-2.jpg",
-        "publicId": "seed-s21-ultra-phantom-black-2.jpg"
       },
       {
         "url": "/uploads/products/seed/s21-ultra-phantom-silver-1.jpg",
@@ -1362,6 +1362,14 @@
     "description": "The Samsung Galaxy S22 Ultra 256GB is a smartphone with 6.8-inch Dynamic AMOLED 2X 120 Hz display, 5000 mAh battery, cameras up to 108 MP, 8/12 GB RAM, 128 GB/256 GB/512 GB/1 TB storage and 229 g weight. It also lists 5G support, Wi-Fi 6, Bluetooth 5.2, a fingerprint sensor, IP68 water resistance, Wireless PowerShare, Wireless charging and Vision booster.",
     "images": [
       {
+        "url": "/uploads/products/seed/s22-ultra-graphite-1.jpg",
+        "publicId": "seed-s22-ultra-graphite-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s22-ultra-graphite-2.jpg",
+        "publicId": "seed-s22-ultra-graphite-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/s22-ultra-1.jpg",
         "publicId": "seed-s22-ultra-1.jpg"
       },
@@ -1372,14 +1380,6 @@
       {
         "url": "/uploads/products/seed/s22-ultra-3.jpg",
         "publicId": "seed-s22-ultra-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s22-ultra-graphite-1.jpg",
-        "publicId": "seed-s22-ultra-graphite-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s22-ultra-graphite-2.jpg",
-        "publicId": "seed-s22-ultra-graphite-2.jpg"
       },
       {
         "url": "/uploads/products/seed/s22-ultra-red-1.jpg",
@@ -1713,6 +1713,14 @@
     "description": "The Samsung Galaxy S23 256GB is a smartphone with 6.1-inch Dynamic AMOLED 2X 120 Hz display, 3900 mAh battery, cameras up to 50 MP, 8 GB RAM, 128 GB/256 GB/512 GB storage and 168 g weight. It also lists Android 13, Snapdragon chipset, IP68 water resistance, Wireless PowerShare, Wireless charging and Vision booster.",
     "images": [
       {
+        "url": "/uploads/products/seed/s23-phantom-black-1.jpg",
+        "publicId": "seed-s23-phantom-black-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s23-phantom-black-2.jpg",
+        "publicId": "seed-s23-phantom-black-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/s23-1.jpg",
         "publicId": "seed-s23-1.jpg"
       },
@@ -1723,14 +1731,6 @@
       {
         "url": "/uploads/products/seed/s23-3.jpg",
         "publicId": "seed-s23-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s23-phantom-black-1.jpg",
-        "publicId": "seed-s23-phantom-black-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s23-phantom-black-2.jpg",
-        "publicId": "seed-s23-phantom-black-2.jpg"
       },
       {
         "url": "/uploads/products/seed/s23-green-1.jpg",
@@ -1953,6 +1953,14 @@
     "description": "The Samsung Galaxy S23 FE 256GB is a smartphone with 6.1-inch Dynamic AMOLED 2X 120 Hz display, 3900 mAh battery, cameras up to 50 MP, 8 GB RAM, 128 GB/256 GB/512 GB storage and 168 g weight. It also lists Android 13, Snapdragon chipset, IP68 water resistance, Wireless PowerShare, Wireless charging and Vision booster.",
     "images": [
       {
+        "url": "/uploads/products/seed/s23-fe-mint-1.jpg",
+        "publicId": "seed-s23-fe-mint-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s23-fe-mint-2.jpg",
+        "publicId": "seed-s23-fe-mint-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/s23-1.jpg",
         "publicId": "seed-s23-1.jpg"
       },
@@ -1963,14 +1971,6 @@
       {
         "url": "/uploads/products/seed/s23-3.jpg",
         "publicId": "seed-s23-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s23-fe-mint-1.jpg",
-        "publicId": "seed-s23-fe-mint-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s23-fe-mint-2.jpg",
-        "publicId": "seed-s23-fe-mint-2.jpg"
       },
       {
         "url": "/uploads/products/seed/s23-fe-graphite-1.jpg",
@@ -2157,6 +2157,14 @@
     "description": "The Samsung Galaxy S23 Plus 256GB is a smartphone with 6.6-inch Dynamic AMOLED 2X 120 Hz display, 4700 mAh battery, cameras up to 50 MP, 8 GB RAM, 256 GB/512 GB storage and 196 g weight. It also lists Android 13, Snapdragon chipset, 5G support, Wi-Fi 6, Bluetooth 5.3, IP68 water resistance, Wireless PowerShare, Wireless charging and Vision booster.",
     "images": [
       {
+        "url": "/uploads/products/seed/s23-plus-phantom-black-1.jpg",
+        "publicId": "seed-s23-plus-phantom-black-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s23-plus-phantom-black-2.jpg",
+        "publicId": "seed-s23-plus-phantom-black-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/s23-plus-1.jpg",
         "publicId": "seed-s23-plus-1.jpg"
       },
@@ -2167,14 +2175,6 @@
       {
         "url": "/uploads/products/seed/s23-plus-3.jpg",
         "publicId": "seed-s23-plus-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s23-plus-phantom-black-1.jpg",
-        "publicId": "seed-s23-plus-phantom-black-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s23-plus-phantom-black-2.jpg",
-        "publicId": "seed-s23-plus-phantom-black-2.jpg"
       },
       {
         "url": "/uploads/products/seed/s23-plus-cream-1.jpg",
@@ -2396,6 +2396,14 @@
     "description": "The Samsung Galaxy S23 Ultra is a smartphone with 6.8-inch Dynamic AMOLED 2X 120 Hz display, 5000 mAh battery, cameras up to 200 MP, 8/12 GB RAM, 256 GB/512 GB storage and 234 g weight. It also lists Android 13, Snapdragon chipset, 5G support, Wi-Fi 6, Bluetooth 5.3, IP68 water resistance, Wireless PowerShare, Wireless charging and Vision booster.",
     "images": [
       {
+        "url": "/uploads/products/seed/s23-ultra-phantom-black-1.jpg",
+        "publicId": "seed-s23-ultra-phantom-black-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s23-ultra-phantom-black-2.jpg",
+        "publicId": "seed-s23-ultra-phantom-black-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/s23-ultra-1.jpg",
         "publicId": "seed-s23-ultra-1.jpg"
       },
@@ -2406,14 +2414,6 @@
       {
         "url": "/uploads/products/seed/s23-ultra-3.jpg",
         "publicId": "seed-s23-ultra-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s23-ultra-phantom-black-1.jpg",
-        "publicId": "seed-s23-ultra-phantom-black-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s23-ultra-phantom-black-2.jpg",
-        "publicId": "seed-s23-ultra-phantom-black-2.jpg"
       },
       {
         "url": "/uploads/products/seed/s23-ultra-cream-1.jpg",
@@ -2651,6 +2651,14 @@
     "description": "The Samsung Galaxy S24 is a smartphone with 6.2-inch Dynamic AMOLED 2X 120 Hz display, 4000 mAh battery, cameras up to 50 MP, 8 GB RAM, 128 GB/256 GB storage and 168 g weight. It also lists Android 14, 5G support, Wi-Fi 6, Bluetooth 5.3, IP68 water resistance, Wireless PowerShare, Wireless charging and Vision booster.",
     "images": [
       {
+        "url": "/uploads/products/seed/s24-sapphire-blue-1.jpg",
+        "publicId": "seed-s24-sapphire-blue-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s24-sapphire-blue-2.jpg",
+        "publicId": "seed-s24-sapphire-blue-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/s24-1.jpg",
         "publicId": "seed-s24-1.jpg"
       },
@@ -2661,14 +2669,6 @@
       {
         "url": "/uploads/products/seed/s24-3.jpg",
         "publicId": "seed-s24-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s24-sapphire-blue-1.jpg",
-        "publicId": "seed-s24-sapphire-blue-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s24-sapphire-blue-2.jpg",
-        "publicId": "seed-s24-sapphire-blue-2.jpg"
       },
       {
         "url": "/uploads/products/seed/s24-jade-green-1.jpg",
@@ -2940,6 +2940,14 @@
     "description": "The Samsung Galaxy S24 Plus 256GB is a smartphone with 6.7-inch Dynamic AMOLED 2X 120 Hz display, 4900 mAh battery, cameras up to 50 MP, 12 GB RAM, 256 GB/512 GB storage and 197 g weight. It also lists Android 14, 5G support, Wi-Fi 6, Bluetooth 5.3, IP68 water resistance, Wireless PowerShare, Wireless charging and Vision booster.",
     "images": [
       {
+        "url": "/uploads/products/seed/s24-plus-sapphire-blue-1.jpg",
+        "publicId": "seed-s24-plus-sapphire-blue-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s24-plus-sapphire-blue-2.jpg",
+        "publicId": "seed-s24-plus-sapphire-blue-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/s24-plus-1.jpg",
         "publicId": "seed-s24-plus-1.jpg"
       },
@@ -2950,14 +2958,6 @@
       {
         "url": "/uploads/products/seed/s24-plus-3.jpg",
         "publicId": "seed-s24-plus-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s24-plus-sapphire-blue-1.jpg",
-        "publicId": "seed-s24-plus-sapphire-blue-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s24-plus-sapphire-blue-2.jpg",
-        "publicId": "seed-s24-plus-sapphire-blue-2.jpg"
       },
       {
         "url": "/uploads/products/seed/s24-plus-jade-green-1.jpg",
@@ -3179,6 +3179,14 @@
     "description": "The Galaxy S24 Ultra combines a 6.8-inch 120 Hz AMOLED display, 200 MP camera, built-in S Pen and Galaxy AI in a durable titanium frame with a 5000 mAh battery.",
     "images": [
       {
+        "url": "/uploads/products/seed/s24-ultra-titanium-gray-1.jpg",
+        "publicId": "seed-s24-ultra-titanium-gray-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s24-ultra-titanium-gray-2.jpg",
+        "publicId": "seed-s24-ultra-titanium-gray-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/s24-ultra-2.jpg",
         "publicId": "seed-s24-ultra-2.jpg"
       },
@@ -3189,14 +3197,6 @@
       {
         "url": "/uploads/products/seed/s24-ultra-3.jpg",
         "publicId": "seed-s24-ultra-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s24-ultra-titanium-gray-1.jpg",
-        "publicId": "seed-s24-ultra-titanium-gray-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s24-ultra-titanium-gray-2.jpg",
-        "publicId": "seed-s24-ultra-titanium-gray-2.jpg"
       },
       {
         "url": "/uploads/products/seed/s24-ultra-titanium-black-1.jpg",
@@ -3542,6 +3542,14 @@
     "description": "The Samsung Galaxy S25 is a smartphone with 6.2-inch Dynamic AMOLED 2X 120 Hz display, 4000 mAh battery, cameras up to 50 MP, 12 GB RAM, 128 GB/256 GB storage and 162 g weight. It also lists Android 15, 5G support, Wi-Fi 7, Bluetooth 5.4, IP68 water resistance, Wireless PowerShare, Wireless charging and Vision booster.",
     "images": [
       {
+        "url": "/uploads/products/seed/s25-navy-1.jpg",
+        "publicId": "seed-s25-navy-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s25-navy-2.jpg",
+        "publicId": "seed-s25-navy-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/s25-1.jpg",
         "publicId": "seed-s25-1.jpg"
       },
@@ -3552,14 +3560,6 @@
       {
         "url": "/uploads/products/seed/s25-3.jpg",
         "publicId": "seed-s25-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s25-navy-1.jpg",
-        "publicId": "seed-s25-navy-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s25-navy-2.jpg",
-        "publicId": "seed-s25-navy-2.jpg"
       },
       {
         "url": "/uploads/products/seed/s25-icyblue-1.jpg",
@@ -3903,6 +3903,14 @@
     "description": "The Samsung Galaxy S25 Plus 256GB is a smartphone with 6.7-inch Dynamic AMOLED 2X 120 Hz display, 4900 mAh battery, cameras up to 50 MP, 12 GB RAM, 256 GB/512 GB storage and 190 g weight. It also lists Android 15, 5G support, Wi-Fi 7, Bluetooth 5.4, IP68 water resistance, Wireless PowerShare, Wireless charging and Vision booster.",
     "images": [
       {
+        "url": "/uploads/products/seed/s25-plus-navy-1.jpg",
+        "publicId": "seed-s25-plus-navy-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s25-plus-navy-2.jpg",
+        "publicId": "seed-s25-plus-navy-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/s25-plus-1.jpg",
         "publicId": "seed-s25-plus-1.jpg"
       },
@@ -3913,14 +3921,6 @@
       {
         "url": "/uploads/products/seed/s25-plus-3.jpg",
         "publicId": "seed-s25-plus-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s25-plus-navy-1.jpg",
-        "publicId": "seed-s25-plus-navy-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s25-plus-navy-2.jpg",
-        "publicId": "seed-s25-plus-navy-2.jpg"
       },
       {
         "url": "/uploads/products/seed/s25-plus-icyblue-1.jpg",
@@ -4250,6 +4250,14 @@
     "description": "Samsung's flagship Galaxy S25 Ultra pairs a 6.9-inch 120 Hz AMOLED display and 200 MP camera with a built-in S Pen, Galaxy AI and a 5000 mAh battery.",
     "images": [
       {
+        "url": "/uploads/products/seed/s25-ultra-titanium-silverblue-1.jpg",
+        "publicId": "seed-s25-ultra-titanium-silverblue-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/s25-ultra-titanium-silverblue-2.jpg",
+        "publicId": "seed-s25-ultra-titanium-silverblue-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/s25-ultra-1.jpg",
         "publicId": "seed-s25-ultra-1.jpg"
       },
@@ -4260,14 +4268,6 @@
       {
         "url": "/uploads/products/seed/s25-ultra-3.jpg",
         "publicId": "seed-s25-ultra-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s25-ultra-titanium-silverblue-1.jpg",
-        "publicId": "seed-s25-ultra-titanium-silverblue-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/s25-ultra-titanium-silverblue-2.jpg",
-        "publicId": "seed-s25-ultra-titanium-silverblue-2.jpg"
       },
       {
         "url": "/uploads/products/seed/s25-ultra-titanium-gray-1.jpg",
@@ -4611,6 +4611,10 @@
     "description": "The Samsung Galaxy Tab A9 128GB is a tablet. Key highlights include AMOLED display, S Pen support and Long battery life.",
     "images": [
       {
+        "url": "/uploads/products/seed/tab-a9-dark-blue-1.jpg",
+        "publicId": "seed-tab-a9-dark-blue-1.jpg"
+      },
+      {
         "url": "/uploads/products/seed/tab-a9-1.jpg",
         "publicId": "seed-tab-a9-1.jpg"
       },
@@ -4621,10 +4625,6 @@
       {
         "url": "/uploads/products/seed/tab-a9-3.jpg",
         "publicId": "seed-tab-a9-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/tab-a9-dark-blue-1.jpg",
-        "publicId": "seed-tab-a9-dark-blue-1.jpg"
       },
       {
         "url": "/uploads/products/seed/tab-a9-gray-1.jpg",
@@ -4754,6 +4754,10 @@
     "description": "The Samsung Galaxy Tab A9 Plus is a tablet with 64 GB/128 GB storage. Key highlights include AMOLED display, S Pen support and Long battery life.",
     "images": [
       {
+        "url": "/uploads/products/seed/tab-a9-plus-dark-blue-1.jpg",
+        "publicId": "seed-tab-a9-plus-dark-blue-1.jpg"
+      },
+      {
         "url": "/uploads/products/seed/tab-a9-plus-1.jpg",
         "publicId": "seed-tab-a9-plus-1.jpg"
       },
@@ -4764,10 +4768,6 @@
       {
         "url": "/uploads/products/seed/tab-a9-plus-3.jpg",
         "publicId": "seed-tab-a9-plus-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/tab-a9-plus-dark-blue-1.jpg",
-        "publicId": "seed-tab-a9-plus-dark-blue-1.jpg"
       },
       {
         "url": "/uploads/products/seed/tab-a9-plus-gray-1.jpg",
@@ -4914,6 +4914,10 @@
     "description": "The Samsung Galaxy Tab S10 is a tablet with 128 GB/256 GB storage. Key highlights include AMOLED display, S Pen support and Long battery life.",
     "images": [
       {
+        "url": "/uploads/products/seed/tab-s10-moonstone-gray-1.jpg",
+        "publicId": "seed-tab-s10-moonstone-gray-1.jpg"
+      },
+      {
         "url": "/uploads/products/seed/tab-s10-1.jpg",
         "publicId": "seed-tab-s10-1.jpg"
       },
@@ -4924,10 +4928,6 @@
       {
         "url": "/uploads/products/seed/tab-s10-3.jpg",
         "publicId": "seed-tab-s10-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/tab-s10-moonstone-gray-1.jpg",
-        "publicId": "seed-tab-s10-moonstone-gray-1.jpg"
       },
       {
         "url": "/uploads/products/seed/tab-s10-platinum-silver-1.jpg",
@@ -5053,6 +5053,10 @@
     "description": "The Samsung Galaxy Tab S10 Ultra is a tablet with 14.6-inch display, cameras up to 13 MP, 12/16 GB RAM and 256 GB/512 GB storage. It also lists Android 14.0, Dimensity chipset, a fingerprint sensor and IP68.",
     "images": [
       {
+        "url": "/uploads/products/seed/tab-s10-ultra-moonstone-gray-1.jpg",
+        "publicId": "seed-tab-s10-ultra-moonstone-gray-1.jpg"
+      },
+      {
         "url": "/uploads/products/seed/tab-s10-ultra-1.jpg",
         "publicId": "seed-tab-s10-ultra-1.jpg"
       },
@@ -5063,10 +5067,6 @@
       {
         "url": "/uploads/products/seed/tab-s10-ultra-3.jpg",
         "publicId": "seed-tab-s10-ultra-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/tab-s10-ultra-moonstone-gray-1.jpg",
-        "publicId": "seed-tab-s10-ultra-moonstone-gray-1.jpg"
       },
       {
         "url": "/uploads/products/seed/tab-s10-ultra-platinum-silver-1.jpg",
@@ -5466,6 +5466,10 @@
     "description": "The Samsung Galaxy Tab S9 is a tablet with 11-inch Dynamic AMOLED 2X 120 Hz display, 8400 mAh battery, cameras up to 13 MP, 8/12 GB RAM and 128 GB/256 GB storage. It also lists Android 13.0, Snapdragon chipset and a fingerprint sensor.",
     "images": [
       {
+        "url": "/uploads/products/seed/tab-s9-graphite-1.jpg",
+        "publicId": "seed-tab-s9-graphite-1.jpg"
+      },
+      {
         "url": "/uploads/products/seed/tab-s9-1.jpg",
         "publicId": "seed-tab-s9-1.jpg"
       },
@@ -5476,10 +5480,6 @@
       {
         "url": "/uploads/products/seed/tab-s9-3.jpg",
         "publicId": "seed-tab-s9-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/tab-s9-graphite-1.jpg",
-        "publicId": "seed-tab-s9-graphite-1.jpg"
       },
       {
         "url": "/uploads/products/seed/tab-s9-beige-1.jpg",
@@ -5610,6 +5610,10 @@
     "description": "The Samsung Galaxy Tab S9 Ultra is a tablet with 14.6-inch Dynamic AMOLED 2X 120 Hz display, cameras up to 13 MP, 12/16 GB RAM and 256 GB/512 GB storage. It also lists Android 13.0, Snapdragon chipset and a fingerprint sensor.",
     "images": [
       {
+        "url": "/uploads/products/seed/tab-s9-ultra-graphite-1.jpg",
+        "publicId": "seed-tab-s9-ultra-graphite-1.jpg"
+      },
+      {
         "url": "/uploads/products/seed/tab-s9-ultra-1.jpg",
         "publicId": "seed-tab-s9-ultra-1.jpg"
       },
@@ -5620,10 +5624,6 @@
       {
         "url": "/uploads/products/seed/tab-s9-ultra-3.jpg",
         "publicId": "seed-tab-s9-ultra-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/tab-s9-ultra-graphite-1.jpg",
-        "publicId": "seed-tab-s9-ultra-graphite-1.jpg"
       },
       {
         "url": "/uploads/products/seed/tab-s9-ultra-beige-1.jpg",
@@ -5755,6 +5755,14 @@
     "description": "The Samsung Galaxy Watch FE 40mm is a smartwatch with 1.2-inch Super AMOLED display, 247 mAh battery and 26.6 g weight. It also lists Exynos chipset, NFC, Wireless charging and IP68.",
     "images": [
       {
+        "url": "/uploads/products/seed/watch-fe-black-1.jpg",
+        "publicId": "seed-watch-fe-black-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch-fe-black-2.jpg",
+        "publicId": "seed-watch-fe-black-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/watch-fe-1.jpg",
         "publicId": "seed-watch-fe-1.jpg"
       },
@@ -5765,14 +5773,6 @@
       {
         "url": "/uploads/products/seed/watch-fe-3.jpg",
         "publicId": "seed-watch-fe-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch-fe-black-1.jpg",
-        "publicId": "seed-watch-fe-black-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch-fe-black-2.jpg",
-        "publicId": "seed-watch-fe-black-2.jpg"
       },
       {
         "url": "/uploads/products/seed/watch-fe-pink-gold-1.jpg",
@@ -5946,6 +5946,14 @@
     "description": "The Samsung Galaxy Watch4 Classic 46mm is a smartwatch with Super AMOLED display and 361 mAh battery. It also lists Exynos chipset, NFC, Wireless charging and IP68.",
     "images": [
       {
+        "url": "/uploads/products/seed/watch4-classic-black-1.jpg",
+        "publicId": "seed-watch4-classic-black-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch4-classic-black-2.jpg",
+        "publicId": "seed-watch4-classic-black-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/watch4-classic-1.jpg",
         "publicId": "seed-watch4-classic-1.jpg"
       },
@@ -5956,14 +5964,6 @@
       {
         "url": "/uploads/products/seed/watch4-classic-3.jpg",
         "publicId": "seed-watch4-classic-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch4-classic-black-1.jpg",
-        "publicId": "seed-watch4-classic-black-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch4-classic-black-2.jpg",
-        "publicId": "seed-watch4-classic-black-2.jpg"
       },
       {
         "url": "/uploads/products/seed/watch4-classic-silver-1.jpg",
@@ -6101,6 +6101,14 @@
     "description": "The Samsung Galaxy Watch5 40mm is a smartwatch with Super AMOLED display, 410 mAh battery and 33.5 g weight. It also lists Exynos chipset, NFC, Wireless charging and IP68.",
     "images": [
       {
+        "url": "/uploads/products/seed/watch5-graphite-1.jpg",
+        "publicId": "seed-watch5-graphite-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch5-graphite-2.jpg",
+        "publicId": "seed-watch5-graphite-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/watch5-1.jpg",
         "publicId": "seed-watch5-1.jpg"
       },
@@ -6111,14 +6119,6 @@
       {
         "url": "/uploads/products/seed/watch5-3.jpg",
         "publicId": "seed-watch5-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch5-graphite-1.jpg",
-        "publicId": "seed-watch5-graphite-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch5-graphite-2.jpg",
-        "publicId": "seed-watch5-graphite-2.jpg"
       },
       {
         "url": "/uploads/products/seed/watch5-silver-1.jpg",
@@ -6261,6 +6261,14 @@
     "description": "The Samsung Galaxy Watch5 Pro 45mm is a smartwatch with Super AMOLED display, 590 mAh battery and 46.5 g weight. It also lists Exynos chipset, NFC, Wireless charging and IP68.",
     "images": [
       {
+        "url": "/uploads/products/seed/watch5-pro-black-titanium-1.jpg",
+        "publicId": "seed-watch5-pro-black-titanium-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch5-pro-black-titanium-2.jpg",
+        "publicId": "seed-watch5-pro-black-titanium-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/watch5-pro-1.jpg",
         "publicId": "seed-watch5-pro-1.jpg"
       },
@@ -6271,14 +6279,6 @@
       {
         "url": "/uploads/products/seed/watch5-pro-3.jpg",
         "publicId": "seed-watch5-pro-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch5-pro-black-titanium-1.jpg",
-        "publicId": "seed-watch5-pro-black-titanium-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch5-pro-black-titanium-2.jpg",
-        "publicId": "seed-watch5-pro-black-titanium-2.jpg"
       },
       {
         "url": "/uploads/products/seed/watch5-pro-gray-titanium-1.jpg",
@@ -6416,6 +6416,14 @@
     "description": "The Samsung Galaxy Watch6 40mm is a smartwatch with 1.5-inch Super AMOLED display, 425 mAh battery and 33.3 g weight. It also lists Exynos chipset, NFC, Wireless charging and IP68.",
     "images": [
       {
+        "url": "/uploads/products/seed/watch6-40mm-gold-1.jpg",
+        "publicId": "seed-watch6-40mm-gold-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch6-40mm-gold-2.jpg",
+        "publicId": "seed-watch6-40mm-gold-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/watch6-1.jpg",
         "publicId": "seed-watch6-1.jpg"
       },
@@ -6426,14 +6434,6 @@
       {
         "url": "/uploads/products/seed/watch6-3.jpg",
         "publicId": "seed-watch6-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch6-40mm-gold-1.jpg",
-        "publicId": "seed-watch6-40mm-gold-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch6-40mm-gold-2.jpg",
-        "publicId": "seed-watch6-40mm-gold-2.jpg"
       },
       {
         "url": "/uploads/products/seed/watch6-40mm-graphite-1.jpg",
@@ -6571,6 +6571,14 @@
     "description": "The Samsung Galaxy Watch6 44mm is a smartwatch with 1.5-inch Super AMOLED display, 425 mAh battery and 33.3 g weight. It also lists Exynos chipset, NFC, Wireless charging and IP68.",
     "images": [
       {
+        "url": "/uploads/products/seed/watch6-44mm-graphite-1.jpg",
+        "publicId": "seed-watch6-44mm-graphite-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch6-44mm-graphite-2.jpg",
+        "publicId": "seed-watch6-44mm-graphite-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/watch6-1.jpg",
         "publicId": "seed-watch6-1.jpg"
       },
@@ -6581,14 +6589,6 @@
       {
         "url": "/uploads/products/seed/watch6-3.jpg",
         "publicId": "seed-watch6-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch6-44mm-graphite-1.jpg",
-        "publicId": "seed-watch6-44mm-graphite-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch6-44mm-graphite-2.jpg",
-        "publicId": "seed-watch6-44mm-graphite-2.jpg"
       },
       {
         "url": "/uploads/products/seed/watch6-44mm-silver-1.jpg",
@@ -6726,6 +6726,14 @@
     "description": "The Samsung Galaxy Watch6 Classic 43mm is a smartwatch with 1.5-inch Super AMOLED display, 425 mAh battery and 59 g weight. It also lists Exynos chipset, NFC, Wireless charging and IP68.",
     "images": [
       {
+        "url": "/uploads/products/seed/watch6-classic-43mm-black-1.jpg",
+        "publicId": "seed-watch6-classic-43mm-black-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch6-classic-43mm-black-2.jpg",
+        "publicId": "seed-watch6-classic-43mm-black-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/watch6-classic-1.jpg",
         "publicId": "seed-watch6-classic-1.jpg"
       },
@@ -6736,14 +6744,6 @@
       {
         "url": "/uploads/products/seed/watch6-classic-3.jpg",
         "publicId": "seed-watch6-classic-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch6-classic-43mm-black-1.jpg",
-        "publicId": "seed-watch6-classic-43mm-black-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch6-classic-43mm-black-2.jpg",
-        "publicId": "seed-watch6-classic-43mm-black-2.jpg"
       },
       {
         "url": "/uploads/products/seed/watch6-classic-43mm-silver-1.jpg",
@@ -6881,6 +6881,14 @@
     "description": "The Samsung Galaxy Watch6 Classic 47mm is a smartwatch with 1.5-inch Super AMOLED display, 425 mAh battery and 59 g weight. It also lists Exynos chipset, NFC, Wireless charging and IP68.",
     "images": [
       {
+        "url": "/uploads/products/seed/watch6-classic-47mm-black-1.jpg",
+        "publicId": "seed-watch6-classic-47mm-black-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch6-classic-47mm-black-2.jpg",
+        "publicId": "seed-watch6-classic-47mm-black-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/watch6-classic-1.jpg",
         "publicId": "seed-watch6-classic-1.jpg"
       },
@@ -6891,14 +6899,6 @@
       {
         "url": "/uploads/products/seed/watch6-classic-3.jpg",
         "publicId": "seed-watch6-classic-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch6-classic-47mm-black-1.jpg",
-        "publicId": "seed-watch6-classic-47mm-black-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch6-classic-47mm-black-2.jpg",
-        "publicId": "seed-watch6-classic-47mm-black-2.jpg"
       },
       {
         "url": "/uploads/products/seed/watch6-classic-47mm-silver-1.jpg",
@@ -7036,6 +7036,14 @@
     "description": "The Samsung Galaxy Watch7 40mm is a smartwatch with 1.5-inch Super AMOLED display, 425 mAh battery and 33.8 g weight. It also lists Exynos chipset, NFC, Wireless charging and IP68.",
     "images": [
       {
+        "url": "/uploads/products/seed/watch7-40mm-cream-1.jpg",
+        "publicId": "seed-watch7-40mm-cream-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch7-40mm-cream-2.jpg",
+        "publicId": "seed-watch7-40mm-cream-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/watch7-1.jpg",
         "publicId": "seed-watch7-1.jpg"
       },
@@ -7046,14 +7054,6 @@
       {
         "url": "/uploads/products/seed/watch7-3.jpg",
         "publicId": "seed-watch7-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch7-40mm-cream-1.jpg",
-        "publicId": "seed-watch7-40mm-cream-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch7-40mm-cream-2.jpg",
-        "publicId": "seed-watch7-40mm-cream-2.jpg"
       },
       {
         "url": "/uploads/products/seed/watch7-40mm-green-1.jpg",
@@ -7191,6 +7191,14 @@
     "description": "The Samsung Galaxy Watch7 44mm is a smartwatch with 1.5-inch Super AMOLED display, 425 mAh battery and 33.8 g weight. It also lists Exynos chipset, NFC, Wireless charging and IP68.",
     "images": [
       {
+        "url": "/uploads/products/seed/watch7-44mm-green-1.jpg",
+        "publicId": "seed-watch7-44mm-green-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch7-44mm-green-2.jpg",
+        "publicId": "seed-watch7-44mm-green-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/watch7-1.jpg",
         "publicId": "seed-watch7-1.jpg"
       },
@@ -7201,14 +7209,6 @@
       {
         "url": "/uploads/products/seed/watch7-3.jpg",
         "publicId": "seed-watch7-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch7-44mm-green-1.jpg",
-        "publicId": "seed-watch7-44mm-green-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch7-44mm-green-2.jpg",
-        "publicId": "seed-watch7-44mm-green-2.jpg"
       },
       {
         "url": "/uploads/products/seed/watch7-44mm-silver-1.jpg",
@@ -7346,6 +7346,14 @@
     "description": "The Samsung Galaxy Watch8 40mm is a smartwatch with 1.47-inch Super AMOLED display and 435 mAh battery. It also lists Exynos chipset, NFC, Wireless charging and IP68.",
     "images": [
       {
+        "url": "/uploads/products/seed/watch8-40mm-graphite-1.jpg",
+        "publicId": "seed-watch8-40mm-graphite-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch8-40mm-graphite-2.jpg",
+        "publicId": "seed-watch8-40mm-graphite-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/watch8-1.jpg",
         "publicId": "seed-watch8-1.jpg"
       },
@@ -7356,14 +7364,6 @@
       {
         "url": "/uploads/products/seed/watch8-3.jpg",
         "publicId": "seed-watch8-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch8-40mm-graphite-1.jpg",
-        "publicId": "seed-watch8-40mm-graphite-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch8-40mm-graphite-2.jpg",
-        "publicId": "seed-watch8-40mm-graphite-2.jpg"
       },
       {
         "url": "/uploads/products/seed/watch8-40mm-silver-1.jpg",
@@ -7501,6 +7501,14 @@
     "description": "The Samsung Galaxy Watch8 44mm is a smartwatch with 1.47-inch Super AMOLED display and 435 mAh battery. It also lists Exynos chipset, NFC, Wireless charging and IP68.",
     "images": [
       {
+        "url": "/uploads/products/seed/watch8-44mm-graphite-1.jpg",
+        "publicId": "seed-watch8-44mm-graphite-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch8-44mm-graphite-2.jpg",
+        "publicId": "seed-watch8-44mm-graphite-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/watch8-1.jpg",
         "publicId": "seed-watch8-1.jpg"
       },
@@ -7511,14 +7519,6 @@
       {
         "url": "/uploads/products/seed/watch8-3.jpg",
         "publicId": "seed-watch8-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch8-44mm-graphite-1.jpg",
-        "publicId": "seed-watch8-44mm-graphite-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch8-44mm-graphite-2.jpg",
-        "publicId": "seed-watch8-44mm-graphite-2.jpg"
       },
       {
         "url": "/uploads/products/seed/watch8-44mm-silver-1.jpg",
@@ -7656,6 +7656,14 @@
     "description": "The Samsung Galaxy Watch8 Classic 46mm is a smartwatch with 1.34-inch Super AMOLED display, 445 mAh battery and 64 GB storage. It also lists Exynos chipset, NFC, Wireless charging and IP68.",
     "images": [
       {
+        "url": "/uploads/products/seed/watch8-classic-black-1.jpg",
+        "publicId": "seed-watch8-classic-black-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/watch8-classic-black-2.jpg",
+        "publicId": "seed-watch8-classic-black-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/watch8-classic-1.jpg",
         "publicId": "seed-watch8-classic-1.jpg"
       },
@@ -7666,14 +7674,6 @@
       {
         "url": "/uploads/products/seed/watch8-classic-3.jpg",
         "publicId": "seed-watch8-classic-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch8-classic-black-1.jpg",
-        "publicId": "seed-watch8-classic-black-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/watch8-classic-black-2.jpg",
-        "publicId": "seed-watch8-classic-black-2.jpg"
       },
       {
         "url": "/uploads/products/seed/watch8-classic-white-1.jpg",
@@ -7813,6 +7813,14 @@
     "description": "The Samsung Galaxy Z Flip4 256GB is a smartphone with 6.7-inch Dynamic AMOLED 2X 120 Hz display, 3700 mAh battery, cameras up to 12 MP and 128 GB/256 GB/512 GB storage. It also lists Android 12, 5G support, Wi-Fi 6E, Bluetooth 5.2, a fingerprint sensor, IPX8 water resistance, Wireless PowerShare and Wireless charging.",
     "images": [
       {
+        "url": "/uploads/products/seed/z-flip4-bora-purple-1.jpg",
+        "publicId": "seed-z-flip4-bora-purple-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-flip4-bora-purple-2.jpg",
+        "publicId": "seed-z-flip4-bora-purple-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/z-flip4-1.jpg",
         "publicId": "seed-z-flip4-1.jpg"
       },
@@ -7823,14 +7831,6 @@
       {
         "url": "/uploads/products/seed/z-flip4-3.jpg",
         "publicId": "seed-z-flip4-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/z-flip4-bora-purple-1.jpg",
-        "publicId": "seed-z-flip4-bora-purple-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/z-flip4-bora-purple-2.jpg",
-        "publicId": "seed-z-flip4-bora-purple-2.jpg"
       },
       {
         "url": "/uploads/products/seed/z-flip4-blue-1.jpg",
@@ -8048,6 +8048,14 @@
     "description": "The Samsung Galaxy Z Flip5 256GB is a smartphone with 6.7-inch Dynamic AMOLED 2X 120 Hz display, 3700 mAh battery, cameras up to 12 MP and 256 GB/512 GB storage. It also lists Android 13, Snapdragon chipset, 5G support, Wi-Fi 6, Bluetooth 5.3, a fingerprint sensor, IPX8 water resistance, Wireless PowerShare and Wireless charging.",
     "images": [
       {
+        "url": "/uploads/products/seed/z-flip5-mint-1.jpg",
+        "publicId": "seed-z-flip5-mint-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-flip5-mint-2.jpg",
+        "publicId": "seed-z-flip5-mint-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/z-flip5-1.jpg",
         "publicId": "seed-z-flip5-1.jpg"
       },
@@ -8058,14 +8066,6 @@
       {
         "url": "/uploads/products/seed/z-flip5-3.jpg",
         "publicId": "seed-z-flip5-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/z-flip5-mint-1.jpg",
-        "publicId": "seed-z-flip5-mint-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/z-flip5-mint-2.jpg",
-        "publicId": "seed-z-flip5-mint-2.jpg"
       },
       {
         "url": "/uploads/products/seed/z-flip5-graphite-1.jpg",
@@ -8282,6 +8282,14 @@
     "description": "The Samsung Galaxy Z Flip6 is a smartphone with 6.7-inch Dynamic AMOLED 2X 120 Hz display, 4000 mAh battery, cameras up to 50 MP and 256 GB/512 GB storage. It also lists Android 14, Snapdragon chipset, 5G support, Wi-Fi 6, Bluetooth 5.3, a fingerprint sensor, IP48 water resistance, Wireless PowerShare and Wireless charging.",
     "images": [
       {
+        "url": "/uploads/products/seed/z-flip6-blue-1.jpg",
+        "publicId": "seed-z-flip6-blue-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-flip6-blue-2.jpg",
+        "publicId": "seed-z-flip6-blue-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/z-flip6-1.jpg",
         "publicId": "seed-z-flip6-1.jpg"
       },
@@ -8292,14 +8300,6 @@
       {
         "url": "/uploads/products/seed/z-flip6-3.jpg",
         "publicId": "seed-z-flip6-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/z-flip6-blue-1.jpg",
-        "publicId": "seed-z-flip6-blue-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/z-flip6-blue-2.jpg",
-        "publicId": "seed-z-flip6-blue-2.jpg"
       },
       {
         "url": "/uploads/products/seed/z-flip6-yellow-1.jpg",
@@ -8531,6 +8531,14 @@
     "description": "The Samsung Galaxy Z Fold4 256GB is a smartphone with 7.6-inch Dynamic AMOLED 2X 120 Hz display, 4400 mAh battery, cameras up to 50 MP and 256 GB/512 GB/1 TB storage. It also lists Android 12, 5G support, Wi-Fi 6, Bluetooth 5.2, a fingerprint sensor, IPX8 water resistance, Wireless PowerShare and Wireless charging.",
     "images": [
       {
+        "url": "/uploads/products/seed/z-fold4-graygreen-1.jpg",
+        "publicId": "seed-z-fold4-graygreen-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-fold4-graygreen-2.jpg",
+        "publicId": "seed-z-fold4-graygreen-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/z-fold4-1.jpg",
         "publicId": "seed-z-fold4-1.jpg"
       },
@@ -8541,14 +8549,6 @@
       {
         "url": "/uploads/products/seed/z-fold4-3.jpg",
         "publicId": "seed-z-fold4-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/z-fold4-graygreen-1.jpg",
-        "publicId": "seed-z-fold4-graygreen-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/z-fold4-graygreen-2.jpg",
-        "publicId": "seed-z-fold4-graygreen-2.jpg"
       },
       {
         "url": "/uploads/products/seed/z-fold4-phantom-black-1.jpg",
@@ -8732,6 +8732,14 @@
     "description": "The Samsung Galaxy Z Fold5 256GB is a smartphone with 7.6-inch Dynamic AMOLED 2X 120 Hz display, 4400 mAh battery, cameras up to 50 MP and 256 GB/512 GB/1 TB storage. It also lists Android 13, Snapdragon chipset, 5G support, Wi-Fi 6, Bluetooth 5.3, a fingerprint sensor, IPX8 water resistance, Wireless PowerShare and Wireless charging.",
     "images": [
       {
+        "url": "/uploads/products/seed/z-fold5-icy-blue-1.jpg",
+        "publicId": "seed-z-fold5-icy-blue-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-fold5-icy-blue-2.jpg",
+        "publicId": "seed-z-fold5-icy-blue-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/z-fold5-1.jpg",
         "publicId": "seed-z-fold5-1.jpg"
       },
@@ -8742,14 +8750,6 @@
       {
         "url": "/uploads/products/seed/z-fold5-3.jpg",
         "publicId": "seed-z-fold5-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/z-fold5-icy-blue-1.jpg",
-        "publicId": "seed-z-fold5-icy-blue-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/z-fold5-icy-blue-2.jpg",
-        "publicId": "seed-z-fold5-icy-blue-2.jpg"
       },
       {
         "url": "/uploads/products/seed/z-fold5-phantom-black-1.jpg",
@@ -8933,6 +8933,14 @@
     "description": "The Samsung Galaxy Z Fold6 is a smartphone with 7.6-inch Dynamic AMOLED 2X 120 Hz display, 4400 mAh battery, cameras up to 50 MP and 256 GB/512 GB storage. It also lists Android 14, Snapdragon chipset, 5G support, Wi-Fi 6, Bluetooth 5.3, a fingerprint sensor, IP48 water resistance, Wireless PowerShare and Wireless charging.",
     "images": [
       {
+        "url": "/uploads/products/seed/z-fold6-silver-shadow-1.jpg",
+        "publicId": "seed-z-fold6-silver-shadow-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/z-fold6-silver-shadow-2.jpg",
+        "publicId": "seed-z-fold6-silver-shadow-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/z-fold6-1.jpg",
         "publicId": "seed-z-fold6-1.jpg"
       },
@@ -8943,14 +8951,6 @@
       {
         "url": "/uploads/products/seed/z-fold6-3.jpg",
         "publicId": "seed-z-fold6-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/z-fold6-silver-shadow-1.jpg",
-        "publicId": "seed-z-fold6-silver-shadow-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/z-fold6-silver-shadow-2.jpg",
-        "publicId": "seed-z-fold6-silver-shadow-2.jpg"
       },
       {
         "url": "/uploads/products/seed/z-fold6-pink-1.jpg",
@@ -9241,6 +9241,10 @@
     "description": "The Samsung Galaxy Tab S11 is a tablet with 11-inch Dynamic AMOLED 2X 120 Hz display, cameras up to 13 MP, 12 GB RAM, 128 GB/256 GB storage and 469 g weight. It also lists Android 16, MediaTek chipset, 5G support, Wi-Fi 6E, IP68 water resistance, S Pen in box and Quad speakers.",
     "images": [
       {
+        "url": "/uploads/products/seed/tab-s11-gray-1.jpg",
+        "publicId": "seed-tab-s11-gray-1.jpg"
+      },
+      {
         "url": "/uploads/products/seed/tab-s11-1.jpg",
         "publicId": "seed-tab-s11-1.jpg"
       },
@@ -9251,10 +9255,6 @@
       {
         "url": "/uploads/products/seed/tab-s11-3.jpg",
         "publicId": "seed-tab-s11-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/tab-s11-gray-1.jpg",
-        "publicId": "seed-tab-s11-gray-1.jpg"
       },
       {
         "url": "/uploads/products/seed/tab-s11-silver-1.jpg",
@@ -9389,6 +9389,10 @@
     "description": "The Samsung Galaxy Tab S11 Ultra is a tablet with 14.6-inch Dynamic AMOLED 2X 120 Hz display, cameras up to 13 MP, 12/16 GB RAM, 256 GB/512 GB storage and 692 g weight. It also lists Android 16, MediaTek chipset, 5G support, Wi-Fi 7, IP68 water resistance, S Pen in box and Quad speakers.",
     "images": [
       {
+        "url": "/uploads/products/seed/tab-s11-ultra-gray-1.jpg",
+        "publicId": "seed-tab-s11-ultra-gray-1.jpg"
+      },
+      {
         "url": "/uploads/products/seed/tab-s11-ultra-1.jpg",
         "publicId": "seed-tab-s11-ultra-1.jpg"
       },
@@ -9399,10 +9403,6 @@
       {
         "url": "/uploads/products/seed/tab-s11-ultra-3.jpg",
         "publicId": "seed-tab-s11-ultra-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/tab-s11-ultra-gray-1.jpg",
-        "publicId": "seed-tab-s11-ultra-gray-1.jpg"
       },
       {
         "url": "/uploads/products/seed/tab-s11-ultra-silver-1.jpg",
@@ -9539,6 +9539,14 @@
     "description": "The Samsung Galaxy Buds Core is a pair of wireless earbuds with 65 mAh battery and 5.3 g weight. It also lists Bluetooth 5.4, IP54 water resistance, Active Noise Cancellation and Up to 35 hours playback.",
     "images": [
       {
+        "url": "/uploads/products/seed/buds-core-black-1.jpg",
+        "publicId": "seed-buds-core-black-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds-core-black-2.jpg",
+        "publicId": "seed-buds-core-black-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/buds-core-1.jpg",
         "publicId": "seed-buds-core-1.jpg"
       },
@@ -9549,14 +9557,6 @@
       {
         "url": "/uploads/products/seed/buds-core-3.jpg",
         "publicId": "seed-buds-core-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds-core-black-1.jpg",
-        "publicId": "seed-buds-core-black-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds-core-black-2.jpg",
-        "publicId": "seed-buds-core-black-2.jpg"
       },
       {
         "url": "/uploads/products/seed/buds-core-white-1.jpg",
@@ -9696,6 +9696,14 @@
     "description": "The Samsung Galaxy Buds2 is a pair of wireless earbuds with 61 mAh battery and 5 g weight. It also lists Bluetooth 5.2, IPX2 water resistance, Active Noise Cancellation and Up to 20 hours with case.",
     "images": [
       {
+        "url": "/uploads/products/seed/buds2-graphite-1.jpg",
+        "publicId": "seed-buds2-graphite-1.jpg"
+      },
+      {
+        "url": "/uploads/products/seed/buds2-graphite-2.jpg",
+        "publicId": "seed-buds2-graphite-2.jpg"
+      },
+      {
         "url": "/uploads/products/seed/buds2-1.jpg",
         "publicId": "seed-buds2-1.jpg"
       },
@@ -9706,14 +9714,6 @@
       {
         "url": "/uploads/products/seed/buds2-3.jpg",
         "publicId": "seed-buds2-3.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds2-graphite-1.jpg",
-        "publicId": "seed-buds2-graphite-1.jpg"
-      },
-      {
-        "url": "/uploads/products/seed/buds2-graphite-2.jpg",
-        "publicId": "seed-buds2-graphite-2.jpg"
       }
     ],
     "attribution": [

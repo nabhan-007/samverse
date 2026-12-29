@@ -10,7 +10,6 @@ const {
 const messages = require("../constants/messages");
 
 const MAX_VARIANTS = 24;
-const MIN_IMAGES = 3;
 const MAX_IMAGES = 10;
 
 const fail = (message, status) => {
@@ -68,7 +67,7 @@ const ensureDefault = async (product) => {
     mrp: product.mrp,
     price: product.price,
     stock: product.stock,
-    images: product.images,
+    images: [],
     isDefault: true,
   });
 };
@@ -231,10 +230,7 @@ const replaceVariants = async (productId, rows) => {
           seenImages.add(publicId);
           images.push({ url: source.url, publicId });
         }
-        // Empty means fall back to product images; any non-empty override needs
-        // the same three-image minimum the product gallery enforces.
-        if (images.length > 0 && images.length < MIN_IMAGES)
-          fail(messages.variant.minImages(MIN_IMAGES), BAD_REQUEST);
+        // Empty means the option uses the product images at display time.
         if (images.length > MAX_IMAGES)
           fail(messages.variant.maxImages(MAX_IMAGES), BAD_REQUEST);
         return images;
@@ -257,11 +253,9 @@ const replaceVariants = async (productId, rows) => {
           variant.price = row.price;
           variant.stock = row.stock;
           variant.status = "active";
-          // An empty list means "use the product images", the same rule a new
-          // option follows, so both paths store the fallback.
-          if (images && images.length === 0) variant.images = product.images;
-          else if (images) variant.images = images;
-          else if (variant.images.length === 0) variant.images = product.images;
+          // An empty list is stored as-is; the storefront falls back to the
+          // product images. Copying them would freeze other colours' photos.
+          if (images) variant.images = images;
           await variant.save({ session });
         } else {
           variant = new Variant({
@@ -271,7 +265,7 @@ const replaceVariants = async (productId, rows) => {
             mrp: row.mrp,
             price: row.price,
             stock: row.stock,
-            images: images && images.length > 0 ? images : product.images,
+            images: images || [],
           });
           await variant.save({ session });
         }
@@ -305,7 +299,6 @@ const applyProductFields = async (product) => {
   variant.mrp = product.mrp;
   variant.price = product.price;
   variant.stock = product.stock;
-  if (variant.images.length === 0) variant.images = product.images;
   await variant.save();
   return variant;
 };
@@ -322,9 +315,8 @@ const addVariantImages = async (productId, variantId, files) => {
   const { product, variant } = await findVariant(productId, variantId);
   const list = (Array.isArray(files) ? files : []).filter((file) => file?.buffer);
   if (list.length === 0) fail(messages.variant.chooseImage, BAD_REQUEST);
-  const total = variant.images.length + list.length;
-  if (total < MIN_IMAGES) fail(messages.variant.minImages(MIN_IMAGES), BAD_REQUEST);
-  if (total > MAX_IMAGES) fail(messages.variant.maxImages(MAX_IMAGES), BAD_REQUEST);
+  if (variant.images.length + list.length > MAX_IMAGES)
+    fail(messages.variant.maxImages(MAX_IMAGES), BAD_REQUEST);
 
   const saved = [];
   try {
@@ -348,9 +340,7 @@ const removeVariantImage = async (productId, variantId, publicId) => {
   if (!variant.images.some((image) => image.publicId === key))
     fail(messages.variant.imageNotOnOption, NOT_FOUND);
 
-  const remaining = variant.images.filter((image) => image.publicId !== key);
-  if (remaining.length < MIN_IMAGES) fail(messages.variant.minImages(MIN_IMAGES), BAD_REQUEST);
-  variant.images = remaining;
+  variant.images = variant.images.filter((image) => image.publicId !== key);
   await variant.save();
 
   // Option images are often copies of product images, so the stored object is
