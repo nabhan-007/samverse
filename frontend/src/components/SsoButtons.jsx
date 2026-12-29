@@ -9,6 +9,12 @@ const GoogleIcon = () => (
   </svg>
 );
 
+const FacebookIcon = () => (
+  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="#1877F2" aria-hidden="true">
+    <path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.09 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.96h-1.51c-1.49 0-1.96.93-1.96 1.89v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.09 24 18.1 24 12.07Z" />
+  </svg>
+);
+
 export default function SsoButtons() {
   return (
     <>
@@ -18,12 +24,20 @@ export default function SsoButtons() {
         <span className="h-px flex-1 bg-slate-200" />
       </div>
 
-      <a
-        href={`${API}/user/auth/google`}
-        className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white text-[15px] font-medium text-slate-800 transition hover:border-slate-400 hover:bg-slate-50"
-      >
-        <GoogleIcon /> Continue with Google
-      </a>
+      <div className="space-y-2.5">
+        <a
+          href={`${API}/user/auth/google`}
+          className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white text-[15px] font-medium text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
+        >
+          <GoogleIcon /> Continue with Google
+        </a>
+        <a
+          href={`${API}/user/auth/facebook`}
+          className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white text-[15px] font-medium text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
+        >
+          <FacebookIcon /> Continue with Facebook
+        </a>
+      </div>
     </>
   );
 }

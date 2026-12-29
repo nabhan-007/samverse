@@ -276,8 +276,6 @@ const checkCoupon = async (coupon, { subtotal, lines, address, groups, used = 0 
   };
 };
 
-const MAX_CODES = 5;
-
 // Every coupon in one request checks against the same cart, address and
 // per-user usage, so those load once instead of once per code.
 const prepare = async (userId, { addressId, strict = false } = {}) => {
@@ -315,7 +313,8 @@ const computeQuote = async (userId, { addressId, codes = [] } = {}) => {
   if (codes !== undefined && !Array.isArray(codes))
     fail(messages.validation.codesInvalid, BAD_REQUEST);
   const wanted = [...new Set(codes.map((c) => String(c).trim().toUpperCase()).filter(Boolean))];
-  if (wanted.length > MAX_CODES) fail(messages.coupon.maxCoupons(MAX_CODES), BAD_REQUEST);
+  // Coupons never stack: one per order.
+  if (wanted.length > 1) fail(messages.coupon.oneOnly, BAD_REQUEST);
 
   const { lines, subtotal, address } = await prepare(userId, { addressId, strict: true });
   const coupons = await Coupon.find({ code: { $in: wanted } });
@@ -642,10 +641,9 @@ const listApplicable = async (userId, { addressId, codes = [] } = {}) => {
   const coupons = await Coupon.find(liveFilter()).sort({ createdAt: -1 }).limit(50);
   const { lines, subtotal, address } = await prepare(userId, { addressId });
   const used = await usedCounts(userId, coupons.map((coupon) => coupon._id));
-  // Codes the shopper already holds. A coupon from the same stack group cannot
-  // be offered on top of them, so the panel never promises a doomed combination.
-  const held = new Set(codes.map((code) => String(code).toUpperCase()));
-  const groups = new Set(coupons.filter((coupon) => held.has(coupon.code)).map((coupon) => coupon.stackGroup));
+  // Only one coupon applies at a time, so every eligible coupon stays on offer:
+  // picking another one replaces the held code.
+  const held = new Set(codes.slice(0, 1).map((code) => String(code).toUpperCase()));
   const applicable = [];
   const ineligible = [];
   for (const coupon of coupons) {
@@ -665,9 +663,7 @@ const listApplicable = async (userId, { addressId, codes = [] } = {}) => {
         subtotal,
         lines,
         address,
-        groups: held.has(coupon.code)
-          ? new Set([...groups].filter((group) => group !== coupon.stackGroup))
-          : new Set(groups),
+        groups: new Set(),
         used: used.get(String(coupon._id)) || 0,
       });
       applicable.push({ ...entry, discount: checked.discount, applied: held.has(coupon.code) });

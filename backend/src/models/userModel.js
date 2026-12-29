@@ -14,14 +14,14 @@ const userSchema = new mongoose.Schema(
     passwordHash: { type: String, required: true },
     provider: {
       type: String,
-      enum: ["local", "google"],
+      enum: ["local", "google", "facebook"],
       default: "local",
     },
     providerId: { type: String, default: null },
     linkedProviders: [
       {
         _id: false,
-        provider: { type: String, enum: ["google"], required: true },
+        provider: { type: String, enum: ["google", "facebook"], required: true },
         providerId: { type: String, required: true },
       },
     ],

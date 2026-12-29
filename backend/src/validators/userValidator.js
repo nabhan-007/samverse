@@ -5,6 +5,7 @@ const isEmail = (v) =>
   typeof v === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 const isPin = (v) => typeof v === "string" && /^\d{6}$/.test(v);
 const isCode = (v) => typeof v === "string" && /^\d{6}$/.test(v);
+const isName = (v) => typeof v === "string" && /^[\p{L} ]+$/u.test(v.trim());
 
 const passwordError = (password) => {
   if (typeof password !== "string" || password.length < 8)
@@ -20,6 +21,7 @@ const validateProfileUpdate = ({ name, phone }) => {
   if (typeof name !== "string" || name.trim().length < 3)
     errors.name = messages.validation.nameMin3;
   else if (/\d/.test(name)) errors.name = messages.validation.nameNoDigits;
+  else if (!isName(name)) errors.name = messages.validation.nameLettersOnly;
 
   if (phone && (typeof phone !== "string" || !isPhone(phone)))
     errors.phone = messages.validation.phoneInvalid;
@@ -32,6 +34,8 @@ const validateAddress = ({ name, address, city, pin, phone }) => {
 
   if (typeof name !== "string" || name.trim().length < 3)
     errors.name = messages.validation.addressName;
+  else if (/\d/.test(name)) errors.name = messages.validation.nameNoDigits;
+  else if (!isName(name)) errors.name = messages.validation.nameLettersOnly;
   if (typeof address !== "string" || address.trim().length < 6)
     errors.address = messages.validation.addressFull;
   if (typeof city !== "string" || city.trim().length < 2)

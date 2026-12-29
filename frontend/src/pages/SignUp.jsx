@@ -6,7 +6,7 @@ import PasswordField from "../components/PasswordField";
 import PhoneField from "../components/PhoneField";
 import SsoButtons from "../components/SsoButtons";
 import { isPhone } from "../utils/phone";
-import { emailError, passwordError } from "../utils/validation";
+import { emailError, nameError, passwordError } from "../utils/validation";
 
 const empty = { name: "", email: "", phone: "", password: "", confirmPassword: "" };
 
@@ -14,9 +14,10 @@ const validate = (form) => {
   const e = {};
 
   if (!form.name.trim()) e.name = "Name is required";
-  else if (form.name.trim().length < 3)
-    e.name = "Name must be at least 3 characters";
-  else if (/\d/.test(form.name)) e.name = "Name cannot contain numbers";
+  else {
+    const nameProblem = nameError(form.name);
+    if (nameProblem) e.name = nameProblem;
+  }
 
   const mail = emailError(form.email);
   if (mail) e.email = mail;

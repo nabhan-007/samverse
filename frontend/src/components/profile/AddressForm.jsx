@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import api from "../../api/axios";
 import PhoneField from "../PhoneField";
 import { isPhone, localPhone } from "../../utils/phone";
+import { nameError } from "../../utils/validation";
 
 const blank = {
   name: "",
@@ -133,7 +134,10 @@ export default function AddressForm({ initial, onSaved, onCancel }) {
     const next = {};
     const name = values.name.trim();
     if (!name) next.name = "Name is required";
-    else if (name.length < 3) next.name = "Name must be at least 3 characters";
+    else {
+      const nameProblem = nameError(name);
+      if (nameProblem) next.name = nameProblem;
+    }
     if (values.address.trim().length < 6) next.address = "Enter the full address";
     if (values.city.trim().length < 2) next.city = "City is required";
     if (!/^\d{6}$/.test(values.pin)) next.pin = "PIN code must be 6 digits";

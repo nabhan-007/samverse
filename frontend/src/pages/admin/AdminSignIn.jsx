@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import adminApi, { getAdminUser, setAdmin } from "../../api/admin";
 import Logo from "../../components/Logo";
 import PasswordField from "../../components/PasswordField";
+import { emailError } from "../../utils/validation";
 
 const LockIcon = () => (
   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -15,12 +16,19 @@ export default function AdminSignIn() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
   if (getAdminUser()) return <Navigate to="/admin/users" replace />;
 
   const submit = async (e) => {
     e.preventDefault();
+    const errors = {};
+    const emailProblem = emailError(form.email);
+    if (emailProblem) errors.email = emailProblem;
+    if (!form.password) errors.password = "Enter your password";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
     setLoading(true);
     setError("");
     try {
@@ -63,7 +71,7 @@ export default function AdminSignIn() {
             Use your staff account to manage Samverse users.
           </p>
 
-          <form onSubmit={submit} className="mt-7 space-y-5">
+          <form onSubmit={submit} noValidate className="mt-7 space-y-5">
             {error && (
               <p
                 role="alert"
@@ -82,23 +90,38 @@ export default function AdminSignIn() {
               </label>
               <input
                 id="admin-email"
+                name="email"
                 type="email"
                 autoComplete="username"
-                required
+                spellCheck={false}
+                aria-describedby={fieldErrors.email ? "admin-email-error" : undefined}
                 value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, email: e.target.value });
+                  setFieldErrors((prev) => ({ ...prev, email: "" }));
+                }}
+                aria-invalid={fieldErrors.email ? "true" : undefined}
                 placeholder="admin@samverse.in"
                 className={field}
               />
+              {fieldErrors.email && (
+                <p id="admin-email-error" className="mt-1.5 text-xs font-medium text-red-600">
+                  {fieldErrors.email}
+                </p>
+              )}
             </div>
 
             <PasswordField
               id="admin-password"
+              name="password"
               label="Password"
               autoComplete="current-password"
-              required
               value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              onChange={(e) => {
+                setForm({ ...form, password: e.target.value });
+                setFieldErrors((prev) => ({ ...prev, password: "" }));
+              }}
+              error={fieldErrors.password}
               placeholder="••••••••"
             />
 

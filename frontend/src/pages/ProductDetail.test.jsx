@@ -91,6 +91,32 @@ describe("ProductDetail coupons", () => {
     expect(screen.queryByText("Coupons down")).toBeNull();
   });
 
+  it("lists coupon codes without Copy buttons and states the single-coupon rule", async () => {
+    api.get.mockImplementation((url) => {
+      if (url === "/products/p1") return Promise.resolve({ data: { product, related: [] } });
+      if (url === "/products/coupons")
+        return Promise.resolve({
+          data: {
+            data: {
+              coupons: [
+                { code: "SAVE10", type: "percent", value: 10, scope: "all", description: "Ten percent off" },
+                { code: "FLAT500", type: "flat", value: 500, scope: "all", description: "Flat discount" },
+              ],
+            },
+          },
+        });
+      return Promise.reject(new Error(`Unexpected request ${url}`));
+    });
+    renderPage();
+
+    expect(await screen.findByText("SAVE10")).toBeInTheDocument();
+    expect(screen.getByText("FLAT500")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Copy/i })).toBeNull();
+    expect(
+      screen.getByText("Use 1 coupon per order — coupons cannot be stacked."),
+    ).toBeInTheDocument();
+  });
+
   it("keeps the image navigation buttons outside the zoom button", async () => {
     const withImages = {
       ...product,

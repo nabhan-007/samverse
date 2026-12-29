@@ -63,7 +63,8 @@ export default function Checkout() {
     String(params.get("codes") || "")
       .split(",")
       .map((value) => value.trim().toUpperCase())
-      .filter(Boolean),
+      .filter(Boolean)
+      .slice(0, 1),
   );
   const [quote, setQuote] = useState(null);
   const [applicable, setApplicable] = useState([]);
@@ -203,13 +204,11 @@ export default function Checkout() {
   const applyCoupon = async (e) => {
     e.preventDefault();
     if (!code.trim()) return;
-    if (await applyQuote([...codes, code.trim().toUpperCase()], addressId)) setCode("");
+    if (await applyQuote([code.trim().toUpperCase()], addressId)) setCode("");
   };
 
   const toggleCoupon = async (value) => {
-    const next = codes.includes(value)
-      ? codes.filter((c) => c !== value)
-      : [...codes, value];
+    const next = codes.includes(value) ? [] : [value];
     if (next.length === 0) {
       setCodes([]);
       clearQuote();
@@ -492,6 +491,7 @@ export default function Checkout() {
                   </button>
                 </div>
               </label>
+              <p className="mt-1 text-xs text-slate-500">One coupon per order. Applying a new code replaces the current one.</p>
             </form>
 
             {applicable.length > 0 && (

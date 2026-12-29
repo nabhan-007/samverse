@@ -174,7 +174,7 @@ export default function Cart() {
   const applyCoupon = async (e) => {
     e.preventDefault();
     if (!code.trim()) return;
-    if (await applyCodes([...codes, code.trim().toUpperCase()])) setCode("");
+    if (await applyCodes([code.trim().toUpperCase()])) setCode("");
   };
 
   const openCoupons = async () => {
@@ -195,10 +195,9 @@ export default function Cart() {
   };
 
   const toggleCoupon = async (value) => {
-    const next = codes.includes(value) ? codes.filter((c) => c !== value) : [...codes, value];
+    const next = codes.includes(value) ? [] : [value];
     const kept = await applyCodes(next);
-    // Re-read the panel so a coupon that now conflicts disappears from "Can
-    // apply now" instead of staying there as a button that cannot work.
+    // Re-read the panel so the applied/available labels stay accurate.
     if (showCoupons && kept) {
       try {
         setCouponData(await listApplicableCoupons(addressId, kept));
@@ -368,7 +367,7 @@ export default function Cart() {
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-lg font-bold text-ink">Coupons for this cart</h2>
-                <p className="mt-1 text-sm text-slate-500">Only coupons that fit this cart are listed. Applying one re-checks the stacking rules.</p>
+                <p className="mt-1 text-sm text-slate-500">Only coupons that fit this cart are listed. One coupon per order — applying a new code replaces the current one.</p>
               </div>
               <button type="button" onClick={() => setShowCoupons(false)} aria-label="Close coupons" className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:text-ink">✕</button>
             </div>

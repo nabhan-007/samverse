@@ -695,7 +695,8 @@ Backlog found during Phase 4:
       products. Built 12 Dec; two tests in `inventory.test.js`.
 - [x] Cancelled totals: the admin list keeps the original total and adds a "Due"
       line when it differs; the detail already showed both; the PDF strikes
-      cancelled and returned line amounts.
+      cancelled line amounts (returned rows keep the amount plus a "refunded
+      separately" note).
 
 ## 25. Full audit - 12 Dec 2026
 
@@ -1163,3 +1164,44 @@ Cleanup: QA968528 coupon, walkthrough user + cart + 9 refresh tokens
 deleted; ports 5000/5173 freed.
 
 Next: owner review -> approve -> push branch -> Module 20 (deploy).
+
+## 33. Owner walkthrough fixes - 29 Dec 2026
+
+Same branch `feat/walkthrough-polish`, local commit only (not pushed).
+Owner feedback plus audit against Module 16-19 docs.
+
+- Reverted AuthLayout to the dark navy split panel (`1de40e4^`); hero
+  descriptions for Galaxy S24 Ultra / S25 Ultra shortened in the manifest and
+  reseeded in Atlas (`npm run seed:catalog -- galaxy-s24-ultra galaxy-s25-ultra`);
+  descriptions stay unique per category (catalog test).
+- Names: letters and spaces only (`\p{L}`), digits rejected with "Name cannot
+  contain numbers", symbols with "Name can contain only letters and spaces"
+  in backend register/profile/address validators and frontend SignUp,
+  EditProfile, AddressForm.
+- Reviews "Invalid id": orphan reviews (deleted user) no longer put `"null"`
+  into the Order ObjectId query; live `/products/:id/reviews` for S24 Ultra
+  and S23 FE returns 200 with guest fallback. The 2 orphan rejected rows in
+  Atlas were left untouched.
+- Offers: PDP offer card no longer has Copy buttons, lists codes + single
+  coupon note; backend enforces one coupon (400 `Only one coupon can be
+  applied at a time`), listApplicable offers replacements; Cart/Checkout
+  applying a code replaces the current one; URL codes sliced to 1.
+- PDP specs accordion uses a rotated chevron in a circular badge with focus
+  ring on summary.
+- Header pincode popover: dialog semantics, digits-only input, inline states
+  (empty, partial, leading zero, saved), aria-live/alert, 900ms auto-close.
+- ProductCard stepper: compact SVG minus/plus, remove label at qty 1, live
+  "in cart" count, stock/MAX_QTY cap disables plus.
+- Module 16 gap: Facebook SSO restored (routes, oauthService Graph v26.0,
+  user model enums, SsoButtons, .env.example, tests, docs). Also client
+  validation for AdminSignIn and ChangeEmail.
+- Running issue cause: `npm run dev 127.0.0.1` from frontend/ lets npm eat
+  `--host` and passes `127.0.0.1` to Vite as project root -> every route 404.
+  Correct: `npm run dev` or `npm run dev -- --host 127.0.0.1` (README noted).
+  Restarted dev servers: backend :5000 and frontend :5173 both return 200.
+- Tests: backend 202/202 (temp local mongod rs0), frontend 252/252 in 56
+  files, lint clean, build passes. Live probes: reviews 200, Facebook route
+  302 to v26.0 Graph, seeded descriptions returned by `/products`.
+
+Skipped: full browser click-through of the reverted auth page and stepper,
+Module 19 build (still deferred per section 32), push/deploy.

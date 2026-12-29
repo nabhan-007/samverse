@@ -35,6 +35,8 @@ router.post("/logout", logout);
 
 router.get("/google", authLimiter, oauth.start("google"));
 router.get("/google/callback", authLimiter, oauth.callback("google"));
+router.get("/facebook", authLimiter, oauth.start("facebook"));
+router.get("/facebook/callback", authLimiter, oauth.callback("facebook"));
 router.post("/oauth/exchange", authLimiter, oauth.exchange);
 
 module.exports = router;

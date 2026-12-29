@@ -44,8 +44,6 @@ export default function ProductDetail() {
   const [coupons, setCoupons] = useState([]);
   const [couponsError, setCouponsError] = useState("");
   const [couponsReload, setCouponsReload] = useState(0);
-  const [copied, setCopied] = useState("");
-  const [copyFailed, setCopyFailed] = useState("");
   const [selectedVariantId, setSelectedVariantId] = useState("");
 
   useEffect(() => {
@@ -194,20 +192,6 @@ export default function ProductDetail() {
       return;
     }
     navigate("/checkout");
-  };
-
-  const copyCode = async (code) => {
-    setCopyFailed("");
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(code);
-      window.setTimeout(() => setCopied((current) => (current === code ? "" : current)), 1600);
-    } catch {
-      // Clipboard blocked: say so instead of pretending it copied.
-      setCopied("");
-      setCopyFailed(code);
-      window.setTimeout(() => setCopyFailed((current) => (current === code ? "" : current)), 2400);
-    }
   };
 
   const offerLabel = (c) =>
@@ -600,29 +584,32 @@ export default function ProductDetail() {
           )}
 
           {applicableOffers.length > 0 && (
-            <div className="mt-5 rounded-2xl border border-dashed border-amber-300 bg-amber-50/60 p-4">
-              <h2 className="text-xs font-bold uppercase tracking-wide text-amber-800">Available offers</h2>
-              <div className="mt-3 space-y-3">
-                {applicableOffers.map((c) => (
-                  <div key={c.code} className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm">
-                        <span className="font-bold text-brand">{c.code}</span>{" "}
-                        <span className="font-semibold text-emerald-700">{offerLabel(c)}</span>
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {c.description || (c.minCartValue ? `Min. cart ${rupees(c.minCartValue)}` : "")}
-                      </p>
+            <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="flex items-start gap-2">
+                <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-brand" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M20.6 13.4 12.4 21.6a2 2 0 0 1-2.8 0L3 15a2 2 0 0 1 0-2.8l8.2-8.2a2 2 0 0 1 1.4-.6H19a2 2 0 0 1 2 2v6.4a2 2 0 0 1-.4 1.6Z" />
+                  <circle cx="16.5" cy="7.5" r="1.2" />
+                </svg>
+                <div>
+                  <h2 className="text-sm font-semibold text-ink">Available offers</h2>
+                  <p className="mt-0.5 text-xs text-slate-600">Use 1 coupon per order — coupons cannot be stacked.</p>
+                </div>
+              </div>
+              <div className="mt-3 divide-y divide-slate-200/80">
+                {applicableOffers.map((c) => {
+                  const detail = [c.description, c.minCartValue ? `Min. order ${rupees(c.minCartValue)}` : ""]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <div key={c.code} className="space-y-1 py-3 first:pt-2.5 last:pb-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-ink">{offerLabel(c)}</span>
+                        <span className="select-all rounded-md border border-brand/15 bg-brand/10 px-2 py-0.5 font-mono text-xs font-semibold tracking-wide text-brand">{c.code}</span>
+                      </div>
+                      {detail && <p className="text-xs leading-relaxed text-slate-600">{detail}</p>}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => copyCode(c.code)}
-                      className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-brand hover:text-brand"
-                    >
-                      {copied === c.code ? "Copied" : copyFailed === c.code ? "Copy failed" : "Copy"}
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
               <p className="mt-3 text-xs text-slate-500">Apply the code in your cart before placing the order.</p>
             </div>
@@ -674,11 +661,15 @@ export default function ProductDetail() {
                   <details
                     key={group.title}
                     open={colIndex === 0 && groupIndex === 0}
-                    className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm"
+                    className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition-colors hover:border-slate-300"
                   >
-                    <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[15px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                    <summary className="flex cursor-pointer list-none select-none items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left text-[15px] font-semibold text-ink transition-colors hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand [&::-webkit-details-marker]:hidden">
                       {group.title}
-                      <span aria-hidden="true" className="text-slate-400 transition group-open:rotate-180">▾</span>
+                      <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500 transition-colors group-hover:bg-slate-200/70 group-hover:text-slate-700 group-open:bg-brand/10 group-open:text-brand">
+                        <svg viewBox="0 0 24 24" className="h-4 w-4 transition-transform duration-200 ease-out group-open:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="m6 9 6 6 6-6" />
+                        </svg>
+                      </span>
                     </summary>
                     <dl className="border-t border-slate-100">
                       {group.rows.map(([label, value]) => (

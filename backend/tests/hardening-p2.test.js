@@ -15,6 +15,7 @@ const Coupon = require("../src/models/couponModel");
 const RefreshToken = require("../src/models/refreshTokenModel");
 const adminService = require("../src/services/adminService");
 const couponService = require("../src/services/couponService");
+const reviewService = require("../src/services/reviewService");
 const tokenService = require("../src/services/tokenService");
 const imageStore = require("../src/utils/imageStore");
 const messages = require("../src/constants/messages");
@@ -230,6 +231,38 @@ test("validators reject non-string values with 400 instead of throwing", async (
   });
   assert.ok(emailChange.email && emailChange.currentPassword);
 
+  const base = {
+    email: "name-test@samverse.test",
+    phone: "9876543210",
+    password: "Abcd1234",
+    confirmPassword: "Abcd1234",
+  };
+  assert.equal(
+    authValidator.validateRegister({ ...base, name: "Nabhan@" }).name,
+    messages.validation.nameLettersOnly,
+  );
+  assert.equal(
+    authValidator.validateRegister({ ...base, name: "Nabhan 2" }).name,
+    messages.validation.nameNoDigits,
+  );
+  assert.equal(authValidator.validateRegister({ ...base, name: "Nabhan Ali" }).name, undefined);
+  assert.equal(authValidator.validateRegister({ ...base, name: "José" }).name, undefined);
+  assert.equal(
+    userValidator.validateProfileUpdate({ name: "Nabhan!", phone: "9876543210" }).name,
+    messages.validation.nameLettersOnly,
+  );
+  const addressInput = {
+    name: "Nabhan@",
+    address: "12 Beach Road",
+    city: "Kozhikode",
+    pin: "673001",
+    phone: "9876543210",
+  };
+  assert.equal(
+    userValidator.validateAddress(addressInput).name,
+    messages.validation.nameLettersOnly,
+  );
+
   const emailCode = userValidator.validateEmailChangeCode({
     email: "a@b.co",
     code: [123456],
@@ -286,6 +319,29 @@ test("deleteUser cleans reviews, coupon uses and review photos", async (t) => {
   assert.equal(await Review.countDocuments({ user: user._id }), 0);
   assert.equal(await CouponUse.countDocuments({ user: user._id }), 0);
   assert.ok(removed.includes(photoId));
+});
+
+test("listForProduct tolerates a review whose account was deleted", async () => {
+  const user = await makeUser("orphan");
+  const productId = new mongoose.Types.ObjectId();
+  await Review.create({
+    product: productId,
+    user: user._id,
+    rating: 5,
+    body: "Orphan review left behind by a direct delete.",
+    status: "approved",
+  });
+  await User.deleteOne({ _id: user._id });
+  try {
+    const result = await reviewService.listForProduct(String(productId));
+    assert.equal(result.reviews.length, 1);
+    assert.equal(result.reviews[0].user, null);
+    assert.equal(result.reviews[0].userName, messages.review.guestName);
+    assert.equal(result.reviews[0].verifiedBuyer, false);
+    assert.equal(result.distribution[5], 1);
+  } finally {
+    await Review.deleteMany({ product: productId });
+  }
 });
 
 test("deleteUser still refuses a user who owns orders", async () => {

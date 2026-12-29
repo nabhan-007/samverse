@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -59,6 +59,7 @@ describe("Header", () => {
   });
 
   it("renders and saves a pincode even when storage throws", () => {
+    vi.useFakeTimers();
     const getItem = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("storage blocked");
     });
@@ -78,14 +79,68 @@ describe("Header", () => {
       fireEvent.change(screen.getByLabelText("Your pincode"), { target: { value: "673001" } });
       fireEvent.click(screen.getByRole("button", { name: "Save pincode" }));
       expect(trigger).toHaveTextContent("673001");
+      act(() => {
+        vi.advanceTimersByTime(900);
+      });
 
       fireEvent.click(trigger);
       fireEvent.click(screen.getByRole("button", { name: "Clear saved pincode" }));
       expect(trigger).toHaveTextContent("Set pincode");
     } finally {
+      vi.useRealTimers();
       getItem.mockRestore();
       setItem.mockRestore();
       removeItem.mockRestore();
+    }
+  });
+
+  it("explains why an empty or partial pincode cannot be saved", () => {
+    renderHeader();
+    fireEvent.click(screen.getByRole("button", { name: /Deliver to/i }));
+    const input = screen.getByLabelText("Your pincode");
+    const save = screen.getByRole("button", { name: "Save pincode" });
+
+    fireEvent.click(save);
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter your 6-digit pincode.");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAttribute("aria-describedby", "header-pin-feedback");
+
+    fireEvent.change(input, { target: { value: "67308" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(save);
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter all 6 digits.");
+  });
+
+  it("strips non-digits, rejects a leading zero and confirms a valid pincode", () => {
+    vi.useFakeTimers();
+    try {
+      renderHeader();
+      const trigger = screen.getByRole("button", { name: /Deliver to/i });
+      fireEvent.click(trigger);
+      const input = screen.getByLabelText("Your pincode");
+
+      fireEvent.change(input, { target: { value: "67a30" } });
+      expect(input).toHaveValue("6730");
+      expect(screen.getByText("Digits only.")).toBeInTheDocument();
+
+      fireEvent.change(input, { target: { value: "073001" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save pincode" }));
+      expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid 6-digit pincode.");
+
+      fireEvent.change(input, { target: { value: "673087" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save pincode" }));
+      expect(trigger).toHaveTextContent("673087");
+      expect(screen.getByRole("button", { name: "Saved" })).toBeDisabled();
+      expect(screen.getByRole("dialog", { name: "Delivery pincode" })).toHaveTextContent(
+        "Delivering to 673087",
+      );
+
+      act(() => {
+        vi.advanceTimersByTime(900);
+      });
+      expect(screen.queryByLabelText("Your pincode")).toBeNull();
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

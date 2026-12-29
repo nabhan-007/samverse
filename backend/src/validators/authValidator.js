@@ -4,6 +4,7 @@ const messages = require("../constants/messages");
 const isEmail = (v) =>
   typeof v === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const isCode = (v) => typeof v === "string" && /^\d{6}$/.test(v);
+const isName = (v) => typeof v === "string" && /^[\p{L} ]+$/u.test(v.trim());
 
 const passwordError = (password) => {
   if (typeof password !== "string" || password.length < 8)
@@ -25,6 +26,7 @@ const validateRegister = ({
   if (typeof name !== "string" || name.trim().length < 3)
     errors.name = messages.validation.nameMin3;
   else if (/\d/.test(name)) errors.name = messages.validation.nameNoDigits;
+  else if (!isName(name)) errors.name = messages.validation.nameLettersOnly;
 
   if (!isEmail(email)) errors.email = messages.validation.emailInvalid;
   if (typeof phone !== "string" || !isPhone(phone))

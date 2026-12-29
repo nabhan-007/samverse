@@ -53,4 +53,20 @@ describe("ChangeEmail", () => {
     );
     expect(onChanged).toHaveBeenCalledWith({ email: "new@example.com" });
   });
+
+  it("rejects an invalid new email before requesting a code", async () => {
+    const client = { post: vi.fn() };
+    render(<ChangeEmail currentEmail="old@example.com" onChanged={vi.fn()} client={client} />);
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.change(screen.getByPlaceholderText("new@example.com"), {
+      target: { value: "not-an-email" },
+    });
+    fireEvent.change(screen.getByLabelText("Current password"), {
+      target: { value: "OldPass1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send code" }));
+
+    expect(await screen.findByText("Enter a valid email address")).toBeInTheDocument();
+    expect(client.post).not.toHaveBeenCalled();
+  });
 });

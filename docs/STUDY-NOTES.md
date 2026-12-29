@@ -191,9 +191,13 @@ the code is sent, so the plain password never touches the database or the mail.
   city when it is empty. It is advisory — a failed lookup returns `502` and never
   blocks saving an address; six digits are still enforced on save.
 
-### 4.6 SSO (Google)
+### 4.6 SSO (Google and Facebook)
 
 `GET /user/auth/google` → 302 to Google → `GET /user/auth/google/callback`.
+Facebook follows the same flow at `/user/auth/facebook` and
+`/user/auth/facebook/callback`; its Graph API calls are pinned to `v26.0`.
+Facebook has no `email_verified` flag, so the verified-email requirement applies
+to Google only — blocked admins and local-password accounts are still refused.
 
 - A random `state` is stored in an **httpOnly SameSite=Lax cookie** and compared
   on return. Mismatch → redirect to `/auth/callback?error=Sign-in expired`.
@@ -205,7 +209,8 @@ the code is sent, so the plain password never touches the database or the mail.
   posts the code to `/user/auth/oauth/exchange`, receives the access token
   (memory only), the response sets the refresh cookie, the profile is loaded,
   the guest cart is merged, and the shopper lands on the next page.
-- No keys configured → `503 google sign-in is not configured yet`.
+- No keys configured → `503 google sign-in is not configured yet` (or
+  `facebook sign-in is not configured yet`).
 
 ### 4.7 Admin user management
 
@@ -494,7 +499,7 @@ capture. Delivery is free and taxes are included in the demo.
    the display page. Show Cancel discarding a change.
 5. On the edit page, change password, then sign out and sign in with the new one.
 6. `/forgot-password` — full reset.
-7. Sign in with Google, then sign out and sign in with your password.
+7. Sign in with Google and Facebook, then sign out and sign in with your password.
 8. `/admin/login` → the user list. Search `gmail` → matching rows; clear it with
    the ✕. Open the rows-per-page selector (10 / 25 / 50). Click a row → detail
    page → change the phone → save.

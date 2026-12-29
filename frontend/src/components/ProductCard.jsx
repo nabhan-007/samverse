@@ -30,6 +30,8 @@ export default function ProductCard({ product }) {
   }, 0);
   const saved = wishlistIds.includes(String(product._id));
   const soldOut = product.stock === 0;
+  const maxQty = Math.min(product.stock ?? 10, 10);
+  const atMax = qty >= maxQty;
 
   const run = async (event, action) => {
     event.preventDefault();
@@ -140,10 +142,34 @@ export default function ProductCard({ product }) {
               Out of stock
             </button>
           ) : qty > 0 ? (
-            <div className="flex h-12 items-center justify-between rounded-lg border border-brand/40 bg-brand/5 px-1">
-              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty - 1, product.defaultVariantId))} aria-label={`Decrease quantity of ${product.name}`} className="grid h-11 w-12 place-items-center rounded-md text-xl font-bold text-brand disabled:opacity-40">−</button>
-              <span className="text-sm font-bold text-ink" aria-label={`${qty} in cart`}>{qty} in cart</span>
-              <button type="button" disabled={busy} onClick={(e) => run(e, () => changeQuantity(product._id, qty + 1, product.defaultVariantId))} aria-label={`Increase quantity of ${product.name}`} className="grid h-11 w-12 place-items-center rounded-md text-xl font-bold text-brand disabled:opacity-40">+</button>
+            <div className="flex h-11 w-full items-center justify-between overflow-hidden rounded-xl border border-brand/30 bg-brand/5">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={(e) => run(e, () => changeQuantity(product._id, qty - 1, product.defaultVariantId))}
+                aria-label={qty === 1 ? `Remove ${product.name} from cart` : `Decrease quantity of ${product.name}`}
+                className="grid h-full w-11 shrink-0 place-items-center text-brand transition hover:bg-brand/10 active:bg-brand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand disabled:opacity-40"
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                </svg>
+              </button>
+              <span className="flex items-baseline gap-1 text-sm tabular-nums" aria-live="polite">
+                <span className="font-bold text-ink">{qty}</span>
+                <span className="text-xs font-medium text-slate-500">in cart</span>
+              </span>
+              <button
+                type="button"
+                disabled={busy || atMax}
+                onClick={(e) => run(e, () => changeQuantity(product._id, qty + 1, product.defaultVariantId))}
+                aria-label={`Increase quantity of ${product.name}`}
+                title={atMax ? "Max stock reached" : undefined}
+                className="grid h-full w-11 shrink-0 place-items-center text-brand transition hover:bg-brand/10 active:bg-brand/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
             </div>
           ) : (
             <button type="button" disabled={busy} onClick={(e) => run(e, () => addToCart(product, 1, product.defaultVariantId))} className="h-11 w-full rounded-lg bg-brand text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-50">

@@ -65,24 +65,28 @@ it Vite answers `Blocked request. This host is not allowed.` on the tunnel URL.
 ## 4. OAuth redirect URIs
 
 Each provider must have the exact callback registered. With the proxy in place
-the callback lives on the 5173 origin:
+the callbacks live on the 5173 origin:
 
 ```
 https://<id>-5173.<region>.devtunnels.ms/api/user/auth/google/callback
+https://<id>-5173.<region>.devtunnels.ms/api/user/auth/facebook/callback
 ```
 
-Keep the localhost entry registered too, so the app still works without a tunnel:
+Keep the localhost entries registered too, so the app still works without a tunnel:
 
 ```
 http://localhost:5173/api/user/auth/google/callback
+http://localhost:5173/api/user/auth/facebook/callback
 ```
 
 - Google: Cloud console → APIs & Services → Credentials → the OAuth 2.0 client →
   Authorized redirect URIs.
+- Facebook: Meta for Developers → your app → Facebook Login → Settings →
+  Valid OAuth Redirect URIs.
 
 The tunnel id changes when the machine name or tunnel changes, so a forwarded
-callback can go stale. Re-copy the address and update both consoles, or demo SSO
-on localhost and the tunnel for everything else.
+callback can go stale. Re-copy the addresses and update both consoles, or demo
+SSO on localhost and the tunnel for everything else.
 
 ## 5. Check it
 
@@ -90,7 +94,8 @@ on localhost and the tunnel for everything else.
 2. Sign up with a real email, confirm the code arrives.
 3. Sign in, open `/profile`, add an address.
 4. Sign in at `/admin/login` and block/unblock that user.
-5. Click **Continue with Google** and finish the round trip.
+5. Click **Continue with Google** and finish the round trip, then repeat with
+   **Continue with Facebook**.
 6. If a request fails with `Network Error`, the frontend was not restarted after
    `frontend/.env` changed.
 7. `Blocked request. This host is not allowed.` means `allowedHosts` in

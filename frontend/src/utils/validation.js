@@ -14,11 +14,18 @@ export const passwordError = (password) => {
   return "";
 };
 
+export const nameError = (value) => {
+  const name = typeof value === "string" ? value.trim() : "";
+  if (name.length < 3) return "Name must be at least 3 characters";
+  if (/\d/.test(name)) return "Name cannot contain numbers";
+  if (!/^[\p{L} ]+$/u.test(name)) return "Name can contain only letters and spaces";
+  return "";
+};
+
 export const profileErrors = ({ name, phone }) => {
   const errors = {};
-  if (typeof name !== "string" || name.trim().length < 3)
-    errors.name = "Name must be at least 3 characters";
-  else if (/\d/.test(name)) errors.name = "Name cannot contain numbers";
+  const nameProblem = nameError(name);
+  if (nameProblem) errors.name = nameProblem;
   if (phone && !isPhone(phone))
     errors.phone = "Enter a valid 10-digit mobile number";
   return errors;

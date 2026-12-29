@@ -425,7 +425,7 @@ test("a guest cart item that cannot be added is reported and kept as unavailable
   assert.equal(removed.json.data.count, 0);
 });
 
-test("coupon quote applies valid discounts and rejects expired, scoped, stacked, and exhausted codes", async () => {
+test("coupon quote applies valid discounts and rejects expired, scoped, multi-code, and exhausted requests", async () => {
   const { user, token, product, secondProduct, address } = await makeScenario({ price: 1000, stock: 5 });
   await addToUserCart(token, product._id, 2);
 
@@ -461,8 +461,8 @@ test("coupon quote applies valid discounts and rejects expired, scoped, stacked,
   assert.match(response.json.data.rejected[0].reason, /expired/i);
 
   response = await quote(token, [valid.code, sameStack.code], address._id);
-  assert.equal(response.json.data.discounts.length, 1);
-  assert.match(response.json.data.rejected[0].reason, /Only one catalog coupon/i);
+  assert.equal(response.status, 400);
+  assert.match(response.json.message, /only one coupon/i);
 
   response = await quote(token, [wrongProduct.code], address._id);
   assert.equal(response.json.data.discounts.length, 0);
@@ -494,16 +494,12 @@ test("a state-restricted coupon reads the delivery address state, not the profil
   assert.match(response.json.data.rejected[0].reason, /delivery state/i);
 });
 
-test("more than five coupon codes are refused before any lookup", async () => {
+test("more than one coupon code is refused before any lookup", async () => {
   const { token } = await makeScenario();
 
-  const response = await quote(
-    token,
-    ["A", "B", "C", "D", "E", "F"],
-    undefined,
-  );
+  const response = await quote(token, ["A", "B"], undefined);
   assert.equal(response.status, 400);
-  assert.match(response.json.message, /up to 5 coupons/i);
+  assert.match(response.json.message, /only one coupon/i);
 });
 
 test("applicable coupons checks every code against one prepared cart", async () => {
@@ -525,11 +521,11 @@ test("applicable coupons checks every code against one prepared cart", async () 
   assert.match(blocked.reason, /already used/i);
 });
 
-test("holding one coupon hides the rest of its stack group", async () => {
+test("holding one coupon still offers other coupons as replacements", async () => {
   const { token, product, address } = await makeScenario({ price: 1000, stock: 5 });
   await addToUserCart(token, product._id, 1);
   const held = await makeCoupon({ value: 100, stackGroup: "catalog" });
-  const blocked = await makeCoupon({ value: 80, stackGroup: "catalog" });
+  const other = await makeCoupon({ value: 80, stackGroup: "catalog" });
   const payment = await makeCoupon({ value: 50, stackGroup: "payment" });
 
   const response = await request("/user/coupons/applicable", {
@@ -544,14 +540,12 @@ test("holding one coupon hides the rest of its stack group", async () => {
     "the held coupon stays listed and is marked applied",
   );
   assert.ok(
-    !listed.some((coupon) => coupon.code === blocked.code),
-    "a second coupon from the same group must not be offered",
+    listed.some((coupon) => coupon.code === other.code && !coupon.applied),
+    "another coupon stays selectable because picking it replaces the held one",
   );
-  const reason = response.json.data.ineligible.find((coupon) => coupon.code === blocked.code);
-  assert.match(reason.reason, /only one catalog/i);
   assert.ok(
-    listed.some((coupon) => coupon.code === payment.code),
-    "a coupon from another group can still stack",
+    listed.some((coupon) => coupon.code === payment.code && !coupon.applied),
+    "a coupon from another group is also a valid replacement",
   );
 });
 
@@ -1726,61 +1720,44 @@ test("a merge reports one bad line once, restores it, and keeps the valid lines"
   assert.equal((await Product.findById(bad._id).select("stock")).stock, 4);
 });
 
-test("stacked coupon rows add up to the capped discount on quote and order", async () => {
+test("two coupon codes are refused on both quote and checkout", async () => {
   const { user, token, product, address } = await makeScenario({ price: 1000, stock: 5 });
   await addToUserCart(token, product._id, 1);
   const first = await makeCoupon({ value: 300, stackGroup: "catalog" });
   const second = await makeCoupon({ value: 300, stackGroup: "payment" });
-  const third = await makeCoupon({ value: 700, stackGroup: "category" });
 
-  const quoted = await quote(token, [first.code, second.code, third.code], address._id);
-  assert.equal(quoted.status, 200, JSON.stringify(quoted.json));
-  assert.equal(quoted.json.data.subtotal, 1000);
-  assert.equal(quoted.json.data.totalDiscount, 1000);
-  assert.equal(quoted.json.data.total, 0);
-  assert.deepEqual(quoted.json.data.discounts.map((row) => row.discount), [300, 300, 400]);
-  assert.equal(
-    quoted.json.data.discounts.reduce((sum, row) => sum + row.discount, 0),
-    quoted.json.data.totalDiscount,
-  );
+  const quoted = await quote(token, [first.code, second.code], address._id);
+  assert.equal(quoted.status, 400, JSON.stringify(quoted.json));
+  assert.match(quoted.json.message, /only one coupon/i);
 
-  const placed = await checkout(token, [first.code, second.code, third.code], address._id);
-  assert.equal(placed.status, 200, JSON.stringify(placed.json));
-  const order = await Order.findOne({ orderRef: placed.json.data.orderRef });
-  assert.equal(order.subtotal, 1000);
-  assert.equal(order.totalDiscount, 1000);
-  assert.deepEqual(order.discounts.map((row) => row.discount), [300, 300, 400]);
-  assert.equal(
-    order.discounts.reduce((sum, row) => sum + row.discount, 0),
-    order.totalDiscount,
-  );
-  assert.equal(await CouponUse.countDocuments({ orderRef: order.orderRef }), 3);
-  for (const coupon of [first, second, third]) {
-    assert.equal((await Coupon.findById(coupon._id).select("usedCount")).usedCount, 1);
+  const placed = await checkout(token, [first.code, second.code], address._id);
+  assert.equal(placed.status, 400, JSON.stringify(placed.json));
+  assert.match(placed.json.message, /only one coupon/i);
+  assert.equal(await Order.countDocuments({ user: user._id }), 0);
+  assert.equal(await CouponUse.countDocuments({ user: user._id }), 0);
+  for (const coupon of [first, second]) {
+    assert.equal((await Coupon.findById(coupon._id).select("usedCount")).usedCount, 0);
   }
 });
 
-test("a coupon that allocates nothing is still consumed but has no display row", async () => {
+test("a single coupon discount is capped at the cart subtotal and consumed once", async () => {
   const { user, token, product, address } = await makeScenario({ price: 1000, stock: 5 });
   await addToUserCart(token, product._id, 1);
-  const first = await makeCoupon({ value: 700, stackGroup: "catalog" });
-  const second = await makeCoupon({ value: 700, stackGroup: "payment" });
-  const third = await makeCoupon({ value: 100, stackGroup: "category" });
+  const coupon = await makeCoupon({ value: 1500 });
 
-  const quoted = await quote(token, [first.code, second.code, third.code], address._id);
+  const quoted = await quote(token, [coupon.code], address._id);
   assert.equal(quoted.status, 200, JSON.stringify(quoted.json));
   assert.equal(quoted.json.data.totalDiscount, 1000);
-  assert.deepEqual(quoted.json.data.discounts.map((row) => row.discount), [700, 300]);
+  assert.equal(quoted.json.data.total, 0);
+  assert.deepEqual(quoted.json.data.discounts.map((row) => row.discount), [1000]);
 
-  const placed = await checkout(token, [first.code, second.code, third.code], address._id);
+  const placed = await checkout(token, [coupon.code], address._id);
   assert.equal(placed.status, 200, JSON.stringify(placed.json));
   const order = await Order.findOne({ orderRef: placed.json.data.orderRef });
-  assert.deepEqual(order.discounts.map((row) => row.discount), [700, 300]);
+  assert.deepEqual(order.discounts.map((row) => row.discount), [1000]);
   assert.equal(order.totalDiscount, 1000);
-  assert.equal(await CouponUse.countDocuments({ orderRef: order.orderRef }), 3);
-  for (const coupon of [first, second, third]) {
-    assert.equal((await Coupon.findById(coupon._id).select("usedCount")).usedCount, 1);
-  }
+  assert.equal(await CouponUse.countDocuments({ orderRef: order.orderRef }), 1);
+  assert.equal((await Coupon.findById(coupon._id).select("usedCount")).usedCount, 1);
 });
 
 test("coupon null caps stay unlimited through validation, create and update", async () => {

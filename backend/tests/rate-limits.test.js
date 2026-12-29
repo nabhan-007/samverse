@@ -50,6 +50,8 @@ test("auth limiter covers OAuth, refresh and credential-change routes", () => {
   for (const routePath of [
     "/google",
     "/google/callback",
+    "/facebook",
+    "/facebook/callback",
   ]) {
     assert.ok(routeHas(authRoutes, "get", routePath, authLimiter), routePath);
   }

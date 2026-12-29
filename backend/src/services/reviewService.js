@@ -69,14 +69,20 @@ const listForProduct = async (productId, userId = null) => {
   const distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   for (const row of rows) distribution[row._id] = row.count;
 
-  const reviewerIds = [...new Set(reviews.map((r) => String(r.user?._id || r.user)))];
+  // A review can outlive its account (direct DB deletes skip deleteUser's
+  // cleanup). Skipping the missing reviewer keeps "null" out of the ObjectId query.
+  const reviewerIds = [
+    ...new Set(reviews.map((r) => r.user?._id).filter(Boolean).map(String)),
+  ];
   const orders = reviewerIds.length
     ? await Order.find({ user: { $in: reviewerIds }, "items.product": pid }).select("user").lean()
     : [];
   const verified = new Set(orders.map((o) => String(o.user)));
 
   return {
-    reviews: reviews.map((r) => reviewView(r, verified.has(String(r.user?._id || r.user)), userId)),
+    reviews: reviews.map((r) =>
+      reviewView(r, verified.has(String(r.user?._id || "")), userId),
+    ),
     distribution,
   };
 };

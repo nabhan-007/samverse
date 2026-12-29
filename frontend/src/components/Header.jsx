@@ -113,9 +113,16 @@ function DeliverTo({ user }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
+  const [hint, setHint] = useState("");
+  const [saved, setSaved] = useState(false);
   const triggerRef = useRef(null);
   const inputRef = useRef(null);
   const panelRef = useRef(null);
+
+  const close = () => {
+    setOpen(false);
+    setSaved(false);
+  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -123,11 +130,21 @@ function DeliverTo({ user }) {
     const onKeyDown = (event) => {
       if (event.key !== "Escape") return;
       setOpen(false);
+      setSaved(false);
       triggerRef.current?.focus();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
+
+  useEffect(() => {
+    if (!saved || !open) return undefined;
+    const timer = window.setTimeout(() => {
+      setSaved(false);
+      setOpen(false);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [saved, open]);
 
   useEffect(() => {
     if (!user) {
@@ -154,23 +171,57 @@ function DeliverTo({ user }) {
 
   const label = addressLabel || savedPin || "Set pincode";
 
-  const save = (e) => {
-    e.preventDefault();
-    if (!/^\d{6}$/.test(draft.trim())) {
-      setError("Enter a 6-digit pincode");
+  const toggle = () => {
+    if (open) {
+      close();
       return;
     }
-    writePin(draft.trim());
-    setSavedPin(draft.trim());
-    setOpen(false);
+    setDraft(savedPin);
     setError("");
+    setHint("");
+    setSaved(false);
+    setOpen(true);
+  };
+
+  const onDraft = (event) => {
+    const raw = event.target.value;
+    const digits = raw.replace(/\D/g, "").slice(0, 6);
+    setDraft(digits);
+    setError("");
+    setSaved(false);
+    setHint(/\D/.test(raw) ? "Digits only." : "");
+  };
+
+  const save = (event) => {
+    event.preventDefault();
+    if (saved) return;
+    const pin = draft.trim();
+    if (!pin) {
+      setError("Enter your 6-digit pincode.");
+      return;
+    }
+    if (pin.length < 6) {
+      setError("Enter all 6 digits.");
+      return;
+    }
+    if (!/^[1-9]\d{5}$/.test(pin)) {
+      setError("Enter a valid 6-digit pincode.");
+      return;
+    }
+    writePin(pin);
+    setSavedPin(pin);
+    setError("");
+    setHint("");
+    setSaved(true);
   };
 
   const clearPin = () => {
     removePin();
     setSavedPin("");
     setDraft("");
-    setOpen(false);
+    setError("");
+    setHint("");
+    close();
   };
 
   return (
@@ -178,9 +229,9 @@ function DeliverTo({ user }) {
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         aria-expanded={open}
-        className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-3 pr-3.5 text-left transition hover:border-brand"
+        className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-3 pr-3.5 text-left transition hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
       >
         <PinIcon />
         <span className="leading-tight">
@@ -190,30 +241,44 @@ function DeliverTo({ user }) {
       </button>
       {open && (
         <>
-          <button type="button" aria-hidden="true" tabIndex={-1} onClick={() => setOpen(false)} className="fixed inset-0 z-40 cursor-default" />
-          <div ref={panelRef} tabIndex={-1} className="absolute left-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-4 shadow-xl outline-none">
+          <button type="button" aria-hidden="true" tabIndex={-1} onClick={close} className="fixed inset-0 z-40 cursor-default" />
+          <div ref={panelRef} role="dialog" aria-label="Delivery pincode" tabIndex={-1} className="absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg outline-none">
             {user && addressLabel ? (
               <>
                 <p className="text-sm text-slate-600">Delivering to your saved address.</p>
-                <Link to="/profile#addresses" onClick={() => setOpen(false)} className="mt-3 inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark">
+                <Link to="/profile#addresses" onClick={close} className="mt-3 inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark">
                   Manage addresses
                 </Link>
               </>
             ) : (
-              <form onSubmit={save}>
+              <form onSubmit={save} noValidate>
                 <label htmlFor="header-pin" className="text-xs font-semibold text-slate-600">Your pincode</label>
                 <input
                   ref={inputRef}
                   id="header-pin"
+                  name="pincode"
                   value={draft}
-                  onChange={(e) => { setDraft(e.target.value.replace(/\D/g, "").slice(0, 6)); setError(""); }}
+                  onChange={onDraft}
                   inputMode="numeric"
+                  spellCheck={false}
+                  autoComplete="postal-code"
                   maxLength={6}
                   placeholder="e.g. 673001"
-                  className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                  aria-invalid={error ? "true" : undefined}
+                  aria-describedby="header-pin-feedback"
+                  className={`mt-1.5 h-10 w-full rounded-lg border px-3 text-sm outline-none focus:ring-2 ${error ? "border-red-500 focus:border-red-500 focus:ring-red-500/15" : "border-slate-300 focus:border-brand focus:ring-brand/15"}`}
                 />
-                {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
-                <button type="submit" className="mt-3 h-10 w-full rounded-lg bg-brand text-sm font-semibold text-white hover:bg-brand-dark">Save pincode</button>
+                <p
+                  id="header-pin-feedback"
+                  role={error ? "alert" : undefined}
+                  aria-live="polite"
+                  className={`mt-1.5 text-xs ${error ? "font-medium text-red-600" : hint ? "text-amber-600" : saved ? "font-medium text-emerald-700" : "text-slate-500"}`}
+                >
+                  {error || hint || (saved ? `Delivering to ${savedPin}` : "Enter a 6-digit pincode.")}
+                </p>
+                <button type="submit" disabled={saved} className={`mt-3 h-10 w-full rounded-lg text-sm font-semibold text-white transition ${saved ? "bg-emerald-600" : "bg-brand hover:bg-brand-dark"}`}>
+                  {saved ? "Saved" : "Save pincode"}
+                </button>
                 {savedPin && (
                   <button type="button" onClick={clearPin} className="mt-2 w-full text-center text-xs font-medium text-slate-500 hover:text-red-600">Clear saved pincode</button>
                 )}

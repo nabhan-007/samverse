@@ -2,6 +2,7 @@ import { useState } from "react";
 import api from "../../api/axios";
 import OtpInput from "../OtpInput";
 import PasswordField from "../PasswordField";
+import { emailError } from "../../utils/validation";
 
 export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
   const [step, setStep] = useState("idle");
@@ -23,6 +24,11 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
 
   const sendCode = async (e) => {
     e.preventDefault();
+    const emailProblem = emailError(email);
+    if (emailProblem) {
+      setError(emailProblem);
+      return;
+    }
     if (!password) {
       setError("Enter your current password");
       return;
@@ -90,7 +96,7 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
       </div>
 
       {step === "email" && (
-        <form onSubmit={sendCode} className="mt-4 space-y-3">
+        <form onSubmit={sendCode} noValidate className="mt-4 space-y-3">
           <div>
             <label
               htmlFor="email-change-new"

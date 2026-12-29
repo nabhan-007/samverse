@@ -42,7 +42,15 @@ beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
   api.get.mockResolvedValue({ data: { data: { items: [] } } });
+  api.patch.mockResolvedValue({ data: { data: { items: [] } } });
+  api.delete.mockResolvedValue({ data: { data: { items: [] } } });
 });
+
+const inCart = (quantity) => {
+  api.get.mockResolvedValue({
+    data: { data: { items: [{ productId: "p1", variantId: null, quantity }] } },
+  });
+};
 
 describe("ProductCard", () => {
   it("shows the name, price and struck-through MRP", async () => {
@@ -171,6 +179,47 @@ describe("ProductCard", () => {
     );
     expect(dots).toHaveLength(5);
     expect(swatches).toHaveTextContent("+2");
+  });
+
+  it("shows a compact stepper with remove at one and a stock cap", async () => {
+    inCart(1);
+    renderCard({ stock: 3 });
+
+    const remove = await screen.findByRole("button", { name: "Remove Galaxy Test from cart" });
+    const plus = screen.getByRole("button", { name: "Increase quantity of Galaxy Test" });
+    expect(screen.getByText("in cart")).toBeInTheDocument();
+    expect(plus).toBeEnabled();
+    expect(remove).toHaveClass("h-full", "w-11");
+
+    fireEvent.click(plus);
+    await waitFor(() => {
+      expect(api.patch).toHaveBeenCalledWith(
+        "/cart/p1",
+        { quantity: 2, variantId: null },
+        expect.objectContaining({ headers: { "x-cart-session": expect.any(String) } }),
+      );
+    });
+
+    fireEvent.click(remove);
+    await waitFor(() => {
+      expect(api.delete).toHaveBeenCalledWith(
+        "/cart/p1",
+        expect.objectContaining({ params: { variantId: null } }),
+      );
+    });
+  });
+
+  it("disables the plus button once the stock cap is reached", async () => {
+    inCart(3);
+    renderCard({ stock: 3 });
+
+    const decrease = await screen.findByRole("button", {
+      name: "Decrease quantity of Galaxy Test",
+    });
+    const plus = screen.getByRole("button", { name: "Increase quantity of Galaxy Test" });
+    expect(decrease).toBeEnabled();
+    expect(plus).toBeDisabled();
+    expect(plus).toHaveAttribute("title", "Max stock reached");
   });
 
   it("hides colour dots when there are no colour variants", async () => {
