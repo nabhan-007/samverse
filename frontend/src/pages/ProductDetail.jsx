@@ -158,7 +158,18 @@ export default function ProductDetail() {
   const mrp = selected?.mrp ?? product.mrp;
   const stock = selected?.stock ?? product.stock;
   const offer = mrp > price && mrp ? Math.round(((mrp - price) / mrp) * 100) : 0;
-  const images = selected?.images?.length ? selected.images : product.images || [];
+  const ownImages = selected?.images || [];
+  const galleryImages = product.images || [];
+  const ownIds = new Set(ownImages.map((image) => image.publicId).filter(Boolean));
+  const images =
+    ownImages.length === 0
+      ? galleryImages
+      : ownImages.length >= 3
+        ? ownImages
+        : [
+            ...ownImages,
+            ...galleryImages.filter((image) => !ownIds.has(image.publicId)),
+          ].slice(0, 3);
   const imageIndex = Math.min(Math.max(active, 0), Math.max(images.length - 1, 0));
   const imageUrl = assetUrl(images[imageIndex]?.url);
   const soldOut = stock === 0;

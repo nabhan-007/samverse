@@ -1347,8 +1347,14 @@ first product image the default colour's own hero.
   earbuds). Tab S8 generics (`tab-s8-1/2`) were not mapped to Graphite:
   Samsung's own press filename labels them silver renders
   (`001_galaxytabs8_silver_front.jpg`).
+- Gallery minimum: a colour option can still store 1-2 own photos, but
+  `ProductDetail` pads the displayed gallery from product images (deduped,
+  selected colour first, capped at 3) so every product page shows at least
+  3 images. Every manifest product gallery has at least 3 distinct images
+  (audit: 0 short galleries). Test: `ProductDetail.test.jsx` pads a short
+  colour gallery to `1 / 3` and pages through to the third image.
 - Verification: backend `npm test` 212/212; frontend `npx vitest run`
-  287/287 in 57 files; `npm run lint` clean; `npm run build` passes. Live
+  288/288 in 57 files; `npm run lint` clean; `npm run build` passes. Live
   API check: watch8-40mm returns hero `seed-watch8-40mm-graphite-1.jpg`,
   Graphite 2 own photos, Silver 2 own photos; after the option removal,
   the 4 trimmed products return only their active colours, each with own

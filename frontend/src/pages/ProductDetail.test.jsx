@@ -435,6 +435,38 @@ describe("ProductDetail variant selectors", () => {
     expect(screen.getByText("₹799")).toBeInTheDocument();
   });
 
+  it("pads a short colour gallery with product images to show at least three", async () => {
+    mockProduct({
+      ...product,
+      images: [
+        { url: "/one.jpg", publicId: "one" },
+        { url: "/two.jpg", publicId: "two" },
+        { url: "/three.jpg", publicId: "three" },
+      ],
+      variants: [
+        variant("graphite", {
+          colour: "Graphite",
+          isDefault: true,
+          images: [
+            { url: "/one.jpg", publicId: "one" },
+            { url: "/two.jpg", publicId: "two" },
+          ],
+        }),
+      ],
+    });
+    renderPage();
+
+    expect(await screen.findByText("1 / 3")).toBeInTheDocument();
+    expect(screen.getByAltText("Galaxy Phone")).toHaveAttribute("src", "/one.jpg");
+    expect(screen.getByRole("group", { name: "Product images" }).querySelectorAll("img")).toHaveLength(3);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next image" }));
+    expect(screen.getByText("2 / 3")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next image" }));
+    expect(screen.getByText("3 / 3")).toBeInTheDocument();
+    expect(screen.getByAltText("Galaxy Phone")).toHaveAttribute("src", "/three.jpg");
+  });
+
   it("prioritises the main image for LCP and keeps thumbnails lazy", async () => {
     mockProduct({
       ...product,
