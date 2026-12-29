@@ -6,9 +6,6 @@ const messages = require("../constants/messages");
 const API_URL = () => process.env.API_URL || "http://localhost:5000";
 const FRONTEND_URL = () => process.env.FRONTEND_URL || "http://localhost:5173";
 
-// v19.0 expired 2026-05-21; v26.0 is the current Graph API version.
-const GRAPH_VERSION = "v26.0";
-
 const providers = {
   google: {
     authUrl: "https://accounts.google.com/o/oauth2/v2/auth",
@@ -28,29 +25,6 @@ const providers = {
         email: data.email,
         picture: data.picture,
         emailVerified: data.email_verified === true,
-      };
-    },
-  },
-  facebook: {
-    authUrl: `https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`,
-    tokenUrl: `https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token`,
-    scope: "email",
-    clientId: () => process.env.FACEBOOK_APP_ID,
-    clientSecret: () => process.env.FACEBOOK_APP_SECRET,
-    async profile(accessToken) {
-      const res = await fetch(
-        `https://graph.facebook.com/${GRAPH_VERSION}/me?fields=id,name,email,picture.type(large)&access_token=${accessToken}`,
-      );
-      if (!res.ok) throw new Error(messages.oauth.profileRequestFailed("Facebook"));
-      const data = await res.json();
-      // Facebook exposes no email_verified equivalent. Mitigations in signIn:
-      // a profile id is required, local-password accounts are refused, and
-      // admins are blocked.
-      return {
-        id: data.id,
-        name: data.name,
-        email: data.email,
-        picture: data.picture?.data?.url,
       };
     },
   },
@@ -90,7 +64,7 @@ const exchangeCode = async (provider, code) => {
     grant_type: "authorization_code",
   });
 
-  // Google's token endpoint rejects GET (404); POST form body works for both providers.
+  // Google's token endpoint rejects GET (404); POST form body works.
   const res = await fetch(p.tokenUrl, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -106,10 +80,12 @@ const exchangeCode = async (provider, code) => {
 };
 
 const signIn = async (provider, accessToken) => {
+  if (!providers[provider])
+    throw new Error(messages.oauth.notConfigured(provider));
   const info = await providers[provider].profile(accessToken);
   if (!String(info.id ?? "").trim())
     throw new Error(messages.oauth.missingProfileId(provider));
-  if (provider === "google" && info.emailVerified !== true)
+  if (info.emailVerified !== true)
     throw new Error(messages.oauth.emailNotVerified);
   if (!info.email) throw new Error(messages.oauth.noEmail);
 

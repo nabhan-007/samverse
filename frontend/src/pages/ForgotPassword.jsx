@@ -34,11 +34,15 @@ export default function ForgotPassword() {
     <AuthLayout
       title="Forgot password"
       subtitle="Enter your email and we'll send you a 6-digit reset code."
-      headline={"Forgot it?\nNo problem"}
+      headline={"Reset your\naccess"}
     >
       <form onSubmit={submit} className="mt-6 space-y-4">
         {error && (
-          <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">
+          <p
+            id="forgot-error"
+            role="alert"
+            className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600"
+          >
             {error}
           </p>
         )}
@@ -58,13 +62,15 @@ export default function ForgotPassword() {
               setError("");
             }}
             placeholder="name@example.com"
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? "forgot-error" : undefined}
             className="h-12 w-full rounded-lg border border-slate-300 px-4 text-[15px] outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
           />
         </div>
 
         <button
           disabled={loading}
-          className="h-13 w-full rounded-lg bg-brand text-[15px] font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
+          className="h-11 w-full rounded-lg bg-brand text-[15px] font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
         >
           {loading ? "Sending code..." : "Send reset code"}
         </button>

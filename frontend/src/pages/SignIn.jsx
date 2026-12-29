@@ -23,7 +23,10 @@ export default function SignIn() {
   const [params] = useSearchParams();
   const blocked = params.get("blocked") === "1";
   const next = safeNext(params.get("next"));
+  const signupTo =
+    next !== "/" ? `/signup?next=${encodeURIComponent(next)}` : "/signup";
   const [form, setForm] = useState({ email: "", password: "" });
+  const [remember, setRemember] = useState(false);
   const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -41,7 +44,10 @@ export default function SignIn() {
     if (hasErrors(found)) return;
     setLoading(true);
     try {
-      const { data } = await api.post("/user/auth/login", form);
+      const { data } = await api.post("/user/auth/login", {
+        ...form,
+        remember,
+      });
       setAuth(data.token, data.user);
       await mergeGuestCart();
       navigate(next);
@@ -114,7 +120,17 @@ export default function SignIn() {
           error={errors.password}
         />
 
-        <div className="flex items-center justify-end text-sm">
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-slate-600">
+            <input
+              type="checkbox"
+              name="remember"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 accent-brand"
+            />
+            Remember me
+          </label>
           <Link
             to="/forgot-password"
             className="font-medium text-brand hover:underline"
@@ -131,11 +147,11 @@ export default function SignIn() {
         </button>
       </form>
 
-      <SsoButtons />
+      <SsoButtons action="Sign in" next={next} />
 
-      <p className="mt-3 text-center text-sm text-slate-600">
+      <p className="mt-4 text-center text-sm text-slate-600">
         Don't have an account?{" "}
-        <Link to="/signup" className="font-medium text-brand hover:underline">
+        <Link to={signupTo} className="font-medium text-brand hover:underline">
           Sign up
         </Link>
       </p>

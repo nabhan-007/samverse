@@ -145,6 +145,67 @@ test("login hands out a 15 minute access token and an httpOnly refresh cookie", 
   );
 });
 
+test("remember me off sets a session cookie with a one-day server expiry", async () => {
+  const res = await request("/user/auth/login", {
+    method: "POST",
+    body: { email, password, remember: false },
+  });
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+
+  const setCookie = res.setCookies.find((value) =>
+    value.startsWith("refreshToken="),
+  );
+  assert.ok(setCookie, "login must set the refresh cookie");
+  assert.doesNotMatch(setCookie, /Max-Age|Expires/i);
+
+  const row = await RefreshToken.findOne({
+    user: userId,
+    remember: false,
+    revokedAt: null,
+  });
+  assert.ok(row, "the stored row must record remember: false");
+  const hours = (row.expiresAt.getTime() - Date.now()) / 3600000;
+  assert.ok(hours > 23 && hours <= 24.01, `one-day expiry, got ${hours}h`);
+
+  const sessionCookie = cookieNamed(res);
+  const rotated = await request("/user/auth/refresh", {
+    method: "POST",
+    body: {},
+    cookie: sessionCookie,
+  });
+  assert.equal(rotated.status, 200, JSON.stringify(rotated.json));
+  const rotatedCookie = rotated.setCookies.find((value) =>
+    value.startsWith("refreshToken="),
+  );
+  assert.doesNotMatch(
+    rotatedCookie,
+    /Max-Age|Expires/i,
+    "rotation must keep the session cookie when remember me is off",
+  );
+  const nextRow = await RefreshToken.findOne({
+    tokenHash: hashToken(cookieValue(cookieNamed(rotated))),
+  });
+  assert.equal(nextRow.remember, false);
+  assert.ok(nextRow.expiresAt.getTime() - Date.now() < 25 * 3600000);
+
+  await RefreshToken.deleteMany({ user: userId });
+});
+
+test("remember me on sets a 30 day persistent cookie", async () => {
+  const res = await request("/user/auth/login", {
+    method: "POST",
+    body: { email, password, remember: true },
+  });
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+
+  const setCookie = res.setCookies.find((value) =>
+    value.startsWith("refreshToken="),
+  );
+  assert.match(setCookie, /Max-Age=2592000/);
+
+  await RefreshToken.deleteMany({ user: userId });
+});
+
 test("refresh rotates the cookie and the old cookie stops working", async () => {
   const first = await login();
 

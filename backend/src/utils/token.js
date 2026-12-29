@@ -5,6 +5,8 @@ const crypto = require("node:crypto");
 // that a normal visit never notices the renewal.
 const ACCESS_TTL = "15m";
 const REFRESH_DAYS = 30;
+// Unchecked "Remember me" keeps the session cookie alive for a day only.
+const SHORT_DAYS = 1;
 
 const signToken = (user) =>
   jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
@@ -24,4 +26,5 @@ module.exports = {
   hashToken,
   ACCESS_TTL,
   REFRESH_DAYS,
+  SHORT_DAYS,
 };

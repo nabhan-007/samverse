@@ -45,7 +45,7 @@ export default function PasswordField({
           autoComplete={autoComplete}
           aria-invalid={Boolean(error)}
           aria-describedby={errorId}
-          className={`h-11 w-full rounded-lg border px-3.5 pr-11 text-[15px] outline-none transition focus:ring-2 ${
+          className={`h-11 w-full rounded-lg border px-3.5 pr-12 text-[15px] outline-none transition focus:ring-2 ${
             error
               ? "border-red-400 focus:border-red-500 focus:ring-red-100"
               : "border-slate-300 focus:border-brand focus:ring-brand/15"
@@ -58,7 +58,7 @@ export default function PasswordField({
           aria-label={show ? "Hide password" : "Show password"}
           aria-pressed={show}
           title={show ? "Hide password" : "Show password"}
-          className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
+          className="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
         >
           <EyeIcon open={show} />
         </button>

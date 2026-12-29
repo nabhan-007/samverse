@@ -7,8 +7,8 @@ const messages = require("../constants/messages");
 // The raw refresh token goes into an httpOnly cookie and never into the JSON
 // body, so page scripts cannot read it.
 const sendSession = (res, message, result) => {
-  const { refreshToken, ...data } = result;
-  cookies.setRefresh(res, "user", refreshToken);
+  const { refreshToken, remember = true, ...data } = result;
+  cookies.setRefresh(res, "user", refreshToken, remember);
   res.json({ success: true, message, ...data });
 };
 
@@ -80,7 +80,8 @@ const verifyResetCode = async (req, res, next) => {
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    const result = await authService.login({ email, password });
+    const remember = req.body.remember !== false;
+    const result = await authService.login({ email, password, remember });
     sendSession(res, messages.auth.loginSuccess, result);
   } catch (err) {
     next(err);
@@ -93,7 +94,7 @@ const refresh = async (req, res, next) => {
     const result = await tokenService.rotate(
       cookies.readRefresh(req, scope),
     );
-    cookies.setRefresh(res, scope, result.refreshToken);
+    cookies.setRefresh(res, scope, result.refreshToken, result.remember);
     res.json({ success: true, token: result.token });
   } catch (err) {
     // The cookie is dead either way; clearing it stops the browser resending it.

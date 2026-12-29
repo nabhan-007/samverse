@@ -111,7 +111,7 @@ export default function ResetPassword() {
       <AuthLayout
         title="Password updated"
         subtitle="You are signed in with your new password."
-        headline={"New password,\nfresh start"}
+        headline={"Set a new\npassword"}
       >
         <div className="mt-10">
           <OtpSuccess
@@ -128,7 +128,7 @@ export default function ResetPassword() {
     <AuthLayout
       title="Set a new password"
       subtitle={`Enter the code we sent to ${email}`}
-      headline={"New password,\nfresh start"}
+      headline={"Set a new\npassword"}
     >
       <form onSubmit={submit} className="mt-5" noValidate>
         <OtpInput
@@ -139,9 +139,24 @@ export default function ResetPassword() {
             setErrors({ ...errors, code: "" });
           }}
           invalid={Boolean(errors.code)}
+          describedBy={
+            [
+              errors.code && "reset-code-error",
+              serverError && "reset-error",
+              info && "reset-info",
+            ]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
         />
         {errors.code && (
-          <p className="mt-2 text-center text-xs text-red-600">{errors.code}</p>
+          <p
+            id="reset-code-error"
+            role="alert"
+            className="mt-2 text-center text-xs text-red-600"
+          >
+            {errors.code}
+          </p>
         )}
 
         <div className="mt-4 flex items-center justify-center gap-2 text-sm">
@@ -160,7 +175,10 @@ export default function ResetPassword() {
         </div>
 
         {verified && (
-          <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-center text-sm text-emerald-700">
+          <p
+            role="status"
+            className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-center text-sm text-emerald-700"
+          >
             Code verified. Pick a new password.
           </p>
         )}
@@ -197,12 +215,20 @@ export default function ResetPassword() {
         )}
 
         {serverError && (
-          <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-center text-sm text-red-600">
+          <p
+            id="reset-error"
+            role="alert"
+            className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-center text-sm text-red-600"
+          >
             {serverError}
           </p>
         )}
         {info && (
-          <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-center text-sm text-emerald-700">
+          <p
+            id="reset-info"
+            role="status"
+            className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-center text-sm text-emerald-700"
+          >
             {info}
           </p>
         )}

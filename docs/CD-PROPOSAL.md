@@ -84,7 +84,7 @@ the Vite preview proxy calling `/api`, with the refresh cookie working.
 | `API_URL` | yes | Public origin, `https://<host>` (OAuth callback base) |
 | `TRUST_PROXY` | recommended | Leave empty for one proxy hop; set `0` when exposed directly, else the hop count |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | needed for OTP and reset in prod | Gmail `smtp.gmail.com`, `465`, app password. With no `SMTP_HOST` production refuses to send by design |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | optional | Only if SSO buttons should work; add `https://<host>/user/auth/google/callback` and `https://<host>/user/auth/facebook/callback` in the provider consoles |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional | Only if the Google SSO button should work; add `https://<host>/user/auth/google/callback` in the Google Cloud console |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | needed on hosts with ephemeral disk | All five or uploads fall back to local disk, lost on redeploy or sleep. Reuse the existing bucket or make a new one |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | seed only | For the one-time `npm run seed:admin`; not needed by the running service |
 | `VITE_API_URL` | not set | Built SPA reads `/api` from `frontend/.env` |

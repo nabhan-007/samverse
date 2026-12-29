@@ -6,6 +6,7 @@ const {
   newRefreshToken,
   hashToken,
   REFRESH_DAYS,
+  SHORT_DAYS,
 } = require("../utils/token");
 const { FORBIDDEN, UNAUTHORIZED } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
@@ -16,23 +17,27 @@ const fail = (message, status) => {
   throw err;
 };
 
-const expiresAt = () =>
-  new Date(Date.now() + REFRESH_DAYS * 24 * 60 * 60 * 1000);
+const expiresAt = (remember = true) =>
+  new Date(
+    Date.now() + (remember ? REFRESH_DAYS : SHORT_DAYS) * 24 * 60 * 60 * 1000,
+  );
 
-const store = async (userId) => {
+const store = async (userId, remember) => {
   const raw = newRefreshToken();
   await RefreshToken.create({
     tokenHash: hashToken(raw),
     user: userId,
-    expiresAt: expiresAt(),
+    remember,
+    expiresAt: expiresAt(remember),
   });
   return raw;
 };
 
 // A second device is a second row, so signing in there does not end the first.
-const issue = async (user) => ({
+const issue = async (user, { remember = true } = {}) => ({
   token: signToken(user),
-  refreshToken: await store(user._id),
+  refreshToken: await store(user._id, remember),
+  remember,
 });
 
 const rotate = async (raw) => {
@@ -66,12 +71,24 @@ const rotate = async (raw) => {
       if (user.isBlocked)
         throw Object.assign(new Error(messages.auth.accountBlocked), { status: FORBIDDEN });
 
+      const remember = record.remember !== false;
       await RefreshToken.create(
-        [{ tokenHash: nextHash, user: user._id, expiresAt: expiresAt() }],
+        [
+          {
+            tokenHash: nextHash,
+            user: user._id,
+            remember,
+            expiresAt: expiresAt(remember),
+          },
+        ],
         { session },
       );
 
-      payload = { token: signToken(user), refreshToken: next };
+      payload = {
+        token: signToken(user),
+        refreshToken: next,
+        remember,
+      };
     });
   } catch (err) {
     // The transaction rolled back, so this read sees the state before it. A

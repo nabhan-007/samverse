@@ -48,6 +48,22 @@ describe("AuthCallback", () => {
     expect(api.post).toHaveBeenCalledWith("/user/auth/oauth/exchange", { code: "one-time" });
   });
 
+  it("navigates to a safe next path after exchange", async () => {
+    render(
+      <MemoryRouter initialEntries={["/auth/callback?code=one-time&next=%2Fcheckout"]}>
+        <Routes>
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/checkout" element={<p>Checkout marker</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Checkout marker")).toBeInTheDocument();
+    expect(api.post).toHaveBeenCalledWith("/user/auth/oauth/exchange", {
+      code: "one-time",
+    });
+  });
+
   it("shows a provider error without calling the exchange", async () => {
     render(
       <MemoryRouter initialEntries={["/auth/callback?error=expired"]}>

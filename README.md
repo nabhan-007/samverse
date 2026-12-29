@@ -2,7 +2,7 @@
 
 A Samsung-style e-commerce storefront built on the MERN stack (React SPA +
 Express JSON API + MongoDB). It began as the Brototype **Module 16** exam
-project - accounts, OTP email verification, Google / Facebook SSO, profile and
+project - accounts, OTP email verification, Google SSO, profile and
 addresses, plus an admin user console — and now has a practice build on top: a
 seeded 51-product catalogue with search, facets and variants, a curated home
 page, server-side cart with guest merge, wishlist, coupons, cash-on-delivery
@@ -10,9 +10,8 @@ checkout and orders, reviews, and admin tools for catalogue, inventory,
 reviews, coupons, orders and the home page.
 
 Two audiences share one codebase. Shoppers browse the storefront, create an
-account with a code emailed to them, sign in with a password or with Google /
-Facebook, keep their profile and delivery addresses up to date, and shop end to
-end. Staff sign in at `/admin` and manage shoppers plus the catalogue,
+account with a code emailed to them, sign in with a password or with Google,
+keep their profile and delivery addresses up to date, and shop end to end. Staff sign in at `/admin` and manage shoppers plus the catalogue,
 inventory, reviews, coupons, orders and the home page.
 
 ## What the five exam portals map to
@@ -25,7 +24,7 @@ project.
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Git setup         | `main` ← `week-1` ← feature branches, squash-merged block by block; CI in `.github/workflows/ci.yml`                |
 | Admin side        | `/admin/login`, `/admin/users`, `/admin/users/:id` — search, pagination, sort, block/unblock, user detail and edit; plus `/admin/categories`, `/admin/products`, `/admin/inventory`, `/admin/reviews`, `/admin/coupons`, `/admin/orders`, `/admin/returns`, `/admin/home` |
-| User side         | `/` curated home, `/products` catalogue with facets and variants, signup with OTP, login, Google + Facebook SSO, forgot password, profile, addresses, cart with guest merge, wishlist, coupons, COD checkout, orders with cancel/returns/invoice, reviews |
+| User side         | `/` curated home, `/products` catalogue with facets and variants, signup with OTP, login, Google SSO, forgot password, profile, addresses, cart with guest merge, wishlist, coupons, COD checkout, orders with cancel/returns/invoice, reviews |
 | Project structure | `backend/src/{routes,controllers,services,models,middlewares,validators,utils}`                                     |
 | Go live           | VS Code port forwarding — see `docs/PORT-FORWARDING.md`                                                             |
 

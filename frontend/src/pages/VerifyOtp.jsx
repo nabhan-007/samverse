@@ -7,11 +7,13 @@ import AuthLayout from "../components/AuthLayout";
 import OtpInput from "../components/OtpInput";
 import OtpSuccess from "../components/OtpSuccess";
 import useCountdown, { clock } from "../hooks/useCountdown";
+import safeNext from "../utils/safeNext";
 
 export default function VerifyOtp() {
   const { state } = useLocation();
   const navigate = useNavigate();
   const email = state?.email;
+  const next = safeNext(state?.next);
 
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
   const [left, reset] = useCountdown(state?.expiresIn ?? 120);
@@ -23,9 +25,13 @@ export default function VerifyOtp() {
   const user = useAuth();
 
   if (!email) return <Navigate to="/signup" replace />;
-  if (!done && user) return <Navigate to="/" replace />;
+  if (!done && user) return <Navigate to={next} replace />;
 
   const expired = left <= 0;
+  const describedBy =
+    [error && "verify-otp-error", info && "verify-otp-info"]
+      .filter(Boolean)
+      .join(" ") || undefined;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -73,13 +79,13 @@ export default function VerifyOtp() {
       <AuthLayout
         title="Email verified"
         subtitle="Welcome to Samverse."
-        headline={"One last step,\nthen you're in"}
+        headline={"Verify your\naccount"}
       >
         <div className="mt-10">
           <OtpSuccess
             title="You're verified"
-            message="Your account is ready. Taking you home in a few seconds."
-            onDone={() => navigate("/", { replace: true })}
+            message="Your account is ready. Taking you to your next page in a few seconds."
+            onDone={() => navigate(next, { replace: true })}
           />
         </div>
       </AuthLayout>
@@ -90,16 +96,17 @@ export default function VerifyOtp() {
     <AuthLayout
       title="Verify your email"
       subtitle={`We sent a 6-digit code to ${email}`}
-      headline={"One last step,\nthen you're in"}
+      headline={"Verify your\naccount"}
     >
       <form onSubmit={submit} className="mt-8">
         <OtpInput
           value={digits}
-          onChange={(next) => {
-            setDigits(next);
+          onChange={(nextDigits) => {
+            setDigits(nextDigits);
             setError("");
           }}
           invalid={Boolean(error)}
+          describedBy={describedBy}
         />
 
         <div className="mt-4 flex items-center justify-center gap-2 text-sm">
@@ -118,19 +125,27 @@ export default function VerifyOtp() {
         </div>
 
         {error && (
-          <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-center text-sm text-red-600">
+          <p
+            id="verify-otp-error"
+            role="alert"
+            className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-center text-sm text-red-600"
+          >
             {error}
           </p>
         )}
         {info && (
-          <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-center text-sm text-emerald-700">
+          <p
+            id="verify-otp-info"
+            role="status"
+            className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-center text-sm text-emerald-700"
+          >
             {info}
           </p>
         )}
 
         <button
           disabled={loading}
-          className="mt-6 h-13 w-full rounded-lg bg-brand text-[15px] font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
+          className="mt-6 h-11 w-full rounded-lg bg-brand text-[15px] font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
         >
           {loading ? "Verifying..." : "Verify & Continue"}
         </button>

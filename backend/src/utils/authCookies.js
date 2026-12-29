@@ -30,10 +30,11 @@ const readCookie = (req, name) => {
 
 const readRefresh = (req, scope) => readCookie(req, COOKIE_NAMES[scope]);
 
-const setRefresh = (res, scope, raw) =>
+const setRefresh = (res, scope, raw, remember = true) =>
   res.cookie(COOKIE_NAMES[scope], raw, {
     ...options(),
-    maxAge: REFRESH_DAYS * 24 * 60 * 60 * 1000,
+    // Unchecked "Remember me" gets a session cookie that dies with the browser.
+    ...(remember ? { maxAge: REFRESH_DAYS * 24 * 60 * 60 * 1000 } : {}),
   });
 
 const clearRefresh = (res, scope) =>

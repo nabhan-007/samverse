@@ -12,7 +12,17 @@ const {
 const messages = require("../constants/messages");
 
 const STATE_COOKIE = "oauth_state";
+const NEXT_COOKIE = "oauth_next";
 const CODE_TTL_MS = 2 * 60 * 1000;
+
+// Only same-origin shopper paths may be carried through the provider redirect.
+const safeNext = (raw) => {
+  if (typeof raw !== "string" || !raw.startsWith("/")) return "";
+  if (raw.startsWith("//") || raw.includes("\\")) return "";
+  const path = raw.split(/[?#]/)[0].toLowerCase();
+  if (path.startsWith("/admin")) return "";
+  return raw;
+};
 
 const start = (provider) => (req, res) => {
   if (!oauthService.isConfigured(provider)) {
@@ -29,13 +39,28 @@ const start = (provider) => (req, res) => {
     secure: process.env.NODE_ENV === "production",
     maxAge: 20 * 60 * 1000,
   });
+
+  const nextPath = safeNext(req.query.next);
+  if (nextPath) {
+    res.cookie(NEXT_COOKIE, nextPath, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 20 * 60 * 1000,
+    });
+  } else {
+    res.clearCookie(NEXT_COOKIE);
+  }
   res.redirect(url);
 };
 
 const callback = (provider) => async (req, res, next) => {
+  const nextPath = safeNext(cookies.readCookie(req, NEXT_COOKIE));
+  const nextQuery = nextPath ? `&next=${encodeURIComponent(nextPath)}` : "";
   const fail = (message) =>
     res.redirect(
-      `${oauthService.FRONTEND_URL()}/auth/callback?error=${encodeURIComponent(message)}`,
+      `${oauthService.FRONTEND_URL()}/auth/callback?error=${encodeURIComponent(message)}${nextQuery}`,
     );
 
   try {
@@ -47,6 +72,7 @@ const callback = (provider) => async (req, res, next) => {
       return fail(messages.oauth.expired);
 
     res.clearCookie(STATE_COOKIE);
+    res.clearCookie(NEXT_COOKIE);
 
     const accessToken = await oauthService.exchangeCode(provider, code);
     const { user } = await oauthService.signIn(provider, accessToken);
@@ -61,7 +87,7 @@ const callback = (provider) => async (req, res, next) => {
     });
 
     res.redirect(
-      `${oauthService.FRONTEND_URL()}/auth/callback?code=${encodeURIComponent(raw)}`,
+      `${oauthService.FRONTEND_URL()}/auth/callback?code=${encodeURIComponent(raw)}${nextQuery}`,
     );
   } catch (err) {
     console.error(`[oauth:${provider}]`, err.cause || err);

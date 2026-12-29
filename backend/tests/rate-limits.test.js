@@ -47,14 +47,16 @@ after(async () => {
 });
 
 test("auth limiter covers OAuth, refresh and credential-change routes", () => {
-  for (const routePath of [
-    "/google",
-    "/google/callback",
-    "/facebook",
-    "/facebook/callback",
-  ]) {
+  for (const routePath of ["/google", "/google/callback"]) {
     assert.ok(routeHas(authRoutes, "get", routePath, authLimiter), routePath);
   }
+  assert.equal(
+    authRoutes.stack.find(
+      (item) => item.route && item.route.path.startsWith("/facebook"),
+    ),
+    undefined,
+    "facebook routes must be gone",
+  );
   assert.ok(routeHas(authRoutes, "post", "/oauth/exchange", authLimiter));
   assert.ok(routeHas(authRoutes, "post", "/refresh", authLimiter));
   assert.ok(routeHas(userRoutes, "put", "/change-password", authLimiter));

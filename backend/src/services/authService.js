@@ -98,7 +98,7 @@ const resetPassword = async ({ email, code, password }) => {
   };
 };
 
-const login = async ({ email, password }) => {
+const login = async ({ email, password, remember = true }) => {
   const user = await User.findOne({ email });
   if (!user) {
     // Spend the same bcrypt work on unknown emails so response time does not
@@ -112,7 +112,7 @@ const login = async ({ email, password }) => {
   if (!matches) fail(messages.auth.invalidCredentials, UNAUTHORIZED);
 
   return {
-    ...(await tokenService.issue(user)),
+    ...(await tokenService.issue(user, { remember })),
     user: {
       id: user._id,
       name: user.name,

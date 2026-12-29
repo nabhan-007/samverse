@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
 import AuthLayout from "../components/AuthLayout";
 import PasswordField from "../components/PasswordField";
 import PhoneField from "../components/PhoneField";
 import SsoButtons from "../components/SsoButtons";
 import { isPhone } from "../utils/phone";
+import safeNext from "../utils/safeNext";
 import { emailError, nameError, passwordError } from "../utils/validation";
 
 const empty = { name: "", email: "", phone: "", password: "", confirmPassword: "" };
@@ -35,7 +36,7 @@ const validate = (form) => {
 };
 
 const labelClass =
-  "mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-600";
+  "mb-1.5 block text-[13px] font-semibold text-slate-700";
 
 const inputClass = (error) =>
   `h-11 w-full rounded-lg border px-3.5 text-[15px] outline-none transition placeholder:text-slate-400 focus:ring-2 ${
@@ -46,14 +47,18 @@ const inputClass = (error) =>
 
 export default function SignUp() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const signinTo =
+    next !== "/" ? `/signin?next=${encodeURIComponent(next)}` : "/signin";
   const [form, setForm] = useState(empty);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const change = (e) => {
-    const next = { ...form, [e.target.name]: e.target.value };
-    setForm(next);
+    const nextForm = { ...form, [e.target.name]: e.target.value };
+    setForm(nextForm);
     if (errors[e.target.name]) setErrors({ ...errors, [e.target.name]: "" });
   };
 
@@ -79,7 +84,7 @@ export default function SignUp() {
     try {
       const { data } = await api.post("/user/auth/register", form);
       navigate("/verify-otp", {
-        state: { email: form.email, expiresIn: data.data.expiresIn },
+        state: { email: form.email, expiresIn: data.data.expiresIn, next },
       });
     } catch (err) {
       const fieldErrors = err.response?.data?.errors;
@@ -95,12 +100,12 @@ export default function SignUp() {
 
   return (
     <AuthLayout
-      wide
-      title="Create account"
-      subtitle="Join Samverse in less than a minute."
-      headline={"Your next Galaxy\nstarts here"}
+      title="Create Account"
+      subtitle="Enter your details to create your premium account."
+      headline="Join Samverse"
+      subheadline="Unlock premium support, exclusive offers, and a seamless shopping experience for your Galaxy universe."
     >
-      <form onSubmit={submit} className="mt-3 space-y-2.5" noValidate>
+      <form onSubmit={submit} className="mt-6 space-y-3" noValidate>
         {serverError && (
           <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">
             {serverError}
@@ -109,25 +114,57 @@ export default function SignUp() {
 
         <div>
           <label htmlFor="name" className={labelClass}>
-            Full name
+            Full Name
           </label>
           <input
             id="name"
             name="name"
             autoComplete="name"
-            placeholder="Rahul Sharma"
+            placeholder="e.g. Rahul Sharma"
             value={form.name}
             onChange={change}
             onBlur={blur}
             aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? "name-error" : undefined}
             className={inputClass(errors.name)}
           />
-          {errors.name && <p className="mt-1.5 text-xs text-red-600">{errors.name}</p>}
+          {errors.name && (
+            <p id="name-error" className="mt-1.5 text-xs text-red-600">
+              {errors.name}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="email" className={labelClass}>
+            Email
+          </label>
+          <input
+            id="email"
+            name="email"
+            autoComplete="email"
+            type="email"
+            inputMode="email"
+            placeholder="name@example.com"
+            value={form.email}
+            onChange={change}
+            onBlur={blur}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? "email-error" : undefined}
+            className={inputClass(errors.email)}
+          />
+          {errors.email && (
+            <p id="email-error" className="mt-1.5 text-xs text-red-600">
+              {errors.email}
+            </p>
+          )}
         </div>
 
         <PhoneField
           id="phone"
-          label="Phone number"
+          label="Phone Number"
+          labelClassName={labelClass}
+          placeholder="98765 43210"
           value={form.phone}
           onChange={(digits) => setField("phone", digits)}
           onBlur={() => {
@@ -137,54 +174,30 @@ export default function SignUp() {
           error={errors.phone}
         />
 
-        <div>
-          <label htmlFor="email" className={labelClass}>
-            Email address
-          </label>
-          <input
-            id="email"
-            name="email"
-            autoComplete="email"
-            type="email"
-            placeholder="name@example.com"
-            value={form.email}
-            onChange={change}
-            onBlur={blur}
-            aria-invalid={Boolean(errors.email)}
-            className={inputClass(errors.email)}
-          />
-          {errors.email && <p className="mt-1.5 text-xs text-red-600">{errors.email}</p>}
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <PasswordField
-            id="password"
-            name="password"
-            label="Password"
-            autoComplete="new-password"
-            placeholder="At least 8 characters"
-            value={form.password}
-            onChange={change}
-            onBlur={blur}
-            error={errors.password}
-          />
-          <PasswordField
-            id="confirmPassword"
-            name="confirmPassword"
-            label="Confirm password"
-            autoComplete="new-password"
-            placeholder="Repeat your password"
-            value={form.confirmPassword}
-            onChange={change}
-            onBlur={blur}
-            error={errors.confirmPassword}
-          />
-        </div>
-
-        <p className="text-[11px] leading-relaxed text-slate-500">
-          By creating an account you agree to our Terms of Sale and Privacy
-          Policy. We'll email you a 6-digit code to verify it.
-        </p>
+        <PasswordField
+          id="password"
+          name="password"
+          label="Password"
+          labelClassName={labelClass}
+          autoComplete="new-password"
+          placeholder="At least 8 characters"
+          value={form.password}
+          onChange={change}
+          onBlur={blur}
+          error={errors.password}
+        />
+        <PasswordField
+          id="confirmPassword"
+          name="confirmPassword"
+          label="Confirm Password"
+          labelClassName={labelClass}
+          autoComplete="new-password"
+          placeholder="Repeat your password"
+          value={form.confirmPassword}
+          onChange={change}
+          onBlur={blur}
+          error={errors.confirmPassword}
+        />
 
         <button
           disabled={loading}
@@ -194,11 +207,11 @@ export default function SignUp() {
         </button>
       </form>
 
-      <SsoButtons />
+      <SsoButtons action="Sign up" next={next} />
 
-      <p className="mt-3 text-center text-sm text-slate-600">
+      <p className="mt-4 text-center text-sm text-slate-600">
         Already have an account?{" "}
-        <Link to="/signin" className="font-medium text-brand hover:underline">
+        <Link to={signinTo} className="font-medium text-brand hover:underline">
           Sign in
         </Link>
       </p>
