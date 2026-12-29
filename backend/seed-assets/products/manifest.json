@@ -9215,7 +9215,12 @@
       {
         "name": "Blue",
         "hex": "#2f5b8f",
-        "images": []
+        "images": [
+          {
+            "url": "/uploads/products/seed/gear-iconx-1.jpg",
+            "publicId": "seed-gear-iconx-1.jpg"
+          }
+        ]
       },
       {
         "name": "White",

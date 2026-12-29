@@ -1330,17 +1330,17 @@ first product image the default colour's own hero.
   products changed). Reseeded 51 manifest slugs into Atlas, then the 4
   zero-own products after the empty-list fix. Post-reseed audit: active
   products clean (no foreign images), `firstIsColour=true` for 48/51.
-- Open: 4 active products / 8 colours have no own-colour photos, so their
+- Open: 4 active products / 7 colours have no own-colour photos, so their
   variants store `[]` and the PDP falls back to the product gallery:
   `galaxy-tab-s8-256gb` Graphite + Pink Gold, `galaxy-tab-s8-plus-256gb`
   Graphite + Silver, `galaxy-watch5-40mm` Pink Gold, `gear-iconx`
-  Black/Blue/White. Samsung press has no clean solo product shots for
-  those colours (tab-s8 graphite/silver only family/eco; tab-s8-plus
-  graphite/silver only family/eco; watch5 pink gold hands-on/lifestyle
-  only; gear-iconx only old low-res 2016 set). Verified generics could
-  cover tab-s8 Graphite (dark-bezel `tab-s8-1/2`) and gear-iconx Blue
-  (`gear-iconx-1`); awaiting user choice between mapping verified generics
-  or leaving the fallback.
+  Black + White. Samsung press has no clean solo product shots for those
+  colours (tab-s8 graphite only family/eco; tab-s8-plus graphite/silver
+  only family/eco; watch5 pink gold hands-on/lifestyle only; gear-iconx
+  old low-res 2016 set). `gear-iconx` Blue mapped to `gear-iconx-1.jpg`
+  (blue earbuds). Tab S8 generics (`tab-s8-1/2`) were not mapped to
+  Graphite: Samsung's own press filename labels them silver renders
+  (`001_galaxytabs8_silver_front.jpg`).
 - Verification: backend `npm test` 212/212; frontend `npx vitest run`
   287/287 in 57 files; `npm run lint` clean; `npm run build` passes. Live
   API check: watch8-40mm returns hero `seed-watch8-40mm-graphite-1.jpg`,
