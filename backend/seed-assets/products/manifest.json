@@ -5292,11 +5292,6 @@
     "homePlacement": "none",
     "colours": [
       {
-        "name": "Graphite",
-        "hex": "#494d53",
-        "images": []
-      },
-      {
         "name": "Silver",
         "hex": "#c7c8ca",
         "images": [
@@ -5309,11 +5304,6 @@
             "publicId": "seed-tab-s8-silver-2.jpg"
           }
         ]
-      },
-      {
-        "name": "Pink Gold",
-        "hex": "#d6b6a8",
-        "images": []
       }
     ]
   },
@@ -5423,16 +5413,6 @@
     "codEligible": true,
     "homePlacement": "none",
     "colours": [
-      {
-        "name": "Graphite",
-        "hex": "#494d53",
-        "images": []
-      },
-      {
-        "name": "Silver",
-        "hex": "#c7c8ca",
-        "images": []
-      },
       {
         "name": "Pink Gold",
         "hex": "#d6b6a8",
@@ -6222,11 +6202,6 @@
             "publicId": "seed-watch5-graphite-2.jpg"
           }
         ]
-      },
-      {
-        "name": "Pink Gold",
-        "hex": "#d6b6a8",
-        "images": []
       },
       {
         "name": "Silver",
@@ -9208,11 +9183,6 @@
     "homePlacement": "none",
     "colours": [
       {
-        "name": "Black",
-        "hex": "#1c1c1c",
-        "images": []
-      },
-      {
         "name": "Blue",
         "hex": "#2f5b8f",
         "images": [
@@ -9221,11 +9191,6 @@
             "publicId": "seed-gear-iconx-1.jpg"
           }
         ]
-      },
-      {
-        "name": "White",
-        "hex": "#f5f7f6",
-        "images": []
       }
     ]
   },
