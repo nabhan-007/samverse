@@ -14,6 +14,7 @@ const SearchIcon = () => (
     fill="none"
     stroke="currentColor"
     strokeWidth="2"
+    aria-hidden="true"
   >
     <circle cx="11" cy="11" r="7" />
     <path d="m20 20-3.5-3.5" />
@@ -27,6 +28,7 @@ const HeartIcon = () => (
     fill="none"
     stroke="currentColor"
     strokeWidth="1.8"
+    aria-hidden="true"
   >
     <path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z" />
   </svg>
@@ -41,6 +43,7 @@ const CartIcon = () => (
     strokeWidth="1.8"
     strokeLinecap="round"
     strokeLinejoin="round"
+    aria-hidden="true"
   >
     <circle cx="9" cy="20.5" r="1.2" />
     <circle cx="19" cy="20.5" r="1.2" />
@@ -78,7 +81,7 @@ function SearchField({ initialValue, onSearch, className, autoFocus = false }) {
 }
 
 const PinIcon = () => (
-  <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-brand" fill="none" stroke="currentColor" strokeWidth="1.8">
+  <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-brand" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
     <path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z" />
     <circle cx="12" cy="10" r="2.6" />
   </svg>
@@ -300,6 +303,18 @@ export default function Header() {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [categories, setCategories] = useState([]);
+  const menuButtonRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
 
   useEffect(() => {
     let alive = true;
@@ -383,10 +398,12 @@ export default function Header() {
           {user ? (
             <div className="relative">
               <button
+                ref={menuButtonRef}
                 type="button"
                 onClick={() => setMenuOpen((v) => !v)}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
+                aria-controls="account-menu"
                 aria-label={`Account menu for ${user.name || "your account"}`}
                 className="flex items-center gap-1.5 rounded-xl px-1 py-1 text-[15px] font-medium text-brand transition hover:bg-brand/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
@@ -396,7 +413,7 @@ export default function Header() {
               {menuOpen && (
                 <>
                   <button type="button" aria-hidden="true" tabIndex={-1} onClick={() => setMenuOpen(false)} className="fixed inset-0 z-40 cursor-default" />
-                  <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+                  <div id="account-menu" role="menu" className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
                     <p className="truncate px-3 pb-2 pt-2 text-sm text-slate-500">{user.email}</p>
                     {[
                       ["My Profile", "/profile"],

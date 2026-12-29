@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { assetUrl } from "../api/axios";
 import useAuth from "../api/auth";
@@ -21,9 +21,9 @@ import {
 } from "../utils/variant";
 
 const Stars = ({ value }) => (
-  <span className="text-amber-500" aria-label={`${value} out of 5`}>
+  <span className="text-amber-500" role="img" aria-label={`${value} out of 5`}>
     {"★".repeat(Math.round(value))}
-    <span className="text-slate-300">{"★".repeat(5 - Math.round(value))}</span>
+    <span className="text-slate-300" aria-hidden="true">{"★".repeat(5 - Math.round(value))}</span>
   </span>
 );
 
@@ -45,6 +45,30 @@ export default function ProductDetail() {
   const [couponsError, setCouponsError] = useState("");
   const [couponsReload, setCouponsReload] = useState(0);
   const [selectedVariantId, setSelectedVariantId] = useState("");
+  const actionsRef = useRef(null);
+  const [stickyVisible, setStickyVisible] = useState(false);
+  const [mobile, setMobile] = useState(
+    () => typeof window !== "undefined" && window.matchMedia?.("(max-width: 1023px)").matches,
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return undefined;
+    const media = window.matchMedia("(max-width: 1023px)");
+    const onChange = () => setMobile(media.matches);
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!mobile || loading || !data || typeof IntersectionObserver === "undefined") return undefined;
+    const node = actionsRef.current;
+    if (!node) return undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      setStickyVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [mobile, loading, data]);
 
   useEffect(() => {
     let alive = true;
@@ -263,22 +287,23 @@ export default function ProductDetail() {
   ].map((group) => ({ ...group, rows: group.rows.filter(([, value]) => value) })).filter((group) => group.rows.length > 0);
 
   const applicableOffers = selectOffers(coupons, product);
+  const showSticky = Boolean(mobile && stickyVisible);
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-4 py-8 md:px-8 xl:px-10">
+    <div className="mx-auto w-full max-w-[1440px] px-4 py-8 pb-24 md:px-8 lg:pb-8 xl:px-10">
       <nav className="text-xs text-slate-500" aria-label="Breadcrumb">
         <Link to="/" className="hover:text-brand">Home</Link>
-        <span className="mx-2">/</span>
+        <span className="mx-2" aria-hidden="true">/</span>
         <Link to="/products" className="hover:text-brand">Products</Link>
-        <span className="mx-2">/</span>
+        <span className="mx-2" aria-hidden="true">/</span>
         <Link to={`/products?category=${product.categorySlug || product.category}`} className="hover:text-brand">{product.categoryName}</Link>
-        <span className="mx-2">/</span>
-        <span className="text-slate-700">{product.name}</span>
+        <span className="mx-2" aria-hidden="true">/</span>
+        <span className="text-slate-700" aria-current="page">{product.name}</span>
       </nav>
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-2">
         <div className="flex items-start gap-3 lg:sticky lg:top-24">
-          <div className="flex max-h-[340px] shrink-0 flex-col gap-2 overflow-y-auto pb-1 pr-0.5 sm:max-h-[520px] lg:max-h-[660px]" aria-label="Product images">
+          <div className="flex max-h-[340px] shrink-0 flex-col gap-2 overflow-y-auto pb-1 pr-0.5 sm:max-h-[520px] lg:max-h-[660px]" role="group" aria-label="Product images">
             {images.map((image, index) => (
               <button
                 key={`${image.publicId}-${index}`}
@@ -309,6 +334,10 @@ export default function ProductDetail() {
               <img
                 src={imageUrl}
                 alt={product.name}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                draggable={false}
                 className="h-full w-full"
                 style={{ objectFit: "contain", transform: zoom ? "scale(1.8)" : "scale(1)", transformOrigin: origin, transition: zoom ? "transform 120ms ease-out" : "transform 200ms ease-out" }}
               />
@@ -522,7 +551,12 @@ export default function ProductDetail() {
 
           {notice && <p role={notice.error ? "alert" : "status"} className={`mt-3 rounded-lg px-3 py-2 text-sm ${notice.error ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{notice.text}</p>}
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div
+            ref={actionsRef}
+            className="mt-5 flex flex-wrap items-center gap-3"
+            inert={showSticky ? true : undefined}
+            aria-hidden={showSticky || undefined}
+          >
             {soldOut ? (
               <button disabled className="h-12 flex-1 cursor-not-allowed rounded-xl bg-slate-300 text-sm font-semibold text-white md:max-w-xs">
                 Currently unavailable
@@ -699,6 +733,46 @@ export default function ProductDetail() {
       )}
 
       <Reviews productId={product._id} rating={product.rating} user={user} />
+
+      {showSticky && (
+        <div
+          role="region"
+          aria-label="Quick purchase"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden"
+        >
+          <div className="mx-auto flex max-w-[720px] items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs text-slate-500">{product.name}</p>
+              <p className="text-base font-bold text-ink">{rupees(price)}</p>
+            </div>
+            {soldOut ? (
+              <button type="button" disabled className="h-11 shrink-0 cursor-not-allowed rounded-xl bg-slate-300 px-4 text-sm font-semibold text-white">
+                Currently unavailable
+              </button>
+            ) : qty > 0 ? (
+              <>
+                <div className="flex h-11 shrink-0 items-center rounded-xl border border-brand/40 bg-brand/5">
+                  <button type="button" onClick={() => changeQty(qty - 1)} aria-label="Decrease quantity" className="grid h-11 w-10 place-items-center text-lg font-bold text-brand">−</button>
+                  <span className="min-w-6 text-center text-sm font-bold text-ink">{qty}</span>
+                  <button type="button" onClick={() => changeQty(qty + 1)} aria-label="Increase quantity" className="grid h-11 w-10 place-items-center text-lg font-bold text-brand">+</button>
+                </div>
+                <button type="button" onClick={buyNow} className="h-11 shrink-0 rounded-xl border border-brand bg-white px-4 text-sm font-semibold text-brand">
+                  Buy now
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={addToCart} className="h-11 shrink-0 rounded-xl bg-brand px-4 text-sm font-semibold text-white">
+                  Add to cart
+                </button>
+                <button type="button" onClick={buyNow} className="h-11 shrink-0 rounded-xl border border-brand bg-white px-4 text-sm font-semibold text-brand">
+                  Buy now
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

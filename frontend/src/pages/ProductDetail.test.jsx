@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -420,6 +420,72 @@ describe("ProductDetail variant selectors", () => {
     expect(within(storageGroup).getByRole("button", { name: "256GB" })).toBeEnabled();
     expect(within(storageGroup).getByText("Storage").parentElement).toHaveTextContent("256GB");
     expect(screen.getByText("₹799")).toBeInTheDocument();
+  });
+
+  it("prioritises the main image for LCP and keeps thumbnails lazy", async () => {
+    mockProduct({
+      ...product,
+      images: [
+        { url: "/one.jpg", publicId: "one" },
+        { url: "/two.jpg", publicId: "two" },
+      ],
+    });
+    renderPage();
+
+    const main = await screen.findByAltText("Galaxy Phone");
+    expect(main).toHaveAttribute("loading", "eager");
+    expect(main).toHaveAttribute("fetchpriority", "high");
+    const thumbs = screen.getByRole("group", { name: "Product images" }).querySelectorAll("img");
+    expect(thumbs).toHaveLength(2);
+    thumbs.forEach((thumb) => expect(thumb).toHaveAttribute("loading", "lazy"));
+  });
+
+  it("shows a mobile quick-purchase bar after the inline actions scroll off and hides the inline row", async () => {
+    const originalMatchMedia = window.matchMedia;
+    const originalIO = window.IntersectionObserver;
+    let notify;
+    window.matchMedia = vi.fn(() => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    window.IntersectionObserver = class {
+      constructor(callback) {
+        notify = callback;
+      }
+      observe() {}
+      disconnect() {}
+    };
+    try {
+      mockProduct(product);
+      renderPage();
+
+      const inline = await screen.findByRole("button", { name: "Add to cart" });
+      expect(screen.queryByRole("region", { name: "Quick purchase" })).toBeNull();
+      expect(document.querySelector("[inert]")).toBeNull();
+      expect(inline).not.toBeNull();
+
+      act(() => {
+        notify([{ isIntersecting: false, boundingClientRect: { top: -120 } }]);
+      });
+
+      const region = screen.getByRole("region", { name: "Quick purchase" });
+      expect(within(region).getByText("Galaxy Phone")).toBeInTheDocument();
+      expect(within(region).getByText("₹100")).toBeInTheDocument();
+      expect(document.querySelector("[inert]")).toHaveAttribute("aria-hidden", "true");
+
+      fireEvent.click(within(region).getByRole("button", { name: "Add to cart" }));
+      await waitFor(() => expect(shop.addToCart).toHaveBeenCalled());
+
+      act(() => {
+        notify([{ isIntersecting: true, boundingClientRect: { top: 120 } }]);
+      });
+      expect(screen.queryByRole("region", { name: "Quick purchase" })).toBeNull();
+      expect(document.querySelector("[inert]")).toBeNull();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+      window.IntersectionObserver = originalIO;
+    }
   });
 
   it("keeps legacy anonymous variants selectable without colour or storage groups", async () => {

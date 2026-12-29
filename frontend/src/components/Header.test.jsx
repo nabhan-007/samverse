@@ -111,6 +111,35 @@ describe("Header", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Enter all 6 digits.");
   });
 
+  it("closes the account menu on Escape and returns focus to its trigger", async () => {
+    auth.user = { _id: "u1", name: "Nabhan", email: "nabhan@example.com" };
+    api.get.mockResolvedValue({ data: { data: { categories: [], addresses: [] } } });
+    renderHeader();
+
+    const trigger = await screen.findByRole("button", { name: "Account menu for Nabhan" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("hides decorative header icons from assistive tech", () => {
+    renderHeader();
+
+    expect(screen.getByRole("link", { name: "Wishlist, 2 items" }).querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(screen.getByRole("link", { name: "Cart, 1 item" }).querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
   it("strips non-digits, rejects a leading zero and confirms a valid pincode", () => {
     vi.useFakeTimers();
     try {
