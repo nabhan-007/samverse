@@ -148,6 +148,37 @@ test("a facet keeps its own values while another facet narrows it", async () => 
   assert.deepEqual(facetMap(json.facets.displayType), { AMOLED: 1 });
 });
 
+test("each facet keeps its own choices while every other active facet narrows it", async () => {
+  const category = await makeCategory();
+  await makeProduct(category, {
+    displayType: "AMOLED",
+    ramGB: [8],
+    network5g: true,
+  });
+  await makeProduct(category, {
+    displayType: "AMOLED",
+    ramGB: [12],
+    nfc: true,
+  });
+  await makeProduct(category, {
+    displayType: "IPS LCD",
+    ramGB: [8],
+    network4g: true,
+  });
+
+  const { status, json } = await request(
+    `/products?category=${category.slug}&displayType=AMOLED&connectivity=5G`,
+  );
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.equal(json.pagination.total, 1);
+
+  // Connectivity is applied to display type, display type is applied to
+  // connectivity, and both narrow RAM.
+  assert.deepEqual(facetMap(json.facets.displayType), { AMOLED: 1 });
+  assert.deepEqual(facetMap(json.facets.connectivity), { "5G": 1, NFC: 1 });
+  assert.deepEqual(facetMap(json.facets.ram), { 8: 1 });
+});
+
 // Finding 12: the product page picks its offer blocks from these fields, so the
 // live coupon list has to keep scope, productIds and categoryIds.
 test("live coupons keep the scope and targets the product page filters on", async () => {

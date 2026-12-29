@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -99,6 +99,98 @@ describe("ProductListing", () => {
     const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(within(nav).getByText("Phones")).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: "Remove Phones" })).toBeInTheDocument();
+  });
+
+  it("keeps mobile filter changes in a draft until Apply, locks scroll and restores focus", async () => {
+    api.get.mockResolvedValue({ data: listing() });
+    renderPage();
+    await screen.findByText("Galaxy Phone");
+    expect(api.get).toHaveBeenCalledTimes(1);
+
+    const trigger = screen.getByRole("button", { name: /^Filters/ });
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: "Filters" });
+    expect(screen.getByRole("button", { name: "Close filters" })).toHaveFocus();
+    expect(document.body.style.overflow).toBe("hidden");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Phones" }));
+    expect(api.get).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+    expect(api.get.mock.calls.at(-1)[1].params.category).toBe("phones");
+    expect(screen.queryByRole("dialog", { name: "Filters" })).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+    expect(trigger).toHaveFocus();
+  });
+
+  it("traps focus inside the mobile filter drawer and closes it on Escape", async () => {
+    api.get.mockResolvedValue({ data: listing() });
+    renderPage();
+    await screen.findByText("Galaxy Phone");
+
+    const trigger = screen.getByRole("button", { name: /^Filters/ });
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: "Filters" });
+    const close = within(dialog).getByRole("button", { name: "Close filters" });
+    const apply = within(dialog).getByRole("button", { name: "Apply" });
+    expect(close).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(apply).toHaveFocus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(close).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Filters" })).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("closes the mobile filter drawer when the viewport becomes desktop", async () => {
+    const originalMatchMedia = window.matchMedia;
+    let onChange;
+    let mediaQuery;
+    window.matchMedia = vi.fn(() => {
+      mediaQuery = {
+        matches: false,
+        addEventListener: (_, callback) => {
+          onChange = callback;
+        },
+        removeEventListener: vi.fn(),
+      };
+      return mediaQuery;
+    });
+    try {
+      api.get.mockResolvedValue({ data: listing() });
+      renderPage();
+      await screen.findByText("Galaxy Phone");
+
+      fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+      expect(screen.getByRole("dialog", { name: "Filters" })).toBeInTheDocument();
+
+      mediaQuery.matches = true;
+      act(() => onChange());
+      expect(screen.queryByRole("dialog", { name: "Filters" })).toBeNull();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
+
+  it("clears all filters from the mobile drawer", async () => {
+    api.get.mockResolvedValue({ data: listing() });
+    render(
+      <MemoryRouter initialEntries={["/products?category=phones"]}>
+        <ProductListing />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Galaxy Phone");
+
+    fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    const dialog = screen.getByRole("dialog", { name: "Filters" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Clear" }));
+
+    await waitFor(() => expect(api.get.mock.calls.at(-1)[1].params.category).toBe(""));
+    expect(screen.queryByRole("dialog", { name: "Filters" })).toBeNull();
   });
 
   it("offers Clear filters on an empty filtered result", async () => {

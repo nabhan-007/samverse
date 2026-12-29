@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
 import ProductCard from "../components/ProductCard";
@@ -83,6 +83,7 @@ function PriceFilter({ minPrice, maxPrice, onApply }) {
             <button
               key={preset.label}
               type="button"
+              aria-pressed={active}
               onClick={() => applyPreset(preset)}
               className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${active ? "border-brand bg-brand/10 text-brand" : "border-slate-300 text-slate-600 hover:border-brand hover:text-brand"}`}
             >
@@ -96,7 +97,7 @@ function PriceFilter({ minPrice, maxPrice, onApply }) {
         <span className="text-slate-400">–</span>
         <input type="number" min="0" value={max} onChange={(e) => setMax(e.target.value)} placeholder="Max" aria-label="Maximum price" className="h-9 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
       </div>
-      <button type="submit" className="mt-2 h-8 w-full rounded-lg bg-brand text-xs font-semibold text-white hover:bg-brand-dark">Apply</button>
+      <button type="submit" className="mt-2 h-8 w-full rounded-lg bg-brand text-xs font-semibold text-white hover:bg-brand-dark">Apply price</button>
     </form>
   );
 }
@@ -128,6 +129,107 @@ function BatteryFilter({ value, onApply }) {
   );
 }
 
+const activeCountOf = (filters) =>
+  (filters.category ? 1 : 0) +
+  GROUPS.reduce((sum, group) => sum + (filters.selected?.[group]?.length || 0), 0) +
+  (filters.minPrice || filters.maxPrice ? 1 : 0) +
+  (filters.batteryMin ? 1 : 0);
+
+function FilterPanel({ idPrefix, filters, categories, facets, onChange, showHeader = true, showClear = false, onClear }) {
+  const [openSections, setOpenSections] = useState({ category: true, price: true, connectivity: true });
+  const selected = filters.selected || {};
+  const isOpen = (group) => openSections[group] ?? (selected[group]?.length > 0);
+  const toggleSection = (group) =>
+    setOpenSections((prev) => ({ ...prev, [group]: !(prev[group] ?? (selected[group]?.length > 0)) }));
+  const toggle = (group, value) => {
+    const val = String(value);
+    const current = selected[group] || [];
+    const next = current.includes(val) ? current.filter((v) => v !== val) : [...current, val];
+    onChange({ ...filters, selected: { ...selected, [group]: next } });
+  };
+  const controlId = (group, value) => `${idPrefix}-${group}-${String(value).replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+
+  return (
+    <div>
+      {showHeader && (
+        <div className="flex items-center justify-between border-b border-slate-100 py-4">
+          <h2 id={`${idPrefix}-filters-title`} className="text-sm font-bold text-ink">Filters</h2>
+          {showClear && (
+            <button type="button" onClick={onClear} className="text-xs font-semibold text-brand">Clear all</button>
+          )}
+        </div>
+      )}
+
+      <FilterSection title="Category" open={isOpen("category")} onToggle={() => toggleSection("category")}>
+        <div className="-mt-1 space-y-0.5" role="group" aria-label="Category">
+          <button
+            type="button"
+            aria-pressed={!filters.category}
+            onClick={() => onChange({ ...filters, category: "" })}
+            className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${!filters.category ? "bg-brand/5 font-semibold text-brand" : "text-slate-600 hover:bg-slate-50"}`}
+          >
+            <span aria-hidden="true" className={`h-3.5 w-3.5 rounded-full border ${!filters.category ? "border-brand bg-brand" : "border-slate-300"}`} />
+            All products
+          </button>
+          {categories.map((c) => (
+            <button
+              key={c._id}
+              type="button"
+              aria-pressed={filters.category === c.slug}
+              onClick={() => onChange({ ...filters, category: c.slug })}
+              className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${filters.category === c.slug ? "bg-brand/5 font-semibold text-brand" : "text-slate-600 hover:bg-slate-50"}`}
+            >
+              <span aria-hidden="true" className={`h-3.5 w-3.5 rounded-full border ${filters.category === c.slug ? "border-brand bg-brand" : "border-slate-300"}`} />
+              {c.name}
+            </button>
+          ))}
+        </div>
+      </FilterSection>
+
+      <FilterSection title="Price" open={isOpen("price")} onToggle={() => toggleSection("price")}>
+        <PriceFilter
+          key={`${idPrefix}-${filters.minPrice}-${filters.maxPrice}`}
+          minPrice={filters.minPrice}
+          maxPrice={filters.maxPrice}
+          onApply={(min, max) => onChange({ ...filters, minPrice: min || "", maxPrice: max || "" })}
+        />
+      </FilterSection>
+
+      {SECTIONS.map(([group, title]) => {
+        const items = facets[group] || [];
+        if (!items.length) return null;
+        const activeCount = (selected[group] || []).length;
+        return (
+          <FilterSection
+            key={group}
+            title={activeCount ? `${title} (${activeCount})` : title}
+            open={isOpen(group)}
+            onToggle={() => toggleSection(group)}
+          >
+            <div className="max-h-44 space-y-0.5 overflow-y-auto pr-1" role="group" aria-label={title}>
+              {items.map(({ value, count }) => {
+                const checked = (selected[group] || []).includes(String(value));
+                const id = controlId(group, value);
+                return (
+                  <label key={value} htmlFor={id} className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+                    <input id={id} type="checkbox" checked={checked} onChange={() => toggle(group, value)} className="h-4 w-4 accent-brand" />
+                    <span className="flex-1">{labelOf(group, value)}</span>
+                    <span className="text-xs text-slate-400">{count}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </FilterSection>
+        );
+      })}
+
+      <FilterSection title="Battery" open={isOpen("battery")} onToggle={() => toggleSection("battery")}>
+        <BatteryFilter value={filters.batteryMin} onApply={(value) => onChange({ ...filters, batteryMin: value || "" })} />
+      </FilterSection>
+    </div>
+  );
+}
+
 export default function ProductListing() {
   const [params, setParams] = useSearchParams();
   const paramsKey = params.toString();
@@ -136,11 +238,14 @@ export default function ProductListing() {
   const [facets, setFacets] = useState({});
   const [pagination, setPagination] = useState({ page: 1, limit: 12, total: 0, totalPages: 1 });
   const [showFilters, setShowFilters] = useState(false);
-  const [openSections, setOpenSections] = useState({ category: true, price: true, connectivity: true });
+  const [draft, setDraft] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [loadedKey, setLoadedKey] = useState(null);
   const [reload, setReload] = useState(0);
+  const filtersButtonRef = useRef(null);
+  const drawerRef = useRef(null);
+  const closeButtonRef = useRef(null);
 
   const hasLoaded = loadedKey !== null;
   const paramsChanged = hasLoaded && loadedKey !== paramsKey;
@@ -158,6 +263,7 @@ export default function ProductListing() {
   const maxPrice = params.get("maxPrice") || "";
   const batteryMin = params.get("batteryMin") || "";
   const selected = Object.fromEntries(GROUPS.map((group) => [group, parseList(params.get(group))]));
+  const currentFilters = { category, minPrice, maxPrice, batteryMin, selected };
 
   const updateParams = (updates, resetPage = true) => {
     const next = new URLSearchParams(params);
@@ -210,6 +316,23 @@ export default function ProductListing() {
     };
   }, [paramsKey, reload]);
 
+  const applyFilters = (next) => {
+    const paramsNext = new URLSearchParams(params);
+    const setOrDelete = (key, value) => {
+      if (value === undefined || value === null || value === "") paramsNext.delete(key);
+      else paramsNext.set(key, String(value));
+    };
+    setOrDelete("category", next.category);
+    setOrDelete("minPrice", next.minPrice);
+    setOrDelete("maxPrice", next.maxPrice);
+    setOrDelete("batteryMin", next.batteryMin);
+    for (const group of GROUPS) {
+      setOrDelete(group, (next.selected?.[group] || []).join(","));
+    }
+    paramsNext.delete("page");
+    setParams(paramsNext, { preventScrollReset: true });
+  };
+
   const toggle = (group, value) => {
     const val = String(value);
     const current = selected[group] || [];
@@ -217,9 +340,66 @@ export default function ProductListing() {
     updateParams({ [group]: next.join(",") || undefined });
   };
 
-  const isOpen = (group) => openSections[group] ?? (selected[group]?.length > 0);
-  const toggleSection = (group) =>
-    setOpenSections((prev) => ({ ...prev, [group]: !(prev[group] ?? (selected[group]?.length > 0)) }));
+  const openFilters = () => {
+    setDraft({
+      category,
+      minPrice,
+      maxPrice,
+      batteryMin,
+      selected: Object.fromEntries(GROUPS.map((group) => [group, [...(selected[group] || [])]])),
+    });
+    setShowFilters(true);
+  };
+
+  const closeDrawer = (restoreFocus = true) => {
+    setShowFilters(false);
+    if (restoreFocus) filtersButtonRef.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!showFilters) return undefined;
+    closeButtonRef.current?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setShowFilters(false);
+        filtersButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab" || !drawerRef.current) return;
+      const items = Array.from(
+        drawerRef.current.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!drawerRef.current.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    const media = window.matchMedia?.("(min-width: 1024px)");
+    const onResize = () => {
+      if (media?.matches) setShowFilters(false);
+    };
+    media?.addEventListener?.("change", onResize);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      media?.removeEventListener?.("change", onResize);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [showFilters]);
 
   const chips = [
     ...(query ? [{ key: "search", label: `"${query}"`, clear: () => updateParams({ search: undefined }) }] : []),
@@ -243,72 +423,7 @@ export default function ProductListing() {
       ? activeCategory.name
       : "All products";
   const crumb = query ? "Search" : activeCategory?.name;
-
-  const sidebar = (
-    <aside className="w-full shrink-0 lg:w-60">
-      <div className="rounded-2xl border border-slate-200/80 bg-white px-4 shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-100 py-4">
-          <h2 className="text-sm font-bold text-ink">Filters</h2>
-          {chips.length > 0 && <button onClick={clear} className="text-xs font-semibold text-brand">Clear all</button>}
-        </div>
-
-        <FilterSection title="Category" open={isOpen("category")} onToggle={() => toggleSection("category")}>
-          <div className="-mt-1 space-y-0.5">
-            <button onClick={() => updateParams({ category: undefined })} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${!category ? "bg-brand/5 font-semibold text-brand" : "text-slate-600 hover:bg-slate-50"}`}>
-              <span className={`h-3.5 w-3.5 rounded-full border ${!category ? "border-brand bg-brand" : "border-slate-300"}`} />
-              All products
-            </button>
-            {categories.map((c) => (
-              <button key={c._id} onClick={() => updateParams({ category: c.slug })} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${category === c.slug ? "bg-brand/5 font-semibold text-brand" : "text-slate-600 hover:bg-slate-50"}`}>
-                <span className={`h-3.5 w-3.5 rounded-full border ${category === c.slug ? "border-brand bg-brand" : "border-slate-300"}`} />
-                {c.name}
-              </button>
-            ))}
-          </div>
-        </FilterSection>
-
-        <FilterSection title="Price" open={isOpen("price")} onToggle={() => toggleSection("price")}>
-          <PriceFilter
-            key={paramsKey}
-            minPrice={minPrice}
-            maxPrice={maxPrice}
-            onApply={(min, max) => updateParams({ minPrice: min || undefined, maxPrice: max || undefined })}
-          />
-        </FilterSection>
-
-        {SECTIONS.map(([group, title]) => {
-          const items = facets[group] || [];
-          if (!items.length) return null;
-          const activeCount = (selected[group] || []).length;
-          return (
-            <FilterSection
-              key={group}
-              title={activeCount ? `${title} (${activeCount})` : title}
-              open={isOpen(group)}
-              onToggle={() => toggleSection(group)}
-            >
-              <div className="max-h-44 space-y-0.5 overflow-y-auto pr-1">
-                {items.map(({ value, count }) => {
-                  const checked = (selected[group] || []).includes(String(value));
-                  return (
-                    <label key={value} className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-sm text-slate-600 hover:bg-slate-50">
-                      <input type="checkbox" checked={checked} onChange={() => toggle(group, value)} className="h-4 w-4 accent-brand" />
-                      <span className="flex-1">{labelOf(group, value)}</span>
-                      <span className="text-xs text-slate-400">{count}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </FilterSection>
-          );
-        })}
-
-        <FilterSection title="Battery" open={isOpen("battery")} onToggle={() => toggleSection("battery")}>
-          <BatteryFilter value={batteryMin} onApply={(value) => updateParams({ batteryMin: value || undefined })} />
-        </FilterSection>
-      </div>
-    </aside>
-  );
+  const filterCount = activeCountOf(currentFilters);
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 py-4 md:px-8 md:py-5 xl:px-10">
@@ -341,18 +456,33 @@ export default function ProductListing() {
 
       <div className="mt-3 lg:hidden">
         <button
+          ref={filtersButtonRef}
           type="button"
-          onClick={() => setShowFilters((v) => !v)}
+          onClick={openFilters}
           aria-expanded={showFilters}
-          aria-controls="product-filters"
+          aria-haspopup="dialog"
+          aria-controls="filter-drawer"
           className="h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700"
         >
-          {showFilters ? "Hide filters" : "Filters"}
+          Filters{filterCount > 0 ? ` (${filterCount})` : ""}
         </button>
       </div>
 
       <div className="mt-4 flex flex-col gap-6 lg:flex-row">
-        <div id="product-filters" className={`${showFilters ? "block" : "hidden"} w-full lg:sticky lg:top-[118px] lg:block lg:w-auto lg:self-start`}>{sidebar}</div>
+        <aside className="hidden w-full shrink-0 lg:sticky lg:top-[118px] lg:block lg:w-60 lg:self-start">
+          <div className="rounded-2xl border border-slate-200/80 bg-white px-4 shadow-sm">
+            <FilterPanel
+              idPrefix="desktop"
+              filters={currentFilters}
+              categories={categories}
+              facets={facets}
+              onChange={applyFilters}
+              showHeader
+              showClear={chips.length > 0}
+              onClear={clear}
+            />
+          </div>
+        </aside>
 
         <div className="min-w-0 flex-1">
           {chips.length > 0 && (
@@ -432,6 +562,74 @@ export default function ProductListing() {
           )}
         </div>
       </div>
+
+      {showFilters && draft && (
+        <div className="lg:hidden">
+          <button
+            type="button"
+            aria-hidden="true"
+            tabIndex={-1}
+            onClick={() => closeDrawer()}
+            className="fixed inset-0 z-40 cursor-default bg-slate-900/40"
+          />
+          <div
+            ref={drawerRef}
+            id="filter-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-filters-title"
+            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-4">
+              <h2 id="mobile-filters-title" className="text-sm font-bold text-ink">Filters</h2>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={() => closeDrawer()}
+                aria-label="Close filters"
+                className="grid h-11 w-11 place-items-center rounded-xl text-slate-500 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4">
+              <FilterPanel
+                idPrefix="mobile"
+                filters={draft}
+                categories={categories}
+                facets={facets}
+                onChange={setDraft}
+                showHeader={false}
+              />
+            </div>
+            <div className="flex gap-3 border-t border-slate-200 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  clear();
+                  closeDrawer();
+                }}
+                disabled={chips.length === 0}
+                className="h-11 flex-1 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 disabled:opacity-40"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  applyFilters(draft);
+                  closeDrawer();
+                }}
+                className="h-11 flex-[2] rounded-xl bg-brand text-sm font-semibold text-white hover:bg-brand-dark"
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
