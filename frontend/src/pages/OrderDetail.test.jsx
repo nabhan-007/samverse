@@ -95,4 +95,21 @@ describe("OrderDetail", () => {
     );
     expect(screen.getByRole("link", { name: "Contact support" })).toHaveClass("min-h-6");
   });
+
+  it("shows the Razorpay payment reference and paid copy for an online order", async () => {
+    cartApi.getOrderByRef.mockResolvedValueOnce({
+      ...order,
+      paymentMethod: "razorpay",
+      paymentStatus: "paid",
+      total: 100,
+      razorpayPaymentId: "pay_test_999",
+    });
+    renderPage();
+
+    expect(await screen.findByText("Paid online")).toBeInTheDocument();
+    expect(screen.getByText(/₹100 was paid via Razorpay/)).toBeInTheDocument();
+    expect(screen.getByText("pay_test_999")).toBeInTheDocument();
+    expect(screen.getByText("Order total")).toBeInTheDocument();
+    expect(screen.queryByText("Cash on delivery")).toBeNull();
+  });
 });

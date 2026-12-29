@@ -32,6 +32,7 @@ const TITLES = {
 const DYNAMIC = [
   [/^\/products\/[^/]+$/, "Product | Samverse"],
   [/^\/order-success\/[^/]+$/, "Order confirmed | Samverse"],
+  [/^\/payment-failed\/[^/]+$/, "Payment failed | Samverse"],
   [/^\/orders\/[^/]+$/, "Order details | Samverse"],
   [/^\/admin\/users\/[^/]+$/, "User details | Samverse Admin"],
   [/^\/admin\/products\/[^/]+$/, "Edit product | Samverse Admin"],

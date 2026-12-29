@@ -216,7 +216,13 @@ export default function OrderDetail() {
     try {
       const updated = await cancelOrderItems(order.orderRef, cancelTarget.indexes, reason);
       setOrder(updated);
-      setNotice(updated.status === "cancelled" ? "Order cancelled. The full amount is no longer due." : "Item cancelled. Stock is back on sale.");
+      setNotice(
+        updated.status === "cancelled"
+          ? updated.paymentMethod === "razorpay"
+            ? "Order cancelled. Your payment will be refunded."
+            : "Order cancelled. The full amount is no longer due."
+          : "Item cancelled. Stock is back on sale.",
+      );
       setCancelTarget(null);
       setReason("");
     } catch (err) {
@@ -238,8 +244,23 @@ export default function OrderDetail() {
     }
   };
 
-  const paymentNote =
-    order.status === "cancelled"
+  const paidOnline = order.paymentMethod === "razorpay";
+  const paymentNote = paidOnline
+    ? order.status === "cancelled"
+      ? {
+          title: "Order cancelled",
+          body: "Your online payment will be refunded to your original payment method.",
+        }
+      : order.status === "returned"
+        ? {
+            title: "Order returned",
+            body: "Your online payment will be refunded after the return is inspected.",
+          }
+        : {
+            title: "Paid online",
+            body: `${rupees(order.total)} was paid via Razorpay when you placed this order.`,
+          }
+    : order.status === "cancelled"
       ? { title: "Order cancelled", body: "No payment was taken for this order." }
       : order.status === "returned"
         ? { title: "Order returned", body: "Support arranges the refund after the return is inspected." }
@@ -511,14 +532,21 @@ export default function OrderDetail() {
                 <dd className="text-slate-500">Included</dd>
               </div>
               <div className="mt-2 flex justify-between border-t border-slate-200 pt-3 text-base font-bold text-ink">
-                <dt>{order.status === "delivered" ? "Order total" : "Total due"}</dt>
-                <dd>{rupees(order.amountDue)}</dd>
+                <dt>
+                  {paidOnline || order.status === "delivered" ? "Order total" : "Total due"}
+                </dt>
+                <dd>{rupees(paidOnline ? order.total : order.amountDue)}</dd>
               </div>
             </dl>
 
             <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3">
               <p className="text-sm font-semibold text-ink">{paymentNote.title}</p>
               <p className="mt-0.5 text-sm text-slate-600">{paymentNote.body}</p>
+              {paidOnline && order.razorpayPaymentId && (
+                <p className="mt-1 break-all font-mono text-[11px] text-slate-400">
+                  {order.razorpayPaymentId}
+                </p>
+              )}
             </div>
 
             <button

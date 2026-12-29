@@ -141,8 +141,27 @@ export default function AdminOrderDetail() {
   const pendingReturns = order.items
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => item.status === "return_requested");
-  const paymentNote =
-    order.status === "cancelled"
+  const paidOnline = order.paymentMethod === "razorpay";
+  const paymentNote = paidOnline
+    ? order.paymentStatus === "refunded"
+      ? { title: "Refunded", body: "The online payment was refunded." }
+      : order.status === "cancelled"
+        ? {
+            title: "Order cancelled",
+            body: order.cancelReason
+              ? `Paid online; refund needed. Reason: ${order.cancelReason}`
+              : "Paid online; refund needed.",
+          }
+        : order.status === "returned"
+          ? {
+              title: "Order returned",
+              body: "Paid online. Refund after the return is inspected.",
+            }
+          : {
+              title: "Paid online",
+              body: `${rupees(order.total)} was paid via Razorpay when the order was placed.`,
+            }
+    : order.status === "cancelled"
       ? {
           title: "Order cancelled",
           body: order.cancelReason
@@ -423,6 +442,11 @@ export default function AdminOrderDetail() {
             <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3">
               <p className="text-sm font-semibold text-slate-900">{paymentNote.title}</p>
               <p className="mt-0.5 text-sm text-slate-600">{paymentNote.body}</p>
+              {paidOnline && order.razorpayPaymentId && (
+                <p className="mt-1 break-all font-mono text-[11px] text-slate-400">
+                  {order.razorpayPaymentId}
+                </p>
+              )}
             </div>
           </section>
         </div>

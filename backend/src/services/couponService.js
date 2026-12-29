@@ -488,11 +488,21 @@ const freshCheckoutState = async (userId, body, result, applied, session) => {
   return { cart, lines, subtotal, totalDiscount, total, allocated };
 };
 
-const checkout = async (userId, body) => {
+// payment is internal only: the public checkout route never forwards a
+// client-supplied payment status, so a shopper cannot mark an order paid.
+const checkout = async (userId, body, payment = {}) => {
   const { response: result, applied } = await computeQuote(userId, body);
   if (result.rejected.length) fail(result.rejected[0].reason, BAD_REQUEST);
+  if (
+    payment.expectedTotal !== undefined &&
+    payment.expectedTotal !== null &&
+    result.total !== payment.expectedTotal
+  ) {
+    checkoutChanged();
+  }
 
-  const orderRef = `SV-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  const orderRef =
+    payment.orderRef || `SV-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 
   // Stock, coupon counters, coupon-use rows, the order and the cart clear either
   // all commit or all roll back. Needs a replica set; Atlas M0 is one.
@@ -620,8 +630,11 @@ const checkout = async (userId, body) => {
             subtotal,
             totalDiscount,
             total,
-            // shortcut: COD only until online payments land (out of scope for M18)
-            paymentMethod: "cod",
+            paymentMethod: payment.paymentMethod || "cod",
+            paymentStatus: payment.paymentStatus || "pending",
+            razorpayOrderId: payment.razorpayOrderId || "",
+            razorpayPaymentId: payment.razorpayPaymentId || "",
+            paidAt: payment.paidAt || null,
             statusHistory: [{ status: "placed", at: new Date(), by: userId }],
           },
         ],
@@ -695,6 +708,7 @@ module.exports = {
   create,
   update,
   toggle,
+  computeQuote,
   quote,
   checkout,
   listApplicable,

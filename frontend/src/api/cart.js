@@ -14,6 +14,16 @@ export const quoteCoupons = (codes, addressId) =>
   api.post("/user/coupons/quote", { codes, addressId }).then((r) => r.data.data);
 export const checkout = (codes, addressId, paymentMethod = "cod") =>
   api.post("/user/checkout", { codes, addressId, paymentMethod }).then((r) => r.data.data);
+export const createPaymentOrder = (codes, addressId) =>
+  api.post("/user/payments/razorpay/order", { codes, addressId }).then((r) => r.data.data);
+export const verifyPayment = (payload) =>
+  api.post("/user/payments/razorpay/verify", payload).then((r) => r.data.data);
+export const cancelPayment = (attemptRef, reason) =>
+  api.post("/user/payments/razorpay/cancel", { attemptRef, reason }).then((r) => r.data.data);
+export const getPaymentAttempt = (attemptRef) =>
+  api
+    .get(`/user/payments/razorpay/attempts/${attemptRef}`)
+    .then((r) => r.data.data);
 export const getOrderByRef = (orderRef) =>
   api.get(`/user/orders/${orderRef}`).then((r) => r.data.data);
 export const cancelOrderItems = (orderRef, itemIndexes, reason = "") =>

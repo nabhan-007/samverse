@@ -47,6 +47,8 @@ const orderView = (order) => ({
   totalDiscount: order.totalDiscount,
   total: order.total,
   amountDue: dueAfterDiscount(order.items, order.totalDiscount),
+  paymentMethod: order.paymentMethod || "cod",
+  paymentStatus: order.paymentStatus || "pending",
   createdAt: order.createdAt,
   statusAt: order.statusHistory?.length ? order.statusHistory[order.statusHistory.length - 1].at : order.createdAt,
 });
@@ -137,7 +139,8 @@ const listAllOrders = async ({
 
 const detailView = (order) => ({
   ...orderView(order),
-  paymentMethod: order.paymentMethod,
+  razorpayPaymentId: order.razorpayPaymentId || "",
+  paidAt: order.paidAt || null,
   cancelReason: order.cancelReason || "",
   statusHistory: order.statusHistory.map((entry) => ({
     status: entry.status,

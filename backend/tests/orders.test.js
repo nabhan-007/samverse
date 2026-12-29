@@ -1080,3 +1080,32 @@ test("an approved partial return blocks status moves, cancellation and double re
   assert.equal(await stockOf(Product, stockProduct._id), 12);
   assert.equal(await stockOf(Variant, variant._id), 5);
 });
+
+test("a Razorpay invoice shows the online payment reference", async () => {
+  const order = await Order.create({
+    orderRef: `SV-RZP-INVOICE-${suffix}`,
+    user: owner._id,
+    status: "placed",
+    statusHistory: [{ status: "placed", at: new Date() }],
+    items: [{ product: product._id, name: "Paid Phone", price: 1500, quantity: 1, lineTotal: 1500 }],
+    address: { name: "Invoice Test", city: "Kochi", state: "Kerala", pin: "682001" },
+    subtotal: 1500,
+    totalDiscount: 0,
+    total: 1500,
+    paymentMethod: "razorpay",
+    paymentStatus: "paid",
+    razorpayPaymentId: "pay_test_invoice",
+    paidAt: new Date(),
+  });
+  orderIds.push(order._id);
+
+  const res = await fetch(`${baseUrl}/user/orders/${order.orderRef}/invoice`, {
+    headers: { Authorization: `Bearer ${ownerToken}` },
+  });
+  assert.equal(res.status, 200);
+  const tokens = extractPdfTokens(Buffer.from(await res.arrayBuffer()));
+  assert.ok(
+    findSequence(tokens, ["PAYMENT", "Paid online via Razorpay (pay_test_invoice) Rs. 1,500"]) >= 0,
+    JSON.stringify(tokens),
+  );
+});

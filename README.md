@@ -24,7 +24,7 @@ project.
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Git setup         | `main` ← `week-1` ← feature branches, squash-merged block by block; CI in `.github/workflows/ci.yml`                |
 | Admin side        | `/admin/login`, `/admin/users`, `/admin/users/:id` — search, pagination, sort, block/unblock, user detail and edit; plus `/admin/categories`, `/admin/products`, `/admin/inventory`, `/admin/reviews`, `/admin/coupons`, `/admin/orders`, `/admin/returns`, `/admin/home` |
-| User side         | `/` curated home, `/products` catalogue with facets and variants, signup with OTP, login, Google SSO, forgot password, profile, addresses, cart with guest merge, wishlist, coupons, COD checkout, orders with cancel/returns/invoice, reviews |
+| User side         | `/` curated home, `/products` catalogue with facets and variants, signup with OTP, login, Google SSO, forgot password, profile, addresses, cart with guest merge, wishlist, coupons, COD or Razorpay checkout, orders with cancel/returns/invoice, reviews |
 | Project structure | `backend/src/{routes,controllers,services,models,middlewares,validators,utils}`                                     |
 | Go live           | VS Code port forwarding — see `docs/PORT-FORWARDING.md`                                                             |
 
@@ -101,6 +101,14 @@ users get one cart by user id; guests get a server cart keyed by an
 `x-cart-session` header, merged on login, and guest carts expire after 7 days.
 Checkout reserves stock conditionally and rolls back stock/coupon writes if a
 later write fails.
+
+Online payment uses Razorpay Checkout. Set `RAZORPAY_KEY_ID` and
+`RAZORPAY_KEY_SECRET` in `backend/.env` (test keys start with `rzp_test_`).
+With both empty, a development server offers a local payment simulator
+(success, failure, cancel) instead; production returns "not configured" rather
+than accepting fake payments. The order is only created after the payment
+signature is verified server-side, and a failed or cancelled payment leaves the
+cart and stock untouched.
 
 Backend money-path tests use Node's built-in test runner against a local
 MongoDB single-node replica set (`samverse_test`, set in `tests/test.env`) and

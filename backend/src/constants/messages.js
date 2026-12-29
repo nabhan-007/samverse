@@ -263,6 +263,23 @@ module.exports = {
     statusUpdated: "Order status updated",
   },
 
+  payment: {
+    notConfigured: "Online payment is not configured yet. Use cash on delivery or contact support.",
+    misconfigured: "Online payment is not configured correctly. Contact support.",
+    gatewayError: "Could not reach the payment gateway. Please try again.",
+    attemptNotFound: "Payment attempt not found",
+    expired: "This payment session has expired. Please start checkout again.",
+    invalidSignature: "We could not verify this payment",
+    notPaid: "Payment was not successful. Please try again.",
+    simulatorOnly: "The payment simulator is only available in local test mode.",
+    zeroTotal: "Online payment cannot be used for a zero-value order.",
+    processing: "Payment is already being confirmed. Please wait a moment.",
+    orderNotPlaced:
+      "Payment was received but your order could not be placed. Please contact support.",
+    cancelled: "Payment was cancelled before it completed.",
+    failed: "Payment failed. Please try again.",
+  },
+
   review: {
     guestName: "Shopper",
     notAvailableForReview: "This product is not available for review",

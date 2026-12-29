@@ -24,6 +24,16 @@ const formatDate = (value) =>
   new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 const paymentLine = (order) => {
+  if (order.paymentMethod === "razorpay") {
+    if (order.paymentStatus === "refunded") {
+      return ["Payment", "Refunded to the original payment method."];
+    }
+    if (order.status === "cancelled" || order.status === "returned") {
+      return ["Payment", "Paid online via Razorpay. Refund pending."];
+    }
+    const ref = order.razorpayPaymentId ? ` (${order.razorpayPaymentId})` : "";
+    return ["Payment", `Paid online via Razorpay${ref} ${rupees(order.total)}`];
+  }
   if (order.status === "cancelled") return ["Payment", "No payment was taken for this order."];
   if (order.status === "returned") return ["Payment", "Refund arranged by support after inspection."];
   if (order.status === "delivered") return ["Payment", `Collected on delivery ${rupees(order.amountDue)}`];

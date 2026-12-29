@@ -15,6 +15,7 @@ const reviewController = require("../controllers/reviewController");
 const { validateReview } = require("../validators/reviewValidator");
 const couponController = require("../controllers/couponController");
 const orderController = require("../controllers/orderController");
+const paymentController = require("../controllers/paymentController");
 const {
   getProfile,
   updateProfile,
@@ -79,6 +80,10 @@ router.post("/reviews/:reviewId/helpful", reviewController.helpful);
 router.post("/coupons/quote", couponController.quote);
 router.post("/coupons/applicable", couponController.applicable);
 router.post("/checkout", couponController.checkout);
+router.post("/payments/razorpay/order", paymentController.createOrder);
+router.post("/payments/razorpay/verify", paymentController.verify);
+router.post("/payments/razorpay/cancel", paymentController.cancel);
+router.get("/payments/razorpay/attempts/:attemptRef", paymentController.attempt);
 router.get("/orders", orderController.list);
 router.get("/orders/:orderRef", orderController.byRef);
 router.post("/orders/:orderRef/cancel", orderController.cancel);

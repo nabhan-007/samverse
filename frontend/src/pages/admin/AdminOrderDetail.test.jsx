@@ -118,4 +118,20 @@ describe("AdminOrderDetail return guard", () => {
     expect(await screen.findByText("Galaxy S")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Step back/ })).toBeNull();
   });
+
+  it("shows Razorpay payment details for a paid online order", async () => {
+    const order = baseOrder({
+      status: "placed",
+      paymentMethod: "razorpay",
+      paymentStatus: "paid",
+      razorpayPaymentId: "pay_test_admin",
+      statusHistory: [{ status: "placed", at: "2026-01-01T00:00:00.000Z" }],
+    });
+    adminApi.get.mockResolvedValue({ data: { data: order } });
+    renderOrder();
+
+    expect(await screen.findByText("Paid online")).toBeInTheDocument();
+    expect(screen.getByText(/₹900 was paid via Razorpay/)).toBeInTheDocument();
+    expect(screen.getByText("pay_test_admin")).toBeInTheDocument();
+  });
 });

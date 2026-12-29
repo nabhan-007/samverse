@@ -118,6 +118,7 @@ export default function OrderSuccess() {
   }
 
   const itemCount = (order.items || []).reduce((s, i) => s + i.quantity, 0);
+  const paidOnline = order.paymentMethod === "razorpay";
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-10 md:px-8 md:py-14">
@@ -129,7 +130,9 @@ export default function OrderSuccess() {
               Thank you for your order
             </h1>
             <p className="mt-2 text-sm text-slate-500">
-              Your order is placed. Keep {rupees(order.total)} ready to pay on delivery.
+              {paidOnline
+                ? `Your order is placed. We received ${rupees(order.total)} via Razorpay.`
+                : `Your order is placed. Keep ${rupees(order.total)} ready to pay on delivery.`}
             </p>
 
             {order.address && (
@@ -154,10 +157,20 @@ export default function OrderSuccess() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Payment</span>
-                <span className="font-medium text-ink">Cash on delivery</span>
+                <span className="font-medium text-ink">
+                  {paidOnline ? "Paid online · Razorpay" : "Cash on delivery"}
+                </span>
               </div>
+              {paidOnline && order.razorpayPaymentId && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Transaction</span>
+                  <span className="font-mono text-xs font-medium text-slate-600">
+                    {order.razorpayPaymentId}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-ink">
-                <span>Pay on delivery</span>
+                <span>{paidOnline ? "Paid" : "Pay on delivery"}</span>
                 <span>{rupees(order.total)}</span>
               </div>
             </div>

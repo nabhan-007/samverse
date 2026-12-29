@@ -1,13 +1,16 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ get: vi.fn() }));
 const cartApi = vi.hoisted(() => ({
+  cancelPayment: vi.fn(),
   checkout: vi.fn(),
+  createPaymentOrder: vi.fn(),
   getCart: vi.fn(),
   listApplicableCoupons: vi.fn(),
   quoteCoupons: vi.fn(),
+  verifyPayment: vi.fn(),
 }));
 const refreshCart = vi.hoisted(() => vi.fn());
 const toast = vi.hoisted(() => vi.fn());
@@ -77,6 +80,37 @@ const renderCheckout = (url) =>
     </MemoryRouter>,
   );
 
+const renderRouted = (url = "/checkout?address=a1") =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/order-success/:orderRef" element={<p>success marker</p>} />
+        <Route path="/payment-failed/:attemptRef" element={<p>failed marker</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+const chooseOnline = async () => {
+  await screen.findByRole("radio", { name: /Home/ });
+  fireEvent.click(screen.getByRole("button", { name: /Payment/ }));
+  fireEvent.click(screen.getByRole("radio", { name: /Pay online/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Review & place order/ }));
+  return screen.findByRole("button", { name: /^Place order/ });
+};
+
+const simulatorOrder = {
+  attemptRef: "PAY-1",
+  orderRef: "SV-1",
+  mode: "simulator",
+  keyId: "",
+  razorpayOrderId: "order_sim_1",
+  amount: 100,
+  amountPaise: 10000,
+  currency: "INR",
+  customer: { name: "Test", email: "test@example.com", phone: "9876543210" },
+};
+
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
@@ -85,6 +119,9 @@ beforeEach(() => {
   cartApi.listApplicableCoupons.mockResolvedValue({ applicable: [], ineligible: [] });
   cartApi.quoteCoupons.mockResolvedValue(quote(100));
   cartApi.checkout.mockResolvedValue({ orderRef: "SV-TEST" });
+  cartApi.createPaymentOrder.mockResolvedValue(simulatorOrder);
+  cartApi.verifyPayment.mockResolvedValue({ paid: true, orderRef: "SV-1" });
+  cartApi.cancelPayment.mockResolvedValue({ status: "failed" });
 });
 
 describe("Checkout", () => {
@@ -224,5 +261,170 @@ describe("Checkout", () => {
 
     expect(screen.getByText("₹90")).toBeInTheDocument();
     expect(screen.queryByText("₹50")).toBeNull();
+  });
+
+  it("pays online through the local simulator and confirms the order", async () => {
+    renderRouted();
+    const place = await chooseOnline();
+    fireEvent.click(place);
+
+    expect(
+      await screen.findByRole("dialog", { name: "Test payment simulator" }),
+    ).toBeInTheDocument();
+    expect(cartApi.createPaymentOrder).toHaveBeenCalledWith([], "a1");
+    expect(cartApi.checkout).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Pay ₹100" }));
+    await waitFor(() =>
+      expect(cartApi.verifyPayment).toHaveBeenCalledWith({
+        attemptRef: "PAY-1",
+        outcome: "success",
+      }),
+    );
+    expect(await screen.findByText("success marker")).toBeInTheDocument();
+    expect(refreshCart).toHaveBeenCalled();
+  });
+
+  it("sends a simulated payment failure to the failure page", async () => {
+    cartApi.verifyPayment.mockResolvedValueOnce({
+      paid: false,
+      status: "failed",
+      attemptRef: "PAY-1",
+    });
+    renderRouted();
+    const place = await chooseOnline();
+    fireEvent.click(place);
+    fireEvent.click(await screen.findByRole("button", { name: "Fail payment" }));
+
+    await waitFor(() =>
+      expect(cartApi.verifyPayment).toHaveBeenCalledWith({
+        attemptRef: "PAY-1",
+        outcome: "failure",
+      }),
+    );
+    expect(await screen.findByText("failed marker")).toBeInTheDocument();
+  });
+
+  it("cancels the simulator attempt and opens the failure page", async () => {
+    renderRouted();
+    const place = await chooseOnline();
+    fireEvent.click(place);
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel payment" }));
+
+    await waitFor(() =>
+      expect(cartApi.cancelPayment).toHaveBeenCalledWith(
+        "PAY-1",
+        "Payment cancelled by shopper.",
+      ),
+    );
+    expect(await screen.findByText("failed marker")).toBeInTheDocument();
+    expect(cartApi.verifyPayment).not.toHaveBeenCalled();
+  });
+
+  it("opens Razorpay Checkout with real keys and confirms the handler response", async () => {
+    const opened = [];
+    class FakeRazorpay {
+      constructor(options) {
+        this.options = options;
+        opened.push(this);
+      }
+      on() {}
+      open() {
+        this.isOpen = true;
+      }
+    }
+    window.Razorpay = FakeRazorpay;
+    try {
+      cartApi.createPaymentOrder.mockResolvedValueOnce({
+        ...simulatorOrder,
+        mode: "test",
+        keyId: "rzp_test_key",
+        razorpayOrderId: "order_test_1",
+      });
+      cartApi.verifyPayment.mockResolvedValueOnce({ paid: true, orderRef: "SV-1" });
+      renderRouted();
+      const place = await chooseOnline();
+      fireEvent.click(place);
+
+      await waitFor(() => expect(opened).toHaveLength(1));
+      expect(opened[0].isOpen).toBe(true);
+      expect(opened[0].options).toMatchObject({
+        key: "rzp_test_key",
+        amount: 10000,
+        currency: "INR",
+        order_id: "order_test_1",
+      });
+
+      act(() => {
+        opened[0].options.handler({
+          razorpay_order_id: "order_test_1",
+          razorpay_payment_id: "pay_test_1",
+          razorpay_signature: "sig_1",
+        });
+      });
+      await waitFor(() =>
+        expect(cartApi.verifyPayment).toHaveBeenCalledWith({
+          attemptRef: "PAY-1",
+          razorpayOrderId: "order_test_1",
+          razorpayPaymentId: "pay_test_1",
+          razorpaySignature: "sig_1",
+        }),
+      );
+      expect(await screen.findByText("success marker")).toBeInTheDocument();
+    } finally {
+      delete window.Razorpay;
+    }
+  });
+
+  it("marks the attempt failed when the Razorpay window is dismissed", async () => {
+    const opened = [];
+    class FakeRazorpay {
+      constructor(options) {
+        this.options = options;
+        opened.push(this);
+      }
+      on() {}
+      open() {}
+    }
+    window.Razorpay = FakeRazorpay;
+    try {
+      cartApi.createPaymentOrder.mockResolvedValueOnce({
+        ...simulatorOrder,
+        mode: "test",
+        keyId: "rzp_test_key",
+        razorpayOrderId: "order_test_1",
+      });
+      renderRouted();
+      const place = await chooseOnline();
+      fireEvent.click(place);
+      await waitFor(() => expect(opened).toHaveLength(1));
+
+      act(() => {
+        opened[0].options.modal.ondismiss();
+      });
+      await waitFor(() =>
+        expect(cartApi.cancelPayment).toHaveBeenCalledWith(
+          "PAY-1",
+          "Payment cancelled by shopper.",
+        ),
+      );
+      expect(await screen.findByText("failed marker")).toBeInTheDocument();
+    } finally {
+      delete window.Razorpay;
+    }
+  });
+
+  it("stays on checkout and shows the server reason when the payment order fails", async () => {
+    cartApi.createPaymentOrder.mockRejectedValueOnce({
+      response: { data: { message: "Online payment is not configured yet." } },
+    });
+    renderRouted();
+    const place = await chooseOnline();
+    fireEvent.click(place);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Online payment is not configured yet.",
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

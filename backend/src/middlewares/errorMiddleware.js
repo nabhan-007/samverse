@@ -36,7 +36,7 @@ const errorHandler = (err, req, res, next) => {
 
   // A driver, stack or proxy text is never sent to a browser. The detail
   // stays in the server log.
-  if (status >= INTERNAL_SERVER_ERROR) {
+  if (status >= INTERNAL_SERVER_ERROR && !err.expose) {
     console.error(err);
     message = messages.common.somethingWentWrong;
   }

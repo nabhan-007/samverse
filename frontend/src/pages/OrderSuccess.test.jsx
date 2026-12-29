@@ -62,4 +62,20 @@ describe("OrderSuccess", () => {
       "/signin?next=/order-success/SV123",
     );
   });
+
+  it("confirms an online Razorpay payment instead of asking for cash on delivery", async () => {
+    cartApi.getOrderByRef.mockResolvedValueOnce({
+      ...order,
+      paymentMethod: "razorpay",
+      paymentStatus: "paid",
+      razorpayPaymentId: "pay_test_123",
+    });
+    renderPage();
+
+    expect(await screen.findByText(/We received ₹250 via Razorpay/)).toBeInTheDocument();
+    expect(screen.getByText("Paid online · Razorpay")).toBeInTheDocument();
+    expect(screen.getByText("pay_test_123")).toBeInTheDocument();
+    expect(screen.queryByText(/Keep ₹250 ready to pay on delivery/)).toBeNull();
+    expect(screen.queryByText("Pay on delivery")).toBeNull();
+  });
 });

@@ -2,13 +2,22 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import useAuth from "../api/auth";
 import api, { assetUrl } from "../api/axios";
-import { checkout, getCart, listApplicableCoupons, quoteCoupons } from "../api/cart";
+import {
+  cancelPayment,
+  checkout,
+  createPaymentOrder,
+  getCart,
+  listApplicableCoupons,
+  quoteCoupons,
+  verifyPayment,
+} from "../api/cart";
 import AddressForm from "../components/profile/AddressForm";
 import PageLoader from "../components/PageLoader";
 import { useShop } from "../context/ShopContext";
 import { rupees } from "../utils/money";
 import { toast } from "../utils/toast";
 import { pickAddressId, quoteMatches, resolveQuoteCodes } from "../utils/checkout";
+import loadRazorpay from "../utils/razorpay";
 
 function Section({ step, title, summary, open, canOpen, onOpen, children }) {
   return (
@@ -78,6 +87,8 @@ export default function Checkout() {
   const [codeNotice, setCodeNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [placing, setPlacing] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("cod");
+  const [gateway, setGateway] = useState(null);
 
   const load = useCallback(
     async (isAlive) => {
@@ -239,20 +250,105 @@ export default function Checkout() {
     });
   }, [user, addressId, applyQuote]);
 
+  const finishPayment = async (order, payload) => {
+    setPlacing(true);
+    setNotice("");
+    try {
+      const result = await verifyPayment({ attemptRef: order.attemptRef, ...payload });
+      if (result.paid) {
+        await refreshCart();
+        navigate(`/order-success/${result.orderRef}`, { replace: true });
+      } else {
+        navigate(`/payment-failed/${order.attemptRef}`, { replace: true });
+      }
+    } catch (err) {
+      await cancelPayment(
+        order.attemptRef,
+        err.response?.data?.message || "Payment could not be confirmed.",
+      ).catch(() => {});
+      navigate(`/payment-failed/${order.attemptRef}`, { replace: true });
+    } finally {
+      setPlacing(false);
+    }
+  };
+
+  const failAttempt = async (order, reason) => {
+    await cancelPayment(order.attemptRef, reason).catch(() => {});
+    navigate(`/payment-failed/${order.attemptRef}`, { replace: true });
+  };
+
+  const openRazorpay = async (order) => {
+    try {
+      const Razorpay = await loadRazorpay();
+      let settled = false;
+      let lastFailure = "";
+      const instance = new Razorpay({
+        key: order.keyId,
+        amount: order.amountPaise,
+        currency: order.currency,
+        order_id: order.razorpayOrderId,
+        name: "Samverse",
+        description: "Order payment",
+        prefill: order.customer,
+        theme: { color: "#1a44d6" },
+        handler: (response) => {
+          settled = true;
+          void finishPayment(order, {
+            razorpayOrderId: response.razorpay_order_id,
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpaySignature: response.razorpay_signature,
+          });
+        },
+        modal: {
+          ondismiss: () => {
+            if (settled) return;
+            void failAttempt(order, lastFailure || "Payment cancelled by shopper.");
+          },
+        },
+      });
+      instance.on?.("payment.failed", (response) => {
+        lastFailure = response?.error?.description || "Payment failed. Please try again.";
+      });
+      instance.open();
+      setPlacing(false);
+    } catch {
+      await cancelPayment(order.attemptRef, "Could not open Razorpay checkout.").catch(() => {});
+      setNotice("Could not open Razorpay checkout. Please try again.");
+      setOpen("review");
+      setGateway(null);
+      setPlacing(false);
+    }
+  };
+
   const placeOrder = async () => {
     if (placing) return;
     setPlacing(true);
     setNotice("");
     try {
-      const result = await checkout(codes, addressId, "cod");
-      await refreshCart();
-      navigate(`/order-success/${result.orderRef}`, { replace: true });
+      if (paymentMethod === "cod") {
+        const result = await checkout(codes, addressId, "cod");
+        await refreshCart();
+        navigate(`/order-success/${result.orderRef}`, { replace: true });
+        return;
+      }
+      const order = await createPaymentOrder(codes, addressId);
+      if (order.mode === "simulator") {
+        setGateway(order);
+        setPlacing(false);
+        return;
+      }
+      await openRazorpay(order);
     } catch (err) {
       setNotice(err.response?.data?.message || "Could not place your order");
       setOpen("review");
-    } finally {
       setPlacing(false);
     }
+  };
+
+  const closeSimulator = async () => {
+    if (!gateway || placing) return;
+    setPlacing(true);
+    await failAttempt(gateway, "Payment cancelled by shopper.");
   };
 
   if (!user) return <Navigate to="/signin?next=/checkout" replace />;
@@ -395,30 +491,65 @@ export default function Checkout() {
           <Section
             step={2}
             title="Payment"
-            summary="Cash on delivery · Pay on delivery"
+            summary={
+              paymentMethod === "cod"
+                ? "Cash on delivery · Pay on delivery"
+                : "Pay online · Razorpay"
+            }
             open={open === "payment"}
             canOpen={Boolean(addressId)}
             onOpen={() => setOpen("payment")}
           >
-            <label className="flex cursor-pointer gap-3 rounded-xl border border-brand bg-brand/5 p-4">
-              <input
-                type="radio"
-                name="payment"
-                checked
-                readOnly
-                className="mt-1 accent-brand"
-              />
-              <span>
-                <span className="block font-semibold text-ink">Cash on delivery</span>
-                <span className="mt-0.5 block text-sm text-slate-600">
-                  Pay on delivery when your order arrives. Cash or UPI accepted at
-                  your door.
+            <div className="space-y-3">
+              <label
+                className={`flex cursor-pointer gap-3 rounded-xl border p-4 ${
+                  paymentMethod === "cod" ? "border-brand bg-brand/5" : "border-slate-200"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="payment"
+                  value="cod"
+                  checked={paymentMethod === "cod"}
+                  onChange={() => setPaymentMethod("cod")}
+                  className="mt-1 accent-brand"
+                />
+                <span>
+                  <span className="block font-semibold text-ink">Cash on delivery</span>
+                  <span className="mt-0.5 block text-sm text-slate-600">
+                    Pay on delivery when your order arrives. Cash or UPI accepted at
+                    your door.
+                  </span>
                 </span>
-              </span>
-            </label>
+              </label>
+              <label
+                className={`flex cursor-pointer gap-3 rounded-xl border p-4 ${
+                  paymentMethod === "razorpay"
+                    ? "border-brand bg-brand/5"
+                    : "border-slate-200"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="payment"
+                  value="razorpay"
+                  checked={paymentMethod === "razorpay"}
+                  onChange={() => setPaymentMethod("razorpay")}
+                  className="mt-1 accent-brand"
+                />
+                <span>
+                  <span className="block font-semibold text-ink">Pay online</span>
+                  <span className="mt-0.5 block text-sm text-slate-600">
+                    UPI, cards, netbanking and wallets via Razorpay. Secured by
+                    Razorpay.
+                  </span>
+                </span>
+              </label>
+            </div>
             <p className="mt-3 text-sm text-slate-500">
-              No online payment is taken now. Double-check the amount in the
-              review step.
+              {paymentMethod === "cod"
+                ? "No online payment is taken now. Double-check the amount in the review step."
+                : "You will complete payment on Razorpay's secure checkout. Your cart stays saved if payment is cancelled."}
             </p>
             <div className="mt-5">
               <button
@@ -607,13 +738,85 @@ export default function Checkout() {
               aria-busy={placing}
               className="mt-5 h-12 w-full rounded-lg bg-brand text-sm font-semibold text-white tabular-nums disabled:cursor-not-allowed disabled:bg-slate-300"
             >
-              {placing ? "Placing your order…" : `Place order · ${rupees(total)}`}
+              {placing
+                ? paymentMethod === "razorpay"
+                  ? "Opening payment…"
+                  : "Placing your order…"
+                : `Place order · ${rupees(total)}`}
             </button>
             <p className="mt-2 text-center text-xs text-slate-400">
-              Pay {rupees(total)} on delivery. Cash on delivery, no payment taken
-              now.
+              {paymentMethod === "cod"
+                ? `Pay ${rupees(total)} on delivery. Cash on delivery, no payment taken now.`
+                : `Pay ${rupees(total)} online on Razorpay's secure checkout.`}
             </p>
           </Section>
+        </div>
+      )}
+
+      {gateway && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sim-payment-title"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
+                  Razorpay test mode
+                </p>
+                <h2 id="sim-payment-title" className="mt-1 text-xl font-bold text-ink">
+                  Test payment simulator
+                </h2>
+              </div>
+              <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700">
+                Simulator
+              </span>
+            </div>
+            <p className="mt-2 text-sm text-slate-600">
+              No real Razorpay keys are configured on this server. Use this local
+              simulator to test the payment success and failure flows.
+            </p>
+            <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Order reference</span>
+                <span className="font-mono text-xs font-semibold text-ink">
+                  {gateway.orderRef}
+                </span>
+              </div>
+              <div className="mt-1 flex justify-between text-base font-bold text-ink">
+                <span>Amount</span>
+                <span>{rupees(gateway.amount)}</span>
+              </div>
+            </div>
+            <div className="mt-5 grid gap-2">
+              <button
+                type="button"
+                onClick={() => finishPayment(gateway, { outcome: "success" })}
+                disabled={placing}
+                className="h-11 rounded-lg bg-brand text-sm font-semibold text-white hover:bg-brand-dark disabled:bg-slate-300"
+              >
+                {placing ? "Confirming payment…" : `Pay ${rupees(gateway.amount)}`}
+              </button>
+              <button
+                type="button"
+                onClick={() => finishPayment(gateway, { outcome: "failure" })}
+                disabled={placing}
+                className="h-11 rounded-lg border border-red-300 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+              >
+                Fail payment
+              </button>
+              <button
+                type="button"
+                onClick={closeSimulator}
+                disabled={placing}
+                className="h-10 rounded-lg text-sm font-semibold text-slate-500 hover:text-slate-700 disabled:opacity-50"
+              >
+                Cancel payment
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
