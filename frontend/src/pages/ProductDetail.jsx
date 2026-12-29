@@ -394,7 +394,9 @@ export default function ProductDetail() {
           <h1 className="mt-1 text-2xl font-bold text-ink md:text-3xl">{product.name}</h1>
           <div className="mt-2 flex items-center gap-2 text-sm">
             <Stars value={product.rating?.average || 0} />
-            <span className="text-slate-500">{product.rating?.count || 0} ratings</span>
+            <span className="text-slate-500">
+              {product.rating?.count || 0} {product.rating?.count === 1 ? "rating" : "ratings"}
+            </span>
           </div>
 
           {showColours && (

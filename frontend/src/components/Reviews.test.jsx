@@ -51,6 +51,16 @@ describe("Reviews", () => {
     expect(screen.queryByText("Reviews down")).toBeNull();
   });
 
+  it("uses the singular for a single review in the header", async () => {
+    api.get.mockResolvedValue({
+      data: { data: { reviews: [review], distribution: { 5: 1 } } },
+    });
+    renderReviews();
+
+    const header = (await screen.findByRole("heading", { name: "Customer reviews" })).parentElement;
+    expect(header.textContent).toMatch(/\/ 5 · 1 review(?!s)/);
+  });
+
   it("keeps the empty copy for a successful empty review list", async () => {
     api.get.mockResolvedValue({
       data: { data: { reviews: [], distribution: {} } },

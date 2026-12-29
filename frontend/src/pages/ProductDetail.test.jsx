@@ -146,6 +146,19 @@ describe("ProductDetail coupons", () => {
     fireEvent.click(screen.getByRole("button", { name: "Previous image" }));
     expect(screen.getByText("1 / 2")).toBeInTheDocument();
   });
+
+  it("uses the singular for a single rating", async () => {
+    api.get.mockImplementation((url) => {
+      if (url === "/products/p1")
+        return Promise.resolve({ data: { product: { ...product, rating: { average: 4, count: 1 } }, related: [] } });
+      if (url === "/products/coupons") return Promise.resolve({ data: { data: { coupons: [] } } });
+      return Promise.reject(new Error(`Unexpected request ${url}`));
+    });
+    renderPage();
+
+    expect(await screen.findByText("1 rating")).toBeInTheDocument();
+    expect(screen.queryByText("1 ratings")).toBeNull();
+  });
 });
 
 const variant = (

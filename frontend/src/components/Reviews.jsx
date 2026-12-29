@@ -134,7 +134,7 @@ export default function Reviews({ productId, rating, user }) {
             "Reviews unavailable"
           ) : (
             <>
-              <span className="text-lg font-bold text-ink">{distTotal ? distAverage : rating?.average || 0}</span> / 5 · {distTotal || rating?.count || 0} reviews
+              <span className="text-lg font-bold text-ink">{distTotal ? distAverage : rating?.average || 0}</span> / 5 · {distTotal || rating?.count || 0} {(distTotal || rating?.count || 0) === 1 ? "review" : "reviews"}
             </>
           )}
         </p>

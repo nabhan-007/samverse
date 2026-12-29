@@ -174,7 +174,7 @@ export default function AdminHome() {
               ))}
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {SECTIONS.map((section) => {
                 const list = sections[section.key] || [];
                 const full = list.length >= section.max;
