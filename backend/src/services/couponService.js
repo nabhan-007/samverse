@@ -9,6 +9,7 @@ const Variant = require("../models/variantModel");
 const pricing = require("../utils/pricing");
 const cartService = require("./cartService");
 const variantService = require("./variantService");
+const walletService = require("./walletService");
 const Address = require("../models/addressModel");
 const Order = require("../models/orderModel");
 const { BAD_REQUEST, CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
@@ -506,11 +507,26 @@ const checkout = async (userId, body, payment = {}) => {
 
   // Stock, coupon counters, coupon-use rows, the order and the cart clear either
   // all commit or all roll back. Needs a replica set; Atlas M0 is one.
+  let walletBalance;
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
       const fresh = await freshCheckoutState(userId, body, result, applied, session);
       const { cart, lines, subtotal, totalDiscount, total, allocated } = fresh;
+
+      // Wallet debit happens here so a single transaction covers the balance,
+      // ledger row, stock, coupons and the order.
+      if (payment.debitWallet) {
+        walletBalance = await walletService.debit({
+          userId,
+          amount: total,
+          reason: "order_payment",
+          orderRef,
+          note: messages.wallet.orderPayment,
+          key: `pay:${orderRef}`,
+          session,
+        });
+      }
 
       // Consume every applied coupon, even one whose allocated row is zero.
       if (allocated.length) {
@@ -645,7 +661,11 @@ const checkout = async (userId, body, payment = {}) => {
     await session.endSession();
   }
 
-  return { orderRef, ...result };
+  return {
+    orderRef,
+    ...result,
+    ...(walletBalance !== undefined ? { walletBalance } : {}),
+  };
 };
 
 const listApplicable = async (userId, { addressId, codes = [] } = {}) => {

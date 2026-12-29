@@ -4,6 +4,7 @@ const TITLES = {
   "/cart": "Your cart | Samverse",
   "/checkout": "Checkout | Samverse",
   "/orders": "My orders | Samverse",
+  "/wallet": "My wallet | Samverse",
   "/wishlist": "My wishlist | Samverse",
   "/coupons": "Offers | Samverse",
   "/support": "Support | Samverse",

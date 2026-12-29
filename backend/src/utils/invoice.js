@@ -24,15 +24,34 @@ const formatDate = (value) =>
   new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 const paymentLine = (order) => {
-  if (order.paymentMethod === "razorpay") {
-    if (order.paymentStatus === "refunded") {
-      return ["Payment", "Refunded to the original payment method."];
+  const refunded = Number(order.refundedAmount || 0);
+  const fullRefund =
+    order.paymentStatus === "refunded" || (order.total > 0 && refunded >= order.total);
+  if (order.paymentMethod === "razorpay" || order.paymentMethod === "wallet") {
+    const ref = order.razorpayPaymentId ? ` (${order.razorpayPaymentId})` : "";
+    const paidLabel =
+      order.paymentMethod === "wallet" ? "Paid from wallet" : `Paid online via Razorpay${ref}`;
+    if (fullRefund) {
+      return [
+        "Payment",
+        `${paidLabel} ${rupees(order.total)}; ${rupees(refunded || order.total)} refunded to wallet.`,
+      ];
     }
     if (order.status === "cancelled" || order.status === "returned") {
-      return ["Payment", "Paid online via Razorpay. Refund pending."];
+      return [
+        "Payment",
+        refunded > 0
+          ? `${paidLabel}; ${rupees(refunded)} refunded to wallet.`
+          : `${paidLabel}; refund pending.`,
+      ];
     }
-    const ref = order.razorpayPaymentId ? ` (${order.razorpayPaymentId})` : "";
-    return ["Payment", `Paid online via Razorpay${ref} ${rupees(order.total)}`];
+    if (refunded > 0) {
+      return [
+        "Payment",
+        `${paidLabel} ${rupees(order.total)}; ${rupees(refunded)} refunded to wallet.`,
+      ];
+    }
+    return ["Payment", `${paidLabel} ${rupees(order.total)}`];
   }
   if (order.status === "cancelled") return ["Payment", "No payment was taken for this order."];
   if (order.status === "returned") return ["Payment", "Refund arranged by support after inspection."];

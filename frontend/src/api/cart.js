@@ -24,6 +24,11 @@ export const getPaymentAttempt = (attemptRef) =>
   api
     .get(`/user/payments/razorpay/attempts/${attemptRef}`)
     .then((r) => r.data.data);
+export const getWallet = () => api.get("/user/wallet").then((r) => r.data.data);
+export const payWithWallet = (codes, addressId) =>
+  api
+    .post("/user/payments/wallet/pay", { codes, addressId })
+    .then((r) => r.data.data);
 export const getOrderByRef = (orderRef) =>
   api.get(`/user/orders/${orderRef}`).then((r) => r.data.data);
 export const cancelOrderItems = (orderRef, itemIndexes, reason = "") =>

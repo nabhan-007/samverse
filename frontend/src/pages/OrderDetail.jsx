@@ -218,10 +218,14 @@ export default function OrderDetail() {
       setOrder(updated);
       setNotice(
         updated.status === "cancelled"
-          ? updated.paymentMethod === "razorpay"
-            ? "Order cancelled. Your payment will be refunded."
+          ? updated.paymentMethod === "razorpay" || updated.paymentMethod === "wallet"
+            ? updated.refundedAmount > 0
+              ? "Order cancelled. The amount was refunded to your wallet."
+              : "Order cancelled. Your payment will be refunded to your wallet."
             : "Order cancelled. The full amount is no longer due."
-          : "Item cancelled. Stock is back on sale.",
+          : updated.refundedAmount > 0
+            ? "Item cancelled. The amount was refunded to your wallet."
+            : "Item cancelled. Stock is back on sale.",
       );
       setCancelTarget(null);
       setReason("");
@@ -245,21 +249,35 @@ export default function OrderDetail() {
   };
 
   const paidOnline = order.paymentMethod === "razorpay";
-  const paymentNote = paidOnline
-    ? order.status === "cancelled"
+  const paidWallet = order.paymentMethod === "wallet";
+  const paid = paidOnline || paidWallet;
+  const refunded = order.refundedAmount || 0;
+  const fullRefunded =
+    order.paymentStatus === "refunded" || (order.total > 0 && refunded >= order.total);
+  const paymentNote = paid
+    ? fullRefunded
       ? {
-          title: "Order cancelled",
-          body: "Your online payment will be refunded to your original payment method.",
+          title: "Refunded to wallet",
+          body: `${rupees(refunded || order.total)} has been returned to your wallet.`,
         }
-      : order.status === "returned"
+      : order.status === "cancelled"
         ? {
-            title: "Order returned",
-            body: "Your online payment will be refunded after the return is inspected.",
+            title: "Order cancelled",
+            body: "Your payment will be refunded to your wallet.",
           }
-        : {
-            title: "Paid online",
-            body: `${rupees(order.total)} was paid via Razorpay when you placed this order.`,
-          }
+        : order.status === "returned"
+          ? {
+              title: "Order returned",
+              body: "Your payment will be refunded to your wallet after the return is inspected.",
+            }
+          : {
+              title: paidWallet ? "Paid from wallet" : "Paid online",
+              body: `${rupees(order.total)} was ${
+                paidWallet ? "paid from your wallet" : "paid via Razorpay"
+              } when you placed this order.${
+                refunded > 0 ? ` ${rupees(refunded)} has been refunded to your wallet.` : ""
+              }`,
+            }
     : order.status === "cancelled"
       ? { title: "Order cancelled", body: "No payment was taken for this order." }
       : order.status === "returned"
@@ -533,9 +551,9 @@ export default function OrderDetail() {
               </div>
               <div className="mt-2 flex justify-between border-t border-slate-200 pt-3 text-base font-bold text-ink">
                 <dt>
-                  {paidOnline || order.status === "delivered" ? "Order total" : "Total due"}
+                  {paid || order.status === "delivered" ? "Order total" : "Total due"}
                 </dt>
-                <dd>{rupees(paidOnline ? order.total : order.amountDue)}</dd>
+                <dd>{rupees(paid ? order.total : order.amountDue)}</dd>
               </div>
             </dl>
 

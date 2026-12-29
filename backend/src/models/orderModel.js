@@ -68,7 +68,7 @@ const orderSchema = new mongoose.Schema(
       enum: ["placed", "packed", "shipped", "delivered", "cancelled", "returned"],
       default: "placed",
     },
-    paymentMethod: { type: String, enum: ["cod", "razorpay"], default: "cod" },
+    paymentMethod: { type: String, enum: ["cod", "razorpay", "wallet"], default: "cod" },
     paymentStatus: {
       type: String,
       enum: ["pending", "paid", "failed", "refunded"],
@@ -77,6 +77,8 @@ const orderSchema = new mongoose.Schema(
     razorpayOrderId: { type: String, default: "", trim: true },
     razorpayPaymentId: { type: String, default: "", trim: true },
     paidAt: { type: Date, default: null },
+    // Cumulative amount returned to the shopper's wallet for cancelled/returned lines.
+    refundedAmount: { type: Number, default: 0, min: 0 },
     statusHistory: {
       type: [
         new mongoose.Schema(

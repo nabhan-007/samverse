@@ -344,10 +344,30 @@ const getAttempt = async (userId, attemptRef) => {
   return attemptView(attempt);
 };
 
+const payWithWallet = async (userId, body = {}) => {
+  const result = await couponService.checkout(
+    userId,
+    { addressId: body.addressId, codes: body.codes ?? [] },
+    {
+      paymentMethod: "wallet",
+      paymentStatus: "paid",
+      paidAt: new Date(),
+      debitWallet: true,
+    },
+  );
+  return {
+    orderRef: result.orderRef,
+    total: result.total,
+    paymentMethod: "wallet",
+    walletBalance: result.walletBalance,
+  };
+};
+
 module.exports = {
   createOrder,
   verifyPayment,
   abandon,
   getAttempt,
+  payWithWallet,
   verifySignature,
 };

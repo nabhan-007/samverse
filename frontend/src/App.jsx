@@ -27,6 +27,7 @@ const OrderSuccess = lazy(() => import("./pages/OrderSuccess"));
 const PaymentFailed = lazy(() => import("./pages/PaymentFailed"));
 const Orders = lazy(() => import("./pages/Orders"));
 const OrderDetail = lazy(() => import("./pages/OrderDetail"));
+const Wallet = lazy(() => import("./pages/Wallet"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const Coupons = lazy(() => import("./pages/Coupons"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -111,6 +112,7 @@ function Storefront() {
           <Route path="/payment-failed/:attemptRef" element={<PaymentFailed />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/orders/:orderRef" element={<OrderDetail />} />
+          <Route path="/wallet" element={<Wallet />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/coupons" element={<Coupons />} />
           <Route path="/support" element={<Support />} />

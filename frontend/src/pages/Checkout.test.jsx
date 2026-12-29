@@ -8,7 +8,9 @@ const cartApi = vi.hoisted(() => ({
   checkout: vi.fn(),
   createPaymentOrder: vi.fn(),
   getCart: vi.fn(),
+  getWallet: vi.fn(),
   listApplicableCoupons: vi.fn(),
+  payWithWallet: vi.fn(),
   quoteCoupons: vi.fn(),
   verifyPayment: vi.fn(),
 }));
@@ -122,6 +124,8 @@ beforeEach(() => {
   cartApi.createPaymentOrder.mockResolvedValue(simulatorOrder);
   cartApi.verifyPayment.mockResolvedValue({ paid: true, orderRef: "SV-1" });
   cartApi.cancelPayment.mockResolvedValue({ status: "failed" });
+  cartApi.getWallet.mockResolvedValue({ balance: 0, transactions: [] });
+  cartApi.payWithWallet.mockResolvedValue({ orderRef: "SV-WALLET", paymentMethod: "wallet" });
 });
 
 describe("Checkout", () => {
@@ -426,5 +430,39 @@ describe("Checkout", () => {
       "Online payment is not configured yet.",
     );
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("hides the wallet option when the balance is zero", async () => {
+    renderRouted();
+    await screen.findByRole("radio", { name: /Home/ });
+    fireEvent.click(screen.getByRole("button", { name: /Payment/ }));
+    expect(screen.queryByRole("radio", { name: /Pay from wallet/ })).toBeNull();
+  });
+
+  it("pays from the wallet balance and shows the option disabled when the balance is too low", async () => {
+    cartApi.getWallet.mockResolvedValue({ balance: 100, transactions: [] });
+    cartApi.payWithWallet.mockResolvedValueOnce({ orderRef: "SV-WALLET" });
+    renderRouted();
+    await screen.findByRole("radio", { name: /Home/ });
+    fireEvent.click(screen.getByRole("button", { name: /Payment/ }));
+
+    const wallet = await screen.findByRole("radio", { name: /Pay from wallet/ });
+    fireEvent.click(wallet);
+    fireEvent.click(screen.getByRole("button", { name: /Review & place order/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Place order/ }));
+
+    await waitFor(() => expect(cartApi.payWithWallet).toHaveBeenCalledWith([], "a1"));
+    expect(await screen.findByText("success marker")).toBeInTheDocument();
+    expect(cartApi.createPaymentOrder).not.toHaveBeenCalled();
+  });
+
+  it("disables the wallet option when the balance is below the total", async () => {
+    cartApi.getWallet.mockResolvedValue({ balance: 50, transactions: [] });
+    renderRouted();
+    await screen.findByRole("radio", { name: /Home/ });
+    fireEvent.click(screen.getByRole("button", { name: /Payment/ }));
+
+    expect(await screen.findByRole("radio", { name: /Pay from wallet/ })).toBeDisabled();
+    expect(screen.getByText(/Not enough to cover this order/)).toBeInTheDocument();
   });
 });

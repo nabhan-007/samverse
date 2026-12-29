@@ -84,6 +84,8 @@ router.post("/payments/razorpay/order", paymentController.createOrder);
 router.post("/payments/razorpay/verify", paymentController.verify);
 router.post("/payments/razorpay/cancel", paymentController.cancel);
 router.get("/payments/razorpay/attempts/:attemptRef", paymentController.attempt);
+router.get("/wallet", paymentController.wallet);
+router.post("/payments/wallet/pay", paymentController.walletPay);
 router.get("/orders", orderController.list);
 router.get("/orders/:orderRef", orderController.byRef);
 router.post("/orders/:orderRef/cancel", orderController.cancel);

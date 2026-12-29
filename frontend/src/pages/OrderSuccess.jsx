@@ -119,6 +119,8 @@ export default function OrderSuccess() {
 
   const itemCount = (order.items || []).reduce((s, i) => s + i.quantity, 0);
   const paidOnline = order.paymentMethod === "razorpay";
+  const paidWallet = order.paymentMethod === "wallet";
+  const paid = paidOnline || paidWallet;
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-10 md:px-8 md:py-14">
@@ -132,7 +134,9 @@ export default function OrderSuccess() {
             <p className="mt-2 text-sm text-slate-500">
               {paidOnline
                 ? `Your order is placed. We received ${rupees(order.total)} via Razorpay.`
-                : `Your order is placed. Keep ${rupees(order.total)} ready to pay on delivery.`}
+                : paidWallet
+                  ? `Your order is placed. We received ${rupees(order.total)} from your wallet.`
+                  : `Your order is placed. Keep ${rupees(order.total)} ready to pay on delivery.`}
             </p>
 
             {order.address && (
@@ -158,7 +162,11 @@ export default function OrderSuccess() {
               <div className="flex justify-between">
                 <span className="text-slate-500">Payment</span>
                 <span className="font-medium text-ink">
-                  {paidOnline ? "Paid online · Razorpay" : "Cash on delivery"}
+                  {paidOnline
+                    ? "Paid online · Razorpay"
+                    : paidWallet
+                      ? "Paid from wallet"
+                      : "Cash on delivery"}
                 </span>
               </div>
               {paidOnline && order.razorpayPaymentId && (
@@ -170,7 +178,7 @@ export default function OrderSuccess() {
                 </div>
               )}
               <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-ink">
-                <span>{paidOnline ? "Paid" : "Pay on delivery"}</span>
+                <span>{paid ? "Paid" : "Pay on delivery"}</span>
                 <span>{rupees(order.total)}</span>
               </div>
             </div>

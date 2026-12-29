@@ -7,7 +7,9 @@ import {
   checkout,
   createPaymentOrder,
   getCart,
+  getWallet,
   listApplicableCoupons,
+  payWithWallet,
   quoteCoupons,
   verifyPayment,
 } from "../api/cart";
@@ -89,6 +91,7 @@ export default function Checkout() {
   const [placing, setPlacing] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [gateway, setGateway] = useState(null);
+  const [walletBalance, setWalletBalance] = useState(null);
 
   const load = useCallback(
     async (isAlive) => {
@@ -133,6 +136,21 @@ export default function Checkout() {
       alive = false;
     };
   }, [user, load]);
+
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    getWallet()
+      .then((data) => {
+        if (alive) setWalletBalance(data.balance ?? 0);
+      })
+      .catch(() => {
+        if (alive) setWalletBalance(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user]);
 
   // Applicable coupons depend on the chosen address and on the codes already
   // applied, so a coupon that would conflict never shows up as a choice.
@@ -331,6 +349,12 @@ export default function Checkout() {
         navigate(`/order-success/${result.orderRef}`, { replace: true });
         return;
       }
+      if (paymentMethod === "wallet") {
+        const result = await payWithWallet(codes, addressId);
+        await refreshCart();
+        navigate(`/order-success/${result.orderRef}`, { replace: true });
+        return;
+      }
       const order = await createPaymentOrder(codes, addressId);
       if (order.mode === "simulator") {
         setGateway(order);
@@ -494,7 +518,9 @@ export default function Checkout() {
             summary={
               paymentMethod === "cod"
                 ? "Cash on delivery · Pay on delivery"
-                : "Pay online · Razorpay"
+                : paymentMethod === "wallet"
+                  ? `Wallet balance · ${rupees(walletBalance || 0)}`
+                  : "Pay online · Razorpay"
             }
             open={open === "payment"}
             canOpen={Boolean(addressId)}
@@ -545,11 +571,43 @@ export default function Checkout() {
                   </span>
                 </span>
               </label>
+              {walletBalance !== null && walletBalance > 0 && (
+                <label
+                  className={`flex cursor-pointer gap-3 rounded-xl border p-4 ${
+                    paymentMethod === "wallet"
+                      ? "border-brand bg-brand/5"
+                      : "border-slate-200"
+                  } ${walletBalance < total ? "cursor-not-allowed opacity-60" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="wallet"
+                    checked={paymentMethod === "wallet"}
+                    disabled={walletBalance < total}
+                    onChange={() => setPaymentMethod("wallet")}
+                    className="mt-1 accent-brand"
+                  />
+                  <span>
+                    <span className="block font-semibold text-ink">
+                      Pay from wallet
+                    </span>
+                    <span className="mt-0.5 block text-sm text-slate-600">
+                      Balance {rupees(walletBalance)}.
+                      {walletBalance < total
+                        ? " Not enough to cover this order."
+                        : " The order total is deducted instantly."}
+                    </span>
+                  </span>
+                </label>
+              )}
             </div>
             <p className="mt-3 text-sm text-slate-500">
               {paymentMethod === "cod"
                 ? "No online payment is taken now. Double-check the amount in the review step."
-                : "You will complete payment on Razorpay's secure checkout. Your cart stays saved if payment is cancelled."}
+                : paymentMethod === "wallet"
+                  ? "The total comes off your wallet balance right away. Cancelled orders and approved returns are refunded to your wallet."
+                  : "You will complete payment on Razorpay's secure checkout. Your cart stays saved if payment is cancelled."}
             </p>
             <div className="mt-5">
               <button
@@ -733,7 +791,8 @@ export default function Checkout() {
                 busy ||
                 blocked ||
                 !addressId ||
-                (codes.length > 0 && !activeQuote)
+                (codes.length > 0 && !activeQuote) ||
+                (paymentMethod === "wallet" && (walletBalance === null || walletBalance < total))
               }
               aria-busy={placing}
               className="mt-5 h-12 w-full rounded-lg bg-brand text-sm font-semibold text-white tabular-nums disabled:cursor-not-allowed disabled:bg-slate-300"
@@ -747,7 +806,9 @@ export default function Checkout() {
             <p className="mt-2 text-center text-xs text-slate-400">
               {paymentMethod === "cod"
                 ? `Pay ${rupees(total)} on delivery. Cash on delivery, no payment taken now.`
-                : `Pay ${rupees(total)} online on Razorpay's secure checkout.`}
+                : paymentMethod === "wallet"
+                  ? `Pay ${rupees(total)} from your wallet balance.`
+                  : `Pay ${rupees(total)} online on Razorpay's secure checkout.`}
             </p>
           </Section>
         </div>

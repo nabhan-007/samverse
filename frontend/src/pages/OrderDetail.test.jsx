@@ -112,4 +112,20 @@ describe("OrderDetail", () => {
     expect(screen.getByText("Order total")).toBeInTheDocument();
     expect(screen.queryByText("Cash on delivery")).toBeNull();
   });
+
+  it("shows wallet-paid orders and refunds returned to the wallet", async () => {
+    cartApi.getOrderByRef.mockResolvedValueOnce({
+      ...order,
+      status: "cancelled",
+      paymentMethod: "wallet",
+      paymentStatus: "refunded",
+      total: 100,
+      refundedAmount: 100,
+    });
+    renderPage();
+
+    expect(await screen.findByText("Refunded to wallet")).toBeInTheDocument();
+    expect(screen.getByText(/₹100 has been returned to your wallet/)).toBeInTheDocument();
+    expect(screen.getByText("Order total")).toBeInTheDocument();
+  });
 });

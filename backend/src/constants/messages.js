@@ -280,6 +280,13 @@ module.exports = {
     failed: "Payment failed. Please try again.",
   },
 
+  wallet: {
+    insufficient: "Not enough wallet balance for this order.",
+    refundOrderCancel: "Refund for cancelled order",
+    refundOrderReturn: "Refund for returned item",
+    orderPayment: "Order payment",
+  },
+
   review: {
     guestName: "Shopper",
     notAvailableForReview: "This product is not available for review",

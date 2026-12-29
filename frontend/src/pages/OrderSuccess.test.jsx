@@ -78,4 +78,17 @@ describe("OrderSuccess", () => {
     expect(screen.queryByText(/Keep ₹250 ready to pay on delivery/)).toBeNull();
     expect(screen.queryByText("Pay on delivery")).toBeNull();
   });
+
+  it("confirms a wallet payment instead of asking for cash on delivery", async () => {
+    cartApi.getOrderByRef.mockResolvedValueOnce({
+      ...order,
+      paymentMethod: "wallet",
+      paymentStatus: "paid",
+    });
+    renderPage();
+
+    expect(await screen.findByText(/We received ₹250 from your wallet/)).toBeInTheDocument();
+    expect(screen.getByText("Paid from wallet")).toBeInTheDocument();
+    expect(screen.queryByText("Pay on delivery")).toBeNull();
+  });
 });

@@ -4,6 +4,7 @@ const Product = require("../models/productModel");
 const User = require("../models/userModel");
 const Variant = require("../models/variantModel");
 const couponService = require("./couponService");
+const walletService = require("./walletService");
 const { BAD_REQUEST, CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
 
@@ -20,6 +21,40 @@ const activeSubtotal = (items) =>
 
 // Cancelled lines leave the amount due, and a coupon can never push it below zero.
 const dueAfterDiscount = (items, totalDiscount) => Math.max(activeSubtotal(items) - totalDiscount, 0);
+
+// Paid orders (Razorpay or wallet) return money to the wallet: immediately on
+// cancellation and after admin approval on returns. Each step credits only the
+// newly settled share (proportional until every line is settled, then exactly
+// the paid total); the cumulative target in the ledger key keeps retries safe.
+const settleRefund = async (order, reason, session) => {
+  if (order.paymentStatus !== "paid") return 0;
+  const settled = order.items.filter((item) => ["cancelled", "returned"].includes(item.status));
+  if (!settled.length) return 0;
+  const settledTotal = settled.reduce((sum, item) => sum + item.lineTotal, 0);
+  const allSettled = settled.length === order.items.length;
+  const target = allSettled
+    ? order.total
+    : order.subtotal > 0
+      ? Math.min(order.total, Math.round((order.total * settledTotal) / order.subtotal))
+      : 0;
+  const amount = target - (order.refundedAmount || 0);
+  if (amount <= 0) return 0;
+  await walletService.credit({
+    userId: order.user,
+    amount,
+    reason,
+    orderRef: order.orderRef,
+    note:
+      reason === "order_return_refund"
+        ? messages.wallet.refundOrderReturn
+        : messages.wallet.refundOrderCancel,
+    key: `refund:${order.orderRef}:${target}`,
+    session,
+  });
+  order.refundedAmount = target;
+  if (order.refundedAmount >= order.total) order.paymentStatus = "refunded";
+  return amount;
+};
 
 const orderView = (order) => ({
   orderRef: order.orderRef,
@@ -47,6 +82,7 @@ const orderView = (order) => ({
   totalDiscount: order.totalDiscount,
   total: order.total,
   amountDue: dueAfterDiscount(order.items, order.totalDiscount),
+  refundedAmount: order.refundedAmount || 0,
   paymentMethod: order.paymentMethod || "cod",
   paymentStatus: order.paymentStatus || "pending",
   createdAt: order.createdAt,
@@ -214,6 +250,7 @@ const cancelItems = async (userId, orderRef, { itemIndexes = [], reason = "" } =
         order.statusHistory.push({ status: "cancelled", at: order.cancelledAt, by: userId });
         await couponService.releaseForOrder(orderRef, session);
       }
+      await settleRefund(order, "order_cancel_refund", session);
       await order.save({ session });
     });
   } finally {
@@ -285,6 +322,7 @@ const reviewReturn = async (orderRef, { itemIndexes = [], decision } = {}, admin
         order.status = "returned";
         order.statusHistory.push({ status: "returned", at: new Date(), by: adminId });
       }
+      if (decision === "approve") await settleRefund(order, "order_return_refund", session);
       await order.save({ session });
     });
   } finally {
@@ -380,6 +418,7 @@ const setStatus = async (orderRef, status, adminId, reason = "") => {
         order.cancelledAt = new Date();
         order.cancelReason = cancelReason;
         await couponService.releaseForOrder(orderRef, session);
+        await settleRefund(order, "order_cancel_refund", session);
       }
       if (status === "delivered") order.deliveredAt = new Date();
       if (order.status === "delivered" && status !== "delivered") order.deliveredAt = null;

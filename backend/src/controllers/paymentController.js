@@ -1,4 +1,5 @@
 const paymentService = require("../services/paymentService");
+const walletService = require("../services/walletService");
 
 const send = (fn) => async (req, res, next) => {
   try {
@@ -14,4 +15,6 @@ module.exports = {
   verify: send((req) => paymentService.verifyPayment(req.user.id, req.body)),
   cancel: send((req) => paymentService.abandon(req.user.id, req.body)),
   attempt: send((req) => paymentService.getAttempt(req.user.id, req.params.attemptRef)),
+  wallet: send((req) => walletService.summary(req.user.id)),
+  walletPay: send((req) => paymentService.payWithWallet(req.user.id, req.body)),
 };

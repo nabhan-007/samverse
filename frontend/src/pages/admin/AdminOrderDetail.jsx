@@ -142,24 +142,35 @@ export default function AdminOrderDetail() {
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => item.status === "return_requested");
   const paidOnline = order.paymentMethod === "razorpay";
-  const paymentNote = paidOnline
-    ? order.paymentStatus === "refunded"
-      ? { title: "Refunded", body: "The online payment was refunded." }
+  const paidWallet = order.paymentMethod === "wallet";
+  const paid = paidOnline || paidWallet;
+  const refunded = order.refundedAmount || 0;
+  const fullRefunded =
+    order.paymentStatus === "refunded" || (order.total > 0 && refunded >= order.total);
+  const paidLabel = paidWallet ? "paid from wallet" : "paid via Razorpay";
+  const paymentNote = paid
+    ? fullRefunded
+      ? {
+          title: "Refunded to wallet",
+          body: `${rupees(refunded || order.total)} was refunded to the customer's wallet.`,
+        }
       : order.status === "cancelled"
         ? {
             title: "Order cancelled",
             body: order.cancelReason
-              ? `Paid online; refund needed. Reason: ${order.cancelReason}`
-              : "Paid online; refund needed.",
+              ? `Paid; refund needed. Reason: ${order.cancelReason}`
+              : "Paid; refund needed.",
           }
         : order.status === "returned"
           ? {
               title: "Order returned",
-              body: "Paid online. Refund after the return is inspected.",
+              body: "Paid; refund to wallet after the return is inspected.",
             }
           : {
-              title: "Paid online",
-              body: `${rupees(order.total)} was paid via Razorpay when the order was placed.`,
+              title: paidWallet ? "Paid from wallet" : "Paid online",
+              body: `${rupees(order.total)} was ${paidLabel} when the order was placed.${
+                refunded > 0 ? ` ${rupees(refunded)} refunded to wallet.` : ""
+              }`,
             }
     : order.status === "cancelled"
       ? {

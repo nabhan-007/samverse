@@ -29,6 +29,8 @@ const userSchema = new mongoose.Schema(
     isBlocked: { type: Boolean, default: false },
     avatar: { url: String, publicId: String },
     wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
+    // Rupees, integer. Only walletService may change it (always with a ledger row).
+    walletBalance: { type: Number, default: 0, min: 0 },
     emailVerified: { type: Boolean, default: false },
   },
   { timestamps: true },

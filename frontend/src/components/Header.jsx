@@ -419,6 +419,7 @@ export default function Header() {
                     {[
                       ["My Profile", "/profile"],
                       ["My orders", "/orders"],
+                      ["My wallet", "/wallet"],
                       ["Saved addresses", "/profile#addresses"],
                       ["My wishlist", "/wishlist"],
                       ["Offers", "/coupons"],

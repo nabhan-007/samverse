@@ -53,8 +53,16 @@ const AlertIcon = () => (
   </svg>
 );
 
+const WalletIcon = () => (
+  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9Z" />
+    <path d="M16 12h5M16 12a1.5 1.5 0 0 0 0 3h5" />
+  </svg>
+);
+
 const QUICK_LINKS = [
   { to: "/orders", label: "My orders", hint: "Track orders and invoices", Icon: OrdersIcon },
+  { to: "/wallet", label: "My wallet", hint: "Balance and refunds", Icon: WalletIcon },
   { to: "/wishlist", label: "My wishlist", hint: "Products you saved", Icon: HeartIcon },
   { to: "/coupons", label: "Offers", hint: "Live coupon codes", Icon: TagIcon },
 ];
