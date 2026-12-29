@@ -221,6 +221,7 @@ export default function EditProfile() {
                     setForm({ ...form, name: e.target.value });
                     setErrors({ ...errors, name: "" });
                   }}
+                  autoComplete="name"
                   placeholder="Rahul Sharma"
                   className={input("name")}
                 />

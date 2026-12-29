@@ -193,7 +193,7 @@ export default function Home() {
         <div className="relative flex justify-center md:justify-end">
           <div className="absolute inset-x-6 bottom-2 h-24 rounded-full bg-brand/10 blur-2xl" />
           {hero?.images?.[0] ? (
-            <img src={assetUrl(hero.images[0].url)} alt={hero.name} width={1000} height={800} className="relative h-64 w-auto max-w-full rounded-3xl bg-white object-contain p-4 shadow-xl md:h-[340px]" />
+            <img src={assetUrl(hero.images[0].url)} alt={hero.name} width={1000} height={800} loading="eager" fetchPriority="high" decoding="async" draggable={false} className="relative h-64 w-auto max-w-full rounded-3xl bg-white object-contain p-4 shadow-xl md:h-[340px]" />
           ) : (
             <div className="relative h-64 w-64 rounded-3xl bg-white/60 md:h-[340px]" />
           )}

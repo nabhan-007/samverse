@@ -11,6 +11,8 @@ const cartApi = vi.hoisted(() => ({
   listApplicableCoupons: vi.fn(),
 }));
 const refreshCart = vi.hoisted(() => vi.fn());
+const wishlist = vi.hoisted(() => ({ ids: [], toggle: vi.fn() }));
+const toast = vi.hoisted(() => vi.fn());
 const auth = vi.hoisted(() => ({ user: { _id: "u1", name: "Test" } }));
 const guestCart = vi.hoisted(() => ({
   getGuestCart: vi.fn(),
@@ -21,9 +23,11 @@ const guestCart = vi.hoisted(() => ({
 vi.mock("../api/axios", () => ({ default: api, assetUrl: (path) => path }));
 vi.mock("../api/cart", () => cartApi);
 vi.mock("../api/auth", () => ({ default: () => auth.user }));
-vi.mock("../context/ShopContext", () => ({ useShop: () => ({ refreshCart }) }));
+vi.mock("../context/ShopContext", () => ({
+  useShop: () => ({ refreshCart, wishlistIds: wishlist.ids, toggleWishlist: wishlist.toggle }),
+}));
 vi.mock("../utils/guestCart", () => guestCart);
-vi.mock("../utils/toast", () => ({ toast: vi.fn() }));
+vi.mock("../utils/toast", () => ({ toast }));
 
 import Cart from "./Cart";
 
@@ -63,6 +67,9 @@ beforeEach(() => {
     },
   });
   cartApi.removeFromCart.mockResolvedValue({ items: [] });
+  wishlist.ids = [];
+  wishlist.toggle.mockReset();
+  wishlist.toggle.mockResolvedValue(true);
 });
 
 describe("Cart", () => {
@@ -254,5 +261,65 @@ describe("Cart", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(await screen.findByText("Your cart is empty")).toBeInTheDocument();
     expect(screen.queryByText("Only 2 left in stock")).toBeNull();
+  });
+
+  it("saves a cart line to the wishlist before removing it from the cart", async () => {
+    renderCart();
+
+    await screen.findByText("Galaxy Test");
+    fireEvent.click(screen.getByRole("button", { name: "Save for later" }));
+
+    await waitFor(() => expect(cartApi.removeFromCart).toHaveBeenCalledWith("p1", null));
+    expect(wishlist.toggle).toHaveBeenCalledWith("p1");
+    expect(wishlist.toggle.mock.invocationCallOrder[0]).toBeLessThan(
+      cartApi.removeFromCart.mock.invocationCallOrder[0],
+    );
+    expect(toast).toHaveBeenCalledWith("Galaxy Test saved to your wishlist");
+    expect(await screen.findByText("Your cart is empty")).toBeInTheDocument();
+  });
+
+  it("keeps the cart line when adding it to the wishlist fails", async () => {
+    wishlist.toggle.mockRejectedValueOnce({
+      response: { data: { message: "Wishlist service down" } },
+    });
+    renderCart();
+
+    await screen.findByText("Galaxy Test");
+    fireEvent.click(screen.getByRole("button", { name: "Save for later" }));
+
+    expect(await screen.findByText("Wishlist service down")).toBeInTheDocument();
+    expect(cartApi.removeFromCart).not.toHaveBeenCalled();
+    expect(screen.getByText("Galaxy Test")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save for later" })).not.toBeDisabled();
+  });
+
+  it("does not untoggle a product that is already in the wishlist", async () => {
+    wishlist.ids = ["p1"];
+    renderCart();
+
+    await screen.findByText("Galaxy Test");
+    fireEvent.click(screen.getByRole("button", { name: "Save for later" }));
+
+    await waitFor(() => expect(cartApi.removeFromCart).toHaveBeenCalledWith("p1", null));
+    expect(wishlist.toggle).not.toHaveBeenCalled();
+  });
+
+  it("asks guests to sign in before saving a cart line for later", async () => {
+    auth.user = null;
+    guestCart.getGuestCart.mockResolvedValue([
+      { product: "p1", variantId: null, quantity: 1 },
+    ]);
+    api.get.mockResolvedValueOnce({
+      data: {
+        product: { _id: "p1", name: "Guest Phone", price: 100, mrp: 200, stock: 5, images: [] },
+      },
+    });
+    renderCart();
+
+    await screen.findByText("Guest Phone");
+    expect(screen.getByRole("link", { name: "Save for later" })).toHaveAttribute(
+      "href",
+      "/signin?next=/cart",
+    );
   });
 });

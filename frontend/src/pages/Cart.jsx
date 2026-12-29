@@ -30,7 +30,8 @@ export default function Cart() {
   const [couponData, setCouponData] = useState(null);
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState("");
-  const { refreshCart } = useShop();
+  const { refreshCart, wishlistIds, toggleWishlist } = useShop();
+  const [savingLine, setSavingLine] = useState("");
   // Quote responses can land out of order; only the latest may set the total.
   const quoteSeq = useRef(0);
   const couponRef = useDialog(() => setShowCoupons(false), showCoupons);
@@ -146,6 +147,26 @@ export default function Cart() {
     }
   };
 
+  const saveForLater = async (item) => {
+    const id = item.productId || item._id;
+    const lineKey = `${id}-${item.variantId || ""}`;
+    setNotice("");
+    setSavingLine(lineKey);
+    try {
+      const saved = (wishlistIds || []).some((value) => String(value) === String(id));
+      if (!saved) await toggleWishlist(id);
+      const data = await removeFromCart(id, item.variantId);
+      setItems(data.items);
+      setQuote(null);
+      await refreshCart();
+      toast(`${item.name} saved to your wishlist`);
+    } catch (err) {
+      setNotice(err.response?.data?.message || "Could not save that item for later");
+    } finally {
+      setSavingLine("");
+    }
+  };
+
   const applyCodes = async (next) => {
     setBusy(true);
     setNotice("");
@@ -235,7 +256,7 @@ export default function Cart() {
 
       {!user && (
         <p className="mt-4 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
-          <Link to="/signin" className="font-semibold underline">Sign in</Link> to merge these items into your account.
+          <Link to="/signin?next=/cart" className="font-semibold underline">Sign in</Link> to merge these items into your account.
         </p>
       )}
       {error && shown.length > 0 && (
@@ -278,20 +299,37 @@ export default function Cart() {
               const lineKey = `${item.productId || item._id}-${item.variantId || ""}`;
               return (
               <div key={lineKey} className="flex flex-wrap gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 lg:flex-nowrap">
-                <img src={assetUrl(item.image || item.images?.[0]?.url)} alt={item.name} className="h-24 w-24 shrink-0 rounded-xl border border-slate-100 bg-white object-contain p-1" />
+                <img src={assetUrl(item.image || item.images?.[0]?.url)} alt={item.name} loading="lazy" decoding="async" className="h-24 w-24 shrink-0 rounded-xl border border-slate-100 bg-white object-contain p-1" />
                 <div className="min-w-0 flex-1">
                   <Link to={`/products/${item.productId || item._id}`} className="line-clamp-2 text-sm font-semibold text-ink hover:text-brand">{item.name}</Link>
                   {item.variantLabel && <p className="mt-0.5 text-xs text-slate-500">{item.variantLabel}</p>}
-                  <p className="mt-0.5 text-sm font-bold text-brand">{rupees(item.price)}</p>
+                  <p className="mt-0.5 text-sm font-bold text-brand tabular-nums">{rupees(item.price)}</p>
                   {item.available === false && <p className="mt-1 text-xs font-semibold text-red-600">Unavailable. Cannot be purchased.</p>}
                 </div>
                 <div className="flex w-full shrink-0 flex-col items-end justify-between gap-2 lg:w-auto">
                   <div className="flex items-center gap-2">
                     <button onClick={() => changeQty(item.productId || item._id, -1, item.variantId)} aria-label="Decrease quantity" className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 text-xl font-bold">−</button>
-                    <span className="w-8 text-center text-base font-semibold">{item.quantity}</span>
+                    <span className="w-8 text-center text-base font-semibold tabular-nums">{item.quantity}</span>
                     <button onClick={() => changeQty(item.productId || item._id, 1, item.variantId)} aria-label="Increase quantity" className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 text-xl font-bold">+</button>
                   </div>
-                  <button onClick={() => drop(item.productId || item._id, item.variantId)} className="py-1 text-sm font-semibold text-red-600">Remove</button>
+                  <div className="flex items-center gap-3">
+                    {user ? (
+                      <button
+                        type="button"
+                        onClick={() => saveForLater(item)}
+                        disabled={savingLine === lineKey}
+                        aria-busy={savingLine === lineKey}
+                        className="py-1 text-sm font-semibold text-brand hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {savingLine === lineKey ? "Saving..." : "Save for later"}
+                      </button>
+                    ) : (
+                      <Link to="/signin?next=/cart" className="py-1 text-sm font-semibold text-brand hover:underline">
+                        Save for later
+                      </Link>
+                    )}
+                    <button onClick={() => drop(item.productId || item._id, item.variantId)} className="py-1 text-sm font-semibold text-red-600">Remove</button>
+                  </div>
                 </div>
               </div>
               );
@@ -313,7 +351,7 @@ export default function Cart() {
                 <form onSubmit={applyCoupon} className="mt-4">
                   <label htmlFor="cart-coupon" className="text-xs font-medium text-slate-500">Coupon code</label>
                   <div className="mt-1 flex gap-2">
-                    <input id="cart-coupon" value={code} onChange={(e) => setCode(e.target.value)} placeholder="e.g. EID50" className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-sm uppercase outline-none focus:border-brand" />
+                    <input id="cart-coupon" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" placeholder="e.g. EID50" className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-sm uppercase outline-none focus:border-brand" />
                     <button type="submit" disabled={busy || !code.trim()} className="h-10 rounded-lg border border-brand px-3 text-xs font-semibold text-brand disabled:opacity-40">Apply</button>
                   </div>
                 </form>
@@ -332,12 +370,12 @@ export default function Cart() {
               </>
             )}
 
-            <div className="mt-4 space-y-2 text-sm text-slate-600">
+            <div className="mt-4 space-y-2 text-sm text-slate-600 tabular-nums">
               <div className="flex justify-between"><span>Subtotal</span><span>{rupees(subtotal)}</span></div>
               {discount > 0 && <div className="flex justify-between text-emerald-700"><span>Discount</span><span>−{rupees(discount)}</span></div>}
               <div className="flex justify-between"><span>Delivery</span><span className="text-emerald-700">Free</span></div>
             </div>
-            <div className="mt-4 flex justify-between border-t border-slate-100 pt-4 text-base font-bold text-ink">
+            <div className="mt-4 flex justify-between border-t border-slate-100 pt-4 text-base font-bold text-ink tabular-nums">
               <span>Total</span><span>{rupees(total)}</span>
             </div>
             {user ? (

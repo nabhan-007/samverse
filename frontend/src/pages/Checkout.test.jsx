@@ -103,7 +103,7 @@ describe("Checkout", () => {
     expect(await screen.findByText("BAD: This coupon has expired")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove coupon BAD" })).toBeNull();
 
-    const place = await screen.findByRole("button", { name: "Place order" });
+    const place = await screen.findByRole("button", { name: /^Place order/ });
     await waitFor(() => expect(place).not.toBeDisabled());
     fireEvent.click(place);
     await waitFor(() => expect(cartApi.checkout).toHaveBeenCalledWith([], "a2", "cod"));
@@ -124,7 +124,7 @@ describe("Checkout", () => {
     expect(screen.getByText(/1 item · ₹100/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Review & place order/ }));
-    const place = await screen.findByRole("button", { name: "Place order" });
+    const place = await screen.findByRole("button", { name: /^Place order/ });
     expect(place).not.toBeDisabled();
     expect(screen.queryByText("Coupon savings")).toBeNull();
     fireEvent.click(place);
@@ -160,7 +160,30 @@ describe("Checkout", () => {
     expect(screen.getByRole("button", { name: "Remove coupon EID" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove coupon NEW" })).toBeNull();
     expect(screen.getByText("₹90")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Place order" })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Place order/ })).not.toBeDisabled();
+  });
+
+  it("shows the payable total on Place order and holds it while the order is pending", async () => {
+    const pending = defer();
+    cartApi.checkout.mockImplementationOnce(() => pending.promise);
+    renderCheckout("/checkout?address=a1");
+
+    await screen.findByRole("radio", { name: /Home/ });
+    fireEvent.click(screen.getByRole("button", { name: /Review & place order/ }));
+    const place = await screen.findByRole("button", { name: /^Place order/ });
+    await waitFor(() => expect(place).not.toBeDisabled());
+    expect(place).toHaveTextContent("100");
+
+    fireEvent.click(place);
+    const busy = await screen.findByRole("button", { name: "Placing your order..." });
+    expect(busy).toBeDisabled();
+    fireEvent.click(busy);
+    expect(cartApi.checkout).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      pending.resolve({ orderRef: "SV-TEST" });
+    });
+    await waitFor(() => expect(cartApi.checkout).toHaveBeenCalledTimes(1));
   });
 
   it("holds Place order while a quote is running and ignores a stale reply", async () => {
@@ -173,14 +196,14 @@ describe("Checkout", () => {
 
     await waitFor(() => expect(cartApi.quoteCoupons).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByRole("button", { name: /Review & place order/ }));
-    const place = await screen.findByRole("button", { name: "Place order" });
+    const place = await screen.findByRole("button", { name: /^Place order/ });
     expect(place).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: /Delivery address/ }));
     fireEvent.click(await screen.findByRole("radio", { name: /Office/ }));
     await waitFor(() => expect(cartApi.quoteCoupons).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByRole("button", { name: /Review & place order/ }));
-    expect(await screen.findByRole("button", { name: "Place order" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: /^Place order/ })).toBeDisabled();
 
     await act(async () => {
       second.resolve(
@@ -189,7 +212,7 @@ describe("Checkout", () => {
         }),
       );
     });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Place order" })).not.toBeDisabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Place order/ })).not.toBeDisabled());
 
     await act(async () => {
       first.resolve(

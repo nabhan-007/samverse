@@ -30,7 +30,7 @@ function Section({ step, title, summary, open, canOpen, onOpen, children }) {
         <span className="min-w-0 flex-1">
           <span className="block text-base font-bold text-ink">{title}</span>
           {!open && summary && (
-            <span className="block truncate text-sm text-slate-500">{summary}</span>
+            <span className="block truncate text-sm tabular-nums text-slate-500">{summary}</span>
           )}
         </span>
         {!open && canOpen && (
@@ -240,6 +240,7 @@ export default function Checkout() {
   }, [user, addressId, applyQuote]);
 
   const placeOrder = async () => {
+    if (placing) return;
     setPlacing(true);
     setNotice("");
     try {
@@ -446,6 +447,8 @@ export default function Checkout() {
                   <img
                     src={assetUrl(item.image || item.images?.[0]?.url)}
                     alt={item.name}
+                    loading="lazy"
+                    decoding="async"
                     className="h-14 w-14 shrink-0 rounded-lg border border-slate-100 bg-white object-contain p-1"
                   />
                   <div className="min-w-0 flex-1">
@@ -464,8 +467,8 @@ export default function Checkout() {
                       </p>
                     )}
                   </div>
-                  <span className="text-sm text-slate-500">× {item.quantity}</span>
-                  <span className="w-24 text-right text-sm font-semibold text-ink">
+                  <span className="text-sm tabular-nums text-slate-500">× {item.quantity}</span>
+                  <span className="w-24 text-right text-sm font-semibold text-ink tabular-nums">
                     {rupees(item.lineTotal)}
                   </span>
                 </div>
@@ -481,6 +484,7 @@ export default function Checkout() {
                   id="checkout-coupon"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
+                  autoComplete="off"
                   placeholder="e.g. EID50"
                   className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-sm uppercase outline-none focus:border-brand"
                 />
@@ -558,7 +562,7 @@ export default function Checkout() {
               </div>
             )}
 
-            <div className="mt-5 space-y-2 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+            <div className="mt-5 space-y-2 rounded-xl bg-slate-50 p-4 text-sm text-slate-600 tabular-nums">
               <div className="flex justify-between">
                 <span>Subtotal</span>
                 <span>{rupees(subtotal)}</span>
@@ -591,6 +595,7 @@ export default function Checkout() {
             )}
 
             <button
+              type="button"
               onClick={placeOrder}
               disabled={
                 placing ||
@@ -599,9 +604,10 @@ export default function Checkout() {
                 !addressId ||
                 (codes.length > 0 && !activeQuote)
               }
-              className="mt-5 h-12 w-full rounded-lg bg-brand text-sm font-semibold text-white disabled:bg-slate-300"
+              aria-busy={placing}
+              className="mt-5 h-12 w-full rounded-lg bg-brand text-sm font-semibold text-white tabular-nums disabled:cursor-not-allowed disabled:bg-slate-300"
             >
-              {placing ? "Placing your order..." : "Place order"}
+              {placing ? "Placing your order..." : `Place order · ${rupees(total)}`}
             </button>
             <p className="mt-2 text-center text-xs text-slate-400">
               Pay {rupees(total)} on delivery. Cash on delivery, no payment taken

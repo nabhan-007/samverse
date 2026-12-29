@@ -295,7 +295,7 @@ export default function OrderDetail() {
                   <li key={`${item.productId}-${item.variantId || ""}-${index}`} className="flex gap-4 py-4 first:pt-0 last:pb-0">
                     <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-slate-50">
                       {item.image ? (
-                        <img src={assetUrl(item.image)} alt={item.name} loading="lazy" className={`h-full w-full object-contain ${cancelled ? "opacity-50" : ""}`} />
+                        <img src={assetUrl(item.image)} alt={item.name} loading="lazy" decoding="async" className={`h-full w-full object-contain ${cancelled ? "opacity-50" : ""}`} />
                       ) : (
                         <span className="px-1 text-center text-[10px] text-slate-400">{item.name.slice(0, 14)}</span>
                       )}
@@ -309,7 +309,7 @@ export default function OrderDetail() {
                         <p className={`text-sm font-semibold ${cancelled ? "text-slate-400 line-through" : "text-ink"}`}>{item.name}</p>
                       )}
                       {item.variantLabel && <p className="mt-0.5 text-xs text-slate-500">{item.variantLabel}</p>}
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-xs tabular-nums text-slate-500">
                         Qty {item.quantity} × {rupees(item.price)}
                       </p>
                       {chip && (
@@ -317,7 +317,7 @@ export default function OrderDetail() {
                       )}
                     </div>
                     <div className="text-right">
-                      <p className={`text-sm font-semibold ${cancelled ? "text-slate-400 line-through" : "text-ink"}`}>{rupees(item.lineTotal)}</p>
+                      <p className={`text-sm font-semibold tabular-nums ${cancelled ? "text-slate-400 line-through" : "text-ink"}`}>{rupees(item.lineTotal)}</p>
                       {canCancel && item.status === "active" && (
                         <button
                           type="button"
@@ -371,6 +371,7 @@ export default function OrderDetail() {
                   id="cancel-reason"
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
+                  autoComplete="off"
                   maxLength={200}
                   placeholder="Why are you cancelling?"
                   className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
@@ -413,6 +414,7 @@ export default function OrderDetail() {
                   id="return-reason"
                   value={returnReason}
                   onChange={(event) => setReturnReason(event.target.value)}
+                  autoComplete="off"
                   rows={3}
                   maxLength={500}
                   placeholder="What is wrong with the item?"
@@ -477,7 +479,7 @@ export default function OrderDetail() {
               Payment
             </h2>
 
-            <dl className="mt-4 space-y-2 text-sm">
+            <dl className="mt-4 space-y-2 text-sm tabular-nums">
               <div className="flex justify-between">
                 <dt className="text-slate-500">Subtotal</dt>
                 <dd className="text-ink">{rupees(order.subtotal)}</dd>

@@ -36,7 +36,7 @@ function Thumbnails({ items }) {
           className="-ml-2 first:ml-0 grid h-16 w-16 place-items-center overflow-hidden rounded-xl border-2 border-white bg-slate-50 shadow-sm"
         >
           {item.image ? (
-            <img src={assetUrl(item.image)} alt={item.name} loading="lazy" className="h-full w-full object-contain" />
+            <img src={assetUrl(item.image)} alt={item.name} loading="lazy" decoding="async" className="h-full w-full object-contain" />
           ) : (
             <span className="px-1 text-center text-[10px] text-slate-400">{item.name.slice(0, 12)}</span>
           )}
@@ -182,6 +182,9 @@ export default function Orders() {
               </label>
               <input
                 id="order-search"
+                type="search"
+                inputMode="search"
+                autoComplete="off"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder="Search by order reference, e.g. SV-1797"
@@ -266,7 +269,7 @@ export default function Orders() {
                           <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-3 sm:justify-end sm:border-0 sm:pt-0">
                             <div className="text-right sm:min-w-[110px]">
                               <p className="text-xs text-slate-400">Total</p>
-                              <p className="text-base font-bold text-ink">{rupees(order.amountDue)}</p>
+                              <p className="text-base font-bold text-ink tabular-nums">{rupees(order.amountDue)}</p>
                             </div>
                             <div className="flex flex-col items-end gap-1.5">
                               {action && (
@@ -302,7 +305,7 @@ export default function Orders() {
                 </ul>
 
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm tabular-nums text-slate-500">
                     Showing {from}–{to} of {pagination.total} {pagination.total === 1 ? "order" : "orders"}
                   </p>
                   {pagination.totalPages > 1 && (
@@ -315,7 +318,7 @@ export default function Orders() {
                       >
                         Previous
                       </button>
-                      <span className="text-sm text-slate-500">
+                      <span className="text-sm tabular-nums text-slate-500">
                         {pagination.page} / {pagination.totalPages}
                       </span>
                       <button

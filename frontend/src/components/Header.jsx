@@ -69,6 +69,7 @@ function SearchField({ initialValue, onSearch, className, autoFocus = false }) {
         <input
           autoFocus={autoFocus}
           type="search"
+          autoComplete="off"
           value={term}
           onChange={(e) => setTerm(e.target.value)}
           aria-label="Search products"
