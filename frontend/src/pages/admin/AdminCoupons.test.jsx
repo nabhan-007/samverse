@@ -170,3 +170,55 @@ describe("AdminCoupons form dialog", () => {
     );
   });
 });
+
+describe("AdminCoupons client validation", () => {
+  const openForm = async () => {
+    render(<AdminCoupons />);
+    await screen.findByText("No coupons yet");
+    fireEvent.click(screen.getByRole("button", { name: "Add coupon" }));
+  };
+
+  it("blocks saving with an invalid code and a missing value", async () => {
+    await openForm();
+    fireEvent.click(screen.getByRole("button", { name: "Save coupon" }));
+
+    expect(await screen.findByText("Use 3-20 letters, numbers or hyphens")).toBeInTheDocument();
+    expect(screen.getByText("Enter a valid value")).toBeInTheDocument();
+    expect(adminApi.post).not.toHaveBeenCalled();
+  });
+
+  it("rejects a percentage above 100 and a fractional max uses", async () => {
+    await openForm();
+    fireEvent.change(screen.getByLabelText("Code"), { target: { value: "save50" } });
+    fireEvent.change(screen.getByLabelText("Type"), { target: { value: "percent" } });
+    fireEvent.change(screen.getByLabelText("Value"), { target: { value: "150" } });
+    fireEvent.change(screen.getByLabelText("Max uses"), { target: { value: "1.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save coupon" }));
+
+    expect(
+      await screen.findByText("A percentage coupon cannot exceed 100%"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Enter a whole number, 1 or more")).toBeInTheDocument();
+    expect(adminApi.post).not.toHaveBeenCalled();
+  });
+
+  it("saves a valid new coupon", async () => {
+    adminApi.post.mockResolvedValue({ data: { data: {} } });
+    await openForm();
+    fireEvent.change(screen.getByLabelText("Code"), { target: { value: "save10" } });
+    fireEvent.change(screen.getByLabelText("Value"), { target: { value: "100" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save coupon" }));
+
+    await waitFor(() =>
+      expect(adminApi.post).toHaveBeenCalledWith(
+        "/admin/coupons",
+        expect.objectContaining({
+          code: "save10",
+          type: "flat",
+          value: "100",
+          scope: "all",
+        }),
+      ),
+    );
+  });
+});

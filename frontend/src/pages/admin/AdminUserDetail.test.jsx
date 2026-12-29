@@ -70,3 +70,38 @@ describe("AdminUserDetail dialog errors", () => {
     expect(screen.getByText("User blocked")).toBeInTheDocument();
   });
 });
+
+describe("AdminUserDetail profile validation", () => {
+  it("blocks saving a short name or an invalid phone", async () => {
+    renderPage();
+
+    fireEvent.change(await screen.findByLabelText("Full name"), {
+      target: { value: "A" },
+    });
+    fireEvent.change(screen.getByLabelText("Phone number"), {
+      target: { value: "5123456789" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("Name must be at least 3 characters")).toBeInTheDocument();
+    expect(screen.getByText("Enter a valid 10-digit mobile number")).toBeInTheDocument();
+    expect(adminApi.patch).not.toHaveBeenCalled();
+  });
+
+  it("saves valid name and phone changes", async () => {
+    adminApi.patch.mockResolvedValue({ data: { user: { ...user, name: "Asha Rao K" } } });
+    renderPage();
+
+    fireEvent.change(await screen.findByLabelText("Full name"), {
+      target: { value: "Asha Rao K" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(adminApi.patch).toHaveBeenCalledWith("/admin/users/u1", {
+        name: "Asha Rao K",
+        phone: "",
+      }),
+    );
+  });
+});

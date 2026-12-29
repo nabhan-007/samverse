@@ -8,6 +8,7 @@ import Avatar from "../../components/Avatar";
 import PhoneField from "../../components/PhoneField";
 import { formatPhone, localPhone } from "../../utils/phone";
 import { formatDatePadded as joined } from "../../utils/date";
+import { hasErrors, profileErrors } from "../../utils/validation";
 
 const label =
   "mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-600";
@@ -58,10 +59,12 @@ export default function AdminUserDetail() {
 
   const save = async (e) => {
     e.preventDefault();
-    setBusy(true);
     setError("");
     setNotice("");
-    setErrors({});
+    const found = profileErrors(form);
+    setErrors(found);
+    if (hasErrors(found)) return;
+    setBusy(true);
     try {
       const { data } = await adminApi.patch(`/admin/users/${id}`, form);
       setUser(data.user);

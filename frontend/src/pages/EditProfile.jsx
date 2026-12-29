@@ -8,6 +8,7 @@ import PhoneField from "../components/PhoneField";
 import SettingsNav from "../components/profile/SettingsNav";
 import { localPhone } from "../utils/phone";
 import scrollToHash from "../utils/scrollToHash";
+import { hasErrors, profileErrors } from "../utils/validation";
 
 export default function EditProfile() {
   const navigate = useNavigate();
@@ -101,10 +102,12 @@ export default function EditProfile() {
 
   const save = async (e) => {
     e.preventDefault();
-    setBusy(true);
     setError("");
     setNotice("");
-    setErrors({});
+    const found = profileErrors(form);
+    setErrors(found);
+    if (hasErrors(found)) return;
+    setBusy(true);
     try {
       const { data } = await api.put("/user/profile", form);
       setAuth(getToken(), data.data);

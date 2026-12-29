@@ -8,13 +8,7 @@ import OtpInput from "../components/OtpInput";
 import PasswordField from "../components/PasswordField";
 import OtpSuccess from "../components/OtpSuccess";
 import useCountdown, { clock } from "../hooks/useCountdown";
-
-const passwordError = (password) => {
-  if (password.length < 8) return "Password must be at least 8 characters";
-  if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password))
-    return "Use upper case, lower case and a number";
-  return "";
-};
+import { passwordError } from "../utils/validation";
 
 export default function ResetPassword() {
   const { state } = useLocation();

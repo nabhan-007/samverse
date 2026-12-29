@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -58,5 +58,40 @@ describe("EditProfile", () => {
 
     expect(await screen.findByText("signin marker")).toBeInTheDocument();
     expect(localStorage.getItem("user")).toBeNull();
+  });
+
+  it("blocks saving a short name or an invalid phone", async () => {
+    api.get.mockResolvedValueOnce({ data: { data: profile } });
+    renderPage();
+
+    fireEvent.change(await screen.findByLabelText("Full name"), {
+      target: { value: "Al" },
+    });
+    fireEvent.change(screen.getByLabelText("Phone number"), {
+      target: { value: "5123456789" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save Profile Changes" }));
+
+    expect(await screen.findByText("Name must be at least 3 characters")).toBeInTheDocument();
+    expect(screen.getByText("Enter a valid 10-digit mobile number")).toBeInTheDocument();
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
+  it("saves once the name and phone are valid", async () => {
+    api.get.mockResolvedValueOnce({ data: { data: profile } });
+    api.put.mockResolvedValueOnce({ data: { data: { ...profile, name: "Nabhan K" } } });
+    renderPage();
+
+    fireEvent.change(await screen.findByLabelText("Full name"), {
+      target: { value: "Nabhan K" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save Profile Changes" }));
+
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith("/user/profile", {
+        name: "Nabhan K",
+        phone: "9876543210",
+      }),
+    );
   });
 });

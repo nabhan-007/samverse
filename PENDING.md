@@ -1135,4 +1135,31 @@ disposable walkthrough@samverse.test, DB read after each step):
   section at the 122px scroll margin; `#/not-a-selector` and `#/bad`
   render with scrollY 0 and no JS error.
 Re-verified after the fix: frontend 231/231, lint clean, build passes.
+
+Client-validation patch (29 Dec 2026, same branch, before owner check):
+- New `frontend/src/utils/validation.js` mirrors backend rules/messages
+  (email, password min 8 + upper/lower/digit, profile name >= 3 / no digits /
+  optional 10-digit phone). Shared `passwordError`/`emailError` reused by
+  SignUp and ResetPassword (no behavior change).
+- Inline validation + field errors wired on SignIn (email required format,
+  password required), ChangePassword (current password, new password rule,
+  confirmation match), EditProfile and AdminUserDetail (name/phone),
+  AdminCoupons (code 3-20 A-Z0-9-, value > 0, percent <= 100, non-negative
+  minCartValue/maxDiscount, whole-number >= 1 maxUses/maxUsesPerUser, valid
+  expiry date). Invalid submits no longer hit the API; server `errors`
+  still map to fields.
+- Tests: new SignIn.test.jsx + ChangePassword.test.jsx; extended
+  EditProfile/AdminUserDetail/AdminCoupons tests (RED first, then GREEN).
+  Frontend 243/243 in 55 files, lint clean, build passes. Backend unchanged.
+
+Live re-verification (29 Dec 2026, Playwright Firefox 1366x768, dev servers,
+disposable walkthrough@samverse.test): 17/17 checks passed, 0 console/page
+errors, 0 horizontal overflow. All 5 forms block invalid submits with no
+API call and save when valid (admin coupon created then deleted); SignUp
+validation unaffected. `/profile` cold reload 401s confirmed expected:
+access token is memory-only, each request 401s then axios refreshes once
+(`/user/auth/refresh` 200) and retries to 200 - no code change needed.
+Cleanup: QA968528 coupon, walkthrough user + cart + 9 refresh tokens
+deleted; ports 5000/5173 freed.
+
 Next: owner review -> approve -> push branch -> Module 20 (deploy).

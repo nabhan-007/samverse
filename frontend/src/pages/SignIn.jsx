@@ -7,6 +7,16 @@ import AuthLayout from "../components/AuthLayout";
 import PasswordField from "../components/PasswordField";
 import SsoButtons from "../components/SsoButtons";
 import safeNext from "../utils/safeNext";
+import { emailError, hasErrors } from "../utils/validation";
+
+const validate = ({ email, password }) => {
+  const errors = {};
+  const mail = emailError(email);
+  if (mail) errors.email = mail;
+  if (typeof password !== "string" || !password)
+    errors.password = "Password is required";
+  return errors;
+};
 
 export default function SignIn() {
   const navigate = useNavigate();
@@ -14,14 +24,21 @@ export default function SignIn() {
   const blocked = params.get("blocked") === "1";
   const next = safeNext(params.get("next"));
   const [form, setForm] = useState({ email: "", password: "" });
+  const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const change = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+    if (errors[e.target.name]) setErrors({ ...errors, [e.target.name]: "" });
+  };
 
   const submit = async (e) => {
     e.preventDefault();
     setError("");
+    const found = validate(form);
+    setErrors(found);
+    if (hasErrors(found)) return;
     setLoading(true);
     try {
       const { data } = await api.post("/user/auth/login", form);
@@ -29,12 +46,9 @@ export default function SignIn() {
       await mergeGuestCart();
       navigate(next);
     } catch (err) {
-      const errors = err.response?.data?.errors;
-      setError(
-        errors
-          ? Object.values(errors)[0]
-          : err.response?.data?.message || "Something went wrong",
-      );
+      const fieldErrors = err.response?.data?.errors;
+      if (fieldErrors) setErrors(fieldErrors);
+      else setError(err.response?.data?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -45,7 +59,7 @@ export default function SignIn() {
       title="Sign In"
       subtitle="Enter your credentials to access your account."
     >
-      <form onSubmit={submit} className="mt-4 space-y-3">
+      <form onSubmit={submit} className="mt-4 space-y-3" noValidate>
         {blocked && !error && (
           <p
             role="status"
@@ -74,8 +88,19 @@ export default function SignIn() {
             value={form.email}
             onChange={change}
             placeholder="name@example.com"
-            className="h-11 w-full rounded-lg border border-slate-300 px-3.5 text-[15px] outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/15"
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? "signin-email-error" : undefined}
+            className={`h-11 w-full rounded-lg border px-3.5 text-[15px] outline-none transition placeholder:text-slate-400 focus:ring-2 ${
+              errors.email
+                ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+                : "border-slate-300 focus:border-brand focus:ring-brand/15"
+            }`}
           />
+          {errors.email && (
+            <p id="signin-email-error" className="mt-1.5 text-xs text-red-600">
+              {errors.email}
+            </p>
+          )}
         </div>
 
         <PasswordField
@@ -86,6 +111,7 @@ export default function SignIn() {
           value={form.password}
           onChange={change}
           placeholder="••••••••"
+          error={errors.password}
         />
 
         <div className="flex items-center justify-end text-sm">

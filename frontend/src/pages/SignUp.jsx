@@ -6,6 +6,7 @@ import PasswordField from "../components/PasswordField";
 import PhoneField from "../components/PhoneField";
 import SsoButtons from "../components/SsoButtons";
 import { isPhone } from "../utils/phone";
+import { emailError, passwordError } from "../utils/validation";
 
 const empty = { name: "", email: "", phone: "", password: "", confirmPassword: "" };
 
@@ -17,20 +18,14 @@ const validate = (form) => {
     e.name = "Name must be at least 3 characters";
   else if (/\d/.test(form.name)) e.name = "Name cannot contain numbers";
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-    e.email = "Enter a valid email address";
+  const mail = emailError(form.email);
+  if (mail) e.email = mail;
 
   if (!isPhone(form.phone))
     e.phone = "Enter a valid 10-digit mobile number";
 
-  if (form.password.length < 8)
-    e.password = "Password must be at least 8 characters";
-  else if (
-    !/[A-Z]/.test(form.password) ||
-    !/[a-z]/.test(form.password) ||
-    !/\d/.test(form.password)
-  )
-    e.password = "Use upper case, lower case and a number";
+  const pwError = passwordError(form.password);
+  if (pwError) e.password = pwError;
 
   if (form.confirmPassword !== form.password)
     e.confirmPassword = "Passwords do not match";

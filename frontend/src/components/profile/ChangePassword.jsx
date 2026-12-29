@@ -1,9 +1,20 @@
 import { useState } from "react";
 import api from "../../api/axios";
+import { hasErrors, passwordError } from "../../utils/validation";
 import OtpSuccess from "../OtpSuccess";
 import PasswordField from "../PasswordField";
 
 const empty = { currentPassword: "", password: "", confirmPassword: "" };
+
+const validate = ({ currentPassword, password, confirmPassword }) => {
+  const errors = {};
+  if (!currentPassword) errors.currentPassword = "Enter your current password";
+  const pwError = passwordError(password);
+  if (pwError) errors.password = pwError;
+  if (password !== confirmPassword)
+    errors.confirmPassword = "Passwords do not match";
+  return errors;
+};
 
 export default function ChangePassword({ client = api }) {
   const [form, setForm] = useState(empty);
@@ -22,9 +33,12 @@ export default function ChangePassword({ client = api }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setMessage("");
     setError("");
+    const found = validate(form);
+    setErrors(found);
+    if (hasErrors(found)) return;
+    setLoading(true);
     try {
       const { data } = await client.put("/user/change-password", form);
       setMessage(data.message);
