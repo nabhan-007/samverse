@@ -207,6 +207,7 @@ module.exports = {
     uniqueOption: "Each option needs a unique storage or colour",
     optionGone: "One of the options no longer exists",
     chooseImage: "Choose at least one image",
+    minImages: (count) => `An option needs at least ${count} images`,
     maxImages: (count) => `An option can have at most ${count} images`,
     chooseImageToRemove: "Choose an image to remove",
     imageNotOnOption: "That image is not on this option",

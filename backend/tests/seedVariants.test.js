@@ -129,6 +129,55 @@ test("colour-only products use the product storage, price, MRP and stock", () =>
   );
 });
 
+test("pads short colour image lists from the product gallery, leaving empty lists empty", () => {
+  const rows = expandColourVariants(
+    {
+      stock: 3,
+      mrp: 100,
+      price: 90,
+      images: [
+        { publicId: "front" },
+        { publicId: "back" },
+        { publicId: "side" },
+        { publicId: "extra" },
+      ],
+      colours: [
+        { name: "Blue", images: [{ publicId: "blue-1" }, { publicId: "front" }] },
+        { name: "Red", images: [{ publicId: "red-1" }] },
+        { name: "Plain", images: [] },
+      ],
+    },
+    "64GB",
+  );
+
+  assert.deepEqual(rows[0].images, [
+    { publicId: "blue-1" },
+    { publicId: "front" },
+    { publicId: "back" },
+  ]);
+  assert.deepEqual(rows[1].images, [
+    { publicId: "red-1" },
+    { publicId: "front" },
+    { publicId: "back" },
+  ]);
+  assert.deepEqual(rows[2].images, []);
+});
+
+test("padding stops once a colour has three images", () => {
+  const productImages = Array.from({ length: 12 }, (_, index) => ({ publicId: `p${index}` }));
+  const rows = expandColourVariants(
+    {
+      stock: 1,
+      mrp: 100,
+      price: 90,
+      images: productImages,
+      colours: [{ name: "Blue", images: [{ publicId: "blue-1" }] }],
+    },
+    "64GB",
+  );
+  assert.equal(rows[0].images.length, 3);
+});
+
 test("a colour without images gets an empty image list", () => {
   const rows = expandColourVariants(
     {

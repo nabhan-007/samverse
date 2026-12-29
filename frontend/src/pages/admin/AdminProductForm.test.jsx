@@ -328,6 +328,30 @@ describe("AdminProductForm", () => {
     expect(adminApi.patch).not.toHaveBeenCalled();
   });
 
+  it("blocks saving when an option has fewer than three images", async () => {
+    adminApi.get.mockImplementation((url) => {
+      if (url === "/admin/categories") return Promise.resolve(categoriesResponse);
+      if (url === "/admin/products/p1") {
+        return Promise.resolve({
+          data: {
+            product: {
+              ...product,
+              variants: [{ ...product.variants[0], images: [product.images[0]] }],
+            },
+          },
+        });
+      }
+      return Promise.reject(new Error(`Unexpected GET ${url}`));
+    });
+    renderPage();
+    await screen.findByLabelText("Name");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+
+    expect(await screen.findByText("An option needs at least 3 images")).toBeInTheDocument();
+    expect(adminApi.patch).not.toHaveBeenCalled();
+  });
+
   it("gives every option row a named group and unique field labels", async () => {
     renderPage();
 

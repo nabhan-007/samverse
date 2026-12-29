@@ -361,6 +361,9 @@ function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
     ) {
       return setError("Enter stock for every option");
     }
+    if (variantRows.some((row) => (row.images?.length || 0) > 0 && row.images.length < 3)) {
+      return setError("An option needs at least 3 images");
+    }
 
     const data = new FormData();
     const override = multiOption
@@ -517,6 +520,7 @@ function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
                     </label>
                     <span className="text-[11px] text-slate-400">{(row.images?.length || 0) + (row.queued?.length || 0)}/10</span>
                   </div>
+                  <p className="mt-1 text-[11px] text-slate-400">An option needs 3–10 images, or leave empty to use the product images.</p>
                   {productImageIds.size > 0 && (
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <span className="text-[11px] text-slate-400">Product images:</span>

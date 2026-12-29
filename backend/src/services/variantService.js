@@ -10,6 +10,7 @@ const {
 const messages = require("../constants/messages");
 
 const MAX_VARIANTS = 24;
+const MIN_IMAGES = 3;
 const MAX_IMAGES = 10;
 
 const fail = (message, status) => {
@@ -230,6 +231,12 @@ const replaceVariants = async (productId, rows) => {
           seenImages.add(publicId);
           images.push({ url: source.url, publicId });
         }
+        // Empty means fall back to product images; any non-empty override needs
+        // the same three-image minimum the product gallery enforces.
+        if (images.length > 0 && images.length < MIN_IMAGES)
+          fail(messages.variant.minImages(MIN_IMAGES), BAD_REQUEST);
+        if (images.length > MAX_IMAGES)
+          fail(messages.variant.maxImages(MAX_IMAGES), BAD_REQUEST);
         return images;
       };
 
@@ -315,8 +322,9 @@ const addVariantImages = async (productId, variantId, files) => {
   const { product, variant } = await findVariant(productId, variantId);
   const list = (Array.isArray(files) ? files : []).filter((file) => file?.buffer);
   if (list.length === 0) fail(messages.variant.chooseImage, BAD_REQUEST);
-  if (variant.images.length + list.length > MAX_IMAGES)
-    fail(messages.variant.maxImages(MAX_IMAGES), BAD_REQUEST);
+  const total = variant.images.length + list.length;
+  if (total < MIN_IMAGES) fail(messages.variant.minImages(MIN_IMAGES), BAD_REQUEST);
+  if (total > MAX_IMAGES) fail(messages.variant.maxImages(MAX_IMAGES), BAD_REQUEST);
 
   const saved = [];
   try {
@@ -340,7 +348,9 @@ const removeVariantImage = async (productId, variantId, publicId) => {
   if (!variant.images.some((image) => image.publicId === key))
     fail(messages.variant.imageNotOnOption, NOT_FOUND);
 
-  variant.images = variant.images.filter((image) => image.publicId !== key);
+  const remaining = variant.images.filter((image) => image.publicId !== key);
+  if (remaining.length < MIN_IMAGES) fail(messages.variant.minImages(MIN_IMAGES), BAD_REQUEST);
+  variant.images = remaining;
   await variant.save();
 
   // Option images are often copies of product images, so the stored object is
