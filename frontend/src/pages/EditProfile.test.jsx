@@ -22,6 +22,7 @@ const renderPage = () =>
     <MemoryRouter initialEntries={["/profile/edit"]}>
       <Routes>
         <Route path="/profile/edit" element={<EditProfile />} />
+        <Route path="/profile" element={<p>profile marker</p>} />
         <Route path="/signin" element={<p>signin marker</p>} />
         <Route path="/" element={<p>home marker</p>} />
       </Routes>
@@ -93,5 +94,37 @@ describe("EditProfile", () => {
         phone: "9876543210",
       }),
     );
+  });
+
+  it("asks before discarding unsaved profile edits from Cancel", async () => {
+    api.get.mockResolvedValueOnce({ data: { data: profile } });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderPage();
+
+    fireEvent.change(await screen.findByLabelText("Full name"), {
+      target: { value: "Nabhan K" },
+    });
+    fireEvent.click(screen.getByRole("link", { name: "Cancel" }));
+
+    expect(confirm).toHaveBeenCalledWith("Discard your unsaved changes?");
+    expect(screen.getByLabelText("Full name")).toBeInTheDocument();
+
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole("link", { name: "Cancel" }));
+    expect(await screen.findByText("profile marker")).toBeInTheDocument();
+    confirm.mockRestore();
+  });
+
+  it("leaves Cancel unguarded when nothing changed", async () => {
+    api.get.mockResolvedValueOnce({ data: { data: profile } });
+    const confirm = vi.spyOn(window, "confirm");
+    renderPage();
+
+    await screen.findByLabelText("Full name");
+    fireEvent.click(screen.getByRole("link", { name: "Cancel" }));
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(await screen.findByText("profile marker")).toBeInTheDocument();
+    confirm.mockRestore();
   });
 });

@@ -250,8 +250,8 @@ export default function Cart() {
           <button type="button" onClick={() => load()} className="font-semibold underline">Retry</button>
         </div>
       )}
-      {notice && <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{notice}</p>}
-      {navNotice && !error && !notice && <p className="mt-4 rounded-lg bg-blue-50 px-4 py-2.5 text-sm text-blue-700">{navNotice}</p>}
+      {notice && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{notice}</p>}
+      {navNotice && !error && !notice && <p role="status" className="mt-4 rounded-lg bg-blue-50 px-4 py-2.5 text-sm text-blue-700">{navNotice}</p>}
 
       {loading ? (
         <PageLoader label="Loading cart" />
@@ -311,12 +311,11 @@ export default function Cart() {
                 </label>
 
                 <form onSubmit={applyCoupon} className="mt-4">
-                  <label className="text-xs font-medium text-slate-500">Coupon code
-                    <div className="mt-1 flex gap-2">
-                      <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="e.g. EID50" className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-sm uppercase outline-none focus:border-brand" />
-                      <button type="submit" disabled={busy || !code.trim()} className="h-10 rounded-lg border border-brand px-3 text-xs font-semibold text-brand disabled:opacity-40">Apply</button>
-                    </div>
-                  </label>
+                  <label htmlFor="cart-coupon" className="text-xs font-medium text-slate-500">Coupon code</label>
+                  <div className="mt-1 flex gap-2">
+                    <input id="cart-coupon" value={code} onChange={(e) => setCode(e.target.value)} placeholder="e.g. EID50" className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-sm uppercase outline-none focus:border-brand" />
+                    <button type="submit" disabled={busy || !code.trim()} className="h-10 rounded-lg border border-brand px-3 text-xs font-semibold text-brand disabled:opacity-40">Apply</button>
+                  </div>
                 </form>
                 <button type="button" onClick={openCoupons} className="mt-2 text-xs font-semibold text-brand hover:underline">View applicable coupons</button>
 
@@ -324,7 +323,7 @@ export default function Cart() {
                   <div className="mt-3 space-y-1">
                     {quote.discounts.map((d) => (
                       <div key={d.code} className="flex items-center justify-between text-xs text-emerald-700">
-                        <span>{d.code} <button onClick={() => removeCoupon(d.code)} className="text-slate-400">✕</button></span>
+                        <span>{d.code} <button type="button" onClick={() => removeCoupon(d.code)} aria-label={`Remove coupon ${d.code}`} className="px-1 text-slate-400">✕</button></span>
                         <span>−{rupees(d.discount)}</span>
                       </div>
                     ))}
@@ -372,7 +371,7 @@ export default function Cart() {
               <button type="button" onClick={() => setShowCoupons(false)} aria-label="Close coupons" className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:text-ink">✕</button>
             </div>
 
-            {couponError && <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{couponError}</p>}
+            {couponError && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{couponError}</p>}
 
             {couponLoading ? (
               <PageLoader label="Loading coupons" className="py-6" size="h-10 w-10" />

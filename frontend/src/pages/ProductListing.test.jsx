@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -85,5 +85,38 @@ describe("ProductListing", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Products" })).toBeInTheDocument();
     const headings = screen.getAllByRole("heading").map((h) => h.tagName);
     expect(headings.indexOf("H2")).toBeGreaterThan(headings.indexOf("H1"));
+  });
+
+  it("uses the active category as the H1 and breadcrumb", async () => {
+    api.get.mockResolvedValueOnce({ data: listing() });
+    render(
+      <MemoryRouter initialEntries={["/products?category=phones"]}>
+        <ProductListing />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Phones" })).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(nav).getByText("Phones")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "Remove Phones" })).toBeInTheDocument();
+  });
+
+  it("offers Clear filters on an empty filtered result", async () => {
+    api.get.mockResolvedValueOnce({
+      data: listing({ products: [], pagination: { total: 0, page: 1, totalPages: 1 } }),
+    });
+    render(
+      <MemoryRouter initialEntries={["/products?search=zzz"]}>
+        <ProductListing />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('No products match "zzz"')).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: 'Search results for "zzz"' })).toBeInTheDocument();
+
+    api.get.mockResolvedValueOnce({ data: listing() });
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "All products" })).toBeInTheDocument();
   });
 });

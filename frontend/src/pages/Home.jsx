@@ -21,7 +21,7 @@ const categoryKind = (slug) =>
   /phone/.test(slug) ? "phone" : /tab/.test(slug) ? "tablet" : /watch/.test(slug) ? "watch" : "buds";
 
 const categoryIcon = (kind) => {
-  const common = { className: "h-6 w-6", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round" };
+  const common = { className: "h-6 w-6", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", "aria-hidden": "true" };
   if (kind === "tablet") return <svg viewBox="0 0 24 24" {...common}><rect x="4" y="2.5" width="16" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg>;
   if (kind === "watch") return <svg viewBox="0 0 24 24" {...common}><rect x="7" y="6" width="10" height="12" rx="3" /><path d="M9 6V3h6v3M9 18v3h6v-3" /></svg>;
   if (kind === "buds") return <svg viewBox="0 0 24 24" {...common}><path d="M7 4.5a3 3 0 0 0-3 3v3a3 3 0 0 0 6 0v-3a3 3 0 0 0-3-3ZM17 4.5a3 3 0 0 1 3 3v3a3 3 0 0 1-6 0v-3a3 3 0 0 1 3-3Z" /><path d="M7 13.5v3a3 3 0 0 0 3 3M17 13.5v3a3 3 0 0 1-3 3" /></svg>;
@@ -56,7 +56,7 @@ function DealCountdown({ endMs, onEnd }) {
   const seconds = remaining % 60;
 
   return (
-    <div className="mt-6 flex items-center gap-3" aria-label={`Deal ends in ${days} days ${pad(hours)} hours ${pad(minutes)} minutes`}>
+    <div role="timer" className="mt-6 flex items-center gap-3" aria-label={`Deal ends in ${days} days ${pad(hours)} hours ${pad(minutes)} minutes`}>
       {[
         ...(days > 0 ? [{ v: pad(days), l: "DAYS" }] : []),
         { v: pad(hours), l: "HRS" }, { v: pad(minutes), l: "MIN" }, { v: pad(seconds), l: "SEC" },
@@ -74,6 +74,8 @@ export default function Home() {
   const [data, setData] = useState({ hero: null, featured: [], bestsellers: [], deal: null, categories: [] });
   const [recent, setRecent] = useState(readRecent);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reload, setReload] = useState(0);
   const [dealBusy, setDealBusy] = useState(false);
   const [dealEndMs, setDealEndMs] = useState(0);
   const [dealActive, setDealActive] = useState(false);
@@ -85,6 +87,7 @@ export default function Home() {
       try {
         const { data: result } = await getHome();
         if (alive) {
+          setLoadError("");
           setData(result);
           if (result.deal) {
             const end = result.deal.dealEndsAt
@@ -100,8 +103,9 @@ export default function Home() {
             setDealActive(false);
           }
         }
-      } catch {
+      } catch (err) {
         if (alive) {
+          setLoadError(err.response?.data?.message || "Could not load the home page");
           setData({ hero: null, featured: [], bestsellers: [], deal: null, categories: [] });
           setDealActive(false);
         }
@@ -110,7 +114,7 @@ export default function Home() {
       }
     })();
     return () => { alive = false; };
-  }, []);
+  }, [reload]);
 
   useEffect(() => {
     const sync = () => setRecent(readRecent());
@@ -141,6 +145,29 @@ export default function Home() {
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 py-6 md:px-12 md:py-8">
+      {loadError && (
+        <div
+          role="alert"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          <span>{loadError}</span>
+          <span className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setReload((n) => n + 1);
+              }}
+              className="font-semibold underline"
+            >
+              Retry
+            </button>
+            <Link to="/products" className="font-semibold underline">
+              Browse all products
+            </Link>
+          </span>
+        </div>
+      )}
       <section className="grid items-center gap-8 overflow-hidden rounded-3xl bg-[#eef2f8] p-6 md:grid-cols-2 md:p-10">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-600 shadow-sm">
@@ -166,7 +193,7 @@ export default function Home() {
         <div className="relative flex justify-center md:justify-end">
           <div className="absolute inset-x-6 bottom-2 h-24 rounded-full bg-brand/10 blur-2xl" />
           {hero?.images?.[0] ? (
-            <img src={assetUrl(hero.images[0].url)} alt={hero.name} className="relative h-64 w-auto max-w-full rounded-3xl bg-white object-contain p-4 shadow-xl md:h-[340px]" />
+            <img src={assetUrl(hero.images[0].url)} alt={hero.name} width={1000} height={800} className="relative h-64 w-auto max-w-full rounded-3xl bg-white object-contain p-4 shadow-xl md:h-[340px]" />
           ) : (
             <div className="relative h-64 w-64 rounded-3xl bg-white/60 md:h-[340px]" />
           )}
@@ -226,7 +253,7 @@ export default function Home() {
             <div className="hidden justify-center md:flex">
               {deal.images?.[0] && (
                 <Link to={`/products/${deal._id}`} className="rounded-2xl bg-white p-3 shadow-xl transition hover:shadow-2xl">
-                  <img src={assetUrl(deal.images[0].url)} alt={deal.name} loading="lazy" className="h-56 w-auto object-contain" />
+                  <img src={assetUrl(deal.images[0].url)} alt={deal.name} width={1000} height={800} loading="lazy" className="h-56 w-auto object-contain" />
                 </Link>
               )}
             </div>

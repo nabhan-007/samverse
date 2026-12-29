@@ -27,6 +27,8 @@ export default function Wishlist() {
   const { addToCart, refreshWishlist } = useShop();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reload, setReload] = useState(0);
   const [notice, setNotice] = useState(null);
   const [busyId, setBusyId] = useState("");
 
@@ -36,9 +38,13 @@ export default function Wishlist() {
     (async () => {
       try {
         const data = await getWishlist();
-        if (alive) setItems(data.items);
-      } catch {
-        if (alive) setNotice({ text: "Could not load your wishlist", error: true });
+        if (alive) {
+          setLoadError("");
+          setItems(data.items);
+        }
+      } catch (err) {
+        if (alive)
+          setLoadError(err.response?.data?.message || "Could not load your wishlist");
       } finally {
         if (alive) setLoading(false);
       }
@@ -46,7 +52,7 @@ export default function Wishlist() {
     return () => {
       alive = false;
     };
-  }, [user]);
+  }, [user, reload]);
 
   if (!user) return <Navigate to="/signin" replace />;
 
@@ -101,7 +107,7 @@ export default function Wishlist() {
 
       {notice && (
         <p
-          role="status"
+          role={notice.error ? "alert" : "status"}
           aria-live="polite"
           className={`mt-4 rounded-lg px-4 py-2.5 text-sm ${notice.error ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}
         >
@@ -111,6 +117,20 @@ export default function Wishlist() {
 
       {loading ? (
         <PageLoader label="Loading wishlist" />
+      ) : loadError ? (
+        <div role="alert" className="mt-6 rounded-2xl border border-red-200 bg-white px-6 py-16 text-center">
+          <p className="text-sm text-red-600">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setReload((n) => n + 1);
+            }}
+            className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark"
+          >
+            Retry
+          </button>
+        </div>
       ) : items.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" className="mx-auto h-14 w-14 text-slate-300" aria-hidden="true">

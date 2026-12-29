@@ -109,7 +109,7 @@ describe("ProductCard", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Add to cart" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Could not update your cart");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not update your cart");
   });
 
   it("lets long titles use two lines instead of clipping to one", async () => {

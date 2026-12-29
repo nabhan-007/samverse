@@ -342,7 +342,7 @@ export default function OrderDetail() {
               })}
             </ul>
 
-            {notice && <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">{notice}</p>}
+            {notice && <p role="status" className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">{notice}</p>}
 
             {canCancel && activeIndexes.length > 0 && !cancelTarget && (
               <div className="mt-4 flex justify-end border-t border-slate-100 pt-3">

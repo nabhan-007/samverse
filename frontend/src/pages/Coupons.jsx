@@ -91,7 +91,7 @@ export default function Coupons() {
                 <Link to="/cart" className="text-xs font-semibold text-slate-500 hover:text-brand">Apply in cart →</Link>
               </div>
               {copyError === coupon.code && (
-                <p role="status" className="mt-2 text-xs text-red-600">
+                <p role="alert" className="mt-2 text-xs text-red-600">
                   Couldn&apos;t copy. Select the code and copy it yourself.
                 </p>
               )}

@@ -176,7 +176,7 @@ export default function ProductCard({ product }) {
               Add to cart
             </button>
           )}
-          {notice && <p role="status" className="mt-1.5 text-xs font-medium text-red-600">{notice}</p>}
+          {notice && <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">{notice}</p>}
         </div>
       </div>
     </div>

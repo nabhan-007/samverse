@@ -28,4 +28,21 @@ describe("Footer", () => {
     );
     expect(screen.queryByRole("link", { name: "Terms of Sale" })).toBeNull();
   });
+
+  it("uses real column headings and falls back to products when categories fail", async () => {
+    api.get.mockRejectedValueOnce(new Error("down"));
+    render(
+      <MemoryRouter>
+        <Footer />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("heading", { name: "Categories" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Support" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Contact" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Browse all products" })).toHaveAttribute(
+      "href",
+      "/products",
+    );
+  });
 });

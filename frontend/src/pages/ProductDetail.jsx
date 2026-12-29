@@ -111,7 +111,7 @@ export default function ProductDetail() {
   if (error || !data) {
     return (
       <div className="mx-auto max-w-[720px] px-4 py-20 text-center">
-        <p className="text-sm text-red-600">{error || "Product not found"}</p>
+        <p role="alert" className="text-sm text-red-600">{error || "Product not found"}</p>
         <Link to="/products" className="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white">Back to products</Link>
       </div>
     );
@@ -520,7 +520,7 @@ export default function ProductDetail() {
             {soldOut ? "Out of stock" : stock <= 5 ? `Only ${stock} left in stock` : `In stock · ${stock} available`}
           </p>
 
-          {notice && <p role="status" className={`mt-3 rounded-lg px-3 py-2 text-sm ${notice.error ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{notice.text}</p>}
+          {notice && <p role={notice.error ? "alert" : "status"} className={`mt-3 rounded-lg px-3 py-2 text-sm ${notice.error ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{notice.text}</p>}
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
             {soldOut ? (

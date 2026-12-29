@@ -122,6 +122,13 @@ export default function EditProfile() {
     }
   };
 
+  const dirty = form.name !== profile.name || form.phone !== localPhone(profile.phone);
+  const cancel = (event) => {
+    if (!dirty) return;
+    event.preventDefault();
+    if (window.confirm("Discard your unsaved changes?")) navigate("/profile");
+  };
+
   const label = "mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-600";
   const input = (name) =>
     `h-11 w-full rounded-lg border px-3.5 text-[15px] outline-none transition focus:ring-2 ${
@@ -154,6 +161,7 @@ export default function EditProfile() {
           <div className="flex flex-wrap gap-2.5 sm:gap-3">
             <Link
               to="/profile"
+              onClick={cancel}
               className="grid h-11 place-items-center rounded-lg border border-slate-300 bg-white px-5 text-sm font-medium text-slate-600 transition hover:border-slate-400"
             >
               Cancel

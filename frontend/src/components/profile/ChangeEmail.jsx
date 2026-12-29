@@ -149,7 +149,7 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
 
       {step === "verify" && (
         <form onSubmit={confirm} className="mt-4 space-y-3">
-          <p className="text-sm text-slate-600">{info}</p>
+          <p role="status" className="text-sm text-slate-600">{info}</p>
           <OtpInput
             value={digits}
             onChange={(next) => {
@@ -159,7 +159,7 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
             invalid={Boolean(error)}
           />
           {error && (
-            <p className="text-center text-xs text-red-600">{error}</p>
+            <p role="alert" className="text-center text-xs text-red-600">{error}</p>
           )}
           <div className="flex gap-3">
             <button

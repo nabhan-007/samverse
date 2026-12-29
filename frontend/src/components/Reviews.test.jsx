@@ -18,10 +18,10 @@ const review = {
   images: [],
 };
 
-const renderReviews = () =>
+const renderReviews = (user = null) =>
   render(
     <MemoryRouter>
-      <Reviews productId="p1" rating={{ average: 4.5, count: 12 }} user={null} />
+      <Reviews productId="p1" rating={{ average: 4.5, count: 12 }} user={user} />
     </MemoryRouter>,
   );
 
@@ -60,5 +60,19 @@ describe("Reviews", () => {
     expect(await screen.findByText("No reviews yet. Be the first.")).toBeInTheDocument();
     expect(screen.queryByText("Reviews unavailable")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("announces a helpful vote failure instead of dropping it", async () => {
+    api.get.mockResolvedValue({
+      data: { data: { reviews: [{ ...review, helpfulCount: 2 }], distribution: { 5: 1 } } },
+    });
+    api.post.mockRejectedValueOnce({
+      response: { status: 500, data: { message: "Vote failed" } },
+    });
+    renderReviews({ _id: "u1", name: "Nabhan" });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Helpful (2)" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Vote failed");
   });
 });

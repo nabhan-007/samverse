@@ -35,7 +35,7 @@ const parseList = (value) => (value ? value.split(",").filter(Boolean) : []);
 
 function Chevron({ open }) {
   return (
-    <svg viewBox="0 0 24 24" className={`h-4 w-4 text-slate-400 transition ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={`h-4 w-4 text-slate-400 transition ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
       <path d="m6 9 6 6 6-6" />
     </svg>
   );
@@ -236,6 +236,13 @@ export default function ProductListing() {
   ];
 
   const clear = () => setParams({}, { preventScrollReset: true });
+  const activeCategory = categories.find((c) => c.slug === category);
+  const heading = query
+    ? `Search results for "${query}"`
+    : activeCategory
+      ? activeCategory.name
+      : "All products";
+  const crumb = query ? "Search" : activeCategory?.name;
 
   const sidebar = (
     <aside className="w-full shrink-0 lg:w-60">
@@ -307,12 +314,20 @@ export default function ProductListing() {
     <div className="mx-auto w-full max-w-[1440px] px-4 py-4 md:px-8 md:py-5 xl:px-10">
       <nav className="text-xs text-slate-500" aria-label="Breadcrumb">
         <Link to="/" className="hover:text-brand">Home</Link>
-        <span className="mx-2">/</span>
-        <span className="text-slate-700">Products</span>
+        <span className="mx-2" aria-hidden="true">/</span>
+        {crumb ? (
+          <>
+            <Link to="/products" className="hover:text-brand">Products</Link>
+            <span className="mx-2" aria-hidden="true">/</span>
+            <span className="text-slate-700" aria-current="page">{crumb}</span>
+          </>
+        ) : (
+          <span className="text-slate-700" aria-current="page">Products</span>
+        )}
       </nav>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-ink md:text-3xl">All products</h1>
+          <h1 className="text-2xl font-bold text-ink md:text-3xl">{heading}</h1>
           {hasLoaded && !paramsChanged && (
             <p className="mt-1 text-sm text-slate-500">
               {error
@@ -343,7 +358,7 @@ export default function ProductListing() {
           {chips.length > 0 && (
             <div className="mb-4 flex flex-wrap gap-2">
               {chips.map((chip) => (
-                <button key={chip.key} onClick={chip.clear} className="flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1 text-xs font-medium text-brand hover:bg-brand/10">
+                <button key={chip.key} type="button" onClick={chip.clear} aria-label={`Remove ${chip.label}`} className="flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1 text-xs font-medium text-brand hover:bg-brand/10">
                   {chip.label} <span aria-hidden="true">✕</span>
                 </button>
               ))}
@@ -381,9 +396,20 @@ export default function ProductListing() {
                 </p>
               )}
               {error && products.length === 0 ? null : products.length === 0 ? (
-                <p className="py-20 text-center text-sm text-slate-500">
-                  {query ? `No products match "${query}"` : "No products match these filters"}
-                </p>
+                <div className="py-20 text-center">
+                  <p className="text-sm text-slate-500">
+                    {query ? `No products match "${query}"` : "No products match these filters"}
+                  </p>
+                  {chips.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={clear}
+                      className="mt-4 h-11 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark"
+                    >
+                      Clear filters
+                    </button>
+                  )}
+                </div>
               ) : (
                 <>
                   <h2 className="sr-only">Products</h2>

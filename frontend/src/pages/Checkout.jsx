@@ -283,10 +283,10 @@ export default function Checkout() {
       </p>
 
       {error && (
-        <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>
+        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>
       )}
       {notice && (
-        <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{notice}</p>
+        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{notice}</p>
       )}
       {codeNotice && (
         <p role="status" className="mt-4 rounded-lg bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
@@ -473,24 +473,25 @@ export default function Checkout() {
             </div>
 
             <form onSubmit={applyCoupon} className="mt-5 max-w-[420px]">
-              <label className="text-xs font-medium text-slate-500">
+              <label htmlFor="checkout-coupon" className="text-xs font-medium text-slate-500">
                 Coupon code
-                <div className="mt-1 flex gap-2">
-                  <input
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    placeholder="e.g. EID50"
-                    className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-sm uppercase outline-none focus:border-brand"
-                  />
-                  <button
-                    type="submit"
-                    disabled={busy || !code.trim()}
-                    className="h-10 rounded-lg border border-brand px-3 text-xs font-semibold text-brand disabled:opacity-40"
-                  >
-                    Apply
-                  </button>
-                </div>
               </label>
+              <div className="mt-1 flex gap-2">
+                <input
+                  id="checkout-coupon"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="e.g. EID50"
+                  className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 px-2 text-sm uppercase outline-none focus:border-brand"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !code.trim()}
+                  className="h-10 rounded-lg border border-brand px-3 text-xs font-semibold text-brand disabled:opacity-40"
+                >
+                  Apply
+                </button>
+              </div>
               <p className="mt-1 text-xs text-slate-500">One coupon per order. Applying a new code replaces the current one.</p>
             </form>
 
@@ -506,6 +507,7 @@ export default function Checkout() {
                       key={c.code}
                       type="button"
                       disabled={busy}
+                      aria-pressed={Boolean(applied)}
                       onClick={() => toggleCoupon(c.code)}
                       className={`rounded-full px-3 py-1 text-xs font-semibold disabled:opacity-50 ${
                         applied

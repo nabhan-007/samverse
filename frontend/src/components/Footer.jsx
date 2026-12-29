@@ -13,6 +13,7 @@ const heading = "text-[13px] font-semibold uppercase tracking-[0.12em] text-slat
 
 export default function Footer() {
   const [categories, setCategories] = useState([]);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -24,7 +25,9 @@ export default function Footer() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
     return () => {
       alive = false;
     };
@@ -42,18 +45,23 @@ export default function Footer() {
           </div>
 
           <div>
-            <p className={heading}>Categories</p>
+            <h2 className={heading}>Categories</h2>
             <ul className="mt-4 space-y-3 text-sm">
               {categories.map((c) => (
                 <li key={c.slug}>
                   <Link to={`/products?category=${c.slug}`} className="hover:text-white">{c.name}</Link>
                 </li>
               ))}
+              {categories.length === 0 && failed && (
+                <li>
+                  <Link to="/products" className="hover:text-white">Browse all products</Link>
+                </li>
+              )}
             </ul>
           </div>
 
           <div>
-            <p className={heading}>Support</p>
+            <h2 className={heading}>Support</h2>
             <ul className="mt-4 space-y-3 text-sm">
               {support.map((s) => (
                 <li key={s.label}>
@@ -64,7 +72,7 @@ export default function Footer() {
           </div>
 
           <div>
-            <p className={heading}>Contact</p>
+            <h2 className={heading}>Contact</h2>
             <ul className="mt-4 space-y-3 text-sm text-slate-300">
               <li><a href="tel:+919876543210" className="hover:text-white">+91 98765 43210</a></li>
               <li><a href="mailto:support@samverse.in" className="hover:text-white">support@samverse.in</a></li>

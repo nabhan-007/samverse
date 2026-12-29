@@ -74,4 +74,20 @@ describe("Wishlist", () => {
     await waitFor(() => expect(addToCart).toHaveBeenCalledWith({ _id: "p2" }, 1));
     await waitFor(() => expect(cartApi.removeFromWishlist).toHaveBeenCalledWith("p2"));
   });
+
+  it("shows a retryable error instead of the empty state when loading fails", async () => {
+    cartApi.getWishlist.mockRejectedValueOnce({
+      response: { status: 500, data: { message: "Wishlist down" } },
+    });
+    renderWishlist();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Wishlist down");
+    expect(screen.queryByText("Nothing saved yet")).toBeNull();
+
+    cartApi.getWishlist.mockResolvedValueOnce({ items });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Galaxy Multi")).toBeInTheDocument();
+    expect(screen.queryByText("Wishlist down")).toBeNull();
+  });
 });

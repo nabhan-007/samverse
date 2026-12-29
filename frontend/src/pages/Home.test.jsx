@@ -71,4 +71,23 @@ describe("Home deal", () => {
     );
     expect(screen.queryByRole("link", { name: "Choose options" })).toBeNull();
   });
+
+  it("shows a retryable alert when the home request fails", async () => {
+    api.get.mockRejectedValueOnce({
+      response: { status: 500, data: { message: "Home down" } },
+    });
+    renderHome();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Home down");
+    expect(screen.getByRole("link", { name: "Browse all products" })).toHaveAttribute(
+      "href",
+      "/products",
+    );
+
+    api.get.mockResolvedValueOnce({ data: homeData(deal()) });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Galaxy Deal")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });
