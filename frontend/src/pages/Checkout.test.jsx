@@ -553,6 +553,23 @@ describe("Checkout", () => {
     expect(cartApi.createPaymentOrder).not.toHaveBeenCalled();
   });
 
+  it("disables cash on delivery and defaults to online payment when an item is not COD eligible", async () => {
+    cartApi.getCart.mockResolvedValue({
+      items: [{ ...cartItems[0], codEligible: false }],
+    });
+    renderRouted();
+    await screen.findByRole("radio", { name: /Home/ });
+    fireEvent.click(screen.getByRole("button", { name: /Payment/ }));
+
+    expect(screen.getByRole("radio", { name: /Cash on delivery/ })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /Pay online/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: /Review & place order/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Place order/ }));
+
+    await waitFor(() => expect(cartApi.createPaymentOrder).toHaveBeenCalledWith([], "a1"));
+    expect(cartApi.checkout).not.toHaveBeenCalled();
+  });
+
   it("disables the wallet option when the balance is below the total", async () => {
     cartApi.getWallet.mockResolvedValue({ balance: 50, transactions: [] });
     renderRouted();

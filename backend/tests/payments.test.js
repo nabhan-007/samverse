@@ -292,6 +292,28 @@ test("simulated success creates a paid Razorpay order once and is idempotent", a
   assert.ok(detail.json.data.paidAt);
 });
 
+test("simulated success places a Razorpay order for a cash-on-delivery-ineligible product", async () => {
+  const { user, token, product, address } = await makeScenario({ price: 1000, stock: 5 });
+  await Product.updateOne({ _id: product._id }, { $set: { codEligible: false } });
+  await addToCart(token, product._id, 1);
+
+  const created = await createAttempt(token, { addressId: address._id });
+  assert.equal(created.status, 200, JSON.stringify(created.json));
+  const order = created.json.data;
+
+  const verified = await verify(token, { attemptRef: order.attemptRef, outcome: "success" });
+  assert.equal(verified.status, 200, JSON.stringify(verified.json));
+  assert.equal(verified.json.data.paid, true);
+  assert.equal(verified.json.data.amount, 1000);
+
+  const stored = await Order.findOne({ orderRef: order.orderRef });
+  assert.ok(stored);
+  assert.equal(stored.paymentMethod, "razorpay");
+  assert.equal(stored.paymentStatus, "paid");
+  assert.equal((await Product.findById(product._id).select("stock")).stock, 4);
+  assert.equal(await Cart.countDocuments({ user: user._id, "items.0": { $exists: true } }), 0);
+});
+
 test("simulated failure records the attempt and leaves cart, stock and coupons alone", async () => {
   const { user, token, product, address } = await makeScenario({ price: 500, stock: 3 });
   await addToCart(token, product._id, 1);

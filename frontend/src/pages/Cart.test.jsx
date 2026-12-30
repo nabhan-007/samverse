@@ -188,7 +188,7 @@ describe("Cart", () => {
     expect(screen.queryByText("Could not load 1 cart item.")).toBeNull();
   });
 
-  it("marks a guest cart line unavailable when the product is not cash-on-delivery eligible", async () => {
+  it("keeps a guest cart line available when the product is not cash-on-delivery eligible", async () => {
     auth.user = null;
     guestCart.getGuestCart.mockResolvedValue([
       { product: "p1", variantId: null, quantity: 1 },
@@ -209,7 +209,8 @@ describe("Cart", () => {
     renderCart();
 
     expect(await screen.findByText("Guest Phone")).toBeInTheDocument();
-    expect(screen.getByText(/Unavailable/)).toBeInTheDocument();
+    expect(screen.queryByText(/Unavailable/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Increase quantity" })).toBeEnabled();
   });
 
   it("keeps the empty cart copy for a guest cart that really is empty", async () => {

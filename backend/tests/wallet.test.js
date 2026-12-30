@@ -297,6 +297,24 @@ test("paying from the wallet debits the balance, writes the ledger and places a 
   assert.equal(detail.json.data.paymentStatus, "paid");
 });
 
+test("wallet pays for a cash-on-delivery-ineligible product", async () => {
+  const { user, token, address } = await makeUser();
+  const product = await makeProduct({ price: 600, stock: 4 });
+  await Product.updateOne({ _id: product._id }, { $set: { codEligible: false } });
+  await addToCart(token, product._id, 1);
+  await setBalance(user._id, 1000);
+
+  const paid = await walletPay(token, { addressId: address._id });
+  assert.equal(paid.status, 200, JSON.stringify(paid.json));
+  assert.equal(paid.json.data.paymentMethod, "wallet");
+  assert.equal(paid.json.data.walletBalance, 400);
+
+  const stored = await Order.findOne({ orderRef: paid.json.data.orderRef });
+  assert.equal(stored.paymentMethod, "wallet");
+  assert.equal(stored.paymentStatus, "paid");
+  assert.equal((await Product.findById(product._id).select("stock")).stock, 3);
+});
+
 test("wallet payment with too little balance changes nothing", async () => {
   const { user, token, address } = await makeUser();
   const product = await makeProduct({ price: 600, stock: 4 });

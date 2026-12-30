@@ -91,11 +91,13 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [pendingRef, setPendingRef] = useState("");
+  const [hasRetry, setHasRetry] = useState(false);
   const retryPayloadRef = useRef(null);
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [gateway, setGateway] = useState(null);
   const [walletBalance, setWalletBalance] = useState(null);
   const aliveRef = useRef(true);
+  const codBlocked = items.some((item) => item.codEligible === false);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -124,6 +126,9 @@ export default function Checkout() {
         }
         const list = addr.addresses || addr || [];
         setItems(cart.items);
+        if (cart.items.some((item) => item.codEligible === false)) {
+          setPaymentMethod((current) => (current === "cod" ? "razorpay" : current));
+        }
         setAddresses(list);
         setAddressId(pickAddressId(list, params.get("address")));
         if (list.length === 0) setEditing("new");
@@ -281,6 +286,7 @@ export default function Checkout() {
 
   const finishPayment = async (order, payload) => {
     retryPayloadRef.current = payload || null;
+    setHasRetry(Boolean(payload));
     setPlacing(true);
     setNotice("");
     try {
@@ -484,7 +490,7 @@ export default function Checkout() {
           className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-800"
         >
           <span>Do not start a new payment until this one is resolved.</span>
-          {retryPayloadRef.current && (
+          {hasRetry && (
             <button
               type="button"
               onClick={() => finishPayment({ attemptRef: pendingRef }, retryPayloadRef.current)}
@@ -624,7 +630,9 @@ export default function Checkout() {
           >
             <div className="space-y-3">
               <label
-                className={`flex cursor-pointer gap-3 rounded-xl border p-4 ${
+                className={`flex gap-3 rounded-xl border p-4 ${
+                  codBlocked ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+                } ${
                   paymentMethod === "cod" ? "border-brand bg-brand/5" : "border-slate-200"
                 }`}
               >
@@ -633,6 +641,7 @@ export default function Checkout() {
                   name="payment"
                   value="cod"
                   checked={paymentMethod === "cod"}
+                  disabled={codBlocked}
                   onChange={() => setPaymentMethod("cod")}
                   className="mt-1 accent-brand"
                 />
@@ -641,6 +650,7 @@ export default function Checkout() {
                   <span className="mt-0.5 block text-sm text-slate-600">
                     Pay on delivery when your order arrives. Cash or UPI accepted at
                     your door.
+                    {codBlocked && " Not available for one or more items in your cart."}
                   </span>
                 </span>
               </label>

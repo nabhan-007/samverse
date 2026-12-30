@@ -149,8 +149,9 @@ const cartView = (cart, offers) =>
         quantity: item.quantity,
         status,
         stock,
+        codEligible: p.codEligible !== false,
         lineTotal: price * item.quantity,
-        available: status === "active" && stock > 0 && p.codEligible !== false,
+        available: status === "active" && stock > 0,
       };
     });
 
