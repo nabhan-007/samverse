@@ -52,6 +52,3 @@ export const removeGuestItem = async (productId, variantId) => {
 };
 
 export const clearGuestCart = () => localStorage.removeItem(KEY);
-
-export const guestCartCount = async () =>
-  (await getGuestCart()).reduce((sum, item) => sum + item.quantity, 0);

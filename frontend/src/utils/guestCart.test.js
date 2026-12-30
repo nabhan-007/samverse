@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock("../api/axios", () => ({ default: api }));
 
-const { addGuestItem, clearGuestCart, getGuestCart, getSessionId, guestCartCount } = await import("./guestCart");
+const { addGuestItem, clearGuestCart, getGuestCart, getSessionId } = await import("./guestCart");
 
 beforeEach(() => {
   localStorage.clear();
@@ -65,23 +65,6 @@ describe("getGuestCart", () => {
   it("rejects when the request fails instead of pretending the cart is empty", async () => {
     api.get.mockRejectedValue(new Error("offline"));
     await expect(getGuestCart()).rejects.toThrow("offline");
-  });
-});
-
-describe("guestCartCount", () => {
-  it("sums the quantities", async () => {
-    api.get.mockResolvedValue({
-      data: {
-        data: {
-          items: [
-            { productId: "p1", quantity: 3 },
-            { productId: "p2", quantity: 2 },
-          ],
-        },
-      },
-    });
-
-    await expect(guestCartCount()).resolves.toBe(5);
   });
 });
 
