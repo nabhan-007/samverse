@@ -111,7 +111,7 @@ test("OTP stores only a SHA-256 hash and two concurrent verifies let one win", a
     code: "123456",
     payload: {},
     attempts: 0,
-    expiresAt: new Date(Date.now() + 120000),
+    expiresAt: new Date(Date.now() + 30000),
   });
   await otpService.issue({ email, purpose: "signup", payload: { email } });
   const code = lastCode(sent, email);
@@ -346,4 +346,119 @@ test("email change rejects a non-string email as a validation error", async () =
   });
   assert.equal(response.status, 400, JSON.stringify(response.json));
   assert.equal(response.json.errors.email, messages.validation.emailInvalid);
+});
+
+test("OTP issue enforces the 60-second cooldown and resend still requires an existing code", async (t) => {
+  captureMail(t);
+  const email = nextId("otp-cooldown");
+  const cooldown = (err) =>
+    err.status === 429 && err.message === messages.otp.resendWait;
+
+  await otpService.issue({ email, purpose: "signup", payload: { email } });
+  await assert.rejects(
+    () => otpService.issue({ email, purpose: "signup", payload: { email } }),
+    cooldown,
+  );
+  await assert.rejects(
+    () => otpService.resend({ email, purpose: "signup" }),
+    cooldown,
+  );
+
+  // A different purpose has its own row and its own cooldown.
+  await otpService.issue({ email, purpose: "reset", payload: { email } });
+
+  // Backdating expiresAt past the first minute clears the cooldown.
+  await Otp.updateOne(
+    { email, purpose: "signup" },
+    { $set: { expiresAt: new Date(Date.now() + 30_000) } },
+  );
+  await otpService.resend({ email, purpose: "signup" });
+
+  await assert.rejects(
+    () => otpService.resend({ email: nextId("otp-missing"), purpose: "signup" }),
+    (err) => err.status === 404 && err.message === messages.otp.nothingToResend,
+  );
+});
+
+test("register, forgot password and email change all enforce the OTP cooldown", async (t) => {
+  captureMail(t);
+
+  const registerEmail = nextId("register-cooldown");
+  const registerBody = {
+    name: "Cooldown User",
+    email: registerEmail,
+    phone: "9876543210",
+    password: "OldPass1",
+    confirmPassword: "OldPass1",
+  };
+  let response = await request("/user/auth/register", {
+    method: "POST",
+    body: registerBody,
+  });
+  assert.equal(response.status, 201, JSON.stringify(response.json));
+  response = await request("/user/auth/register", {
+    method: "POST",
+    body: registerBody,
+  });
+  assert.equal(response.status, 429, JSON.stringify(response.json));
+  assert.equal(response.json.message, messages.otp.resendWait);
+  await Otp.updateOne(
+    { email: registerEmail, purpose: "signup" },
+    { $set: { expiresAt: new Date(Date.now() + 30_000) } },
+  );
+  response = await request("/user/auth/register", {
+    method: "POST",
+    body: registerBody,
+  });
+  assert.equal(response.status, 201, JSON.stringify(response.json));
+
+  const resetUser = await makeUser("reset-cooldown");
+  response = await request("/user/auth/forgotpassword", {
+    method: "POST",
+    body: { email: resetUser.email },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  response = await request("/user/auth/forgotpassword", {
+    method: "POST",
+    body: { email: resetUser.email },
+  });
+  assert.equal(response.status, 429, JSON.stringify(response.json));
+  assert.equal(response.json.message, messages.otp.resendWait);
+  await Otp.updateOne(
+    { email: resetUser.email, purpose: "reset" },
+    { $set: { expiresAt: new Date(Date.now() + 30_000) } },
+  );
+  response = await request("/user/auth/forgotpassword", {
+    method: "POST",
+    body: { email: resetUser.email },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+
+  const changeUser = await makeUser("change-cooldown");
+  const token = signToken(changeUser);
+  const newEmail = nextId("change-cooldown-new");
+  const changeBody = { email: newEmail, currentPassword: "OldPass1" };
+  response = await request("/user/email-change", {
+    method: "POST",
+    token,
+    body: changeBody,
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  response = await request("/user/email-change", {
+    method: "POST",
+    token,
+    body: changeBody,
+  });
+  assert.equal(response.status, 429, JSON.stringify(response.json));
+  assert.equal(response.json.message, messages.otp.resendWait);
+  await Otp.updateOne(
+    { email: newEmail, purpose: "email-change" },
+    { $set: { expiresAt: new Date(Date.now() + 30_000) } },
+  );
+  response = await request("/user/email-change", {
+    method: "POST",
+    token,
+    body: changeBody,
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
 });
