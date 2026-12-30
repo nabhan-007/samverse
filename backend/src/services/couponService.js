@@ -13,6 +13,7 @@ const offerService = require("./offerService");
 const walletService = require("./walletService");
 const Address = require("../models/addressModel");
 const Order = require("../models/orderModel");
+const PaymentAttempt = require("../models/paymentAttemptModel");
 const { BAD_REQUEST, CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
 const { parseExpiresAt } = require("../validators/couponValidator");
@@ -681,6 +682,29 @@ const checkout = async (userId, body, payment = {}) => {
         ],
         { session },
       );
+
+      // The gateway payment and the order commit together, so a retry can
+      // never see a paid attempt without its order (or the reverse).
+      if (payment.attemptId) {
+        const marked = await PaymentAttempt.findOneAndUpdate(
+          {
+            _id: payment.attemptId,
+            status: "processing",
+            razorpayPaymentId: payment.razorpayPaymentId,
+            processingAt: payment.processingAt,
+          },
+          {
+            $set: {
+              status: "paid",
+              paidAt: payment.paidAt,
+              failureReason: "",
+              processingAt: null,
+            },
+          },
+          { session },
+        );
+        if (!marked) throw new Error("Payment attempt is no longer in progress");
+      }
     });
   } finally {
     await session.endSession();

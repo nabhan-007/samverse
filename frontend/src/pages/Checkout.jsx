@@ -7,6 +7,7 @@ import {
   checkout,
   createPaymentOrder,
   getCart,
+  getPaymentAttempt,
   getWallet,
   listApplicableCoupons,
   payWithWallet,
@@ -89,9 +90,19 @@ export default function Checkout() {
   const [codeNotice, setCodeNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [placing, setPlacing] = useState(false);
+  const [pendingRef, setPendingRef] = useState("");
+  const retryPayloadRef = useRef(null);
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [gateway, setGateway] = useState(null);
   const [walletBalance, setWalletBalance] = useState(null);
+  const aliveRef = useRef(true);
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
 
   const load = useCallback(
     async (isAlive) => {
@@ -269,24 +280,82 @@ export default function Checkout() {
   }, [user, addressId, applyQuote]);
 
   const finishPayment = async (order, payload) => {
+    retryPayloadRef.current = payload || null;
     setPlacing(true);
     setNotice("");
     try {
-      const result = await verifyPayment({ attemptRef: order.attemptRef, ...payload });
-      if (result.paid) {
-        await refreshCart();
-        navigate(`/order-success/${result.orderRef}`, { replace: true });
-      } else {
-        navigate(`/payment-failed/${order.attemptRef}`, { replace: true });
+      try {
+        const result = await verifyPayment({ attemptRef: order.attemptRef, ...payload });
+        if (!aliveRef.current) return;
+        if (result.paid) {
+          await refreshCart();
+          if (!aliveRef.current) return;
+          navigate(`/order-success/${result.orderRef}`, { replace: true });
+        } else {
+          navigate(`/payment-failed/${order.attemptRef}`, { replace: true });
+        }
+        return;
+      } catch {
+        // Never cancel here: the gateway may already have captured the money.
       }
-    } catch (err) {
-      await cancelPayment(
-        order.attemptRef,
-        err.response?.data?.message || "Payment could not be confirmed.",
-      ).catch(() => {});
-      navigate(`/payment-failed/${order.attemptRef}`, { replace: true });
+      // Re-read what the server recorded and route from that instead.
+      for (let poll = 0; poll < 4; poll += 1) {
+        let attempt;
+        try {
+          attempt = await getPaymentAttempt(order.attemptRef);
+        } catch {
+          if (!aliveRef.current) return;
+          setGateway(null);
+          setPendingRef(order.attemptRef);
+          setNotice(
+            "We could not confirm this payment yet. Please check your orders before trying again.",
+          );
+          return;
+        }
+        if (!aliveRef.current) return;
+        if (attempt.status === "paid") {
+          await refreshCart();
+          if (!aliveRef.current) return;
+          navigate(`/order-success/${attempt.orderRef}`, { replace: true });
+          return;
+        }
+        if (["failed", "expired", "paid_unplaced"].includes(attempt.status)) {
+          navigate(`/payment-failed/${order.attemptRef}`, { replace: true });
+          return;
+        }
+        if (attempt.status === "created" && poll === 0) {
+          // The verify request may have been dropped before it reached the server.
+          try {
+            const retried = await verifyPayment({ attemptRef: order.attemptRef, ...payload });
+            if (!aliveRef.current) return;
+            if (retried.paid) {
+              await refreshCart();
+              if (!aliveRef.current) return;
+              navigate(`/order-success/${retried.orderRef}`, { replace: true });
+            } else {
+              if (!aliveRef.current) return;
+              navigate(`/payment-failed/${order.attemptRef}`, { replace: true });
+            }
+            return;
+          } catch {
+            // fall through to the next poll
+          }
+        }
+        if (poll === 3) {
+          if (!aliveRef.current) return;
+          setGateway(null);
+          setPendingRef(order.attemptRef);
+          setNotice(
+            attempt.status === "processing"
+              ? "Payment is still being confirmed. Please check your orders in a moment."
+              : "We could not confirm this payment yet. Please check your orders before trying again.",
+          );
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
     } finally {
-      setPlacing(false);
+      if (aliveRef.current) setPlacing(false);
     }
   };
 
@@ -339,7 +408,7 @@ export default function Checkout() {
   };
 
   const placeOrder = async () => {
-    if (placing) return;
+    if (placing || pendingRef) return;
     setPlacing(true);
     setNotice("");
     try {
@@ -408,6 +477,33 @@ export default function Checkout() {
       )}
       {notice && (
         <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{notice}</p>
+      )}
+      {pendingRef && (
+        <div
+          role="status"
+          className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-800"
+        >
+          <span>Do not start a new payment until this one is resolved.</span>
+          {retryPayloadRef.current && (
+            <button
+              type="button"
+              onClick={() => finishPayment({ attemptRef: pendingRef }, retryPayloadRef.current)}
+              disabled={placing}
+              className="font-semibold underline hover:text-amber-900 disabled:opacity-60"
+            >
+              Retry confirmation
+            </button>
+          )}
+          <Link
+            to={`/payment-failed/${pendingRef}`}
+            className="font-semibold underline hover:text-amber-900"
+          >
+            Check payment status
+          </Link>
+          <Link to="/orders" className="font-semibold underline hover:text-amber-900">
+            View orders
+          </Link>
+        </div>
       )}
       {codeNotice && (
         <p role="status" className="mt-4 rounded-lg bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
@@ -788,6 +884,7 @@ export default function Checkout() {
               onClick={placeOrder}
               disabled={
                 placing ||
+                Boolean(pendingRef) ||
                 busy ||
                 blocked ||
                 !addressId ||

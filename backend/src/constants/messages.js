@@ -277,6 +277,8 @@ module.exports = {
     simulatorOnly: "The payment simulator is only available in local test mode.",
     zeroTotal: "Online payment cannot be used for a zero-value order.",
     processing: "Payment is already being confirmed. Please wait a moment.",
+    confirming: "We could not confirm your payment yet. Please try again in a moment.",
+    liveDisabled: "Live online payments are not enabled yet. Use cash on delivery or contact support.",
     orderNotPlaced:
       "Payment was received but your order could not be placed. Please contact support.",
     cancelled: "Payment was cancelled before it completed.",
