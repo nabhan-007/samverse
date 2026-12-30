@@ -17,7 +17,7 @@ test("places a cash-on-delivery order", async ({ page }) => {
 
   await page.getByRole("button", { name: "Deliver to this address" }).click();
   await page.getByRole("button", { name: "Continue to review" }).click();
-  await page.getByRole("button", { name: "Place order", exact: true }).click();
+  await page.getByRole("button", { name: "Place order · ₹399", exact: true }).click();
 
   await page.waitForURL(/\/order-success\/[^/?#]+$/);
   orderRef = decodeURIComponent(new URL(page.url()).pathname.split("/").pop());
