@@ -1362,10 +1362,12 @@ first product image the default colour's own hero.
 
 ## 37. Post-merge audit fixes - 30 Dec 2026
 
-Branch `fix/audit-findings` (local only, 9 commits ahead of `main` @
-`b7879f3`, **not pushed**). Triggered by the AGY complete project review
-plus money-path review and 3 local read-only audits; every fix was
-AGY-reviewed before commit (report `%TEMP%\opencode\samverse-agy-full-review-cont.md`).
+Branch `fix/audit-findings` (9 commits) merged via PR #31 (`--merge`)
+on 30 Dec 2026 07:42 UTC -> merge commit `5c59798`; branch deleted,
+`main` synced; CI green (Backend, Frontend lint/tests/build, Browser e2e).
+Triggered by the AGY complete project review plus money-path review and
+3 local read-only audits; every fix was AGY-reviewed before commit
+(report `%TEMP%\opencode\samverse-agy-full-review-cont.md`).
 
 | # | Commit | Fix | AGY |
 |---|---|---|---|
@@ -1389,9 +1391,21 @@ partial refund below settledShare (documented + tested); legacy
 "Active refunded (incl. partial)" includes already-deducted lines so
 `Active totals - Active refunded` != `Net collected` (intentional).
 
-Still open: remaining full-review P2/P3 findings (TZ expiry,
-validateMiddleware, review verifiedBuyer/race, axios stale session,
-indexes/unbounded reads, security P2s, Cart/wishlist, admin thumbnails),
-Razorpay real test-mode keys + verification, XLSX opened in Excel,
-cancel/return refund browser e2e, visual pass for fixes #7-#9, and
-push/PR for `fix/audit-findings`. Module 20 has no RAW file yet.
+### Round 2 (branch `fix/audit-round2`, off `main` @ `5c59798`, local only)
+
+| # | Commit | Fix | AGY |
+|---|---|---|---|
+| 7 | `67d3751` | Date-only coupon expiry + offer live window resolve in storefront TZ (`REPORT_TZ`, default Asia/Kolkata) via shared `utils/zonedTime.js`; coupon end-of-day typo 23:59:55 -> 23:59:59.999 fixed | APPROVE |
+| 11 | `424a76d` | `validateMiddleware` passes `req.body || {}` so missing body returns 400 instead of 500 | APPROVE |
+| 12 | `685a47b` | `verifiedBuyer` excludes cancelled/returned orders and lines (`$elemMatch`); `toggleHelpful` atomic pipeline update | REJECT -> APPROVE |
+| 13 | `e8bdfad` | `ACCOUNT_BLOCKED` code from `protect` + `tokenService.rotate` preserved by errorMiddleware; axios matches code, handles blocked renewals, redirects only from protected shopper paths | REJECT -> APPROVE |
+
+Verification: backend 299/299, frontend lint + 62 files / 345 tests,
+targeted axios 7/7.
+
+Still open: remaining full-review P2/P3 findings (indexes/unbounded reads
++ page clamps + PaymentAttempt TTL, security P2s, Cart/wishlist, admin
+thumbnails/localStorage adminUser, P3 one-liners), Razorpay real test-mode
+keys + verification, XLSX opened in Excel, cancel/return refund browser
+e2e, visual pass for fixes #7-#9, and push/PR for `fix/audit-round2`.
+Module 20 has no RAW file yet.
