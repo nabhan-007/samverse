@@ -6,7 +6,13 @@ const Cart = require("../models/cartModel");
 const RefreshToken = require("../models/refreshTokenModel");
 const Review = require("../models/reviewModel");
 const CouponUse = require("../models/couponUseModel");
+const Coupon = require("../models/couponModel");
+const WalletTransaction = require("../models/walletTransactionModel");
+const PaymentAttempt = require("../models/paymentAttemptModel");
+const OauthCode = require("../models/oauthCodeModel");
+const Otp = require("../models/otpModel");
 const tokenService = require("./tokenService");
+const reviewService = require("./reviewService");
 const { normalizePhone } = require("../utils/phone");
 const imageStore = require("../utils/imageStore");
 const { CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
@@ -120,19 +126,75 @@ const deleteUser = async (id) => {
     await session.withTransaction(async () => {
       const order = await Order.findOne({ user: id }).select("_id").session(session);
       if (order) fail(messages.admin.userHasOrders, CONFLICT);
+      const pendingPayment = await PaymentAttempt.findOne({
+        user: id,
+        $or: [
+          { status: { $in: ["processing", "paid", "paid_unplaced"] } },
+          { status: "created", mode: { $ne: "simulator" } },
+        ],
+      })
+        .select("_id")
+        .session(session);
+      if (pendingPayment) fail(messages.admin.userHasPendingPayments, CONFLICT);
 
       user = await User.findOneAndDelete({ _id: id, role: "user" }).session(session);
       if (!user) fail(messages.common.userNotFound, NOT_FOUND);
 
-      reviews = await Review.find({ user: user._id }).select("images").session(session);
+      reviews = await Review.find({ user: user._id })
+        .select("images product")
+        .session(session);
+      const couponUses = await CouponUse.aggregate([
+        { $match: { user: user._id } },
+        { $group: { _id: "$coupon", count: { $sum: 1 } } },
+      ]).session(session);
 
-      // The account is gone, so its addresses, cart, sessions, reviews and
-      // coupon-use rows must go with it.
+      // The account is gone, so its addresses, cart, sessions, reviews,
+      // coupon-use rows, wallet ledger, OTPs, OAuth codes and payment attempts
+      // must go with it.
       await Review.deleteMany({ user: user._id }).session(session);
+      const productIds = [
+        ...new Map(
+          reviews
+            .filter((review) => review.product)
+            .map((review) => [String(review.product), review.product]),
+        ).values(),
+      ];
+      for (const productId of productIds) await reviewService.recalcRating(productId, session);
+      await Review.updateMany(
+        { helpfulBy: user._id },
+        { $pull: { helpfulBy: user._id } },
+        { session },
+      );
+      for (const use of couponUses) {
+        const clamped = await Coupon.updateOne(
+          { _id: use._id, usedCount: { $lt: use.count } },
+          { $set: { usedCount: 0 } },
+          { session },
+        );
+        if (!clamped.matchedCount) {
+          await Coupon.updateOne(
+            { _id: use._id, usedCount: { $gte: use.count } },
+            { $inc: { usedCount: -use.count } },
+            { session },
+          );
+        }
+      }
       await CouponUse.deleteMany({ user: user._id }).session(session);
       await Address.deleteMany({ userId: user._id }).session(session);
       await Cart.deleteMany({ user: user._id }).session(session);
       await RefreshToken.deleteMany({ user: user._id }).session(session);
+      await WalletTransaction.deleteMany({ user: user._id }).session(session);
+      await PaymentAttempt.deleteMany({
+        user: user._id,
+        $or: [
+          { status: { $in: ["failed", "expired"] } },
+          { status: "created", mode: "simulator" },
+        ],
+      }).session(session);
+      await OauthCode.deleteMany({ user: user._id }).session(session);
+      const otpFilters = [{ "payload.userId": String(user._id) }];
+      if (user.email) otpFilters.push({ email: user.email });
+      await Otp.deleteMany({ $or: otpFilters }).session(session);
     });
   } finally {
     await session.endSession();

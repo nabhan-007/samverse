@@ -158,6 +158,8 @@ module.exports = {
     userUnblocked: "User unblocked",
     userDeleted: "User deleted",
     userHasOrders: "This user has orders. Block the account instead of deleting it.",
+    userHasPendingPayments:
+      "This user has pending payments. Reconcile them before deleting the account.",
   },
 
   home: {
