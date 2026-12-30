@@ -42,7 +42,7 @@ const errorHandler = (err, req, res, next) => {
   }
 
   const body = { success: false, message };
-  if (err.code === "PRODUCT_UNAVAILABLE") body.code = err.code;
+  if (err.code === "PRODUCT_UNAVAILABLE" || err.code === "ACCOUNT_BLOCKED") body.code = err.code;
   res.status(status).json(body);
 };
 

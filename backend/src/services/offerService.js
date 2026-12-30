@@ -7,6 +7,7 @@ const WalletTransaction = require("../models/walletTransactionModel");
 const walletService = require("./walletService");
 const { BAD_REQUEST, CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
+const { zonedTime } = require("../utils/zonedTime");
 
 const fail = (message, status) => {
   const error = new Error(message);
@@ -110,8 +111,8 @@ const adminView = (offer, now = new Date()) => {
 const populated = (id) =>
   Offer.findById(id).populate("product", "name").populate("category", "name slug");
 
-// A date-only value means the whole local day: starts begin at local midnight,
-// ends stay live through 23:59:59.999, matching coupon expiry.
+// A date-only value means the whole storefront day (REPORT_TZ): starts begin
+// at midnight, ends stay live through 23:59:59.999, matching coupon expiry.
 const readDate = (value, endOfDay = false) => {
   if (value === null || value === undefined || value === "") return null;
   if (typeof value !== "string" && !(value instanceof Date))
@@ -120,8 +121,8 @@ const readDate = (value, endOfDay = false) => {
   if (typeof raw === "string" && DATE_ONLY.test(raw)) {
     const [year, month, day] = raw.split("-").map(Number);
     const local = endOfDay
-      ? new Date(year, month - 1, day, 23, 59, 59, 999)
-      : new Date(year, month - 1, day);
+      ? zonedTime(year, month, day, undefined, 23, 59, 59, 999)
+      : zonedTime(year, month, day);
     if (Number.isNaN(local.getTime())) fail(messages.validation.dateInvalid, BAD_REQUEST);
     return local;
   }

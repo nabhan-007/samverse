@@ -26,6 +26,21 @@ let renewal = null;
 // object is the non-secret marker that a session exists.
 const hasSession = () => Boolean(localStorage.getItem("user"));
 
+// Pages that already require a signed-in shopper; a failed renewal there
+// returns to sign-in. Public pages only clear the stale session marker.
+const PROTECTED_PATHS = [
+  "/profile",
+  "/orders",
+  "/order-success",
+  "/payment-failed",
+  "/wallet",
+  "/wishlist",
+  "/checkout",
+];
+
+const isProtectedPath = (pathname) =>
+  PROTECTED_PATHS.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+
 const refresh = () =>
   axios
     .post(`${API_BASE}/user/auth/refresh`, {}, { withCredentials: true, timeout: 15000 })
@@ -71,9 +86,14 @@ api.interceptors.response.use(
         config.headers = { ...config.headers, Authorization: `Bearer ${token}` };
         return api(config);
       } catch (renewError) {
-        if ([401, 403].includes(renewError?.response?.status)) {
+        const renewRes = renewError?.response;
+        if (renewRes?.status === 403 && renewRes.data?.code === "ACCOUNT_BLOCKED") {
           clearAuth();
-          if (!["/signin", "/admin/login"].includes(window.location.pathname))
+          if (window.location.pathname !== "/signin")
+            window.location.replace("/signin?blocked=1");
+        } else if ([401, 403].includes(renewRes?.status)) {
+          clearAuth();
+          if (isProtectedPath(window.location.pathname))
             window.location.replace("/signin");
         }
         return Promise.reject(error);
@@ -81,7 +101,7 @@ api.interceptors.response.use(
     }
 
     // a block must explain itself instead of looking like a random logout
-    if (res?.status === 403 && res.data?.message === "Account blocked") {
+    if (res?.status === 403 && res.data?.code === "ACCOUNT_BLOCKED") {
       clearAuth();
       if (window.location.pathname !== "/signin")
         window.location.replace("/signin?blocked=1");

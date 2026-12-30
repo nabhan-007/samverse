@@ -51,3 +51,15 @@ test("PRODUCT_UNAVAILABLE keeps its code", () => {
   assert.equal(res.statusCode, 409);
   assert.equal(res.body.code, "PRODUCT_UNAVAILABLE");
 });
+
+test("ACCOUNT_BLOCKED keeps its code", () => {
+  const res = run(
+    Object.assign(new Error("Account blocked"), {
+      status: 403,
+      code: "ACCOUNT_BLOCKED",
+    }),
+  );
+
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.body.code, "ACCOUNT_BLOCKED");
+});
