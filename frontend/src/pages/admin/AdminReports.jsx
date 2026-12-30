@@ -273,9 +273,10 @@ export default function AdminReports() {
               ))}
             </dl>
             <p className="text-xs text-slate-500">
-              Base value is the order amount before offer savings. Net sales = order amount −
-              coupon discount. Net realized = net sales − wallet refunds. Cancelled orders are
-              excluded.
+              Base value is the order amount before offer savings. Order amount counts active
+              lines only. Net sales is the order total less cancelled and returned lines; net
+              realized also deducts wallet refunds not already covered by those lines. Cancelled
+              orders are excluded.
             </p>
 
             <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm md:p-5">

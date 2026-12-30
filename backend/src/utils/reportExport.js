@@ -53,6 +53,12 @@ const orderRowForXlsx = (row) => [
   row.netRealized,
 ];
 
+const LEDGER_HEADERS = [...ORDER_HEADERS, "Order total", "Settled"];
+
+const ledgerCells = (row) => [...orderCells(row), row.originalTotal, row.settledShare];
+
+const ledgerRowForXlsx = (row) => [...orderRowForXlsx(row), row.originalTotal, row.settledShare];
+
 const orderColumns = () => [
   { label: "Order ref", width: 92 },
   { label: "Date", width: 88 },
@@ -65,6 +71,23 @@ const orderColumns = () => [
   { label: "Net sales", width: 64, align: "right" },
   { label: "Refunded", width: 56, align: "right" },
   { label: "Net realized", width: 62, align: "right" },
+];
+
+// Sums to 758pt, inside the A4 landscape content width of ~770pt.
+const ledgerColumns = () => [
+  { label: "Order ref", width: 80 },
+  { label: "Date", width: 74 },
+  { label: "Customer", width: 78 },
+  { label: "Status", width: 44 },
+  { label: "Payment", width: 56 },
+  { label: "Order amount", width: 58, align: "right" },
+  { label: "Offer disc.", width: 46, align: "right" },
+  { label: "Coupon disc.", width: 56, align: "right" },
+  { label: "Net sales", width: 54, align: "right" },
+  { label: "Refunded", width: 52, align: "right" },
+  { label: "Net realized", width: 58, align: "right" },
+  { label: "Order total", width: 56, align: "right" },
+  { label: "Settled", width: 46, align: "right" },
 ];
 
 const drawTable = (doc, table, startY, contentWidth) => {
@@ -231,15 +254,15 @@ const ledgerPdf = (report) =>
     summary: [
       ["Orders", report.summary.orders],
       ["Active totals", rupees(report.summary.activeTotals)],
-      ["Cancelled amount", rupees(report.summary.cancelledAmount)],
+      ["Cancelled / settled", rupees(report.summary.cancelledAmount)],
       ["Total refunded", rupees(report.summary.totalRefunded)],
-      ["Active refunded", rupees(report.summary.activeRefunded)],
+      ["Active refunded (incl. partial)", rupees(report.summary.activeRefunded)],
       ["Net collected", rupees(report.summary.netCollected)],
     ],
     table: {
       title: "Orders (including cancelled)",
-      columns: orderColumns(),
-      rows: report.rows.map(orderCells),
+      columns: ledgerColumns(),
+      rows: report.rows.map(ledgerCells),
     },
   });
 
@@ -281,14 +304,14 @@ const ledgerXlsx = (report) =>
       ["Summary"],
       ["Orders", report.summary.orders],
       ["Active totals (Rs.)", report.summary.activeTotals],
-      ["Cancelled amount (Rs.)", report.summary.cancelledAmount],
+      ["Cancelled / settled (Rs.)", report.summary.cancelledAmount],
       ["Total refunded (Rs.)", report.summary.totalRefunded],
-      ["Active refunded (Rs.)", report.summary.activeRefunded],
+      ["Active refunded (incl. partial) (Rs.)", report.summary.activeRefunded],
       ["Net collected (Rs.)", report.summary.netCollected],
       [],
       ["Orders (including cancelled)"],
-      ORDER_HEADERS,
-      ...report.rows.map(orderRowForXlsx),
+      LEDGER_HEADERS,
+      ...report.rows.map(ledgerRowForXlsx),
     ],
   });
 
