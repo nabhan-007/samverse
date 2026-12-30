@@ -17,6 +17,7 @@ const PaymentAttempt = require("../src/models/paymentAttemptModel");
 const Product = require("../src/models/productModel");
 const User = require("../src/models/userModel");
 const WalletTransaction = require("../src/models/walletTransactionModel");
+const walletService = require("../src/services/walletService");
 const { signToken } = require("../src/utils/token");
 
 const suffix = `${Date.now().toString(36)}${crypto.randomUUID().replace(/-/g, "").slice(0, 6)}`.toLowerCase();
@@ -296,6 +297,24 @@ test("paying from the wallet debits the balance, writes the ledger and places a 
   assert.equal(detail.json.data.paymentStatus, "paid");
 });
 
+test("wallet pays for a cash-on-delivery-ineligible product", async () => {
+  const { user, token, address } = await makeUser();
+  const product = await makeProduct({ price: 600, stock: 4 });
+  await Product.updateOne({ _id: product._id }, { $set: { codEligible: false } });
+  await addToCart(token, product._id, 1);
+  await setBalance(user._id, 1000);
+
+  const paid = await walletPay(token, { addressId: address._id });
+  assert.equal(paid.status, 200, JSON.stringify(paid.json));
+  assert.equal(paid.json.data.paymentMethod, "wallet");
+  assert.equal(paid.json.data.walletBalance, 400);
+
+  const stored = await Order.findOne({ orderRef: paid.json.data.orderRef });
+  assert.equal(stored.paymentMethod, "wallet");
+  assert.equal(stored.paymentStatus, "paid");
+  assert.equal((await Product.findById(product._id).select("stock")).stock, 3);
+});
+
 test("wallet payment with too little balance changes nothing", async () => {
   const { user, token, address } = await makeUser();
   const product = await makeProduct({ price: 600, stock: 4 });
@@ -541,6 +560,37 @@ test("returned items are refunded to the wallet only after admin approval, once"
     await WalletTransaction.countDocuments({ user: user._id, type: "credit" }),
     1,
   );
+});
+
+test("wallet credit and debit reject non-integer amounts", async () => {
+  const { user } = await makeUser();
+  const rejects = (err) => err.status === 400 && /whole number/.test(err.message);
+  for (const amount of [10.5, 0, -5, NaN, Infinity]) {
+    await assert.rejects(
+      () => walletService.credit({ userId: user._id, amount, reason: "test" }),
+      rejects,
+    );
+    await assert.rejects(
+      () => walletService.debit({ userId: user._id, amount, reason: "test" }),
+      rejects,
+    );
+  }
+});
+
+test("a wallet order fully covered by a coupon is placed without touching the balance", async () => {
+  const { user, token, address } = await makeUser();
+  const product = await makeProduct({ price: 1000, stock: 2 });
+  const coupon = await makeCoupon({ type: "flat", value: 1000 });
+  await addToCart(token, product._id, 1);
+  await setBalance(user._id, 500);
+
+  const paid = await walletPay(token, { addressId: address._id, codes: [coupon.code] });
+  assert.equal(paid.status, 200, JSON.stringify(paid.json));
+  assert.equal(paid.json.data.total, 0);
+
+  const wallet = await walletOf(token);
+  assert.equal(wallet.balance, 500);
+  assert.equal(wallet.transactions.length, 0);
 });
 
 test("a partial cancel followed by a return refunds exactly the order total", async () => {

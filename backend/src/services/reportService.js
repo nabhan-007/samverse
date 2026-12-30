@@ -146,20 +146,142 @@ const formatReportDate = (value) => {
   }).format(new Date(value));
 };
 
-const ITEM_DISCOUNT_EXPR = {
-  $sum: {
-    $map: {
-      input: "$items",
-      as: "it",
-      in: {
-        $multiply: [
-          { $max: [0, { $subtract: [{ $ifNull: ["$$it.originalPrice", "$$it.price"] }, "$$it.price"] }] },
-          "$$it.quantity",
+const SETTLED_ITEM_STATUSES = ["cancelled", "returned"];
+const settledLineExpr = { $in: ["$$it.status", SETTLED_ITEM_STATUSES] };
+
+// Cancelled and returned lines leave sales with their prorated discounted
+// share (same rounding as orderAmounts.settledShare); refunds only reduce
+// netRealized beyond that share so they are never subtracted twice.
+const reportAmountStages = [
+  {
+    $addFields: {
+      customer: { $ifNull: ["$address.name", ""] },
+      allItems: { $ifNull: ["$items", []] },
+    },
+  },
+  {
+    $addFields: {
+      activeItems: {
+        $filter: {
+          input: "$allItems",
+          as: "it",
+          cond: {
+            // Legacy cancelled orders can carry stale active line statuses;
+            // the order-level status settles every line.
+            $and: [{ $ne: ["$status", "cancelled"] }, { $not: [settledLineExpr] }],
+          },
+        },
+      },
+      settledItems: {
+        $filter: { input: "$allItems", as: "it", cond: settledLineExpr },
+      },
+    },
+  },
+  {
+    $addFields: {
+      itemDiscount: {
+        $sum: {
+          $map: {
+            input: "$activeItems",
+            as: "it",
+            in: {
+              $multiply: [
+                { $max: [0, { $subtract: [{ $ifNull: ["$$it.originalPrice", "$$it.price"] }, "$$it.price"] }] },
+                "$$it.quantity",
+              ],
+            },
+          },
+        },
+      },
+      orderAmount: {
+        $sum: {
+          $map: { input: "$activeItems", as: "it", in: { $ifNull: ["$$it.lineTotal", 0] } },
+        },
+      },
+      settledCount: { $size: "$settledItems" },
+      totalCount: { $size: "$allItems" },
+      settledSubtotal: {
+        $sum: {
+          $map: { input: "$settledItems", as: "it", in: { $ifNull: ["$$it.lineTotal", 0] } },
+        },
+      },
+    },
+  },
+  {
+    $addFields: {
+      settledShare: {
+        $cond: [
+          { $eq: ["$status", "cancelled"] },
+          "$total",
+          {
+            $cond: [
+              { $eq: ["$settledCount", 0] },
+              0,
+              {
+                $cond: [
+                  { $eq: ["$settledCount", "$totalCount"] },
+                  "$total",
+                  {
+                    $cond: [
+                      { $gt: ["$subtotal", 0] },
+                      {
+                        $min: [
+                          "$total",
+                          {
+                            $floor: {
+                              $add: [
+                                { $divide: [{ $multiply: ["$total", "$settledSubtotal"] }, "$subtotal"] },
+                                0.5,
+                              ],
+                            },
+                          },
+                        ],
+                      },
+                      0,
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
         ],
       },
     },
   },
-};
+  {
+    $addFields: {
+      // Orders have no shipping/fee fields: total = subtotal - totalDiscount
+      // (couponService), so settledShare prorates exactly against total.
+      couponDiscount: {
+        $min: [
+          { $ifNull: ["$totalDiscount", 0] },
+          { $max: [0, { $subtract: [{ $add: ["$orderAmount", "$settledShare"] }, "$total"] }] },
+        ],
+      },
+      netSales: { $max: [0, { $subtract: ["$total", "$settledShare"] }] },
+      // max() assumes refundedAmount only covers settled lines
+      // (orderService.settleRefund writes the cumulative settled share). An
+      // ad-hoc partial refund on an active line below settledShare would be
+      // swallowed; track settled and active refunds separately if those are added.
+      netRealized: {
+        $max: [
+          0,
+          {
+            $subtract: [
+              "$total",
+              {
+                $min: [
+                  "$total",
+                  { $max: ["$settledShare", { $ifNull: ["$refundedAmount", 0] }] },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    },
+  },
+];
 
 const rowProjection = {
   _id: 0,
@@ -170,10 +292,13 @@ const rowProjection = {
   paymentMethod: 1,
   paymentStatus: 1,
   itemDiscount: 1,
-  orderAmount: "$subtotal",
-  couponDiscount: "$totalDiscount",
-  netSales: "$total",
+  orderAmount: 1,
+  couponDiscount: 1,
+  netSales: 1,
   refundedAmount: { $ifNull: ["$refundedAmount", 0] },
+  netRealized: 1,
+  originalTotal: "$total",
+  settledShare: 1,
 };
 
 const decorateRow = (row) => ({
@@ -190,15 +315,18 @@ const decorateRow = (row) => ({
   couponDiscount: row.couponDiscount || 0,
   netSales: row.netSales || 0,
   refundedAmount: row.refundedAmount || 0,
-  netRealized: (row.netSales || 0) - (row.refundedAmount || 0),
+  netRealized: row.netRealized || 0,
+  originalTotal: row.originalTotal || 0,
+  settledShare: row.settledShare || 0,
 });
 
 const groupFields = {
-  orderAmount: { $sum: "$subtotal" },
+  orderAmount: { $sum: "$orderAmount" },
   itemDiscount: { $sum: "$itemDiscount" },
-  couponDiscount: { $sum: "$totalDiscount" },
-  netSales: { $sum: "$total" },
+  couponDiscount: { $sum: "$couponDiscount" },
+  netSales: { $sum: "$netSales" },
   totalRefunded: { $sum: { $ifNull: ["$refundedAmount", 0] } },
+  netRealized: { $sum: "$netRealized" },
 };
 
 const buildSalesSummary = (raw = {}) => {
@@ -207,6 +335,7 @@ const buildSalesSummary = (raw = {}) => {
   const couponDiscount = raw.couponDiscount || 0;
   const netSales = raw.netSales || 0;
   const totalRefunded = raw.totalRefunded || 0;
+  const netRealized = raw.netRealized || 0;
   return {
     salesCount: raw.salesCount || 0,
     baseValue: orderAmount + itemDiscount,
@@ -216,14 +345,14 @@ const buildSalesSummary = (raw = {}) => {
     totalDiscount: itemDiscount + couponDiscount,
     netSales,
     totalRefunded,
-    netRealized: netSales - totalRefunded,
+    netRealized,
   };
 };
 
 const salesAggregate = async (match, { skip = 0, limit = 10 } = {}) => {
   const [result] = await Order.aggregate([
     { $match: match },
-    { $addFields: { itemDiscount: ITEM_DISCOUNT_EXPR, customer: { $ifNull: ["$address.name", ""] } } },
+    ...reportAmountStages,
     {
       $facet: {
         summary: [{ $group: { _id: null, salesCount: { $sum: 1 }, ...groupFields } }],
@@ -255,6 +384,7 @@ const salesReport = async (query = {}) => {
   const range = resolveRange(query);
   const page = Math.max(toInt(query.page, 1), 1);
   const limit = Math.min(Math.max(toInt(query.limit, 50), 1), 200);
+  // Returned orders stay counted; fully returned lines simply settle to zero.
   const match = {
     createdAt: { $gte: range.fromAt, $lt: range.toAt },
     status: { $ne: "cancelled" },
@@ -282,6 +412,7 @@ const salesReport = async (query = {}) => {
 const salesExportData = async (query = {}) => {
   const range = resolveRange(query);
   const cap = exportRowCap();
+  // Same non-cancelled rule as the on-screen sales report (returned orders count).
   const match = {
     createdAt: { $gte: range.fromAt, $lt: range.toAt },
     status: { $ne: "cancelled" },
@@ -304,7 +435,7 @@ const salesExportData = async (query = {}) => {
 const ledgerAggregate = async (match, { skip = 0, limit = 10 } = {}) => {
   const [result] = await Order.aggregate([
     { $match: match },
-    { $addFields: { itemDiscount: ITEM_DISCOUNT_EXPR, customer: { $ifNull: ["$address.name", ""] } } },
+    ...reportAmountStages,
     {
       $facet: {
         summary: [
@@ -313,10 +444,13 @@ const ledgerAggregate = async (match, { skip = 0, limit = 10 } = {}) => {
               _id: null,
               orders: { $sum: 1 },
               activeTotals: {
-                $sum: { $cond: [{ $eq: ["$status", "cancelled"] }, 0, "$total"] },
+                $sum: { $cond: [{ $eq: ["$status", "cancelled"] }, 0, "$netSales"] },
               },
+              // Cancelled orders contribute their full total; other orders
+              // contribute their settled share. Keeps activeTotals +
+              // cancelledAmount equal to gross order totals in range.
               cancelledAmount: {
-                $sum: { $cond: [{ $eq: ["$status", "cancelled"] }, "$total", 0] },
+                $sum: { $cond: [{ $eq: ["$status", "cancelled"] }, "$total", "$settledShare"] },
               },
               totalRefunded: { $sum: { $ifNull: ["$refundedAmount", 0] } },
               activeRefunded: {
@@ -327,6 +461,9 @@ const ledgerAggregate = async (match, { skip = 0, limit = 10 } = {}) => {
                     { $ifNull: ["$refundedAmount", 0] },
                   ],
                 },
+              },
+              netCollected: {
+                $sum: { $cond: [{ $eq: ["$status", "cancelled"] }, 0, "$netRealized"] },
               },
             },
           },
@@ -353,7 +490,7 @@ const ledgerSummary = (raw = {}) => {
     cancelledAmount: raw.cancelledAmount || 0,
     totalRefunded: raw.totalRefunded || 0,
     activeRefunded,
-    netCollected: activeTotals - activeRefunded,
+    netCollected: raw.netCollected || 0,
   };
 };
 
@@ -402,7 +539,7 @@ const topSales = async () => {
   const [result] = await Order.aggregate([
     { $match: { status: { $ne: "cancelled" } } },
     { $unwind: "$items" },
-    { $match: { "items.status": { $ne: "cancelled" } } },
+    { $match: { "items.status": { $nin: SETTLED_ITEM_STATUSES } } },
     {
       $group: {
         _id: { product: "$items.product", brand: "$items.brand", category: "$items.category" },
@@ -532,9 +669,11 @@ const dashboard = async (query = {}) => {
       ? { $year: { date: "$createdAt", timezone: timeZone } }
       : { $month: { date: "$createdAt", timezone: timeZone } };
 
+  // Non-cancelled orders count, including fully returned orders (sales 0).
   const raw = await Order.aggregate([
     { $match: { createdAt: { $gte: fromAt, $lt: toAt }, status: { $ne: "cancelled" } } },
-    { $group: { _id: groupId, orders: { $sum: 1 }, sales: { $sum: "$total" } } },
+    ...reportAmountStages,
+    { $group: { _id: groupId, orders: { $sum: 1 }, sales: { $sum: "$netRealized" } } },
   ]);
   const byKey = new Map(raw.map((bucket) => [Number(bucket._id), bucket]));
 

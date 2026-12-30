@@ -12,7 +12,13 @@ const Review = require("../src/models/reviewModel");
 const CouponUse = require("../src/models/couponUseModel");
 const Order = require("../src/models/orderModel");
 const Coupon = require("../src/models/couponModel");
+const Category = require("../src/models/categoryModel");
+const Product = require("../src/models/productModel");
 const RefreshToken = require("../src/models/refreshTokenModel");
+const WalletTransaction = require("../src/models/walletTransactionModel");
+const PaymentAttempt = require("../src/models/paymentAttemptModel");
+const OauthCode = require("../src/models/oauthCodeModel");
+const Otp = require("../src/models/otpModel");
 const adminService = require("../src/services/adminService");
 const couponService = require("../src/services/couponService");
 const reviewService = require("../src/services/reviewService");
@@ -28,6 +34,8 @@ const userValidator = require("../src/validators/userValidator");
 const suffix = `${Date.now().toString(36)}${crypto.randomUUID().replace(/-/g, "").slice(0, 6)}`.toLowerCase();
 const userIds = [];
 const couponIds = [];
+const productIds = [];
+const categoryIds = [];
 let sequence = 0;
 let server;
 let baseUrl;
@@ -80,8 +88,14 @@ after(async () => {
       CouponUse.deleteMany({ user: { $in: userIds } }),
       Order.deleteMany({ user: { $in: userIds } }),
       RefreshToken.deleteMany({ user: { $in: userIds } }),
+      WalletTransaction.deleteMany({ user: { $in: userIds } }),
+      PaymentAttempt.deleteMany({ user: { $in: userIds } }),
+      OauthCode.deleteMany({ user: { $in: userIds } }),
+      Otp.deleteMany({ email: new RegExp(suffix) }),
       User.deleteMany({ _id: { $in: userIds } }),
       Coupon.deleteMany({ _id: { $in: couponIds } }),
+      Product.deleteMany({ _id: { $in: productIds } }),
+      Category.deleteMany({ _id: { $in: categoryIds } }),
     ]);
     await mongoose.disconnect();
   }
@@ -319,6 +333,218 @@ test("deleteUser cleans reviews, coupon uses and review photos", async (t) => {
   assert.equal(await Review.countDocuments({ user: user._id }), 0);
   assert.equal(await CouponUse.countDocuments({ user: user._id }), 0);
   assert.ok(removed.includes(photoId));
+});
+
+test("deleteUser cascades ratings, coupon counts, wallet, OTP, OAuth and payment rows", async () => {
+  const user = await makeUser("cascade");
+  const other = await makeUser("cascade-other");
+  const hash = (label) => crypto.createHash("sha256").update(`${label}-${suffix}`).digest("hex");
+  const expiresAt = new Date(Date.now() + 60_000);
+
+  const category = await Category.create({
+    name: `Delete Cascade Category ${suffix}`,
+    slug: `delete-cascade-${suffix}`,
+  });
+  categoryIds.push(category._id);
+  const baseProduct = {
+    description: "Disposable product for delete cascade tests.",
+    brand: "Samverse Test",
+    category: category._id,
+    images: [1, 2, 3].map((index) => ({
+      url: `https://example.com/delete-cascade/${suffix}-${index}.jpg`,
+      publicId: `delete-cascade-${suffix}-${index}`,
+    })),
+    mrp: 500,
+    price: 450,
+    stock: 10,
+  };
+  const product = await Product.create({
+    ...baseProduct,
+    name: `Delete Cascade Product ${suffix}`,
+    slug: `delete-cascade-${suffix}`,
+    rating: { average: 3, count: 2 },
+  });
+  const soloProduct = await Product.create({
+    ...baseProduct,
+    name: `Delete Solo Product ${suffix}`,
+    slug: `delete-cascade-solo-${suffix}`,
+    rating: { average: 5, count: 1 },
+  });
+  productIds.push(product._id, soloProduct._id);
+
+  await Review.create([
+    { product: product._id, user: user._id, rating: 2, body: "Deleted user's review." },
+    { product: product._id, user: other._id, rating: 4, body: "Surviving user's review." },
+    { product: soloProduct._id, user: user._id, rating: 5, body: "Solo deleted review." },
+  ]);
+  await Review.updateOne(
+    { product: product._id, user: other._id },
+    { $set: { helpfulBy: [user._id] } },
+  );
+
+  await WalletTransaction.create([
+    {
+      user: user._id,
+      type: "credit",
+      amount: 100,
+      balanceAfter: 100,
+      reason: "referral_reward",
+      key: `del-wallet-1-${suffix}`,
+    },
+    {
+      user: user._id,
+      type: "debit",
+      amount: 40,
+      balanceAfter: 60,
+      reason: "order_payment",
+      orderRef: `SV-DEL-W-${suffix}`,
+      key: `del-wallet-2-${suffix}`,
+    },
+    {
+      user: other._id,
+      type: "credit",
+      amount: 50,
+      balanceAfter: 50,
+      reason: "referral_reward",
+      key: `del-wallet-other-${suffix}`,
+    },
+  ]);
+
+  const coupon = await Coupon.create({
+    code: `DEL${suffix}`.toUpperCase(),
+    type: "flat",
+    value: 50,
+    usedCount: 3,
+  });
+  const driftedCoupon = await Coupon.create({
+    code: `DRF${suffix}`.toUpperCase(),
+    type: "flat",
+    value: 20,
+    usedCount: 0,
+  });
+  couponIds.push(coupon._id, driftedCoupon._id);
+  await CouponUse.create([
+    { coupon: coupon._id, user: user._id, orderRef: `SV-DEL-C1-${suffix}` },
+    { coupon: coupon._id, user: user._id, orderRef: `SV-DEL-C2-${suffix}` },
+    { coupon: coupon._id, user: other._id, orderRef: `SV-DEL-C3-${suffix}` },
+    { coupon: driftedCoupon._id, user: user._id, orderRef: `SV-DEL-C4-${suffix}` },
+  ]);
+
+  const pendingEmail = `pending-${suffix}@samverse.test`;
+  await Otp.create([
+    { email: user.email, purpose: "reset", codeHash: hash("otp-user"), expiresAt },
+    {
+      email: pendingEmail,
+      purpose: "email-change",
+      codeHash: hash("otp-pending"),
+      payload: { userId: String(user._id) },
+      expiresAt,
+    },
+    { email: other.email, purpose: "reset", codeHash: hash("otp-other"), expiresAt },
+  ]);
+
+  await OauthCode.create([
+    { codeHash: hash("oauth-user"), user: user._id, expiresAt },
+    { codeHash: hash("oauth-other"), user: other._id, expiresAt },
+  ]);
+
+  await PaymentAttempt.create([
+    {
+      attemptRef: `del-attempt-1-${suffix}`,
+      user: user._id,
+      mode: "test",
+      razorpayOrderId: `order_1_${suffix}`,
+      amount: 100,
+      addressId: new mongoose.Types.ObjectId(),
+      orderRef: `SV-DEL-P1-${suffix}`,
+      status: "failed",
+      expiresAt,
+    },
+    {
+      attemptRef: `del-attempt-sim-${suffix}`,
+      user: user._id,
+      mode: "simulator",
+      razorpayOrderId: `order_sim_${suffix}`,
+      amount: 100,
+      addressId: new mongoose.Types.ObjectId(),
+      orderRef: `SV-DEL-PSIM-${suffix}`,
+      expiresAt,
+    },
+    {
+      attemptRef: `del-attempt-2-${suffix}`,
+      user: other._id,
+      mode: "test",
+      razorpayOrderId: `order_2_${suffix}`,
+      amount: 100,
+      addressId: new mongoose.Types.ObjectId(),
+      orderRef: `SV-DEL-P2-${suffix}`,
+      status: "failed",
+      expiresAt,
+    },
+  ]);
+
+  const result = await adminService.deleteUser(user._id);
+  assert.equal(String(result.id), String(user._id));
+  assert.equal(await User.findById(user._id), null);
+  assert.ok(await User.findById(other._id));
+
+  assert.equal(await Review.countDocuments({ user: user._id }), 0);
+  const survivingReview = await Review.findOne({ product: product._id, user: other._id });
+  assert.equal(survivingReview.helpfulBy.length, 0);
+  const updatedProduct = await Product.findById(product._id);
+  assert.equal(updatedProduct.rating.average, 4);
+  assert.equal(updatedProduct.rating.count, 1);
+  const updatedSolo = await Product.findById(soloProduct._id);
+  assert.equal(updatedSolo.rating.average, 0);
+  assert.equal(updatedSolo.rating.count, 0);
+
+  assert.equal(await WalletTransaction.countDocuments({ user: user._id }), 0);
+  assert.equal(await WalletTransaction.countDocuments({ user: other._id }), 1);
+
+  assert.equal(await CouponUse.countDocuments({ user: user._id }), 0);
+  assert.equal(await CouponUse.countDocuments({ coupon: coupon._id, user: other._id }), 1);
+  assert.equal((await Coupon.findById(coupon._id)).usedCount, 1);
+  assert.equal((await Coupon.findById(driftedCoupon._id)).usedCount, 0);
+
+  assert.equal(await Otp.countDocuments({ email: user.email }), 0);
+  assert.equal(await Otp.countDocuments({ email: pendingEmail }), 0);
+  assert.equal(await Otp.countDocuments({ email: other.email }), 1);
+  assert.equal(await OauthCode.countDocuments({ user: user._id }), 0);
+  assert.equal(await OauthCode.countDocuments({ user: other._id }), 1);
+  assert.equal(await PaymentAttempt.countDocuments({ user: user._id }), 0);
+  assert.equal(await PaymentAttempt.countDocuments({ user: other._id }), 1);
+});
+
+test("deleteUser refuses users with unsettled payment attempts", async () => {
+  const cases = [
+    { label: "paid-unplaced", status: "paid_unplaced", mode: "test" },
+    { label: "paid", status: "paid", mode: "test" },
+    { label: "processing", status: "processing", mode: "simulator" },
+    { label: "created-test", status: "created", mode: "test" },
+    { label: "created-live", status: "created", mode: "live" },
+  ];
+
+  for (const [index, item] of cases.entries()) {
+    const user = await makeUser(`pay-${item.label}`);
+    const attempt = await PaymentAttempt.create({
+      attemptRef: `del-block-${index}-${suffix}`,
+      user: user._id,
+      mode: item.mode,
+      razorpayOrderId: `order_block_${index}_${suffix}`,
+      amount: 100,
+      addressId: new mongoose.Types.ObjectId(),
+      orderRef: `SV-DEL-B${index}-${suffix}`,
+      status: item.status,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    await assert.rejects(
+      adminService.deleteUser(user._id),
+      (err) => err.status === 409 && err.message === messages.admin.userHasPendingPayments,
+    );
+    assert.ok(await User.findById(user._id));
+    assert.ok(await PaymentAttempt.findById(attempt._id));
+  }
 });
 
 test("listForProduct tolerates a review whose account was deleted", async () => {

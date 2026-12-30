@@ -480,6 +480,16 @@ test("a blank stock is refused instead of saved as zero", async () => {
   assert.equal(await Variant.countDocuments({ product: product._id }), 0);
 });
 
+test("option prices must be whole rupee amounts", async () => {
+  const product = await makeProduct();
+  const price = await saveVariants(product._id, [rowFor({ price: 1799.5 })]);
+  assert.equal(price.status, 400, JSON.stringify(price.json));
+  assert.equal(price.json.message, "Selling price must be a whole rupee amount");
+  const mrp = await saveVariants(product._id, [rowFor({ mrp: 1999.5 })]);
+  assert.equal(mrp.status, 400, JSON.stringify(mrp.json));
+  assert.equal(mrp.json.message, "MRP must be a whole rupee amount");
+});
+
 test("an existing option is matched regardless of case and whitespace", async () => {
   const product = await makeProduct();
   const existing = await makeVariant(product, {

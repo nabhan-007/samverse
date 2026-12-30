@@ -37,8 +37,8 @@ const reviewView = (review, verifiedBuyer = false, userId = null) => ({
   createdAt: review.createdAt,
 });
 
-const recalcRating = async (productId) => {
-  const [stats] = await Review.aggregate([
+const recalcRating = async (productId, session = null) => {
+  const query = Review.aggregate([
     { $match: { product: productId, status: "approved" } },
     {
       $group: {
@@ -48,10 +48,16 @@ const recalcRating = async (productId) => {
       },
     },
   ]);
-  await Product.findByIdAndUpdate(productId, {
-    "rating.average": stats ? Math.round(stats.average * 10) / 10 : 0,
-    "rating.count": stats ? stats.count : 0,
-  });
+  if (session) query.session(session);
+  const [stats] = await query;
+  await Product.findByIdAndUpdate(
+    productId,
+    {
+      "rating.average": stats ? Math.round(stats.average * 10) / 10 : 0,
+      "rating.count": stats ? stats.count : 0,
+    },
+    session ? { session } : undefined,
+  );
 };
 
 const listForProduct = async (productId, userId = null) => {

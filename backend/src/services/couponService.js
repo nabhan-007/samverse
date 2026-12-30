@@ -13,6 +13,7 @@ const offerService = require("./offerService");
 const walletService = require("./walletService");
 const Address = require("../models/addressModel");
 const Order = require("../models/orderModel");
+const PaymentAttempt = require("../models/paymentAttemptModel");
 const { BAD_REQUEST, CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
 const { parseExpiresAt } = require("../validators/couponValidator");
@@ -181,7 +182,6 @@ const checkSellable = ({ product, variant, category, quantity, name }) => {
   cartService.parseQuantity(quantity);
   const stock = variant ? variant.stock : product.stock;
   if (quantity > stock) fail(messages.coupon.onlyLeft(name, stock), BAD_REQUEST);
-  if (product.codEligible === false) fail(messages.coupon.codUnavailable(name), BAD_REQUEST);
 };
 
 const cartLines = async (userId, { strict = false } = {}) => {
@@ -393,7 +393,7 @@ const checkoutChanged = () => fail(messages.coupon.cartChanged, CONFLICT);
 // Everything the quote promised is checked again inside the transaction before
 // any row is written, so a price, coupon, address or cart change cannot be
 // charged at a stale total.
-const freshCheckoutState = async (userId, body, result, applied, session) => {
+const freshCheckoutState = async (userId, body, result, applied, session, paymentMethod) => {
   const cart = await Cart.findOne({ user: userId }).session(session);
   if (!cart) checkoutChanged();
   const storedItems = cart.items || [];
@@ -417,6 +417,8 @@ const freshCheckoutState = async (userId, body, result, applied, session) => {
     } catch {
       checkoutChanged();
     }
+    if (paymentMethod === "cod" && product.codEligible === false)
+      fail(messages.coupon.codUnavailable(name), BAD_REQUEST);
 
     const originalPrice = Number(variant?.price ?? product.price) || 0;
     const price = pricing.bestOffer(
@@ -529,16 +531,24 @@ const checkout = async (userId, body, payment = {}) => {
 
   // Stock, coupon counters, coupon-use rows, the order and the cart clear either
   // all commit or all roll back. Needs a replica set; Atlas M0 is one.
+  const paymentMethod = payment.paymentMethod || "cod";
   let walletBalance;
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
-      const fresh = await freshCheckoutState(userId, body, result, applied, session);
+      const fresh = await freshCheckoutState(
+        userId,
+        body,
+        result,
+        applied,
+        session,
+        paymentMethod,
+      );
       const { cart, lines, subtotal, totalDiscount, total, allocated } = fresh;
 
       // Wallet debit happens here so a single transaction covers the balance,
       // ledger row, stock, coupons and the order.
-      if (payment.debitWallet) {
+      if (payment.debitWallet && total > 0) {
         walletBalance = await walletService.debit({
           userId,
           amount: total,
@@ -637,7 +647,7 @@ const checkout = async (userId, body, payment = {}) => {
             _id: line.productId,
             status: "active",
             mergedInto: null,
-            codEligible: { $ne: false },
+            ...(paymentMethod === "cod" ? { codEligible: { $ne: false } } : {}),
             stock: { $gte: line.quantity },
           },
           { $inc: { stock: -line.quantity } },
@@ -681,6 +691,36 @@ const checkout = async (userId, body, payment = {}) => {
         ],
         { session },
       );
+
+      // A referred user is rewarded only once the order is actually paid for
+      // a positive total; COD orders stay pending and defer the reward.
+      if (payment.paymentStatus === "paid" && total > 0) {
+        const reward = await offerService.rewardReferral(userId, { session });
+        if (reward && walletBalance !== undefined) walletBalance = reward.walletBalance;
+      }
+
+      // The gateway payment and the order commit together, so a retry can
+      // never see a paid attempt without its order (or the reverse).
+      if (payment.attemptId) {
+        const marked = await PaymentAttempt.findOneAndUpdate(
+          {
+            _id: payment.attemptId,
+            status: "processing",
+            razorpayPaymentId: payment.razorpayPaymentId,
+            processingAt: payment.processingAt,
+          },
+          {
+            $set: {
+              status: "paid",
+              paidAt: payment.paidAt,
+              failureReason: "",
+              processingAt: null,
+            },
+          },
+          { session },
+        );
+        if (!marked) throw new Error("Payment attempt is no longer in progress");
+      }
     });
   } finally {
     await session.endSession();

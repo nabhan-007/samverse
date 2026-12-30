@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import useAuth from "../api/auth";
-import { getPaymentAttempt } from "../api/cart";
+import { getPaymentAttempt, verifyPayment } from "../api/cart";
+import { useShop } from "../context/ShopContext";
 import { rupees } from "../utils/money";
 import PageLoader from "../components/PageLoader";
 
@@ -27,6 +28,7 @@ function FailureMark() {
 
 export default function PaymentFailed() {
   const user = useAuth();
+  const { refreshCart } = useShop();
   const { attemptRef } = useParams();
   const [attempt, setAttempt] = useState(null);
   const [state, setState] = useState("loading");
@@ -54,6 +56,19 @@ export default function PaymentFailed() {
   if (!user) {
     return <Navigate to={`/signin?next=/payment-failed/${attemptRef}`} replace />;
   }
+
+  // A processing attempt was already verified once, so retrying is safe and
+  // needs no new gateway proof.
+  const checkAgain = async () => {
+    setState("loading");
+    try {
+      const result = await verifyPayment({ attemptRef });
+      if (result?.paid) await refreshCart();
+    } catch {
+      /* the reload below shows the recorded outcome */
+    }
+    setReload((n) => n + 1);
+  };
 
   if (state === "loading") {
     return (
@@ -136,6 +151,120 @@ export default function PaymentFailed() {
               className="rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark"
             >
               View order
+            </Link>
+            <Link
+              to="/products"
+              className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Continue shopping
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (attempt.status === "processing") {
+    return (
+      <div className="mx-auto w-full max-w-[640px] px-4 py-16">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <h1 className="text-2xl font-bold text-ink">Payment is being confirmed</h1>
+          <p className="mt-2 text-sm text-slate-500">
+            We are still confirming your payment of {rupees(attempt.amount)}. Check again in a
+            moment.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={checkAgain}
+              className="rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark"
+            >
+              Check again
+            </button>
+            <Link
+              to="/orders"
+              className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              View orders
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (attempt.status === "paid_unplaced") {
+    return (
+      <div className="mx-auto w-full max-w-[640px] px-4 py-10 md:py-14">
+        <div className="rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm md:p-10">
+          <h1 className="text-2xl font-bold text-ink md:text-3xl">
+            Payment received, order not placed
+          </h1>
+          <p className="mt-2 text-sm text-slate-500">
+            We received your payment of {rupees(attempt.amount)}, but your order could not be
+            placed. Please contact support before trying again.
+          </p>
+          {attempt.failureReason && (
+            <p
+              role="status"
+              className="mx-auto mt-4 max-w-md rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-800"
+            >
+              {attempt.failureReason}
+            </p>
+          )}
+          <p className="mt-4 text-xs text-slate-500">
+            Payment reference{" "}
+            <span className="font-mono font-semibold text-slate-700">{attempt.attemptRef}</span>
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link
+              to="/cart"
+              className="rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark"
+            >
+              Back to cart
+            </Link>
+            <Link
+              to="/products"
+              className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Continue shopping
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (attempt.status === "created") {
+    return (
+      <div className="mx-auto w-full max-w-[640px] px-4 py-10 md:py-14">
+        <div className="rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm md:p-10">
+          <h1 className="text-2xl font-bold text-ink md:text-3xl">Payment not confirmed yet</h1>
+          <p className="mt-2 text-sm text-slate-500">
+            We have not received confirmation for this payment
+            {attempt.amount ? ` of ${rupees(attempt.amount)}` : ""}. If money was deducted from
+            your account, check your orders or contact support before trying again.
+          </p>
+          <p className="mt-4 text-xs text-slate-500">
+            Payment reference{" "}
+            <span className="font-mono font-semibold text-slate-700">{attempt.attemptRef}</span>
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setState("loading");
+                setReload((n) => n + 1);
+              }}
+              className="rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark"
+            >
+              Check again
+            </button>
+            <Link
+              to="/orders"
+              className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              View orders
             </Link>
             <Link
               to="/products"

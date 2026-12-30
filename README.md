@@ -102,13 +102,16 @@ users get one cart by user id; guests get a server cart keyed by an
 Checkout reserves stock conditionally and rolls back stock/coupon writes if a
 later write fails.
 
-Online payment uses Razorpay Checkout. Set `RAZORPAY_KEY_ID` and
-`RAZORPAY_KEY_SECRET` in `backend/.env` (test keys start with `rzp_test_`).
-With both empty, a development server offers a local payment simulator
-(success, failure, cancel) instead; production returns "not configured" rather
-than accepting fake payments. The order is only created after the payment
-signature is verified server-side, and a failed or cancelled payment leaves the
-cart and stock untouched.
+Online payment uses Razorpay Checkout with test keys (`rzp_test_...`) set in
+`RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`; live keys are refused until a
+verified webhook and reconciliation exist. With both keys empty, set
+`PAYMENT_SIMULATOR=true` to use a local payment simulator (success, failure,
+cancel); tests opt in through `NODE_ENV=test` and production returns "not
+configured" rather than accepting fake payments. The order and the paid attempt
+commit in one transaction only after the payment signature is verified
+server-side, and a failed or cancelled payment leaves the cart and stock
+untouched. A captured payment that cannot be placed is recorded as
+`paid_unplaced` for support.
 
 The wallet is a rupee balance on the User document (`walletBalance`) with an
 append-only `WalletTransaction` ledger. Shoppers can pay an order total from the

@@ -15,6 +15,9 @@ const RAZORPAY_API = "https://api.razorpay.com/v1";
 // A checkout attempt is short-lived: the price and stock re-check at verify
 // time, so a stale tab cannot charge yesterday's total.
 const ATTEMPT_TTL_MS = 15 * 60 * 1000;
+// A checkout transaction that died mid-flight leaves the attempt in
+// "processing"; after this long another verify may reclaim it.
+const PROCESSING_LEASE_MS = 2 * 60 * 1000;
 
 const fail = (message, status, expose = false) => {
   const error = new Error(message);
@@ -35,16 +38,24 @@ const getConfig = () => {
       console.error("Razorpay is half configured: set both RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET");
       fail(messages.payment.misconfigured, SERVICE_UNAVAILABLE, true);
     }
-    return {
-      mode: keyId.startsWith("rzp_live_") ? "live" : "test",
-      keyId,
-      keySecret,
-    };
+    // Live money needs a verified webhook and reconciliation before it can be
+    // enabled; without one a captured payment could be lost on a closed tab.
+    if (keyId.startsWith("rzp_live_")) {
+      console.error("Razorpay live keys are blocked until webhook reconciliation exists");
+      fail(messages.payment.liveDisabled, SERVICE_UNAVAILABLE, true);
+    }
+    if (!keyId.startsWith("rzp_test_")) {
+      fail(messages.payment.misconfigured, SERVICE_UNAVAILABLE, true);
+    }
+    return { mode: "test", keyId, keySecret };
   }
 
-  // Without keys only a local/dev server may use the simulator. Production
-  // refuses online payment rather than accepting fake payments.
-  if (process.env.NODE_ENV === "production") {
+  // The simulator is opt-in so an unlabelled deployment cannot accept fake
+  // payments. Tests run with NODE_ENV=test.
+  const simulatorAllowed =
+    process.env.NODE_ENV !== "production" &&
+    (process.env.NODE_ENV === "test" || process.env.PAYMENT_SIMULATOR === "true");
+  if (!simulatorAllowed) {
     fail(messages.payment.notConfigured, SERVICE_UNAVAILABLE, true);
   }
   return { mode: "simulator", keyId: "", keySecret: "" };
@@ -101,19 +112,36 @@ const createGatewayOrder = async (config, { amountPaise, receipt, notes }) => {
 };
 
 const verifySignature = ({ orderId, paymentId, signature, secret }) => {
-  if (!orderId || !paymentId || !signature) return false;
+  if (
+    typeof orderId !== "string" ||
+    !orderId ||
+    typeof paymentId !== "string" ||
+    !paymentId ||
+    typeof signature !== "string" ||
+    !/^[0-9a-f]{64}$/i.test(signature) ||
+    typeof secret !== "string" ||
+    !secret
+  ) {
+    return false;
+  }
   const expected = crypto
     .createHmac("sha256", secret)
     .update(`${orderId}|${paymentId}`)
     .digest();
-  const given = Buffer.from(String(signature).trim(), "hex");
+  const given = Buffer.from(signature, "hex");
   return given.length === expected.length && crypto.timingSafeEqual(given, expected);
 };
 
 const attemptView = (attempt) => ({
   attemptRef: attempt.attemptRef,
+  // A real capture can still be confirmed after the quoting window, so only
+  // the simulator reports an overdue quote as expired.
   status:
-    attempt.status === "created" && attempt.expiresAt <= new Date() ? "expired" : attempt.status,
+    attempt.mode === "simulator" &&
+    attempt.status === "created" &&
+    attempt.expiresAt <= new Date()
+      ? "expired"
+      : attempt.status,
   amount: attempt.amount,
   orderRef: attempt.orderRef,
   failureReason: attempt.failureReason || "",
@@ -199,6 +227,25 @@ const paidResult = (attempt) => ({
   amount: attempt.amount,
 });
 
+// Route a settled (or freshly claimed-elsewhere) attempt to its outcome.
+const settle = (attempt) => {
+  if (!attempt) fail(messages.payment.attemptNotFound, NOT_FOUND);
+  if (attempt.status === "paid") return paidResult(attempt);
+  if (attempt.status === "paid_unplaced") fail(messages.payment.orderNotPlaced, CONFLICT);
+  if (attempt.status === "failed" || attempt.status === "expired") {
+    fail(attempt.failureReason || messages.payment.notPaid, BAD_REQUEST);
+  }
+  return fail(messages.payment.processing, CONFLICT);
+};
+
+const leaseIsFresh = (attempt) =>
+  attempt.status === "processing" &&
+  attempt.processingAt &&
+  Date.now() - new Date(attempt.processingAt).getTime() < PROCESSING_LEASE_MS;
+
+const sameStamp = (a, b) =>
+  Boolean(a) && Boolean(b) && new Date(a).getTime() === new Date(b).getTime();
+
 const verifyPayment = async (userId, body = {}) => {
   const attempt = await PaymentAttempt.findOne({
     attemptRef: String(body.attemptRef || "").trim(),
@@ -206,94 +253,140 @@ const verifyPayment = async (userId, body = {}) => {
   });
   if (!attempt) fail(messages.payment.attemptNotFound, NOT_FOUND);
   if (attempt.status === "paid") return paidResult(attempt);
-  if (attempt.status === "processing") fail(messages.payment.processing, CONFLICT);
+  if (attempt.status === "paid_unplaced") fail(messages.payment.orderNotPlaced, CONFLICT);
   if (attempt.status === "failed" || attempt.status === "expired") {
     fail(attempt.failureReason || messages.payment.notPaid, BAD_REQUEST);
   }
-  if (attempt.expiresAt <= new Date()) {
-    await PaymentAttempt.updateOne(
-      { _id: attempt._id, status: "created" },
-      { $set: { status: "expired", failureReason: messages.payment.expired } },
-    );
-    fail(messages.payment.expired, BAD_REQUEST);
-  }
+  if (leaseIsFresh(attempt)) fail(messages.payment.processing, CONFLICT);
 
-  const config = getConfig();
-  const simulator = config.mode === "simulator";
-  if (simulator !== (attempt.mode === "simulator")) {
+  const storedPaymentId =
+    attempt.status === "processing" && attempt.razorpayPaymentId
+      ? attempt.razorpayPaymentId
+      : "";
+  // A processing attempt already passed proof verification once; once its
+  // lease expires, the recorded payment can be retried without the signature.
+  const verifiedRetry = Boolean(storedPaymentId && attempt.signatureVerifiedAt);
+  let paymentId = storedPaymentId;
+  if (verifiedRetry && attempt.mode === "simulator" && getConfig().mode !== "simulator") {
+    // A simulator attempt must not finish on a server that no longer allows
+    // the simulator (e.g. a shared database opened in production).
     fail(messages.payment.misconfigured, SERVICE_UNAVAILABLE, true);
   }
 
-  let paymentId;
-  if (simulator) {
-    if (body.outcome === "failure") {
-      const failed = await PaymentAttempt.findOneAndUpdate(
-        { _id: attempt._id, status: "created" },
-        { $set: { status: "failed", failureReason: messages.payment.failed } },
-        { returnDocument: "after" },
-      );
-      if (failed) {
-        return {
-          paid: false,
-          status: "failed",
-          attemptRef: attempt.attemptRef,
-          message: messages.payment.failed,
-        };
+  if (!verifiedRetry) {
+    const config = getConfig();
+    if (config.mode !== attempt.mode) {
+      fail(messages.payment.misconfigured, SERVICE_UNAVAILABLE, true);
+    }
+    if (attempt.mode === "simulator") {
+      if (attempt.status === "created" && attempt.expiresAt <= new Date()) {
+        const expired = await PaymentAttempt.findOneAndUpdate(
+          { _id: attempt._id, status: "created" },
+          { $set: { status: "expired", failureReason: messages.payment.expired } },
+          { returnDocument: "after" },
+        );
+        if (expired) fail(messages.payment.expired, BAD_REQUEST);
+        return settle(await PaymentAttempt.findById(attempt._id));
       }
-      const latest = await PaymentAttempt.findById(attempt._id);
-      if (latest?.status === "paid") return paidResult(latest);
-      fail(messages.payment.processing, CONFLICT);
+      if (body.outcome === "failure") {
+        const failed = await PaymentAttempt.findOneAndUpdate(
+          { _id: attempt._id, status: "created" },
+          { $set: { status: "failed", failureReason: messages.payment.failed } },
+          { returnDocument: "after" },
+        );
+        if (failed) {
+          return {
+            paid: false,
+            status: "failed",
+            attemptRef: attempt.attemptRef,
+            message: messages.payment.failed,
+          };
+        }
+        return settle(await PaymentAttempt.findById(attempt._id));
+      }
+      if (body.outcome !== undefined && body.outcome !== "success") {
+        fail(messages.payment.notPaid, BAD_REQUEST);
+      }
+      if (!paymentId) {
+        paymentId = `pay_sim_${crypto.randomBytes(6).toString("hex")}`;
+      }
+    } else {
+      if (
+        typeof body.razorpayOrderId !== "string" ||
+        body.razorpayOrderId !== attempt.razorpayOrderId
+      ) {
+        fail(messages.payment.invalidSignature, BAD_REQUEST);
+      }
+      paymentId =
+        typeof body.razorpayPaymentId === "string" ? body.razorpayPaymentId.trim() : "";
+      if (!paymentId) fail(messages.payment.invalidSignature, BAD_REQUEST);
+      const valid = verifySignature({
+        orderId: attempt.razorpayOrderId,
+        paymentId,
+        signature: body.razorpaySignature,
+        secret: config.keySecret,
+      });
+      if (!valid) fail(messages.payment.invalidSignature, BAD_REQUEST);
+      if (storedPaymentId && storedPaymentId !== paymentId) {
+        fail(messages.payment.invalidSignature, BAD_REQUEST);
+      }
+      // A valid signature proves the gateway captured the money, so expiry does
+      // not block a late confirmation; the quote total is still enforced below.
     }
-    if (body.outcome !== undefined && body.outcome !== "success") {
-      fail(messages.payment.notPaid, BAD_REQUEST);
-    }
-    paymentId = `pay_sim_${crypto.randomBytes(6).toString("hex")}`;
+  }
+
+  const now = new Date();
+  let claimed;
+  if (attempt.status === "created") {
+    claimed = await PaymentAttempt.findOneAndUpdate(
+      { _id: attempt._id, status: "created" },
+      {
+        $set: {
+          status: "processing",
+          razorpayPaymentId: paymentId,
+          processingAt: now,
+          signatureVerifiedAt: now,
+        },
+      },
+      { returnDocument: "after" },
+    );
   } else {
-    if (String(body.razorpayOrderId || "") !== attempt.razorpayOrderId) {
-      fail(messages.payment.invalidSignature, BAD_REQUEST);
-    }
-    paymentId = String(body.razorpayPaymentId || "").trim();
-    const valid = verifySignature({
-      orderId: attempt.razorpayOrderId,
-      paymentId,
-      signature: body.razorpaySignature,
-      secret: config.keySecret,
-    });
-    if (!valid) fail(messages.payment.invalidSignature, BAD_REQUEST);
+    // Reclaim an attempt whose placement died or failed transiently.
+    const cutoff = new Date(now.getTime() - PROCESSING_LEASE_MS);
+    claimed = await PaymentAttempt.findOneAndUpdate(
+      {
+        _id: attempt._id,
+        status: "processing",
+        razorpayPaymentId: storedPaymentId,
+        $or: [{ processingAt: null }, { processingAt: { $lt: cutoff } }],
+      },
+      {
+        $set: {
+          processingAt: now,
+          signatureVerifiedAt: attempt.signatureVerifiedAt || now,
+          razorpayPaymentId: paymentId,
+        },
+      },
+      { returnDocument: "after" },
+    );
   }
+  if (!claimed) return settle(await PaymentAttempt.findById(attempt._id));
 
-  const claimed = await PaymentAttempt.findOneAndUpdate(
-    { _id: attempt._id, status: "created" },
-    { $set: { status: "processing", razorpayPaymentId: paymentId } },
-    { returnDocument: "after" },
-  );
-  if (!claimed) {
-    const latest = await PaymentAttempt.findById(attempt._id);
-    if (latest?.status === "paid") return paidResult(latest);
-    if (latest?.status === "failed" || latest?.status === "expired") {
-      fail(latest.failureReason || messages.payment.notPaid, BAD_REQUEST);
-    }
-    fail(messages.payment.processing, CONFLICT);
-  }
-
-  const paidAt = new Date();
   try {
     const result = await couponService.checkout(
       userId,
-      { addressId: attempt.addressId, codes: attempt.codes, },
+      { addressId: attempt.addressId, codes: attempt.codes },
       {
         orderRef: attempt.orderRef,
         paymentMethod: "razorpay",
         paymentStatus: "paid",
         razorpayOrderId: attempt.razorpayOrderId,
         razorpayPaymentId: paymentId,
-        paidAt,
+        paidAt: claimed.signatureVerifiedAt || now,
         expectedTotal: attempt.amount,
+        attemptId: attempt._id,
+        processingAt: claimed.processingAt,
       },
-    );
-    await PaymentAttempt.updateOne(
-      { _id: attempt._id },
-      { $set: { status: "paid", paidAt, razorpayPaymentId: paymentId } },
     );
     return {
       paid: true,
@@ -302,15 +395,45 @@ const verifyPayment = async (userId, body = {}) => {
       amount: result.total,
     };
   } catch (err) {
-    // The gateway already took (or simulated) the money; a cart change now
-    // must not silently report a normal checkout error.
-    const reason =
-      err.status && err.status < 500 ? String(err.message || "").slice(0, 300) : "";
+    const latest = await PaymentAttempt.findById(attempt._id);
+    if (!latest) fail(messages.payment.attemptNotFound, NOT_FOUND);
+    if (latest.status === "paid") return paidResult(latest);
+    if (latest.status === "paid_unplaced") fail(messages.payment.orderNotPlaced, CONFLICT);
+    if (latest.status === "failed" || latest.status === "expired") {
+      fail(latest.failureReason || messages.payment.notPaid, BAD_REQUEST);
+    }
+    // Only the worker still holding this claim may record an outcome.
+    const ours =
+      latest.status === "processing" &&
+      latest.razorpayPaymentId === paymentId &&
+      sameStamp(latest.processingAt, claimed.processingAt);
+    if (!ours) return settle(latest);
+
+    const status = Number(err.status);
+    const businessFailure = [400, 404, 409, 422].includes(status);
     console.error("Verified payment could not be placed as an order:", attempt.attemptRef, err);
-    await PaymentAttempt.updateOne(
-      { _id: attempt._id },
-      { $set: { status: "failed", failureReason: reason } },
+    if (!businessFailure) {
+      // Keep "processing" so a retry after the lease can re-run the order
+      // transaction without charging the gateway again.
+      fail(messages.payment.confirming, CONFLICT);
+    }
+    const reason = String(err.message || "").slice(0, 300);
+    const updated = await PaymentAttempt.updateOne(
+      {
+        _id: attempt._id,
+        status: "processing",
+        razorpayPaymentId: paymentId,
+        processingAt: claimed.processingAt,
+      },
+      {
+        $set: {
+          status: "paid_unplaced",
+          failureReason: reason,
+          processingAt: null,
+        },
+      },
     );
+    if (!updated.matchedCount) return settle(await PaymentAttempt.findById(attempt._id));
     fail(messages.payment.orderNotPlaced, CONFLICT);
   }
 };

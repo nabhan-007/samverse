@@ -1359,3 +1359,39 @@ first product image the default colour's own hero.
   Graphite 2 own photos, Silver 2 own photos; after the option removal,
   the 4 trimmed products return only their active colours, each with own
   photos and default hero matching its colour.
+
+## 37. Post-merge audit fixes - 30 Dec 2026
+
+Branch `fix/audit-findings` (local only, 9 commits ahead of `main` @
+`b7879f3`, **not pushed**). Triggered by the AGY complete project review
+plus money-path review and 3 local read-only audits; every fix was
+AGY-reviewed before commit (report `%TEMP%\opencode\samverse-agy-full-review-cont.md`).
+
+| # | Commit | Fix | AGY |
+|---|---|---|---|
+| 1 | `f650992` | Integer prices; wallet credit/debit throw on bad amounts; zero-total wallet orders skip debit | APPROVE |
+| 2 | `854d18b` | Recoverable captured payments + attempts, live keys blocked without webhooks, simulator failure only from `created` | APPROVE |
+| 3 | `7d37988` | `codEligible` blocks COD only | APPROVE |
+| 4 | `3fb843f` | Partial-cancel COD amount due + invoice proration | APPROVE |
+| 5 | `0122d3b` | OTP cooldown enforced on every issue path | APPROVE |
+| 6 | `ef0913b` | `deleteUser` cascade + refuse while captured/processing attempts exist | APPROVE |
+| 7 | `c853d6a` | Referral reward deferred to first paid order (`total > 0`) | APPROVE |
+| 8 | `dd18221` | Product image updates limited to owned files; `codEligible` PATCH reset fixed | APPROVE |
+| 9 | `25f1cf0` | Reports/dashboard exclude cancelled + returned lines; ledger shows order total/settled and conservation; dashboard sales = net realized | APPROVE |
+
+Verification: backend 288/288, targeted frontend AdminReports +
+AdminDashboard 9/9 (fix #7 Wallet + SignUp 8/8).
+
+Accepted residual risks: paid-then-cancel keeps the referral reward
+(no clawback); report `netRealized` swallows an ad-hoc active-line
+partial refund below settledShare (documented + tested); legacy
+`returned` order with stale active lines not guarded; ledger
+"Active refunded (incl. partial)" includes already-deducted lines so
+`Active totals - Active refunded` != `Net collected` (intentional).
+
+Still open: remaining full-review P2/P3 findings (TZ expiry,
+validateMiddleware, review verifiedBuyer/race, axios stale session,
+indexes/unbounded reads, security P2s, Cart/wishlist, admin thumbnails),
+Razorpay real test-mode keys + verification, XLSX opened in Excel,
+cancel/return refund browser e2e, visual pass for fixes #7-#9, and
+push/PR for `fix/audit-findings`. Module 20 has no RAW file yet.

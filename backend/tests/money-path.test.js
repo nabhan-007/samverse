@@ -1362,16 +1362,15 @@ test("a fractional guest line is reported as skipped and never ordered", async (
   assert.equal((await Product.findById(product._id).select("stock")).stock, 5);
 });
 
-test("a cash-on-delivery-ineligible product fails quote and checkout until re-enabled", async () => {
+test("a cash-on-delivery-ineligible product can be quoted but COD checkout fails until re-enabled", async () => {
   const { user, token, product, address } = await makeScenario({ price: 1000, stock: 5 });
   const coupon = await makeCoupon({ value: 100 });
   await addToUserCart(token, product._id, 1);
   await Product.updateOne({ _id: product._id }, { $set: { codEligible: false } });
 
   let quoted = await quote(token, [coupon.code], address._id);
-  assert.equal(quoted.status, 400, JSON.stringify(quoted.json));
-  assert.match(quoted.json.message, new RegExp(product.name));
-  assert.match(quoted.json.message, /cash on delivery|COD/i);
+  assert.equal(quoted.status, 200, JSON.stringify(quoted.json));
+  assert.equal(quoted.json.data.total, 900);
 
   let placed = await checkout(token, [coupon.code], address._id);
   assert.equal(placed.status, 400, JSON.stringify(placed.json));
@@ -1418,18 +1417,20 @@ test("adding a product from an unlisted category fails until the category is re-
   assert.equal(added.json.data.count, 1);
 });
 
-test("a cash-on-delivery-ineligible cart line is shown unavailable until re-enabled", async () => {
+test("a cash-on-delivery-ineligible cart line stays available and reports its COD flag", async () => {
   const { token, product } = await makeScenario({ price: 1000, stock: 5 });
   await addToUserCart(token, product._id, 1);
 
   await Product.updateOne({ _id: product._id }, { $set: { codEligible: false } });
   let cart = await request("/user/cart", { token });
   assert.equal(cart.status, 200, JSON.stringify(cart.json));
-  assert.equal(cart.json.data.items[0].available, false);
+  assert.equal(cart.json.data.items[0].available, true);
+  assert.equal(cart.json.data.items[0].codEligible, false);
 
   await Product.updateOne({ _id: product._id }, { $set: { codEligible: true } });
   cart = await request("/user/cart", { token });
   assert.equal(cart.json.data.items[0].available, true);
+  assert.equal(cart.json.data.items[0].codEligible, true);
 });
 
 test("unlisting a category after add fails quote and checkout until re-enabled", async () => {

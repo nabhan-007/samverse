@@ -289,7 +289,7 @@ export default function AdminDashboard() {
             <p className="text-xs text-slate-500">
               All-time best sellers ranked by units sold, with revenue as the tie-breaker. Revenue
               is units × selling price after offer discount, before coupon. Cancelled orders and
-              cancelled lines are excluded; returned units stay counted.
+              cancelled or returned lines are excluded.
             </p>
           </div>
         )}

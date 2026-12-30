@@ -22,16 +22,26 @@ const paymentAttemptSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["created", "processing", "paid", "failed", "expired"],
+      enum: ["created", "processing", "paid", "paid_unplaced", "failed", "expired"],
       default: "created",
       index: true,
     },
     razorpayPaymentId: { type: String, default: "" },
     failureReason: { type: String, default: "", trim: true },
+    processingAt: { type: Date, default: null },
+    // Set once the gateway proof (or simulator success) was verified, so a
+    // retry after a transient placement failure needs no second proof.
+    signatureVerifiedAt: { type: Date, default: null },
     paidAt: { type: Date, default: null },
     expiresAt: { type: Date, required: true },
   },
   { timestamps: true },
+);
+
+// One gateway payment can back at most one attempt.
+paymentAttemptSchema.index(
+  { razorpayPaymentId: 1 },
+  { unique: true, partialFilterExpression: { razorpayPaymentId: { $gt: "" } } },
 );
 
 module.exports = mongoose.model("PaymentAttempt", paymentAttemptSchema);

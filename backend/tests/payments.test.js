@@ -292,6 +292,28 @@ test("simulated success creates a paid Razorpay order once and is idempotent", a
   assert.ok(detail.json.data.paidAt);
 });
 
+test("simulated success places a Razorpay order for a cash-on-delivery-ineligible product", async () => {
+  const { user, token, product, address } = await makeScenario({ price: 1000, stock: 5 });
+  await Product.updateOne({ _id: product._id }, { $set: { codEligible: false } });
+  await addToCart(token, product._id, 1);
+
+  const created = await createAttempt(token, { addressId: address._id });
+  assert.equal(created.status, 200, JSON.stringify(created.json));
+  const order = created.json.data;
+
+  const verified = await verify(token, { attemptRef: order.attemptRef, outcome: "success" });
+  assert.equal(verified.status, 200, JSON.stringify(verified.json));
+  assert.equal(verified.json.data.paid, true);
+  assert.equal(verified.json.data.amount, 1000);
+
+  const stored = await Order.findOne({ orderRef: order.orderRef });
+  assert.ok(stored);
+  assert.equal(stored.paymentMethod, "razorpay");
+  assert.equal(stored.paymentStatus, "paid");
+  assert.equal((await Product.findById(product._id).select("stock")).stock, 4);
+  assert.equal(await Cart.countDocuments({ user: user._id, "items.0": { $exists: true } }), 0);
+});
+
 test("simulated failure records the attempt and leaves cart, stock and coupons alone", async () => {
   const { user, token, product, address } = await makeScenario({ price: 500, stock: 3 });
   await addToCart(token, product._id, 1);
@@ -371,11 +393,23 @@ test("a paid attempt is not placed if the cart total changed after quoting", asy
     "Payment was received but your order could not be placed. Please contact support.",
   );
   const attempt = await PaymentAttempt.findOne({ attemptRef: order.attemptRef });
-  assert.equal(attempt.status, "failed");
+  assert.equal(attempt.status, "paid_unplaced");
   assert.match(attempt.failureReason, /cart has changed/i);
+  assert.match(attempt.razorpayPaymentId, /^pay_sim_/);
+  assert.equal(attempt.processingAt, null);
   assert.equal(await Order.countDocuments({ user: user._id }), 0);
   assert.equal((await Product.findById(product._id).select("stock")).stock, 5);
   assert.equal((await Cart.findOne({ user: user._id }).select("items")).items[0].quantity, 2);
+
+  const again = await verify(token, { attemptRef: order.attemptRef, outcome: "success" });
+  assert.equal(again.status, 409, JSON.stringify(again.json));
+  assert.equal(
+    again.json.message,
+    "Payment was received but your order could not be placed. Please contact support.",
+  );
+  const read = await request(`/user/payments/razorpay/attempts/${order.attemptRef}`, { token });
+  assert.equal(read.status, 200, JSON.stringify(read.json));
+  assert.equal(read.json.data.status, "paid_unplaced");
 });
 
 test("real key mode creates a gateway order and checks the HMAC signature", async () => {
@@ -450,4 +484,305 @@ test("real key mode creates a gateway order and checks the HMAC signature", asyn
     assert.equal(stored.paymentStatus, "paid");
     assert.equal(stored.razorpayPaymentId, paymentId);
   }, fakeFetch);
+});
+
+test("real signatures must be 64 hex characters and a late capture still places the order", async () => {
+  const { user, token, product, address } = await makeScenario({ price: 750, stock: 4 });
+  await addToCart(token, product._id, 1);
+  const realFetch = global.fetch;
+  const fakeFetch = async (url, options = {}) => {
+    if (String(url).startsWith("https://api.razorpay.com/v1/")) {
+      const body = options.body ? JSON.parse(options.body) : {};
+      return new Response(
+        JSON.stringify({ id: "order_test_late1", amount: body.amount, currency: "INR" }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    return realFetch(url, options);
+  };
+
+  await withKeys(async () => {
+    const created = await createAttempt(token, { addressId: address._id });
+    assert.equal(created.status, 200, JSON.stringify(created.json));
+    const order = created.json.data;
+    const paymentId = "pay_test_late1";
+    const signature = crypto
+      .createHmac("sha256", "fakeSecret")
+      .update(`${order.razorpayOrderId}|${paymentId}`)
+      .digest("hex");
+
+    for (const bad of [
+      { razorpayPaymentId: 12345, razorpaySignature: signature },
+      { razorpayPaymentId: paymentId, razorpaySignature: "z".repeat(64) },
+      { razorpayPaymentId: paymentId, razorpaySignature: signature.slice(0, 63) },
+    ]) {
+      const rejected = await verify(token, {
+        attemptRef: order.attemptRef,
+        razorpayOrderId: order.razorpayOrderId,
+        ...bad,
+      });
+      assert.equal(rejected.status, 400, JSON.stringify(rejected.json));
+      assert.equal(rejected.json.message, "We could not verify this payment");
+    }
+    const stillCreated = await PaymentAttempt.findOne({ attemptRef: order.attemptRef });
+    assert.equal(stillCreated.status, "created");
+
+    await PaymentAttempt.updateOne(
+      { attemptRef: order.attemptRef },
+      { $set: { expiresAt: new Date(Date.now() - 60_000) } },
+    );
+    const paid = await verify(token, {
+      attemptRef: order.attemptRef,
+      razorpayOrderId: order.razorpayOrderId,
+      razorpayPaymentId: paymentId,
+      razorpaySignature: signature,
+    });
+    assert.equal(paid.status, 200, JSON.stringify(paid.json));
+    assert.equal(paid.json.data.paid, true);
+    assert.equal(paid.json.data.orderRef, order.orderRef);
+    const storedAttempt = await PaymentAttempt.findOne({ attemptRef: order.attemptRef });
+    assert.equal(storedAttempt.status, "paid");
+    assert.equal(storedAttempt.razorpayPaymentId, paymentId);
+    assert.equal(await Order.countDocuments({ user: user._id }), 1);
+    assert.equal((await Product.findById(product._id).select("stock")).stock, 3);
+  }, fakeFetch);
+});
+
+test("live keys are refused and the simulator needs an explicit local opt-in", async () => {
+  const { user, token, product, address } = await makeScenario({ price: 500, stock: 2 });
+  await addToCart(token, product._id, 1);
+  const oldId = process.env.RAZORPAY_KEY_ID;
+  const oldSecret = process.env.RAZORPAY_KEY_SECRET;
+  const oldNodeEnv = process.env.NODE_ENV;
+  const oldSimulator = process.env.PAYMENT_SIMULATOR;
+  try {
+    process.env.RAZORPAY_KEY_ID = "rzp_live_fakeKey";
+    process.env.RAZORPAY_KEY_SECRET = "fakeSecret";
+    let created = await createAttempt(token, { addressId: address._id });
+    assert.equal(created.status, 503, JSON.stringify(created.json));
+    assert.match(created.json.message, /live online payments are not enabled/i);
+
+    delete process.env.RAZORPAY_KEY_ID;
+    delete process.env.RAZORPAY_KEY_SECRET;
+    process.env.NODE_ENV = "staging";
+    delete process.env.PAYMENT_SIMULATOR;
+    created = await createAttempt(token, { addressId: address._id });
+    assert.equal(created.status, 503, JSON.stringify(created.json));
+    assert.match(created.json.message, /not configured yet/i);
+
+    process.env.NODE_ENV = "production";
+    process.env.PAYMENT_SIMULATOR = "true";
+    created = await createAttempt(token, { addressId: address._id });
+    assert.equal(created.status, 503, JSON.stringify(created.json));
+
+    process.env.NODE_ENV = "staging";
+    created = await createAttempt(token, { addressId: address._id });
+    assert.equal(created.status, 200, JSON.stringify(created.json));
+    assert.equal(created.json.data.mode, "simulator");
+    assert.equal(await PaymentAttempt.countDocuments({ user: user._id }), 1);
+    assert.equal(await Order.countDocuments({ user: user._id }), 0);
+  } finally {
+    if (oldId === undefined) delete process.env.RAZORPAY_KEY_ID;
+    else process.env.RAZORPAY_KEY_ID = oldId;
+    if (oldSecret === undefined) delete process.env.RAZORPAY_KEY_SECRET;
+    else process.env.RAZORPAY_KEY_SECRET = oldSecret;
+    process.env.NODE_ENV = oldNodeEnv;
+    if (oldSimulator === undefined) delete process.env.PAYMENT_SIMULATOR;
+    else process.env.PAYMENT_SIMULATOR = oldSimulator;
+  }
+});
+
+test("verification refuses an attempt made in a different payment mode", async () => {
+  const { user, token, product, address } = await makeScenario({ price: 500, stock: 2 });
+  await addToCart(token, product._id, 1);
+  const created = await createAttempt(token, { addressId: address._id });
+  const order = created.json.data;
+  await PaymentAttempt.updateOne({ attemptRef: order.attemptRef }, { $set: { mode: "live" } });
+  await withKeys(async () => {
+    const verified = await verify(token, {
+      attemptRef: order.attemptRef,
+      razorpayOrderId: order.razorpayOrderId,
+      razorpayPaymentId: "pay_test_mode",
+      razorpaySignature: "a".repeat(64),
+    });
+    assert.equal(verified.status, 503, JSON.stringify(verified.json));
+    assert.match(verified.json.message, /not configured correctly/i);
+  });
+  const attempt = await PaymentAttempt.findOne({ attemptRef: order.attemptRef });
+  assert.equal(attempt.status, "created");
+  assert.equal(await Order.countDocuments({ user: user._id }), 0);
+});
+
+test("a verified simulator attempt cannot be retried where the simulator is disabled", async () => {
+  const { user, token, product, address } = await makeScenario({ price: 500, stock: 2 });
+  await addToCart(token, product._id, 1);
+  const created = await createAttempt(token, { addressId: address._id });
+  const order = created.json.data;
+  const past = new Date(Date.now() - 5 * 60 * 1000);
+  await PaymentAttempt.updateOne(
+    { attemptRef: order.attemptRef },
+    {
+      $set: {
+        status: "processing",
+        razorpayPaymentId: "pay_sim_legacy_prod",
+        signatureVerifiedAt: past,
+        processingAt: past,
+      },
+    },
+  );
+  const oldId = process.env.RAZORPAY_KEY_ID;
+  const oldSecret = process.env.RAZORPAY_KEY_SECRET;
+  const oldNodeEnv = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = "production";
+    process.env.RAZORPAY_KEY_ID = "rzp_test_fakeKey";
+    process.env.RAZORPAY_KEY_SECRET = "fakeSecret";
+    const verified = await verify(token, { attemptRef: order.attemptRef });
+    assert.equal(verified.status, 503, JSON.stringify(verified.json));
+    assert.match(verified.json.message, /not configured correctly/i);
+  } finally {
+    if (oldId === undefined) delete process.env.RAZORPAY_KEY_ID;
+    else process.env.RAZORPAY_KEY_ID = oldId;
+    if (oldSecret === undefined) delete process.env.RAZORPAY_KEY_SECRET;
+    else process.env.RAZORPAY_KEY_SECRET = oldSecret;
+    process.env.NODE_ENV = oldNodeEnv;
+  }
+  const attempt = await PaymentAttempt.findOne({ attemptRef: order.attemptRef });
+  assert.equal(attempt.status, "processing");
+  assert.equal(await Order.countDocuments({ user: user._id }), 0);
+});
+
+test("a transient placement failure stays retryable after the processing lease", async () => {
+  const { user, token, product, address } = await makeScenario({ price: 600, stock: 2 });
+  await addToCart(token, product._id, 1);
+  const created = await createAttempt(token, { addressId: address._id });
+  const order = created.json.data;
+
+  const couponService = require("../src/services/couponService");
+  const realCheckout = couponService.checkout;
+  let attempts = 0;
+  couponService.checkout = async () => {
+    attempts += 1;
+    const err = new Error("database unavailable");
+    err.status = 503;
+    throw err;
+  };
+  try {
+    const first = await verify(token, { attemptRef: order.attemptRef, outcome: "success" });
+    assert.equal(first.status, 409, JSON.stringify(first.json));
+    assert.match(first.json.message, /could not confirm your payment yet/i);
+    const stored = await PaymentAttempt.findOne({ attemptRef: order.attemptRef });
+    assert.equal(stored.status, "processing");
+    assert.ok(stored.processingAt instanceof Date);
+    assert.ok(stored.signatureVerifiedAt instanceof Date);
+    assert.equal(await Order.countDocuments({ user: user._id }), 0);
+
+    const concurrent = await verify(token, { attemptRef: order.attemptRef, outcome: "success" });
+    assert.equal(concurrent.status, 409, JSON.stringify(concurrent.json));
+    assert.match(concurrent.json.message, /already being confirmed/i);
+    assert.equal(attempts, 1);
+  } finally {
+    couponService.checkout = realCheckout;
+  }
+
+  const beforeRetry = await PaymentAttempt.findOne({ attemptRef: order.attemptRef });
+  const paymentId = beforeRetry.razorpayPaymentId;
+  await PaymentAttempt.updateOne(
+    { attemptRef: order.attemptRef },
+    { $set: { processingAt: new Date(Date.now() - 5 * 60 * 1000) } },
+  );
+  // The recorded payment was already verified, so the retry needs no proof.
+  const retried = await verify(token, { attemptRef: order.attemptRef });
+  assert.equal(retried.status, 200, JSON.stringify(retried.json));
+  assert.equal(retried.json.data.paid, true);
+  assert.equal(retried.json.data.orderRef, order.orderRef);
+  const stored = await PaymentAttempt.findOne({ attemptRef: order.attemptRef });
+  assert.equal(stored.status, "paid");
+  assert.equal(stored.razorpayPaymentId, paymentId);
+  assert.equal(await Order.countDocuments({ user: user._id }), 1);
+  assert.equal((await Product.findById(product._id).select("stock")).stock, 1);
+});
+
+test("a stale worker cannot overwrite an attempt another worker reclaimed or paid", async () => {
+  const couponService = require("../src/services/couponService");
+  const realCheckout = couponService.checkout;
+
+  // Late 4xx from a worker whose lease was reclaimed: the attempt must stay
+  // processing instead of being marked paid_unplaced.
+  const first = await makeScenario({ price: 600, stock: 2 });
+  await addToCart(first.token, first.product._id, 1);
+  const firstOrder = (await createAttempt(first.token, { addressId: first.address._id })).json.data;
+  couponService.checkout = async () => {
+    await PaymentAttempt.updateOne(
+      { attemptRef: firstOrder.attemptRef },
+      { $set: { processingAt: new Date(Date.now() - 1000) } },
+    );
+    const err = new Error("Your cart has changed.");
+    err.status = 409;
+    throw err;
+  };
+  try {
+    const stale = await verify(first.token, {
+      attemptRef: firstOrder.attemptRef,
+      outcome: "success",
+    });
+    assert.equal(stale.status, 409, JSON.stringify(stale.json));
+    assert.match(stale.json.message, /already being confirmed/i);
+    const attempt = await PaymentAttempt.findOne({ attemptRef: firstOrder.attemptRef });
+    assert.equal(attempt.status, "processing");
+    assert.equal(attempt.failureReason, "");
+  } finally {
+    couponService.checkout = realCheckout;
+  }
+
+  // A stale worker whose position was already paid returns the paid outcome.
+  const second = await makeScenario({ price: 600, stock: 2 });
+  await addToCart(second.token, second.product._id, 1);
+  const secondOrder = (await createAttempt(second.token, { addressId: second.address._id })).json.data;
+  couponService.checkout = async () => {
+    await PaymentAttempt.updateOne(
+      { attemptRef: secondOrder.attemptRef },
+      { $set: { status: "paid", processingAt: null, paidAt: new Date() } },
+    );
+    throw new Error("Payment attempt is no longer in progress");
+  };
+  try {
+    const stale = await verify(second.token, {
+      attemptRef: secondOrder.attemptRef,
+      outcome: "success",
+    });
+    assert.equal(stale.status, 200, JSON.stringify(stale.json));
+    assert.equal(stale.json.data.paid, true);
+    assert.equal(stale.json.data.orderRef, secondOrder.orderRef);
+    const attempt = await PaymentAttempt.findOne({ attemptRef: secondOrder.attemptRef });
+    assert.equal(attempt.status, "paid");
+  } finally {
+    couponService.checkout = realCheckout;
+  }
+});
+
+test("a simulator failure outcome cannot regress a stale processing attempt", async () => {
+  const { token, product, address } = await makeScenario({ price: 500, stock: 2 });
+  await addToCart(token, product._id, 1);
+  const created = await createAttempt(token, { addressId: address._id });
+  const { attemptRef } = created.json.data;
+  await PaymentAttempt.updateOne(
+    { attemptRef },
+    {
+      $set: {
+        status: "processing",
+        razorpayPaymentId: "pay_sim_legacy",
+        processingAt: new Date(Date.now() - 5 * 60 * 1000),
+        signatureVerifiedAt: null,
+      },
+    },
+  );
+
+  const failed = await verify(token, { attemptRef, outcome: "failure" });
+  assert.equal(failed.status, 409, JSON.stringify(failed.json));
+  assert.match(failed.json.message, /already being confirmed/i);
+  const attempt = await PaymentAttempt.findOne({ attemptRef });
+  assert.equal(attempt.status, "processing");
+  assert.equal(attempt.failureReason, "");
+  assert.equal(attempt.razorpayPaymentId, "pay_sim_legacy");
 });

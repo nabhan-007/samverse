@@ -18,8 +18,8 @@ module.exports = {
     nameMax80: "Name must be at most 80 characters",
     nameChars: "Use letters, numbers, spaces and . , & + ( ) - only",
     categoryRequired: "Choose a category",
-    mrpInvalid: "Enter a valid MRP",
-    priceInvalid: "Enter a valid selling price",
+    mrpInvalid: "Enter a valid MRP in whole rupees",
+    priceInvalid: "Enter a valid selling price in whole rupees",
     priceAboveMrp: "Selling price cannot be greater than MRP",
     stockWhole: "Stock must be a whole number, 0 or more",
     specsUnreadable: "Could not read specifications",
@@ -49,6 +49,8 @@ module.exports = {
     productImages: "A product needs between 3 and 10 images",
     variantMrpPositive: "MRP must be greater than zero",
     variantPricePositive: "Selling price must be greater than zero",
+    variantMrpWhole: "MRP must be a whole rupee amount",
+    variantPriceWhole: "Selling price must be a whole rupee amount",
     variantStockWhole: "Stock must be a whole number",
     variantFieldRequired: (field) => `${field} is required`,
     variantFieldNonNegative: (field) => `${field} must be zero or more`,
@@ -156,6 +158,8 @@ module.exports = {
     userUnblocked: "User unblocked",
     userDeleted: "User deleted",
     userHasOrders: "This user has orders. Block the account instead of deleting it.",
+    userHasPendingPayments:
+      "This user has pending payments. Reconcile them before deleting the account.",
   },
 
   home: {
@@ -275,6 +279,8 @@ module.exports = {
     simulatorOnly: "The payment simulator is only available in local test mode.",
     zeroTotal: "Online payment cannot be used for a zero-value order.",
     processing: "Payment is already being confirmed. Please wait a moment.",
+    confirming: "We could not confirm your payment yet. Please try again in a moment.",
+    liveDisabled: "Live online payments are not enabled yet. Use cash on delivery or contact support.",
     orderNotPlaced:
       "Payment was received but your order could not be placed. Please contact support.",
     cancelled: "Payment was cancelled before it completed.",
@@ -282,11 +288,12 @@ module.exports = {
   },
 
   wallet: {
+    invalidAmount: "Amount must be a whole number greater than zero",
     insufficient: "Not enough wallet balance for this order.",
     refundOrderCancel: "Refund for cancelled order",
     refundOrderReturn: "Refund for returned item",
     orderPayment: "Order payment",
-    referralReward: "Referral signup reward",
+    referralReward: "Referral reward",
   },
 
   offer: {

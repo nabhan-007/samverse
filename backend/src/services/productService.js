@@ -72,8 +72,14 @@ const parseImages = (raw) => {
     const value = JSON.parse(raw);
     if (!Array.isArray(value)) return [];
     return value
-      .filter((item) => item && typeof item.url === "string" && typeof item.publicId === "string")
-      .map((item) => ({ url: item.url, publicId: item.publicId }));
+      .filter(
+        (item) =>
+          item &&
+          typeof item.url === "string" &&
+          typeof item.publicId === "string" &&
+          item.publicId.trim(),
+      )
+      .map((item) => ({ url: item.url, publicId: item.publicId.trim() }));
   } catch {
     return [];
   }
@@ -167,15 +173,24 @@ const parseDiscount = (body) => {
   return { type, value, startsAt, endsAt };
 };
 
-const saveFiles = (files = []) =>
-  Promise.all(
+const discard = (images) =>
+  Promise.all(images.map((image) => imageStore.remove(image.publicId).catch(() => {})));
+
+const saveFiles = async (files = []) => {
+  const results = await Promise.allSettled(
     files.map((file) =>
       imageStore.save({ buffer: file.buffer, mimetype: file.mimetype }),
     ),
   );
-
-const discard = (images) =>
-  Promise.all(images.map((image) => imageStore.remove(image.publicId).catch(() => {})));
+  const failed = results.find((result) => result.status === "rejected");
+  if (failed) {
+    await discard(
+      results.filter((result) => result.status === "fulfilled").map((result) => result.value),
+    );
+    throw failed.reason;
+  }
+  return results.map((result) => result.value);
+};
 
 const listProducts = async ({ search = "", page = 1, limit = 10, status = "active", category = "", stockMode = "" } = {}) => {
   const filter = { mergedInto: null };
@@ -251,7 +266,11 @@ const createProduct = async (body, files) => {
     stock: Number(body.stock),
     highlights: parseHighlights(body.highlights),
     specs: parseSpecs(body.specs),
-    codEligible: body.codEligible === true || body.codEligible === "true",
+    codEligible:
+      body.codEligible === undefined ||
+      body.codEligible === "" ||
+      body.codEligible === true ||
+      body.codEligible === "true",
     discount: parseDiscount(body),
     homePlacement: PLACEMENTS.includes(body.homePlacement) ? body.homePlacement : "none",
     dealEndsAt: PLACEMENTS.includes(body.homePlacement) && body.homePlacement === "deal" ? parseDealEndsAt(body.dealEndsAt) : null,
@@ -272,7 +291,22 @@ const updateProduct = async (id, body, files) => {
   const category = await Category.findById(body.category);
   if (!category || category.status !== "active") fail(messages.product.chooseActiveCategory, BAD_REQUEST);
 
-  const kept = parseImages(body.images);
+  const owned = new Map();
+  for (const image of product.images || []) {
+    const publicId = image?.publicId?.trim();
+    if (publicId && !owned.has(publicId))
+      owned.set(publicId, { url: image.url, publicId });
+  }
+  // Only images already stored on this product may be sent back as kept; new
+  // files arrive through the upload middleware.
+  const seen = new Set();
+  const kept = [];
+  for (const image of parseImages(body.images)) {
+    const stored = owned.get(image.publicId);
+    if (!stored || seen.has(image.publicId)) continue;
+    seen.add(image.publicId);
+    kept.push(stored);
+  }
   const added = await saveFiles(files);
   const images = [...kept, ...added];
   if (images.length < 3 || images.length > 10) {
@@ -280,9 +314,8 @@ const updateProduct = async (id, body, files) => {
     fail(messages.validation.productImages, BAD_REQUEST);
   }
 
-  const removed = product.images
-    .map((image) => image.publicId)
-    .filter((publicId) => !kept.some((image) => image.publicId === publicId));
+  const keptIds = new Set(kept.map((image) => image.publicId));
+  const removed = [...owned.keys()].filter((publicId) => !keptIds.has(publicId));
 
   product.name = String(body.name).trim();
   product.slug = slug;
@@ -295,7 +328,8 @@ const updateProduct = async (id, body, files) => {
   product.stock = Number(body.stock);
   product.highlights = parseHighlights(body.highlights);
   if (body.specs !== undefined) product.specs = parseSpecs(body.specs);
-  product.codEligible = body.codEligible === true || body.codEligible === "true";
+  if (body.codEligible !== undefined && body.codEligible !== "")
+    product.codEligible = body.codEligible === true || body.codEligible === "true";
   product.discount = parseDiscount(body);
   product.homePlacement = PLACEMENTS.includes(body.homePlacement) ? body.homePlacement : "none";
   product.dealEndsAt = product.homePlacement === "deal" ? parseDealEndsAt(body.dealEndsAt) : null;
@@ -306,16 +340,23 @@ const updateProduct = async (id, body, files) => {
   const fresh = await Product.findById(product._id);
   await variantService.attach(fresh, false);
 
-  // A variant still shows a copy of any product image it was created with;
-  // deleting the file would break that variant wherever it appears.
-  const stillUsed = await Variant.distinct("images.publicId", {
-    "images.publicId": { $in: removed },
-  });
-  await Promise.all(
-    removed
-      .filter((publicId) => !stillUsed.includes(publicId))
-      .map((publicId) => imageStore.remove(publicId).catch(() => {})),
-  );
+  // A variant or another product may still point at the same object; deleting
+  // the file would break it wherever it appears.
+  if (removed.length) {
+    const [stillUsedByVariant, stillUsedByProduct] = await Promise.all([
+      Variant.distinct("images.publicId", { "images.publicId": { $in: removed } }),
+      Product.distinct("images.publicId", {
+        _id: { $ne: product._id },
+        "images.publicId": { $in: removed },
+      }),
+    ]);
+    const stillUsed = new Set([...stillUsedByVariant, ...stillUsedByProduct]);
+    await Promise.all(
+      removed
+        .filter((publicId) => !stillUsed.has(publicId))
+        .map((publicId) => imageStore.remove(publicId).catch(() => {})),
+    );
+  }
   return productView(fresh);
 };
 

@@ -10,6 +10,8 @@ const app = require("../src/app");
 const Address = require("../src/models/addressModel");
 const Cart = require("../src/models/cartModel");
 const Category = require("../src/models/categoryModel");
+const Coupon = require("../src/models/couponModel");
+const CouponUse = require("../src/models/couponUseModel");
 const Offer = require("../src/models/offerModel");
 const Order = require("../src/models/orderModel");
 const Product = require("../src/models/productModel");
@@ -17,11 +19,19 @@ const User = require("../src/models/userModel");
 const Variant = require("../src/models/variantModel");
 const WalletTransaction = require("../src/models/walletTransactionModel");
 const pricing = require("../src/utils/pricing");
+const couponService = require("../src/services/couponService");
 const mailer = require("../src/utils/mailer");
 const { signToken } = require("../src/utils/token");
 
 const suffix = `${Date.now().toString(36)}${crypto.randomUUID().replace(/-/g, "").slice(0, 6)}`.toLowerCase();
-const fixtureIds = { users: [], products: [], categories: [], offers: [], addresses: [] };
+const fixtureIds = {
+  users: [],
+  products: [],
+  categories: [],
+  offers: [],
+  addresses: [],
+  coupons: [],
+};
 
 let server;
 let baseUrl;
@@ -131,6 +141,40 @@ const createOffer = async (body) => {
   return response.json.data;
 };
 
+const addToCart = async (token, productId, quantity = 1) => {
+  const response = await request(`/user/cart/${productId}`, {
+    method: "POST",
+    token,
+    body: { quantity },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+};
+
+const placeOrder = async (userId, token, { paid = true } = {}) => {
+  const address = await Address.create({
+    userId,
+    name: "Offer Order Test",
+    label: "Home",
+    address: "1 Test Street",
+    city: "calicut",
+    state: "kerala",
+    pin: "673001",
+    phone: "9876543210",
+    isDefault: true,
+  });
+  fixtureIds.addresses.push(address._id);
+  const category = await makeCategory();
+  const product = await makeProduct(category, { price: 500, stock: 5 });
+  await addToCart(token, product._id);
+  return couponService.checkout(
+    userId,
+    { addressId: address._id, codes: [] },
+    paid
+      ? { paymentStatus: "paid", paymentMethod: "razorpay" }
+      : { paymentStatus: "pending", paymentMethod: "cod" },
+  );
+};
+
 const detailOf = async (product) => {
   const response = await request(`/products/${product._id}`);
   assert.equal(response.status, 200, JSON.stringify(response.json));
@@ -141,6 +185,8 @@ const cleanupFixtures = async () => {
   if (mongoose.connection.readyState === 0) return;
   await Promise.allSettled([
     WalletTransaction.deleteMany({ user: { $in: fixtureIds.users } }),
+    CouponUse.deleteMany({ coupon: { $in: fixtureIds.coupons } }),
+    Coupon.deleteMany({ _id: { $in: fixtureIds.coupons } }),
     Cart.deleteMany({ user: { $in: fixtureIds.users } }),
     Order.deleteMany({ user: { $in: fixtureIds.users } }),
     Address.deleteMany({ _id: { $in: fixtureIds.addresses } }),
@@ -531,7 +577,7 @@ test("catalog price sort and range filter use offer-adjusted prices", async () =
   );
 });
 
-test("referral offers resolve by token or code and credit the signup wallet", async (t) => {
+test("referral offers resolve by token or code and reward the first paid order", async (t) => {
   const codes = [];
   t.mock.method(mailer, "sendOtpMail", async (to, code) => {
     codes.push({ to, code });
@@ -579,20 +625,21 @@ test("referral offers resolve by token or code and credit the signup wallet", as
     body: { email, code: otp.code },
   });
   assert.equal(verified.status, 200, JSON.stringify(verified.json));
-  assert.equal(verified.json.referralReward.code, code);
-  assert.equal(verified.json.referralReward.amount, 300);
-  assert.equal(verified.json.user.walletBalance, 300);
+  assert.equal(verified.json.referralReward, undefined);
+  assert.equal(verified.json.user.walletBalance, 0);
   const userId = verified.json.user.id;
   fixtureIds.users.push(new mongoose.Types.ObjectId(userId));
 
+  // Signup records the referral but does not credit or consume the offer.
+  const signedUp = await User.findById(userId).lean();
+  assert.equal(String(signedUp.referralOffer), String(referral._id));
+  assert.equal(signedUp.referralCode, code);
   const wallet = await request("/user/wallet", { token: verified.json.token });
   assert.equal(wallet.status, 200);
-  assert.equal(wallet.json.data.balance, 300);
-  assert.equal(wallet.json.data.transactions[0].reason, "referral_reward");
-  assert.equal(wallet.json.data.transactions[0].amount, 300);
-
+  assert.equal(wallet.json.data.balance, 0);
+  assert.equal(wallet.json.data.transactions.length, 0);
   const stored = await Offer.findById(referral._id).lean();
-  assert.equal(stored.usedCount, 1);
+  assert.equal(stored.usedCount, 0);
   assert.equal(stored.code, code);
 
   // Replaying the consumed OTP cannot create another account or reward.
@@ -601,9 +648,38 @@ test("referral offers resolve by token or code and credit the signup wallet", as
     body: { email, code: otp.code },
   });
   assert.equal(replay.status, 400);
-  assert.equal((await Offer.findById(referral._id).lean()).usedCount, 1);
+  assert.equal((await Offer.findById(referral._id).lean()).usedCount, 0);
   assert.equal(await User.countDocuments({ email }), 1);
+  assert.equal(await WalletTransaction.countDocuments({ reason: "referral_reward", user: userId }), 0);
+
+  // An unpaid COD order leaves the referral pending and untouched.
+  await placeOrder(userId, verified.json.token, { paid: false });
+  assert.equal((await User.findById(userId).lean()).walletBalance, 0);
+  assert.equal(await WalletTransaction.countDocuments({ reason: "referral_reward", user: userId }), 0);
+  assert.equal((await Offer.findById(referral._id).lean()).usedCount, 0);
+  assert.equal(
+    String((await User.findById(userId).lean()).referralOffer),
+    String(referral._id),
+  );
+
+  // The first paid order credits the reward once and consumes the offer.
+  await placeOrder(userId, verified.json.token, { paid: true });
+  const paidUser = await User.findById(userId).lean();
+  assert.equal(paidUser.walletBalance, 300);
+  assert.equal(paidUser.referralOffer, null);
+  assert.equal((await Offer.findById(referral._id).lean()).usedCount, 1);
+  const walletAfter = await request("/user/wallet", { token: verified.json.token });
+  assert.equal(walletAfter.status, 200);
+  assert.equal(walletAfter.json.data.balance, 300);
+  assert.equal(walletAfter.json.data.transactions.length, 1);
+  assert.equal(walletAfter.json.data.transactions[0].reason, "referral_reward");
+  assert.equal(walletAfter.json.data.transactions[0].amount, 300);
+
+  // A second paid order does not credit the reward again.
+  await placeOrder(userId, verified.json.token, { paid: true });
+  assert.equal((await User.findById(userId).lean()).walletBalance, 300);
   assert.equal(await WalletTransaction.countDocuments({ reason: "referral_reward", user: userId }), 1);
+  assert.equal((await Offer.findById(referral._id).lean()).usedCount, 1);
 
   // A non-string referral payload is rejected before reaching the database.
   const badReferral = await request("/user/auth/register", {
@@ -620,7 +696,7 @@ test("referral offers resolve by token or code and credit the signup wallet", as
   assert.equal(badReferral.status, 400);
   assert.ok(badReferral.json.errors?.referral);
 
-  // An unknown referral code never blocks the signup or credits a wallet.
+  // An unknown referral code never blocks the signup or records a referral.
   const plainEmail = `plain-${suffix}@samverse.test`;
   const plain = await request("/user/auth/register", {
     method: "POST",
@@ -642,6 +718,9 @@ test("referral offers resolve by token or code and credit the signup wallet", as
   assert.equal(plainVerified.status, 200);
   assert.equal(plainVerified.json.referralReward, undefined);
   fixtureIds.users.push(new mongoose.Types.ObjectId(plainVerified.json.user.id));
+  const plainUser = await User.findById(plainVerified.json.user.id).lean();
+  assert.equal(plainUser.referralOffer, null);
+  assert.equal(plainUser.referralCode, "");
   assert.equal(
     await WalletTransaction.countDocuments({ reason: "referral_reward", user: plainVerified.json.user.id }),
     0,
@@ -705,17 +784,192 @@ test("referral maxUses stops rewarding once the cap is reached", async (t) => {
   };
 
   const first = await signUp(1);
-  assert.equal(first.referralReward.amount, 150);
-  assert.equal(first.user.walletBalance, 150);
-
   const second = await signUp(2);
+  assert.equal(first.referralReward, undefined);
   assert.equal(second.referralReward, undefined);
+  assert.equal(first.user.walletBalance, 0);
   assert.equal(second.user.walletBalance, 0);
+  assert.equal((await Offer.findById(referral._id).lean()).usedCount, 0);
+
+  // Both signups recorded the live referral; the cap is only claimed by the
+  // first user's paid order.
+  await placeOrder(first.user.id, first.token, { paid: true });
+  assert.equal((await User.findById(first.user.id).lean()).walletBalance, 150);
+  assert.equal((await Offer.findById(referral._id).lean()).usedCount, 1);
+
+  await placeOrder(second.user.id, second.token, { paid: true });
+  const secondUser = await User.findById(second.user.id).lean();
+  assert.equal(secondUser.walletBalance, 0);
+  assert.equal(secondUser.referralOffer, null);
   assert.equal((await Offer.findById(referral._id).lean()).usedCount, 1);
   assert.equal(
     await WalletTransaction.countDocuments({ reason: "referral_reward", user: second.user.id }),
     0,
   );
+
+  // A signup after the cap is already consumed records no referral at all.
+  const third = await signUp(3);
+  const thirdUser = await User.findById(third.user.id).lean();
+  assert.equal(thirdUser.referralOffer, null);
+  assert.equal(thirdUser.referralCode, "");
+  await placeOrder(third.user.id, third.token, { paid: true });
+  assert.equal((await User.findById(third.user.id).lean()).walletBalance, 0);
+  assert.equal(
+    await WalletTransaction.countDocuments({ reason: "referral_reward", user: third.user.id }),
+    0,
+  );
+  assert.equal((await Offer.findById(referral._id).lean()).usedCount, 1);
+});
+
+test("referral reward is skipped when the user was already credited at signup", async () => {
+  const code = `OLD-${suffix.slice(0, 8).toUpperCase()}`;
+  const referral = await createOffer({
+    scope: "referral",
+    title: "Legacy reward",
+    value: 100,
+    code,
+  });
+  const { user, token } = await makeUser();
+  await User.updateOne(
+    { _id: user._id },
+    { $set: { referralOffer: referral._id, referralCode: code, walletBalance: 100 } },
+  );
+  await WalletTransaction.create({
+    user: user._id,
+    type: "credit",
+    amount: 100,
+    balanceAfter: 100,
+    reason: "referral_reward",
+    note: "Legacy reward",
+    key: `referral:${user._id}`,
+  });
+
+  // The pre-existing ledger row must not be doubled or throw on duplicate key.
+  await placeOrder(user._id, token, { paid: true });
+  const legacy = await User.findById(user._id).lean();
+  assert.equal(legacy.referralOffer, null);
+  assert.equal(legacy.walletBalance, 100);
+  assert.equal((await Offer.findById(referral._id).lean()).usedCount, 0);
+  assert.equal(
+    await WalletTransaction.countDocuments({ reason: "referral_reward", user: user._id }),
+    1,
+  );
+});
+
+test("a fully coupon-covered wallet order does not trigger the referral reward", async () => {
+  const code = `ZERO-${suffix.slice(0, 8).toUpperCase()}`;
+  const referral = await createOffer({
+    scope: "referral",
+    title: "Zero-total reward",
+    value: 200,
+    code,
+  });
+  const { user, token, address } = await makeUser();
+  await User.updateOne(
+    { _id: user._id },
+    { $set: { referralOffer: referral._id, referralCode: code } },
+  );
+  const category = await makeCategory();
+  const product = await makeProduct(category, { price: 500, stock: 5 });
+  const coupon = await Coupon.create({
+    code: `FREE${suffix.slice(-8)}`.toUpperCase(),
+    description: "Fully covered order",
+    type: "percent",
+    value: 100,
+    minCartValue: 0,
+    expiresAt: null,
+    maxUses: null,
+    maxUsesPerUser: null,
+    scope: "all",
+    stackGroup: "catalog",
+    isActive: true,
+  });
+  fixtureIds.coupons.push(coupon._id);
+  await addToCart(token, product._id);
+
+  const covered = await couponService.checkout(
+    user._id,
+    { addressId: address._id, codes: [coupon.code] },
+    { paymentMethod: "wallet", paymentStatus: "paid", debitWallet: true, paidAt: new Date() },
+  );
+  assert.equal(covered.total, 0);
+  const pending = await User.findById(user._id).lean();
+  assert.equal(pending.walletBalance, 0);
+  assert.equal(String(pending.referralOffer), String(referral._id));
+  assert.equal((await Offer.findById(referral._id).lean()).usedCount, 0);
+  assert.equal(
+    await WalletTransaction.countDocuments({ reason: "referral_reward", user: user._id }),
+    0,
+  );
+
+  // A later paid order with a positive total still credits the reward.
+  await placeOrder(user._id, token, { paid: true });
+  assert.equal((await User.findById(user._id).lean()).walletBalance, 200);
+  assert.equal((await Offer.findById(referral._id).lean()).usedCount, 1);
+});
+
+test("wallet-paid order returns the wallet balance including the referral reward", async () => {
+  const code = `WAL-${suffix.slice(0, 8).toUpperCase()}`;
+  const referral = await createOffer({
+    scope: "referral",
+    title: "Wallet reward",
+    value: 300,
+    code,
+  });
+  const { user, token, address } = await makeUser();
+  await User.updateOne(
+    { _id: user._id },
+    { $set: { referralOffer: referral._id, referralCode: code, walletBalance: 600 } },
+  );
+  const category = await makeCategory();
+  const product = await makeProduct(category, { price: 500, stock: 5 });
+  await addToCart(token, product._id);
+
+  const result = await couponService.checkout(
+    user._id,
+    { addressId: address._id, codes: [] },
+    { paymentMethod: "wallet", paymentStatus: "paid", debitWallet: true, paidAt: new Date() },
+  );
+  assert.equal(result.total, 500);
+  assert.equal(result.walletBalance, 400);
+  const stored = await User.findById(user._id).lean();
+  assert.equal(stored.walletBalance, 400);
+  assert.equal(stored.referralOffer, null);
+  assert.equal((await Offer.findById(referral._id).lean()).usedCount, 1);
+  assert.equal(await WalletTransaction.countDocuments({ user: user._id }), 2);
+  assert.equal(
+    await WalletTransaction.countDocuments({ reason: "referral_reward", user: user._id }),
+    1,
+  );
+});
+
+test("referral reward claims the offer stored at signup, not the code's current owner", async () => {
+  const codeA = `IDA-${suffix.slice(0, 8).toUpperCase()}`;
+  const codeB = `IDB-${suffix.slice(0, 8).toUpperCase()}`;
+  const offerA = await createOffer({
+    scope: "referral",
+    title: "Stored offer",
+    value: 120,
+    code: codeA,
+  });
+  const offerB = await createOffer({
+    scope: "referral",
+    title: "Reused code offer",
+    value: 999,
+    code: codeB,
+  });
+  const { user, token } = await makeUser();
+  await User.updateOne(
+    { _id: user._id },
+    { $set: { referralOffer: offerA._id, referralCode: codeB } },
+  );
+
+  await placeOrder(user._id, token, { paid: true });
+  const rewarded = await User.findById(user._id).lean();
+  assert.equal(rewarded.walletBalance, 120);
+  assert.equal(rewarded.referralOffer, null);
+  assert.equal((await Offer.findById(offerA._id).lean()).usedCount, 1);
+  assert.equal((await Offer.findById(offerB._id).lean()).usedCount, 0);
 });
 
 test("partial PATCH merges stored values and ignores protected fields", async () => {

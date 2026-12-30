@@ -8,6 +8,7 @@ const cartApi = vi.hoisted(() => ({
   checkout: vi.fn(),
   createPaymentOrder: vi.fn(),
   getCart: vi.fn(),
+  getPaymentAttempt: vi.fn(),
   getWallet: vi.fn(),
   listApplicableCoupons: vi.fn(),
   payWithWallet: vi.fn(),
@@ -418,6 +419,102 @@ describe("Checkout", () => {
     }
   });
 
+  it("does not cancel a payment it cannot confirm and follows the recorded paid outcome", async () => {
+    cartApi.verifyPayment.mockRejectedValueOnce(new Error("Network Error"));
+    cartApi.getPaymentAttempt.mockResolvedValueOnce({ status: "paid", orderRef: "SV-1" });
+    renderRouted();
+    const place = await chooseOnline();
+    fireEvent.click(place);
+    fireEvent.click(await screen.findByRole("button", { name: /^Pay / }));
+
+    expect(await screen.findByText("success marker")).toBeInTheDocument();
+    expect(cartApi.getPaymentAttempt).toHaveBeenCalledWith("PAY-1");
+    expect(cartApi.cancelPayment).not.toHaveBeenCalled();
+    expect(refreshCart).toHaveBeenCalled();
+  });
+
+  it("sends a payment with no placed order to the failure page without cancelling", async () => {
+    cartApi.verifyPayment.mockRejectedValueOnce(new Error("Network Error"));
+    cartApi.getPaymentAttempt.mockResolvedValueOnce({
+      status: "paid_unplaced",
+      orderRef: "SV-1",
+    });
+    renderRouted();
+    const place = await chooseOnline();
+    fireEvent.click(place);
+    fireEvent.click(await screen.findByRole("button", { name: /^Pay / }));
+
+    expect(await screen.findByText("failed marker")).toBeInTheDocument();
+    expect(cartApi.cancelPayment).not.toHaveBeenCalled();
+  });
+
+  it("keeps an unconfirmed payment neutral and locks a new attempt until it is resolved", async () => {
+    cartApi.verifyPayment.mockRejectedValue(new Error("Network Error"));
+    cartApi.getPaymentAttempt.mockResolvedValue({ status: "created", orderRef: "SV-1" });
+    renderRouted();
+    const place = await chooseOnline();
+    fireEvent.click(place);
+    fireEvent.click(await screen.findByRole("button", { name: /^Pay / }));
+
+    expect(
+      await screen.findByText(/Do not start a new payment/i, undefined, { timeout: 6000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("failed marker")).toBeNull();
+    expect(screen.queryByText("success marker")).toBeNull();
+    expect(cartApi.cancelPayment).not.toHaveBeenCalled();
+    expect(cartApi.getPaymentAttempt).toHaveBeenCalledTimes(4);
+    expect(cartApi.verifyPayment).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("link", { name: "Check payment status" })).toHaveAttribute(
+      "href",
+      "/payment-failed/PAY-1",
+    );
+    expect(screen.getByRole("link", { name: "View orders" })).toHaveAttribute("href", "/orders");
+
+    const payButton = screen.getByRole("button", { name: /^Place order/ });
+    expect(payButton).toBeDisabled();
+    fireEvent.click(payButton);
+    expect(cartApi.createPaymentOrder).toHaveBeenCalledTimes(1);
+
+    // The in-memory gateway proof still lets the shopper confirm manually.
+    cartApi.verifyPayment.mockResolvedValueOnce({ paid: true, orderRef: "SV-1" });
+    fireEvent.click(screen.getByRole("button", { name: "Retry confirmation" }));
+    expect(await screen.findByText("success marker")).toBeInTheDocument();
+    expect(cartApi.verifyPayment).toHaveBeenCalledTimes(3);
+  }, 10000);
+
+  it("keeps the shopper on checkout when the payment status cannot be read", async () => {
+    cartApi.verifyPayment.mockRejectedValueOnce(new Error("Network Error"));
+    cartApi.getPaymentAttempt.mockRejectedValueOnce(new Error("Network Error"));
+    renderRouted();
+    const place = await chooseOnline();
+    fireEvent.click(place);
+    fireEvent.click(await screen.findByRole("button", { name: /^Pay / }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /could not confirm this payment yet/i,
+    );
+    expect(screen.queryByText("failed marker")).toBeNull();
+    expect(screen.queryByText("success marker")).toBeNull();
+    expect(cartApi.cancelPayment).not.toHaveBeenCalled();
+  });
+
+  it("polls a processing payment and opens the order once it is paid", async () => {
+    cartApi.verifyPayment.mockRejectedValueOnce(new Error("Network Error"));
+    cartApi.getPaymentAttempt
+      .mockResolvedValueOnce({ status: "processing", orderRef: "SV-1" })
+      .mockResolvedValueOnce({ status: "paid", orderRef: "SV-1" });
+    renderRouted();
+    const place = await chooseOnline();
+    fireEvent.click(place);
+    fireEvent.click(await screen.findByRole("button", { name: /^Pay / }));
+
+    expect(
+      await screen.findByText("success marker", undefined, { timeout: 4000 }),
+    ).toBeInTheDocument();
+    expect(cartApi.getPaymentAttempt).toHaveBeenCalledTimes(2);
+    expect(cartApi.cancelPayment).not.toHaveBeenCalled();
+  });
+
   it("stays on checkout and shows the server reason when the payment order fails", async () => {
     cartApi.createPaymentOrder.mockRejectedValueOnce({
       response: { data: { message: "Online payment is not configured yet." } },
@@ -454,6 +551,23 @@ describe("Checkout", () => {
     await waitFor(() => expect(cartApi.payWithWallet).toHaveBeenCalledWith([], "a1"));
     expect(await screen.findByText("success marker")).toBeInTheDocument();
     expect(cartApi.createPaymentOrder).not.toHaveBeenCalled();
+  });
+
+  it("disables cash on delivery and defaults to online payment when an item is not COD eligible", async () => {
+    cartApi.getCart.mockResolvedValue({
+      items: [{ ...cartItems[0], codEligible: false }],
+    });
+    renderRouted();
+    await screen.findByRole("radio", { name: /Home/ });
+    fireEvent.click(screen.getByRole("button", { name: /Payment/ }));
+
+    expect(screen.getByRole("radio", { name: /Cash on delivery/ })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /Pay online/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: /Review & place order/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Place order/ }));
+
+    await waitFor(() => expect(cartApi.createPaymentOrder).toHaveBeenCalledWith([], "a1"));
+    expect(cartApi.checkout).not.toHaveBeenCalled();
   });
 
   it("disables the wallet option when the balance is below the total", async () => {

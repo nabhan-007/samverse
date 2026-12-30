@@ -933,17 +933,17 @@ test("a partly cancelled invoice reconciles from subtotal through coupon to tota
       "Cancelled items",
       "-Rs. 1,000",
       "Coupon SAVE500",
-      "-Rs. 500",
+      "-Rs. 250",
       "Delivery",
       "Free",
       "Total",
-      "Rs. 500",
+      "Rs. 750",
     ]) >= 0,
     JSON.stringify(tokens),
   );
 });
 
-test("a partly cancelled invoice shows the unused discount so the rows reach zero", async () => {
+test("a partly cancelled invoice prorates the coupon so the rows reconcile to the total", async () => {
   const order = await Order.create({
     orderRef: `SV-UNUSED-INVOICE-${suffix}`,
     user: owner._id,
@@ -982,16 +982,102 @@ test("a partly cancelled invoice shows the unused discount so the rows reach zer
       "Cancelled items",
       "-Rs. 1,500",
       "Coupon BIG",
-      "-Rs. 1,200",
-      "Unused discount",
-      "Rs. 700",
+      "-Rs. 300",
       "Delivery",
       "Free",
       "Total",
-      "Rs. 0",
+      "Rs. 200",
     ]) >= 0,
     JSON.stringify(tokens),
   );
+});
+
+test("a partial COD cancellation prorates the coupon for the remaining amount due and invoice", async () => {
+  const order = await Order.create({
+    orderRef: `SV-COD-PARTIAL-${suffix}`,
+    user: owner._id,
+    status: "placed",
+    statusHistory: [{ status: "placed", at: new Date() }],
+    items: [
+      { product: product._id, name: "Expensive Phone", price: 2500, quantity: 1, lineTotal: 2500 },
+      { product: product._id, name: "Cheap Phone", price: 500, quantity: 1, lineTotal: 500 },
+    ],
+    address: { name: "Invoice Test", city: "Kochi", state: "Kerala", pin: "682001" },
+    discounts: [{ code: "FLAT1200", discount: 1200 }],
+    subtotal: 3000,
+    totalDiscount: 1200,
+    total: 1800,
+    paymentMethod: "cod",
+  });
+  orderIds.push(order._id);
+
+  const cancelled = await request(`/user/orders/${order.orderRef}/cancel`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "Changed mind before dispatch" },
+  });
+  assert.equal(cancelled.status, 200, JSON.stringify(cancelled.json));
+  // Cancelled share is 1800 * 2500 / 3000 = 1500, so 300 remains due on the 500 line.
+  assert.equal(cancelled.json.data.amountDue, 300);
+
+  const res = await fetch(`${baseUrl}/user/orders/${order.orderRef}/invoice`, {
+    headers: { Authorization: `Bearer ${ownerToken}` },
+  });
+  assert.equal(res.status, 200);
+  const tokens = extractPdfTokens(Buffer.from(await res.arrayBuffer()));
+  assert.ok(
+    findSequence(tokens, [
+      "Subtotal",
+      "Rs. 3,000",
+      "Cancelled items",
+      "-Rs. 2,500",
+      "Coupon FLAT1200",
+      "-Rs. 200",
+      "Delivery",
+      "Free",
+      "Total",
+      "Rs. 300",
+    ]) >= 0,
+    JSON.stringify(tokens),
+  );
+
+  const rest = await request(`/user/orders/${order.orderRef}/cancel`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [1], reason: "Cancel the remaining line too" },
+  });
+  assert.equal(rest.status, 200, JSON.stringify(rest.json));
+  assert.equal(rest.json.data.status, "cancelled");
+  assert.equal(rest.json.data.amountDue, 0);
+});
+
+test("a partial cancellation rounds the remaining amount due like the refund share", async () => {
+  const order = await Order.create({
+    orderRef: `SV-ROUND-PARTIAL-${suffix}`,
+    user: owner._id,
+    status: "placed",
+    statusHistory: [{ status: "placed", at: new Date() }],
+    items: [
+      { product: product._id, name: "Phone A", price: 1000, quantity: 1, lineTotal: 1000 },
+      { product: product._id, name: "Phone B", price: 2000, quantity: 1, lineTotal: 2000 },
+    ],
+    address: { name: "Invoice Test", city: "Kochi", state: "Kerala", pin: "682001" },
+    discounts: [{ code: "SAVE100", discount: 100 }],
+    subtotal: 3000,
+    totalDiscount: 100,
+    total: 2900,
+    paymentMethod: "cod",
+  });
+  orderIds.push(order._id);
+
+  const cancelled = await request(`/user/orders/${order.orderRef}/cancel`, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "Changed mind before dispatch" },
+  });
+  assert.equal(cancelled.status, 200, JSON.stringify(cancelled.json));
+  // 2900 * 1000 / 3000 rounds to 967, leaving 1933 rather than 1900.
+  assert.equal(cancelled.json.data.amountDue, 1933);
 });
 
 test("approving the last return closes the order when another line was cancelled", async () => {

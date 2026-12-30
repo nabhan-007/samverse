@@ -1,4 +1,5 @@
 const PDFDocument = require("pdfkit");
+const { activeSubtotal, dueAfterDiscount } = require("./orderAmounts");
 
 // Standard PDF fonts have no rupee glyph, so amounts print as "Rs.".
 const BRAND = "#1a44d6";
@@ -19,6 +20,8 @@ const STATUS_LABEL = {
 };
 
 const rupees = (value) => `Rs. ${Number(value || 0).toLocaleString("en-IN")}`;
+
+const amountDue = (order) => order.amountDue ?? dueAfterDiscount(order);
 
 const formatDate = (value) =>
   new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -55,8 +58,8 @@ const paymentLine = (order) => {
   }
   if (order.status === "cancelled") return ["Payment", "No payment was taken for this order."];
   if (order.status === "returned") return ["Payment", "Refund arranged by support after inspection."];
-  if (order.status === "delivered") return ["Payment", `Collected on delivery ${rupees(order.amountDue)}`];
-  return ["Payment", `Cash on delivery ${rupees(order.amountDue)}`];
+  if (order.status === "delivered") return ["Payment", `Collected on delivery ${rupees(amountDue(order))}`];
+  return ["Payment", `Cash on delivery ${rupees(amountDue(order))}`];
 };
 
 const drawHeader = (doc, order) => {
@@ -194,28 +197,31 @@ const drawTotals = (doc, order, y) => {
     y = 60;
   }
 
-  const activeSubtotal = order.activeSubtotal ?? order.subtotal;
+  const remainingSubtotal = order.activeSubtotal ?? activeSubtotal(order.items || []);
+  const due = amountDue(order);
   const rows = [["Subtotal", order.subtotal]];
-  let balance = order.subtotal;
-  if (order.subtotal > activeSubtotal) {
-    const cancelled = order.subtotal - activeSubtotal;
-    rows.push(["Cancelled items", -cancelled]);
-    balance -= cancelled;
+  if (order.subtotal > remainingSubtotal) {
+    rows.push(["Cancelled items", -(order.subtotal - remainingSubtotal)]);
   }
+  // The coupon discount follows the remaining lines, prorated like amountDue,
+  // so every printed row reconciles to the total.
+  const appliedDiscount = Math.max(remainingSubtotal - due, 0);
   const discounts = order.discounts || [];
   if (discounts.length) {
-    for (const discount of discounts) {
-      rows.push([`Coupon ${discount.code}`, -discount.discount]);
-      balance -= discount.discount;
-    }
-  } else if (order.totalDiscount > 0) {
-    rows.push(["Discount", -order.totalDiscount]);
-    balance -= order.totalDiscount;
+    let allocated = 0;
+    discounts.forEach((discount, index) => {
+      const share =
+        index === discounts.length - 1
+          ? appliedDiscount - allocated
+          : order.totalDiscount > 0
+            ? Math.round((appliedDiscount * discount.discount) / order.totalDiscount)
+            : 0;
+      allocated += share;
+      if (share > 0) rows.push([`Coupon ${discount.code}`, -share]);
+    });
+  } else if (appliedDiscount > 0) {
+    rows.push(["Discount", -appliedDiscount]);
   }
-  // A retained discount can exceed the remaining subtotal after a partial
-  // cancel; show the unused portion so every printed row reaches amountDue.
-  const due = order.amountDue ?? Math.max(activeSubtotal - order.totalDiscount, 0);
-  if (balance !== due) rows.push(["Unused discount", due - balance]);
   rows.push(["Delivery", 0]);
 
   for (const [label, value] of rows) {
@@ -233,7 +239,7 @@ const drawTotals = (doc, order, y) => {
   doc.moveTo(330, y).lineTo(RIGHT, y).strokeColor(RULE).lineWidth(1).stroke();
   y += 10;
   doc.font("Helvetica-Bold").fontSize(11).fillColor(INK).text("Total", 330, y, { width: 130, align: "right" });
-  doc.font("Helvetica-Bold").fontSize(11).fillColor(INK).text(rupees(order.amountDue), 470, y, { width: 65, align: "right" });
+  doc.font("Helvetica-Bold").fontSize(11).fillColor(INK).text(rupees(due), 470, y, { width: 65, align: "right" });
 
   if (order.items.some((line) => line.status === "returned")) {
     y += 18;

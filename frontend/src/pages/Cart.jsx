@@ -73,7 +73,7 @@ export default function Cart() {
                 variantId: item.variantId || null,
                 variantLabel: variant?.label || "",
                 quantity: item.quantity,
-                available: (variant?.stock ?? product.stock) > 0 && (!variant || variant.status === "active") && product.codEligible !== false,
+                available: (variant?.stock ?? product.stock) > 0 && (!variant || variant.status === "active"),
               };
             } catch {
               return null;

@@ -11,6 +11,7 @@ const {
 const messages = require("../constants/messages");
 
 const TTL_SECONDS = 120;
+const COOLDOWN_SECONDS = 60;
 const MAX_ATTEMPTS = 5;
 
 const fail = (message, status) => {
@@ -31,6 +32,16 @@ const matchesCode = (storedHash, code) => {
 };
 
 const issue = async ({ email, purpose = "signup", payload = {} }) => {
+  const existing = await Otp.findOne({ email, purpose });
+  // A new code resets the attempt counter, so a resend loop would hand out
+  // endless guesses. One code per minute is enough for a real person.
+  if (
+    existing &&
+    existing.expiresAt.getTime() - Date.now() > (TTL_SECONDS - COOLDOWN_SECONDS) * 1000
+  ) {
+    fail(messages.otp.resendWait, TOO_MANY_REQUESTS);
+  }
+
   const code = String(crypto.randomInt(100000, 1000000));
   const hash = hashCode(code);
 
@@ -56,11 +67,6 @@ const issue = async ({ email, purpose = "signup", payload = {} }) => {
 const resend = async ({ email, purpose = "signup" }) => {
   const existing = await Otp.findOne({ email, purpose });
   if (!existing) fail(messages.otp.nothingToResend, NOT_FOUND);
-  // A new code resets the attempt counter, so a resend loop would hand out
-  // endless guesses. One code per minute is enough for a real person.
-  if (existing.expiresAt.getTime() - Date.now() > 60_000) {
-    fail(messages.otp.resendWait, TOO_MANY_REQUESTS);
-  }
   return issue({ email, purpose, payload: existing.payload });
 };
 
