@@ -570,7 +570,7 @@ test("successful checkout decrements stock, records one coupon use, and clears t
   assert.equal(couponUses.length, 1);
   assert.equal(couponUses[0].orderRef, response.json.data.orderRef);
   assert.equal(refreshedCart.items.length, 0);
-  assert.deepEqual(refreshedCart.couponCodes, [coupon.code]);
+  assert.deepEqual(refreshedCart.couponCodes, []);
   assert.equal(String(refreshedCart.addressId), String(address._id));
 
   const order = await Order.findOne({ orderRef: response.json.data.orderRef });

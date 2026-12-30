@@ -142,10 +142,9 @@ const login = async ({ email, password, remember = true }) => {
     await bcrypt.compare(String(password ?? ""), DUMMY_HASH);
     fail(messages.auth.invalidCredentials, UNAUTHORIZED);
   }
-  if (user.isBlocked) fail(messages.auth.accountBlockedSupport, FORBIDDEN);
-
   const matches = await bcrypt.compare(password, user.passwordHash);
   if (!matches) fail(messages.auth.invalidCredentials, UNAUTHORIZED);
+  if (user.isBlocked) fail(messages.auth.accountBlockedSupport, FORBIDDEN);
 
   return {
     ...(await tokenService.issue(user, { remember })),

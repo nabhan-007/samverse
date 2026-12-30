@@ -15,6 +15,15 @@ const STATE_COOKIE = "oauth_state";
 const NEXT_COOKIE = "oauth_next";
 const CODE_TTL_MS = 2 * 60 * 1000;
 
+// Clear-cookie options must match what was set, or browsers keep the old cookie.
+const cookieOptions = (withMaxAge = false) => ({
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+  ...(withMaxAge ? { maxAge: 20 * 60 * 1000 } : {}),
+});
+
 // Only same-origin shopper paths may be carried through the provider redirect.
 const safeNext = (raw) => {
   if (typeof raw !== "string" || !raw.startsWith("/")) return "";
@@ -33,24 +42,13 @@ const start = (provider) => (req, res) => {
   }
 
   const { url, state } = oauthService.buildAuthUrl(provider);
-  res.cookie(STATE_COOKIE, state, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 20 * 60 * 1000,
-  });
+  res.cookie(STATE_COOKIE, state, cookieOptions(true));
 
   const nextPath = safeNext(req.query.next);
   if (nextPath) {
-    res.cookie(NEXT_COOKIE, nextPath, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 20 * 60 * 1000,
-    });
+    res.cookie(NEXT_COOKIE, nextPath, cookieOptions(true));
   } else {
-    res.clearCookie(NEXT_COOKIE);
+    res.clearCookie(NEXT_COOKIE, cookieOptions());
   }
   res.redirect(url);
 };
@@ -71,8 +69,8 @@ const callback = (provider) => async (req, res, next) => {
     if (!state || state !== cookies.readCookie(req, STATE_COOKIE))
       return fail(messages.oauth.expired);
 
-    res.clearCookie(STATE_COOKIE);
-    res.clearCookie(NEXT_COOKIE);
+    res.clearCookie(STATE_COOKIE, cookieOptions());
+    res.clearCookie(NEXT_COOKIE, cookieOptions());
 
     const accessToken = await oauthService.exchangeCode(provider, code);
     const { user } = await oauthService.signIn(provider, accessToken);

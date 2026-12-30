@@ -261,9 +261,9 @@ const checkCoupon = async (coupon, { subtotal, lines, address, groups, used = 0 
   if (coupon.stackGroup && groups.has(coupon.stackGroup))
     throw new Error(messages.coupon.stackGroup(coupon.stackGroup));
 
-  if (coupon.eligibleCities.length && (!address || !coupon.eligibleCities.includes(String(address.city || "").toLowerCase())))
+  if (coupon.eligibleCities.length && (!address || !coupon.eligibleCities.includes(String(address.city || "").trim().toLowerCase())))
     throw new Error(messages.coupon.wrongCity(coupon.code));
-  if (coupon.eligibleStates.length && (!address || !coupon.eligibleStates.includes(String(address.state || "").toLowerCase())))
+  if (coupon.eligibleStates.length && (!address || !coupon.eligibleStates.includes(String(address.state || "").trim().toLowerCase())))
     throw new Error(messages.coupon.wrongState(coupon.code));
 
   let eligible = lines;
@@ -603,7 +603,7 @@ const checkout = async (userId, body, payment = {}) => {
         {
           $pull: { items: { _id: { $in: lineIds } } },
           $set: {
-            couponCodes: (body?.codes || []).map((code) => String(code).trim().toUpperCase()),
+            couponCodes: [],
             addressId: body?.addressId || null,
           },
           $inc: { __v: 1 },

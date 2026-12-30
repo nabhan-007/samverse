@@ -4,8 +4,10 @@ const path = require("node:path");
 require("dotenv").config({ path: path.join(__dirname, "test.env") });
 
 const { after, before, test } = require("node:test");
+const bcrypt = require("bcryptjs");
 const mongoose = require("mongoose");
 
+const authService = require("../src/services/authService");
 const User = require("../src/models/userModel");
 const RefreshToken = require("../src/models/refreshTokenModel");
 const protect = require("../src/middlewares/authMiddleware");
@@ -63,6 +65,28 @@ test("a blocked account gets a stable ACCOUNT_BLOCKED code on protected routes",
   assert.equal(result.statusCode, 403);
   assert.equal(result.body.message, messages.auth.accountBlocked);
   assert.equal(result.body.code, "ACCOUNT_BLOCKED");
+});
+
+test("a blocked account reveals its status only after the password matches", async () => {
+  const password = "CorrectPass1";
+  const user = await User.create({
+    name: "Blocked Login",
+    email: `blocked-login-${suffix}@samverse.test`,
+    phone: null,
+    passwordHash: await bcrypt.hash(password, 4),
+    emailVerified: true,
+    isBlocked: true,
+  });
+  userIds.push(user._id);
+
+  await assert.rejects(
+    authService.login({ email: user.email, password: "WrongPass1" }),
+    (err) => err.status === 401 && err.message === messages.auth.invalidCredentials,
+  );
+  await assert.rejects(
+    authService.login({ email: user.email, password }),
+    (err) => err.status === 403 && err.message === messages.auth.accountBlockedSupport,
+  );
 });
 
 test("refresh rotation carries ACCOUNT_BLOCKED when the account is blocked mid-session", async () => {

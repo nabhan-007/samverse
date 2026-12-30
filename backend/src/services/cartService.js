@@ -452,12 +452,24 @@ const mergeGuestCart = async (userId, items = [], sessionId) => {
 };
 
 const getWishlist = async (userId) => {
-  const user = await User.findById(userId).populate({
-    path: "wishlist",
-    select: "name slug images price mrp stock status",
-  });
+  const [user, offers] = await Promise.all([
+    User.findById(userId).populate({
+      path: "wishlist",
+      select: "name slug images price mrp stock status mergedInto discount category",
+      populate: { path: "category", select: "status" },
+    }),
+    offerService.context(),
+  ]);
   if (!user) fail(messages.common.userNotFound, NOT_FOUND);
-  const active = user.wishlist.filter((p) => p && p.status === "active");
+  // Match catalog visibility: active, not merged, and in an active category.
+  const active = user.wishlist.filter(
+    (p) =>
+      p &&
+      p.status === "active" &&
+      !p.mergedInto &&
+      p.category &&
+      p.category.status === "active",
+  );
   const counts = active.length
     ? await Variant.aggregate([
         { $match: { product: { $in: active.map((p) => p._id) }, status: "active" } },
@@ -470,7 +482,7 @@ const getWishlist = async (userId) => {
     name: p.name,
     slug: p.slug,
     image: p.images?.[0]?.url || null,
-    price: p.price,
+    price: pricing.bestOffer(p.price, offers.discountsFor(p), offers.now).price,
     mrp: p.mrp,
     stock: p.stock,
     variantCount: countByProduct.get(String(p._id)) || 0,

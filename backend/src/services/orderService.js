@@ -26,6 +26,12 @@ const settleRefund = async (order, reason, session) => {
   const settled = order.items.filter((item) => ["cancelled", "returned"].includes(item.status));
   if (!settled.length) return 0;
   const target = settledShare(order, settled);
+  // A fully discounted (total 0) paid order has nothing to credit; mark it
+  // refunded once every line is settled so the order never looks "paid".
+  if (order.total === 0) {
+    if (settled.length === order.items.length) order.paymentStatus = "refunded";
+    return 0;
+  }
   const amount = target - (order.refundedAmount || 0);
   if (amount <= 0) return 0;
   await walletService.credit({
@@ -120,8 +126,9 @@ const listAllOrders = async ({
   const term = String(search ?? "").trim();
   if (term) {
     const rx = new RegExp(escapeRx(term), "i");
-    // No cap: an email search must cover every shopper, not the first 50.
-    const shoppers = await User.find({ email: rx }).select("_id");
+    // Bound the related-user lookup so a huge shopper table cannot become an
+    // unbounded $in; 1000 email matches is plenty for an admin search.
+    const shoppers = await User.find({ email: rx }).select("_id").limit(1000);
     filter.$or = [{ orderRef: rx }, { user: { $in: shoppers.map((user) => user._id) } }];
   }
   if (status) filter.status = status;
