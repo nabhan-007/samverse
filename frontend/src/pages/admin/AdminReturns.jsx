@@ -14,40 +14,68 @@ const STATE = {
 
 const card = "rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]";
 
-const fetchReturns = () =>
+const PAGE_SIZE = 10;
+
+const fetchReturns = (page) =>
   adminApi
-    .get("/admin/orders", { params: { return: "all", limit: 50 } })
-    .then(({ data }) => data.orders || []);
+    .get("/admin/orders", { params: { return: "all", page, limit: PAGE_SIZE } })
+    .then(({ data }) => ({
+      orders: data.orders || [],
+      pagination: data.pagination || { page, limit: PAGE_SIZE, total: 0, totalPages: 1 },
+    }));
+
+const fetchWaiting = () =>
+  adminApi
+    .get("/admin/orders", { params: { return: "requested", page: 1, limit: 1 } })
+    .then(({ data }) => data.pagination?.total || 0);
 
 export default function AdminReturns() {
   const [orders, setOrders] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: PAGE_SIZE,
+    total: 0,
+    totalPages: 1,
+  });
+  const [waiting, setWaiting] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
 
   useEffect(() => {
     let alive = true;
-    fetchReturns()
-      .then((list) => {
-        if (alive) setOrders(list);
-      })
-      .catch((err) => {
+
+    (async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const [result, waitingTotal] = await Promise.all([fetchReturns(page), fetchWaiting()]);
+        if (!alive) return;
+        setOrders(result.orders);
+        setPagination(result.pagination);
+        setWaiting(waitingTotal);
+      } catch (err) {
         if (alive) setError(err.response?.data?.message || "Could not load return requests");
-      })
-      .finally(() => {
+      } finally {
         if (alive) setLoading(false);
-      });
+      }
+    })();
+
     return () => {
       alive = false;
     };
-  }, []);
+  }, [page]);
 
   const review = async (orderRef, index, decision) => {
     setBusy(`${orderRef}-${index}`);
     setError("");
     try {
       await adminApi.post(`/admin/orders/${orderRef}/return`, { itemIndexes: [index], decision });
-      setOrders(await fetchReturns());
+      const [result, waitingTotal] = await Promise.all([fetchReturns(page), fetchWaiting()]);
+      setOrders(result.orders);
+      setPagination(result.pagination);
+      setWaiting(waitingTotal);
     } catch (err) {
       setError(err.response?.data?.message || "Could not review this return");
     } finally {
@@ -62,8 +90,6 @@ export default function AdminReturns() {
         .filter(({ item }) => item.returnStatus !== "none"),
     )
     .sort((a, b) => (a.item.returnStatus === "requested" ? -1 : b.item.returnStatus === "requested" ? 1 : 0));
-
-  const waiting = rows.filter(({ item }) => item.returnStatus === "requested").length;
 
   return (
     <AdminShell
@@ -133,6 +159,33 @@ export default function AdminReturns() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {!loading && pagination.total > 0 && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-slate-500">
+            {pagination.total} {pagination.total === 1 ? "order" : "orders"} with returns · Page{" "}
+            {pagination.page} of {pagination.totalPages}
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(p - 1, 1))}
+              disabled={page <= 1 || loading}
+              className="h-9 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              onClick={() => setPage((p) => p + 1)}
+              disabled={page >= pagination.totalPages || loading}
+              className="h-9 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
         </div>
       )}
     </AdminShell>

@@ -62,9 +62,9 @@ describe("getGuestCart", () => {
     });
   });
 
-  it("returns an empty cart when the request fails", async () => {
+  it("rejects when the request fails instead of pretending the cart is empty", async () => {
     api.get.mockRejectedValue(new Error("offline"));
-    await expect(getGuestCart()).resolves.toEqual([]);
+    await expect(getGuestCart()).rejects.toThrow("offline");
   });
 });
 
@@ -95,6 +95,18 @@ describe("addGuestItem", () => {
     expect(api.post).toHaveBeenCalledWith(
       "/cart/p1",
       { quantity: 1, variantId: "v1" },
+      { headers: { "x-cart-session": expect.any(String) } },
+    );
+  });
+
+  it("posts the requested quantity instead of always adding one", async () => {
+    api.post.mockResolvedValue({ data: { data: { items: [] } } });
+
+    await addGuestItem({ _id: "p1" }, "v1", 3);
+
+    expect(api.post).toHaveBeenCalledWith(
+      "/cart/p1",
+      { quantity: 3, variantId: "v1" },
       { headers: { "x-cart-session": expect.any(String) } },
     );
   });

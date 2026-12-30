@@ -39,7 +39,7 @@ export function ShopProvider({ children }) {
         );
       }
     } catch {
-      setCartItems([]);
+      /* keep the previous badge count when a refresh fails */
     }
   }, [user]);
 
@@ -67,7 +67,7 @@ export function ShopProvider({ children }) {
     async (product, quantity = 1, variantId) => {
       const id = product?._id || product?.productId || product;
       if (user) await addUserToCart(id, quantity, variantId);
-      else await addGuestItem({ _id: id }, variantId);
+      else await addGuestItem({ _id: id }, variantId, quantity);
       await refreshCart();
       if (user) await refreshWishlist();
     },

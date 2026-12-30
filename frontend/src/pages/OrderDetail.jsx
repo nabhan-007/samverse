@@ -87,6 +87,7 @@ export default function OrderDetail() {
   const [invoiceBusy, setInvoiceBusy] = useState(false);
   const [invoiceError, setInvoiceError] = useState("");
   const [notice, setNotice] = useState("");
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -104,7 +105,7 @@ export default function OrderDetail() {
     return () => {
       alive = false;
     };
-  }, [user, orderRef]);
+  }, [user, orderRef, reload]);
 
   if (!user) return <Navigate to={`/signin?next=/orders/${orderRef}`} replace />;
 
@@ -117,14 +118,42 @@ export default function OrderDetail() {
   }
 
   if (state !== "ready") {
+    if (state === "error") {
+      return (
+        <div className="mx-auto w-full max-w-[640px] px-4 py-16">
+          <div role="alert" className={`${card} text-center`}>
+            <h1 className="text-2xl font-bold text-ink">Couldn&apos;t load this order</h1>
+            <p className="mt-2 text-sm text-slate-500">
+              We couldn&apos;t load this order right now. Try again in a moment.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setState("loading");
+                  setReload((n) => n + 1);
+                }}
+                className="rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark"
+              >
+                Retry
+              </button>
+              <Link to="/orders" className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                My orders
+              </Link>
+              <Link to="/products" className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                Continue shopping
+              </Link>
+            </div>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="mx-auto w-full max-w-[640px] px-4 py-16">
         <div className={`${card} text-center`}>
           <h1 className="text-2xl font-bold text-ink">Order not found</h1>
           <p className="mt-2 text-sm text-slate-500">
-            {state === "missing"
-              ? "This order does not exist, or it belongs to another account."
-              : "We could not load this order right now. Try again in a moment."}
+            This order does not exist, or it belongs to another account.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link to="/orders" className="rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark">
@@ -187,7 +216,17 @@ export default function OrderDetail() {
     try {
       const updated = await cancelOrderItems(order.orderRef, cancelTarget.indexes, reason);
       setOrder(updated);
-      setNotice(updated.status === "cancelled" ? "Order cancelled. The full amount is no longer due." : "Item cancelled. Stock is back on sale.");
+      setNotice(
+        updated.status === "cancelled"
+          ? updated.paymentMethod === "razorpay" || updated.paymentMethod === "wallet"
+            ? updated.refundedAmount > 0
+              ? "Order cancelled. The amount was refunded to your wallet."
+              : "Order cancelled. Your payment will be refunded to your wallet."
+            : "Order cancelled. The full amount is no longer due."
+          : updated.refundedAmount > 0
+            ? "Item cancelled. The amount was refunded to your wallet."
+            : "Item cancelled. Stock is back on sale.",
+      );
       setCancelTarget(null);
       setReason("");
     } catch (err) {
@@ -209,8 +248,37 @@ export default function OrderDetail() {
     }
   };
 
-  const paymentNote =
-    order.status === "cancelled"
+  const paidOnline = order.paymentMethod === "razorpay";
+  const paidWallet = order.paymentMethod === "wallet";
+  const paid = paidOnline || paidWallet;
+  const refunded = order.refundedAmount || 0;
+  const fullRefunded =
+    order.paymentStatus === "refunded" || (order.total > 0 && refunded >= order.total);
+  const paymentNote = paid
+    ? fullRefunded
+      ? {
+          title: "Refunded to wallet",
+          body: `${rupees(refunded || order.total)} has been returned to your wallet.`,
+        }
+      : order.status === "cancelled"
+        ? {
+            title: "Order cancelled",
+            body: "Your payment will be refunded to your wallet.",
+          }
+        : order.status === "returned"
+          ? {
+              title: "Order returned",
+              body: "Your payment will be refunded to your wallet after the return is inspected.",
+            }
+          : {
+              title: paidWallet ? "Paid from wallet" : "Paid online",
+              body: `${rupees(order.total)} was ${
+                paidWallet ? "paid from your wallet" : "paid via Razorpay"
+              } when you placed this order.${
+                refunded > 0 ? ` ${rupees(refunded)} has been refunded to your wallet.` : ""
+              }`,
+            }
+    : order.status === "cancelled"
       ? { title: "Order cancelled", body: "No payment was taken for this order." }
       : order.status === "returned"
         ? { title: "Order returned", body: "Support arranges the refund after the return is inspected." }
@@ -266,7 +334,7 @@ export default function OrderDetail() {
                   <li key={`${item.productId}-${item.variantId || ""}-${index}`} className="flex gap-4 py-4 first:pt-0 last:pb-0">
                     <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-slate-50">
                       {item.image ? (
-                        <img src={assetUrl(item.image)} alt={item.name} loading="lazy" className={`h-full w-full object-contain ${cancelled ? "opacity-50" : ""}`} />
+                        <img src={assetUrl(item.image)} alt={item.name} loading="lazy" decoding="async" className={`h-full w-full object-contain ${cancelled ? "opacity-50" : ""}`} />
                       ) : (
                         <span className="px-1 text-center text-[10px] text-slate-400">{item.name.slice(0, 14)}</span>
                       )}
@@ -280,7 +348,7 @@ export default function OrderDetail() {
                         <p className={`text-sm font-semibold ${cancelled ? "text-slate-400 line-through" : "text-ink"}`}>{item.name}</p>
                       )}
                       {item.variantLabel && <p className="mt-0.5 text-xs text-slate-500">{item.variantLabel}</p>}
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-xs tabular-nums text-slate-500">
                         Qty {item.quantity} × {rupees(item.price)}
                       </p>
                       {chip && (
@@ -288,12 +356,12 @@ export default function OrderDetail() {
                       )}
                     </div>
                     <div className="text-right">
-                      <p className={`text-sm font-semibold ${cancelled ? "text-slate-400 line-through" : "text-ink"}`}>{rupees(item.lineTotal)}</p>
+                      <p className={`text-sm font-semibold tabular-nums ${cancelled ? "text-slate-400 line-through" : "text-ink"}`}>{rupees(item.lineTotal)}</p>
                       {canCancel && item.status === "active" && (
                         <button
                           type="button"
                           onClick={() => openCancel([index], `Cancel ${item.name}?`)}
-                          className="mt-1 text-xs font-semibold text-red-600 hover:underline"
+                          className="mt-1 inline-flex min-h-6 min-w-6 items-center justify-center px-1 text-xs font-semibold text-red-600 hover:underline"
                         >
                           Cancel item
                         </button>
@@ -302,7 +370,7 @@ export default function OrderDetail() {
                         <button
                           type="button"
                           onClick={() => openReturn(index, `Return ${item.name}?`)}
-                          className="mt-1 text-xs font-semibold text-brand hover:underline"
+                          className="mt-1 inline-flex min-h-6 min-w-6 items-center justify-center px-1 text-xs font-semibold text-brand hover:underline"
                         >
                           Return item
                         </button>
@@ -313,14 +381,14 @@ export default function OrderDetail() {
               })}
             </ul>
 
-            {notice && <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">{notice}</p>}
+            {notice && <p role="status" className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">{notice}</p>}
 
             {canCancel && activeIndexes.length > 0 && !cancelTarget && (
               <div className="mt-4 flex justify-end border-t border-slate-100 pt-3">
                 <button
                   type="button"
                   onClick={() => openCancel(activeIndexes, "Cancel the whole order?", true)}
-                  className="text-xs font-semibold text-red-600 hover:underline"
+                  className="inline-flex min-h-6 min-w-6 items-center justify-center px-1 text-xs font-semibold text-red-600 hover:underline"
                 >
                   Cancel entire order
                 </button>
@@ -342,6 +410,7 @@ export default function OrderDetail() {
                   id="cancel-reason"
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
+                  autoComplete="off"
                   maxLength={200}
                   placeholder="Why are you cancelling?"
                   className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
@@ -384,6 +453,7 @@ export default function OrderDetail() {
                   id="return-reason"
                   value={returnReason}
                   onChange={(event) => setReturnReason(event.target.value)}
+                  autoComplete="off"
                   rows={3}
                   maxLength={500}
                   placeholder="What is wrong with the item?"
@@ -448,7 +518,7 @@ export default function OrderDetail() {
               Payment
             </h2>
 
-            <dl className="mt-4 space-y-2 text-sm">
+            <dl className="mt-4 space-y-2 text-sm tabular-nums">
               <div className="flex justify-between">
                 <dt className="text-slate-500">Subtotal</dt>
                 <dd className="text-ink">{rupees(order.subtotal)}</dd>
@@ -480,14 +550,21 @@ export default function OrderDetail() {
                 <dd className="text-slate-500">Included</dd>
               </div>
               <div className="mt-2 flex justify-between border-t border-slate-200 pt-3 text-base font-bold text-ink">
-                <dt>{order.status === "delivered" ? "Order total" : "Total due"}</dt>
-                <dd>{rupees(order.amountDue)}</dd>
+                <dt>
+                  {paid || order.status === "delivered" ? "Order total" : "Total due"}
+                </dt>
+                <dd>{rupees(paid ? order.total : order.amountDue)}</dd>
               </div>
             </dl>
 
             <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3">
               <p className="text-sm font-semibold text-ink">{paymentNote.title}</p>
               <p className="mt-0.5 text-sm text-slate-600">{paymentNote.body}</p>
+              {paidOnline && order.razorpayPaymentId && (
+                <p className="mt-1 break-all font-mono text-[11px] text-slate-400">
+                  {order.razorpayPaymentId}
+                </p>
+              )}
             </div>
 
             <button
@@ -504,7 +581,7 @@ export default function OrderDetail() {
           <section className={`${card} bg-slate-50`}>
             <p className="text-sm font-semibold text-ink">Need help with this order?</p>
             <p className="mt-1 text-sm text-slate-600">Our team answers on WhatsApp and email, typically within a day.</p>
-            <Link to="/support" className="mt-3 inline-block text-sm font-semibold text-brand hover:underline">
+            <Link to="/support" className="mt-3 inline-flex min-h-6 items-center px-1 text-sm font-semibold text-brand hover:underline">
               Contact support
             </Link>
           </section>

@@ -2,6 +2,7 @@ require("dotenv").config();
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const User = require("../models/userModel");
+const tokenService = require("../services/tokenService");
 
 // Credentials live in backend/.env so a leak is fixed by editing the file and
 // rerunning `npm run seed:admin`. The script also demotes every other admin:
@@ -53,6 +54,9 @@ if (
     { upsert: true, returnDocument: "after" },
   );
 
+  // Rotating the password must end existing admin refresh sessions.
+  await tokenService.revokeAll(admin._id);
+
   const { modifiedCount } = await User.updateMany(
     { role: "admin", _id: { $ne: admin._id } },
     { $set: { role: "user" } },
@@ -60,6 +64,7 @@ if (
 
   console.log(`Admin ready: ${admin.email}`);
   console.log("Password set from ADMIN_PASSWORD (not printed).");
+  console.log("Revoked previous admin sessions.");
   if (modifiedCount) console.log(`Demoted ${modifiedCount} other admin(s).`);
 
   await mongoose.disconnect();

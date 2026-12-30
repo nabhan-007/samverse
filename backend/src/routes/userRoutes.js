@@ -2,6 +2,7 @@ const express = require("express");
 const protect = require("../middlewares/authMiddleware");
 const validate = require("../middlewares/validateMiddleware");
 const { imageUpload } = require("../middlewares/uploadMiddleware");
+const { authLimiter } = require("../middlewares/rateLimitMiddleware");
 const {
   validateProfileUpdate,
   validateAddress,
@@ -14,6 +15,7 @@ const reviewController = require("../controllers/reviewController");
 const { validateReview } = require("../validators/reviewValidator");
 const couponController = require("../controllers/couponController");
 const orderController = require("../controllers/orderController");
+const paymentController = require("../controllers/paymentController");
 const {
   getProfile,
   updateProfile,
@@ -36,11 +38,22 @@ router.get("/profile", getProfile);
 router.put("/profile", validate(validateProfileUpdate), updateProfile);
 router.post("/profile/avatar", imageUpload.single("avatar"), updateAvatar);
 
-router.put("/change-password", validate(validateChangePassword), changePassword);
+router.put(
+  "/change-password",
+  authLimiter,
+  validate(validateChangePassword),
+  changePassword,
+);
 
-router.post("/email-change", validate(validateEmailChange), requestEmailChange);
+router.post(
+  "/email-change",
+  authLimiter,
+  validate(validateEmailChange),
+  requestEmailChange,
+);
 router.post(
   "/email-change/verify",
+  authLimiter,
   validate(validateEmailChangeCode),
   confirmEmailChange,
 );
@@ -67,6 +80,12 @@ router.post("/reviews/:reviewId/helpful", reviewController.helpful);
 router.post("/coupons/quote", couponController.quote);
 router.post("/coupons/applicable", couponController.applicable);
 router.post("/checkout", couponController.checkout);
+router.post("/payments/razorpay/order", paymentController.createOrder);
+router.post("/payments/razorpay/verify", paymentController.verify);
+router.post("/payments/razorpay/cancel", paymentController.cancel);
+router.get("/payments/razorpay/attempts/:attemptRef", paymentController.attempt);
+router.get("/wallet", paymentController.wallet);
+router.post("/payments/wallet/pay", paymentController.walletPay);
 router.get("/orders", orderController.list);
 router.get("/orders/:orderRef", orderController.byRef);
 router.post("/orders/:orderRef/cancel", orderController.cancel);

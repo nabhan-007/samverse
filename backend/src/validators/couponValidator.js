@@ -1,5 +1,22 @@
 const messages = require("../constants/messages");
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+// A date-only value from the admin date input means the whole local day, so
+// the coupon stays live through 23:59:59.999 server time instead of expiring
+// at UTC midnight (early evening in India). Datetimes are parsed as-is.
+const parseExpiresAt = (value) => {
+  if (value === undefined || value === null || value === "") return null;
+  const raw = typeof value === "string" ? value.trim() : value;
+  if (typeof raw === "string" && DATE_ONLY.test(raw)) {
+    const [year, month, day] = raw.split("-").map(Number);
+    const local = new Date(year, month - 1, day, 23, 59, 59, 999);
+    return Number.isNaN(local.getTime()) ? null : local;
+  }
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
 const validateCoupon = (body = {}) => {
   const errors = {};
 
@@ -15,15 +32,17 @@ const validateCoupon = (body = {}) => {
   else if (body.type === "percent" && value > 100)
     errors.value = messages.validation.percentMax;
 
-  if (body.minCartValue !== undefined && body.minCartValue !== "" && Number(body.minCartValue) < 0)
+  const minCartValue = Number(body.minCartValue);
+  if (body.minCartValue !== undefined && body.minCartValue !== null && body.minCartValue !== "" && (!Number.isFinite(minCartValue) || minCartValue < 0))
     errors.minCartValue = messages.validation.minCartNegative;
-  if (body.maxDiscount !== undefined && body.maxDiscount !== "" && Number(body.maxDiscount) < 0)
+  const maxDiscount = Number(body.maxDiscount);
+  if (body.maxDiscount !== undefined && body.maxDiscount !== null && body.maxDiscount !== "" && (!Number.isFinite(maxDiscount) || maxDiscount < 0))
     errors.maxDiscount = messages.validation.maxDiscountNegative;
-  if (body.maxUses !== undefined && body.maxUses !== "" && (!Number.isInteger(Number(body.maxUses)) || Number(body.maxUses) < 1))
+  if (body.maxUses !== undefined && body.maxUses !== null && body.maxUses !== "" && (!Number.isInteger(Number(body.maxUses)) || Number(body.maxUses) < 1))
     errors.maxUses = messages.validation.wholeNumberMin1;
-  if (body.maxUsesPerUser !== undefined && body.maxUsesPerUser !== "" && (!Number.isInteger(Number(body.maxUsesPerUser)) || Number(body.maxUsesPerUser) < 1))
+  if (body.maxUsesPerUser !== undefined && body.maxUsesPerUser !== null && body.maxUsesPerUser !== "" && (!Number.isInteger(Number(body.maxUsesPerUser)) || Number(body.maxUsesPerUser) < 1))
     errors.maxUsesPerUser = messages.validation.wholeNumberMin1;
-  if (body.expiresAt && Number.isNaN(Date.parse(body.expiresAt)))
+  if (body.expiresAt && !parseExpiresAt(body.expiresAt))
     errors.expiresAt = messages.validation.dateInvalid;
 
   if (!["all", "category", "product"].includes(body.scope || "all"))
@@ -34,4 +53,4 @@ const validateCoupon = (body = {}) => {
   return errors;
 };
 
-module.exports = { validateCoupon };
+module.exports = { validateCoupon, parseExpiresAt };

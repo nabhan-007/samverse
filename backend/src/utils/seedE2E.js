@@ -8,7 +8,11 @@ const Address = require("../models/addressModel");
 const Category = require("../models/categoryModel");
 const Product = require("../models/productModel");
 const Coupon = require("../models/couponModel");
+const Offer = require("../models/offerModel");
 const variantService = require("../services/variantService");
+
+// Fixed id so the browser spec can open the blocked product without a lookup.
+const UNLISTED_PRODUCT_ID = "6e2e00000000000000000001";
 
 // Fixture data for the browser tests. The name guard below is the only thing
 // that lets this script drop a database, so it refuses anything not *_e2e.
@@ -77,9 +81,11 @@ const address = (userId) => ({
     const shopper = await User.create(
       user(process.env.E2E_USER_EMAIL, process.env.E2E_USER_PASSWORD, "E2E Shopper"),
     );
-    const buyer = await User.create(
-      user(process.env.E2E_BUYER_EMAIL, process.env.E2E_BUYER_PASSWORD, "E2E Buyer"),
-    );
+    // Wallet balance funds the e2e wallet-payment test (product price 499 - 100 offer).
+    const buyer = await User.create({
+      ...user(process.env.E2E_BUYER_EMAIL, process.env.E2E_BUYER_PASSWORD, "E2E Buyer"),
+      walletBalance: 2000,
+    });
 
     await Address.create([address(shopper._id), address(buyer._id)]);
 
@@ -110,6 +116,32 @@ const address = (userId) => ({
     await variantService.ensureDefault(product);
     await variantService.syncProduct(product._id);
 
+    await Product.create({
+      _id: new mongoose.Types.ObjectId(UNLISTED_PRODUCT_ID),
+      name: "E2E Unlisted Phone",
+      slug: "e2e-unlisted-phone",
+      description: "Blocked fixture product for browser tests.",
+      brand: "E2E",
+      category: category._id,
+      images: [1, 2, 3].map((n) => ({ url: "/health", publicId: `e2e-unlisted-${n}` })),
+      mrp: 1000,
+      price: 900,
+      stock: 5,
+      codEligible: true,
+      status: "unlisted",
+    });
+
+    await Offer.create({
+      title: "E2E Deal",
+      description: "E2E fixture offer",
+      scope: "product",
+      product: product._id,
+      type: "flat",
+      value: 100,
+      isActive: true,
+      createdBy: admin._id,
+    });
+
     await Coupon.create({
       code: "E2E10",
       description: "E2E fixture coupon",
@@ -122,7 +154,7 @@ const address = (userId) => ({
       createdBy: admin._id,
     });
 
-    console.log(`e2e data ready in ${db}: 3 users, 1 product, 1 coupon`);
+    console.log(`e2e data ready in ${db}: 3 users, 2 products, 1 offer, 1 coupon`);
   }
 
   await mongoose.disconnect();

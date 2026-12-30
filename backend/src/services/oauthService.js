@@ -6,9 +6,6 @@ const messages = require("../constants/messages");
 const API_URL = () => process.env.API_URL || "http://localhost:5000";
 const FRONTEND_URL = () => process.env.FRONTEND_URL || "http://localhost:5173";
 
-// v19.0 expired 2026-05-21; v26.0 is the current Graph API version.
-const GRAPH_VERSION = "v26.0";
-
 const providers = {
   google: {
     authUrl: "https://accounts.google.com/o/oauth2/v2/auth",
@@ -27,26 +24,7 @@ const providers = {
         name: data.name,
         email: data.email,
         picture: data.picture,
-      };
-    },
-  },
-  facebook: {
-    authUrl: `https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`,
-    tokenUrl: `https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token`,
-    scope: "email",
-    clientId: () => process.env.FACEBOOK_APP_ID,
-    clientSecret: () => process.env.FACEBOOK_APP_SECRET,
-    async profile(accessToken) {
-      const res = await fetch(
-        `https://graph.facebook.com/${GRAPH_VERSION}/me?fields=id,name,email,picture.type(large)&access_token=${accessToken}`,
-      );
-      if (!res.ok) throw new Error(messages.oauth.profileRequestFailed("Facebook"));
-      const data = await res.json();
-      return {
-        id: data.id,
-        name: data.name,
-        email: data.email,
-        picture: data.picture?.data?.url,
+        emailVerified: data.email_verified === true,
       };
     },
   },
@@ -86,7 +64,7 @@ const exchangeCode = async (provider, code) => {
     grant_type: "authorization_code",
   });
 
-  // Google's token endpoint rejects GET (404); POST form body works for both providers.
+  // Google's token endpoint rejects GET (404); POST form body works.
   const res = await fetch(p.tokenUrl, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -102,19 +80,46 @@ const exchangeCode = async (provider, code) => {
 };
 
 const signIn = async (provider, accessToken) => {
+  if (!providers[provider])
+    throw new Error(messages.oauth.notConfigured(provider));
   const info = await providers[provider].profile(accessToken);
+  if (!String(info.id ?? "").trim())
+    throw new Error(messages.oauth.missingProfileId(provider));
+  if (info.emailVerified !== true)
+    throw new Error(messages.oauth.emailNotVerified);
   if (!info.email) throw new Error(messages.oauth.noEmail);
 
-  let user = await User.findOne({ provider, providerId: info.id });
+  let user = await User.findOne({
+    $or: [
+      { provider, providerId: info.id },
+      { linkedProviders: { $elemMatch: { provider, providerId: info.id } } },
+    ],
+  });
 
   if (!user) {
-    user = await User.findOne({ email: info.email });
+    const byEmail = await User.findOne({ email: info.email });
+    if (byEmail?.role === "admin") throw new Error(messages.oauth.adminBlocked);
+    if (byEmail?.provider === "local" && byEmail.passwordHash) {
+      throw new Error(messages.oauth.localAccount);
+    }
+    user = byEmail;
   }
 
   if (user) {
+    if (user.role === "admin") throw new Error(messages.oauth.adminBlocked);
     if (user.isBlocked) throw new Error(messages.auth.accountBlockedSupport);
-    user.provider = provider;
-    user.providerId = info.id;
+    const links = user.linkedProviders || [];
+    const existing = links.find((link) => link.provider === provider);
+    const primaryId = user.provider === provider ? user.providerId : null;
+    const linkedId = existing?.providerId || primaryId;
+    if (linkedId && linkedId !== info.id) {
+      throw new Error(messages.oauth.linkedElsewhere(provider));
+    }
+    // Keep a local primary and any earlier provider as-is so password login
+    // and the original OAuth link keep working; links accumulate instead.
+    if (!existing) {
+      user.linkedProviders.push({ provider, providerId: info.id });
+    }
     user.emailVerified = true;
     if (!user.name && info.name) user.name = info.name;
     // a photo the user uploaded always wins over the provider's
@@ -129,6 +134,7 @@ const signIn = async (provider, accessToken) => {
       passwordHash: await bcrypt.hash(random, 10),
       provider,
       providerId: info.id,
+      linkedProviders: [{ provider, providerId: info.id }],
       emailVerified: true,
       avatar: info.picture ? { url: info.picture } : undefined,
     });

@@ -15,6 +15,7 @@ module.exports = {
   create: send((req) => couponService.create(req.body, req.user.id)),
   update: send((req) => couponService.update(req.params.id, req.body)),
   toggle: send((req) => couponService.toggle(req.params.id)),
+  remove: send((req) => couponService.remove(req.params.id)),
   quote: send((req) => couponService.quote(req.user.id, req.body)),
   applicable: send((req) => couponService.listApplicable(req.user.id, req.body)),
   checkout: send((req) => couponService.checkout(req.user.id, req.body)),

@@ -6,7 +6,12 @@ const orderItemSchema = new mongoose.Schema(
     variant: { type: mongoose.Schema.Types.ObjectId, ref: "Variant", default: null },
     variantLabel: { type: String, default: "", trim: true },
     name: { type: String, required: true, trim: true },
+    // Snapshotted for sales reports; older orders fall back via product lookup.
+    category: { type: mongoose.Schema.Types.ObjectId, ref: "Category", default: null },
+    brand: { type: String, trim: true, default: null },
     mrp: { type: Number, min: 0, default: 0 },
+    // Selling price before sale/offer discount, snapshotted for sales reports.
+    originalPrice: { type: Number, min: 0, default: null },
     price: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: 1 },
     lineTotal: { type: Number, required: true, min: 0 },
@@ -68,7 +73,17 @@ const orderSchema = new mongoose.Schema(
       enum: ["placed", "packed", "shipped", "delivered", "cancelled", "returned"],
       default: "placed",
     },
-    paymentMethod: { type: String, enum: ["cod"], default: "cod" },
+    paymentMethod: { type: String, enum: ["cod", "razorpay", "wallet"], default: "cod" },
+    paymentStatus: {
+      type: String,
+      enum: ["pending", "paid", "failed", "refunded"],
+      default: "pending",
+    },
+    razorpayOrderId: { type: String, default: "", trim: true },
+    razorpayPaymentId: { type: String, default: "", trim: true },
+    paidAt: { type: Date, default: null },
+    // Cumulative amount returned to the shopper's wallet for cancelled/returned lines.
+    refundedAmount: { type: Number, default: 0, min: 0 },
     statusHistory: {
       type: [
         new mongoose.Schema(
@@ -96,5 +111,6 @@ const orderSchema = new mongoose.Schema(
 // Both order lists filter and sort together; one compound index serves each.
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index({ createdAt: -1, status: 1 });
 
 module.exports = mongoose.model("Order", orderSchema);

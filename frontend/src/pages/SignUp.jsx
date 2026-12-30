@@ -1,34 +1,34 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
 import AuthLayout from "../components/AuthLayout";
+import PasswordField from "../components/PasswordField";
+import PhoneField from "../components/PhoneField";
 import SsoButtons from "../components/SsoButtons";
+import { rupees } from "../utils/money";
 import { isPhone } from "../utils/phone";
+import safeNext from "../utils/safeNext";
+import { emailError, nameError, passwordError } from "../utils/validation";
 
-const empty = { name: "", email: "", phone: "", password: "", confirmPassword: "" };
+const empty = { name: "", email: "", phone: "", password: "", confirmPassword: "", referral: "" };
 
 const validate = (form) => {
   const e = {};
 
   if (!form.name.trim()) e.name = "Name is required";
-  else if (form.name.trim().length < 3)
-    e.name = "Name must be at least 3 characters";
-  else if (/\d/.test(form.name)) e.name = "Name cannot contain numbers";
+  else {
+    const nameProblem = nameError(form.name);
+    if (nameProblem) e.name = nameProblem;
+  }
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-    e.email = "Enter a valid email address";
+  const mail = emailError(form.email);
+  if (mail) e.email = mail;
 
   if (!isPhone(form.phone))
     e.phone = "Enter a valid 10-digit mobile number";
 
-  if (form.password.length < 8)
-    e.password = "Password must be at least 8 characters";
-  else if (
-    !/[A-Z]/.test(form.password) ||
-    !/[a-z]/.test(form.password) ||
-    !/\d/.test(form.password)
-  )
-    e.password = "Use upper case, lower case and a number";
+  const pwError = passwordError(form.password);
+  if (pwError) e.password = pwError;
 
   if (form.confirmPassword !== form.password)
     e.confirmPassword = "Passwords do not match";
@@ -36,55 +36,75 @@ const validate = (form) => {
   return e;
 };
 
+const labelClass =
+  "mb-1.5 block text-[13px] font-semibold text-slate-700";
+
 const inputClass = (error) =>
-  `h-12 w-full rounded-lg border px-4 text-[15px] outline-none transition focus:ring-2 ${
+  `h-11 w-full rounded-lg border px-3.5 text-[15px] outline-none transition placeholder:text-slate-400 focus:ring-2 ${
     error
       ? "border-red-400 focus:border-red-500 focus:ring-red-100"
       : "border-slate-300 focus:border-brand focus:ring-brand/15"
   }`;
 
-function Field({ label, name, type = "text", placeholder, value, error, onChange, onBlur, right, autoComplete }) {
-  return (
-    <div>
-      <label htmlFor={name} className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
-        {label}
-      </label>
-      <div className="relative">
-        <input
-          id={name}
-          autoComplete={autoComplete}
-          name={name}
-          type={type}
-          value={value}
-          placeholder={placeholder}
-          onChange={onChange}
-          onBlur={onBlur}
-          className={`${inputClass(error)} ${right ? "pr-12" : ""}`}
-        />
-        {right}
-      </div>
-      {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
-    </div>
-  );
-}
-
 export default function SignUp() {
   const navigate = useNavigate();
-  const [form, setForm] = useState(empty);
+  const [params] = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const signinTo =
+    next !== "/" ? `/signin?next=${encodeURIComponent(next)}` : "/signin";
+  const referralParam = (params.get("ref") || params.get("code") || "").trim();
+  const [form, setForm] = useState(() => ({ ...empty, referral: referralParam }));
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [show, setShow] = useState(false);
+  const [referralOffer, setReferralOffer] = useState(null);
+  const [referralError, setReferralError] = useState("");
+
+  const referralInput = form.referral.trim();
+
+  // Resolve both the ?ref= link value and a manually typed code before signup
+  // so typos and expired offers show a warning instead of vanishing silently.
+  useEffect(() => {
+    if (!referralInput) return undefined;
+    let alive = true;
+    const id = setTimeout(() => {
+      api
+        .get(`/user/auth/referral/${encodeURIComponent(referralInput)}`)
+        .then(({ data }) => {
+          if (!alive) return;
+          setReferralOffer(data.data);
+          setReferralError("");
+        })
+        .catch((err) => {
+          if (!alive) return;
+          setReferralOffer(null);
+          setReferralError(err.response?.data?.message || "Referral offer not found");
+        });
+    }, 350);
+    return () => {
+      alive = false;
+      clearTimeout(id);
+    };
+  }, [referralInput]);
 
   const change = (e) => {
-    const next = { ...form, [e.target.name]: e.target.value };
-    setForm(next);
+    const nextForm = { ...form, [e.target.name]: e.target.value };
+    setForm(nextForm);
     if (errors[e.target.name]) setErrors({ ...errors, [e.target.name]: "" });
+    if (e.target.name === "referral") {
+      setReferralOffer(null);
+      setReferralError("");
+    }
+  };
+
+  const setField = (name, value) => {
+    setForm((f) => ({ ...f, [name]: value }));
+    if (errors[name]) setErrors((e) => ({ ...e, [name]: "" }));
   };
 
   const blur = (e) => {
     const all = validate(form);
-    setErrors({ ...errors, [e.target.name]: all[e.target.name] || "" });
+    setErrors((prev) => ({ ...prev, [e.target.name]: all[e.target.name] || "" }));
   };
 
   const submit = async (e) => {
@@ -97,9 +117,12 @@ export default function SignUp() {
 
     setLoading(true);
     try {
-      const { data } = await api.post("/user/auth/register", form);
+      const { data } = await api.post("/user/auth/register", {
+        ...form,
+        referral: form.referral.trim(),
+      });
       navigate("/verify-otp", {
-        state: { email: form.email, expiresIn: data.data.expiresIn },
+        state: { email: form.email, expiresIn: data.data.expiresIn, next },
       });
     } catch (err) {
       const fieldErrors = err.response?.data?.errors;
@@ -115,108 +138,151 @@ export default function SignUp() {
 
   return (
     <AuthLayout
-      wide
-      title="Create account"
-      subtitle="Join Samverse in less than a minute."
-      headline={"Your next Galaxy\nstarts here"}
+      title="Create Account"
+      subtitle="Enter your details to create your premium account."
+      headline="Join Samverse"
+      subheadline="Unlock premium support, exclusive offers, and a seamless shopping experience for your Galaxy universe."
     >
-      <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+      <form onSubmit={submit} className="mt-6 space-y-3" noValidate>
         {serverError && (
-          <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">
+          <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">
             {serverError}
           </p>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label="Full name"
+        <div>
+          <label htmlFor="name" className={labelClass}>
+            Full Name
+          </label>
+          <input
+            id="name"
             name="name"
             autoComplete="name"
-            placeholder="Rahul Sharma"
+            placeholder="e.g. Rahul Sharma"
             value={form.name}
-            error={errors.name}
             onChange={change}
             onBlur={blur}
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? "name-error" : undefined}
+            className={inputClass(errors.name)}
           />
+          {errors.name && (
+            <p id="name-error" className="mt-1.5 text-xs text-red-600">
+              {errors.name}
+            </p>
+          )}
+        </div>
 
-          <Field
-            label="Phone number"
-            name="phone"
-            autoComplete="tel"
-            type="tel"
-            placeholder="98765 43210"
-            value={form.phone}
-            error={errors.phone}
+        <div>
+          <label htmlFor="email" className={labelClass}>
+            Email
+          </label>
+          <input
+            id="email"
+            name="email"
+            autoComplete="email"
+            type="email"
+            inputMode="email"
+            placeholder="name@example.com"
+            value={form.email}
             onChange={change}
             onBlur={blur}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? "email-error" : undefined}
+            className={inputClass(errors.email)}
           />
+          {errors.email && (
+            <p id="email-error" className="mt-1.5 text-xs text-red-600">
+              {errors.email}
+            </p>
+          )}
+        </div>
 
-          <div className="sm:col-span-2">
-            <Field
-              label="Email address"
-              name="email"
-              autoComplete="email"
-              type="email"
-              placeholder="name@example.com"
-              value={form.email}
-              error={errors.email}
-              onChange={change}
-              onBlur={blur}
-            />
-          </div>
+        <PhoneField
+          id="phone"
+          label="Phone Number"
+          labelClassName={labelClass}
+          placeholder="98765 43210"
+          value={form.phone}
+          onChange={(digits) => setField("phone", digits)}
+          onBlur={() => {
+            const all = validate(form);
+            setErrors((prev) => ({ ...prev, phone: all.phone || "" }));
+          }}
+          error={errors.phone}
+        />
 
-          <Field
-            label="Password"
-            name="password"
-            autoComplete="new-password"
-            type={show ? "text" : "password"}
-            placeholder="At least 8 characters"
-            value={form.password}
-            error={errors.password}
+        <PasswordField
+          id="password"
+          name="password"
+          label="Password"
+          labelClassName={labelClass}
+          autoComplete="new-password"
+          placeholder="At least 8 characters"
+          value={form.password}
+          onChange={change}
+          onBlur={blur}
+          error={errors.password}
+        />
+        <PasswordField
+          id="confirmPassword"
+          name="confirmPassword"
+          label="Confirm Password"
+          labelClassName={labelClass}
+          autoComplete="new-password"
+          placeholder="Repeat your password"
+          value={form.confirmPassword}
+          onChange={change}
+          onBlur={blur}
+          error={errors.confirmPassword}
+        />
+
+        <div>
+          <label htmlFor="referral" className={labelClass}>
+            Referral code
+          </label>
+          <input
+            id="referral"
+            name="referral"
+            placeholder="Optional — enter a friend's referral code"
+            value={form.referral}
             onChange={change}
-            onBlur={blur}
-            right={
-              <button
-                type="button"
-                onClick={() => setShow(!show)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 hover:text-slate-600"
-              >
-                {show ? "Hide" : "Show"}
-              </button>
-            }
+            className={inputClass("")}
           />
-
-          <Field
-            label="Confirm password"
-            name="confirmPassword"
-            autoComplete="new-password"
-            type={show ? "text" : "password"}
-            placeholder="Repeat your password"
-            value={form.confirmPassword}
-            error={errors.confirmPassword}
-            onChange={change}
-            onBlur={blur}
-          />
+          {referralOffer && (
+            <div
+              role="status"
+              className="mt-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700"
+            >
+              <p>
+                Referral applied: <strong>{referralOffer.title}</strong> - get{" "}
+                {rupees(referralOffer.value)} in your wallet after email verification.
+              </p>
+              <p className="mt-1 text-emerald-700/80">
+                Referral rewards apply to email signup only.
+              </p>
+            </div>
+          )}
+          {referralError && (
+            <p role="status" className="mt-1.5 text-xs text-amber-700">
+              {referralError}
+            </p>
+          )}
         </div>
 
         <button
           disabled={loading}
-          className="h-13 w-full rounded-lg bg-brand text-[15px] font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
+          className="h-11 w-full rounded-lg bg-brand text-[15px] font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
         >
           {loading ? "Creating account..." : "Create Account"}
         </button>
-
-        <p className="text-center text-xs text-slate-500">
-          By creating an account you agree to our Terms of Sale and Privacy
-          Policy. We'll email you a 6-digit code to verify it.
-        </p>
       </form>
 
-      <SsoButtons />
+      <SsoButtons action="Sign up" next={next} />
 
-      <p className="mt-6 text-center text-sm text-slate-600">
+      <p className="mt-4 text-center text-sm text-slate-600">
         Already have an account?{" "}
-        <Link to="/signin" className="font-medium text-brand hover:underline">
+        <Link to={signinTo} className="font-medium text-brand hover:underline">
           Sign in
         </Link>
       </p>

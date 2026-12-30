@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import adminApi from "../../api/admin";
+import { resetHomeCache } from "../../api/home";
 import { assetUrl } from "../../api/axios";
 import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
@@ -14,18 +15,35 @@ const SECTIONS = [
 const emptySections = { hero: [], deal: [], featured: [], bestseller: [] };
 const defaults = { featured: 4, bestseller: 4 };
 
+const clampLimit = (value, fallback) => {
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(12, Math.max(1, parsed));
+};
+
 export default function AdminHome() {
   const [sections, setSections] = useState(emptySections);
   const [limits, setLimits] = useState(defaults);
+  const [limitDrafts, setLimitDrafts] = useState({
+    featured: String(defaults.featured),
+    bestseller: String(defaults.bestseller),
+  });
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reload, setReload] = useState(0);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [notice, setNotice] = useState(null);
 
   const apply = (data) => {
     setSections({ ...emptySections, ...(data.sections || {}) });
-    setLimits({ ...defaults, ...(data.limits || {}) });
+    const nextLimits = { ...defaults, ...(data.limits || {}) };
+    setLimits(nextLimits);
+    setLimitDrafts({
+      featured: String(nextLimits.featured),
+      bestseller: String(nextLimits.bestseller),
+    });
     setProducts(data.products || []);
   };
 
@@ -34,12 +52,15 @@ export default function AdminHome() {
     adminApi
       .get("/admin/home")
       .then(({ data }) => alive && apply(data))
-      .catch((err) => alive && setNotice({ error: true, text: err.response?.data?.message || "Could not load the home page" }))
+      .catch((err) => {
+        if (!alive) return;
+        setLoadError(err.response?.data?.message || "Could not load the home page");
+      })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [reload]);
 
   const onHome = useMemo(() => {
     const ids = new Set();
@@ -72,21 +93,28 @@ export default function AdminHome() {
   };
 
   const changeLimit = (key, value) => {
-    setLimits({ ...limits, [key]: value });
-    setDirty(true);
+    setLimitDrafts((drafts) => ({ ...drafts, [key]: value }));
+    const parsed = clampLimit(value, limits[key]);
+    setLimits((current) => ({ ...current, [key]: parsed }));
+    if (parsed !== limits[key]) setDirty(true);
   };
 
   const save = async () => {
     setSaving(true);
     setNotice(null);
+    const savedLimits = {
+      featured: clampLimit(limitDrafts.featured, limits.featured),
+      bestseller: clampLimit(limitDrafts.bestseller, limits.bestseller),
+    };
     try {
       const body = {
         sections: Object.fromEntries(
           Object.entries(sections).map(([key, list]) => [key, list.map((p) => p._id)]),
         ),
-        limits,
+        limits: savedLimits,
       };
       const { data } = await adminApi.put("/admin/home", body);
+      resetHomeCache();
       apply(data);
       setDirty(false);
       setNotice({ text: "Home page saved" });
@@ -102,6 +130,21 @@ export default function AdminHome() {
       <div className="mx-auto max-w-6xl pb-24">
         {loading ? (
           <PageLoader label="Loading the home page" />
+        ) : loadError ? (
+          <div role="alert" className="rounded-2xl border border-slate-200 bg-white px-4 py-16 text-center">
+            <p className="text-sm text-red-600">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setLoadError("");
+                setReload((n) => n + 1);
+              }}
+              className="mt-4 h-10 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark"
+            >
+              Retry
+            </button>
+          </div>
         ) : (
           <>
             <div className="mb-4 grid gap-3 sm:grid-cols-2">
@@ -122,7 +165,7 @@ export default function AdminHome() {
                     type="number"
                     min="1"
                     max="12"
-                    value={limits[key]}
+                    value={limitDrafts[key]}
                     onChange={(e) => changeLimit(key, e.target.value)}
                     aria-label={`${key} slots shown`}
                     className="h-10 w-20 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
@@ -131,7 +174,7 @@ export default function AdminHome() {
               ))}
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {SECTIONS.map((section) => {
                 const list = sections[section.key] || [];
                 const full = list.length >= section.max;
@@ -253,19 +296,21 @@ export default function AdminHome() {
           </p>
         )}
 
-        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:left-64">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-            <p className="text-xs text-slate-500">{dirty ? "Unsaved changes" : "Everything saved"}</p>
-            <button
-              type="button"
-              onClick={save}
-              disabled={saving || !dirty}
-              className="h-11 rounded-lg bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-50"
-            >
-              {saving ? "Saving…" : "Save home page"}
-            </button>
+        {!loading && !loadError && (
+          <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:left-64">
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+              <p className="text-xs text-slate-500">{dirty ? "Unsaved changes" : "Everything saved"}</p>
+              <button
+                type="button"
+                onClick={save}
+                disabled={saving || !dirty}
+                className="h-11 rounded-lg bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:opacity-50"
+              >
+                {saving ? "Saving…" : "Save home page"}
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </AdminShell>
   );

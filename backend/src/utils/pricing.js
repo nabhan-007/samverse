@@ -19,7 +19,22 @@ const effectivePrice = (price, discount, now = new Date()) => {
   return Math.max(base - off, 1);
 };
 
+// Product sale discount, product offers and category offers all compete; the
+// one that lands the lowest price wins (a tie keeps the earlier candidate).
+const bestOffer = (price, discounts = [], now = new Date()) => {
+  const base = Number(price) || 0;
+  let best = { price: base, discount: null };
+  if (base <= 0) return best;
+  const list = discounts == null ? [] : Array.isArray(discounts) ? discounts : [discounts];
+  for (const discount of list) {
+    if (!isLive(discount, now)) continue;
+    const next = effectivePrice(base, discount, now);
+    if (next < best.price) best = { price: next, discount };
+  }
+  return best;
+};
+
 const percentOff = (mrp, price) =>
   mrp > 0 && price < mrp ? Math.round(((mrp - price) / mrp) * 100) : 0;
 
-module.exports = { isLive, effectivePrice, percentOff };
+module.exports = { isLive, effectivePrice, bestOffer, percentOff };

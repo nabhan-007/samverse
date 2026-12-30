@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
+const fs = require("node:fs");
 const path = require("node:path");
 require("dotenv").config({ path: path.join(__dirname, "test.env") });
 
@@ -28,18 +29,19 @@ const request = async (pathname) => {
 
 const facetMap = (rows) => Object.fromEntries(rows.map((row) => [row.value, row.count]));
 
-const makeCategory = async () => {
+const makeCategory = async (overrides = {}) => {
   sequence += 1;
   const category = await Category.create({
     name: `Catalog Category ${sequence}`,
     slug: `catalog-cat-${suffix}-${sequence}`,
     status: "active",
+    ...overrides,
   });
   categoryIds.push(category._id);
   return category;
 };
 
-const makeProduct = async (category, specs) => {
+const makeProduct = async (category, specs, extra = {}) => {
   sequence += 1;
   const product = await Product.create({
     name: `Catalog Product ${suffix}-${sequence}`,
@@ -56,6 +58,7 @@ const makeProduct = async (category, specs) => {
     stock: 5,
     status: "active",
     specs,
+    ...extra,
   });
   productIds.push(product._id);
   return product;
@@ -145,6 +148,37 @@ test("a facet keeps its own values while another facet narrows it", async () => 
   assert.deepEqual(facetMap(json.facets.displayType), { AMOLED: 1 });
 });
 
+test("each facet keeps its own choices while every other active facet narrows it", async () => {
+  const category = await makeCategory();
+  await makeProduct(category, {
+    displayType: "AMOLED",
+    ramGB: [8],
+    network5g: true,
+  });
+  await makeProduct(category, {
+    displayType: "AMOLED",
+    ramGB: [12],
+    nfc: true,
+  });
+  await makeProduct(category, {
+    displayType: "IPS LCD",
+    ramGB: [8],
+    network4g: true,
+  });
+
+  const { status, json } = await request(
+    `/products?category=${category.slug}&displayType=AMOLED&connectivity=5G`,
+  );
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.equal(json.pagination.total, 1);
+
+  // Connectivity is applied to display type, display type is applied to
+  // connectivity, and both narrow RAM.
+  assert.deepEqual(facetMap(json.facets.displayType), { AMOLED: 1 });
+  assert.deepEqual(facetMap(json.facets.connectivity), { "5G": 1, NFC: 1 });
+  assert.deepEqual(facetMap(json.facets.ram), { 8: 1 });
+});
+
 // Finding 12: the product page picks its offer blocks from these fields, so the
 // live coupon list has to keep scope, productIds and categoryIds.
 test("live coupons keep the scope and targets the product page filters on", async () => {
@@ -199,4 +233,98 @@ test("live coupons keep the scope and targets the product page filters on", asyn
 
   assert.equal(byCode.has(expired.code), false, "an expired coupon is not an offer");
   assert.equal(byCode.has(inactive.code), false, "an inactive coupon is not an offer");
+});
+
+test("search matches active category names and slugs, not only product names", async () => {
+  const marker = `phones-${suffix}`;
+  const category = await makeCategory({ name: `Phones ${suffix}`, slug: marker });
+  const first = await makeProduct(category, {});
+  const second = await makeProduct(category, {});
+
+  const byName = await request(
+    `/products?search=${encodeURIComponent(`Phones ${suffix}`)}&limit=50&sort=latest`,
+  );
+  assert.equal(byName.status, 200, JSON.stringify(byName.json));
+  assert.equal(byName.json.pagination.total, 2);
+  assert.deepEqual(
+    byName.json.products.map((row) => String(row._id)).sort(),
+    [String(first._id), String(second._id)].sort(),
+  );
+
+  const bySlug = await request(
+    `/products?search=${encodeURIComponent(`  ${marker.toUpperCase()}  `)}&limit=50&sort=latest`,
+  );
+  assert.equal(bySlug.status, 200, JSON.stringify(bySlug.json));
+  assert.equal(bySlug.json.pagination.total, 2);
+
+  const nonsense = await request(`/products?search=nomatch${suffix}&limit=50&sort=latest`);
+  assert.equal(nonsense.status, 200, JSON.stringify(nonsense.json));
+  assert.equal(nonsense.json.pagination.total, 0);
+});
+
+test("price filters and sorts use the live effective price", async () => {
+  const category = await makeCategory();
+  const past = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const future = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const live = await makeProduct(
+    category,
+    {},
+    { price: 1000, discount: { type: "percent", value: 20, startsAt: past, endsAt: future } },
+  );
+  const expired = await makeProduct(
+    category,
+    {},
+    { price: 1000, discount: { type: "percent", value: 50, startsAt: past, endsAt: past } },
+  );
+  const flat = await makeProduct(
+    category,
+    {},
+    { price: 1200, discount: { type: "flat", value: 100, endsAt: future } },
+  );
+  const ids = (json) => json.products.map((row) => String(row._id));
+  const query = (params) =>
+    request(`/products?category=${category.slug}&limit=50&${params}`);
+
+  const max = await query("maxPrice=850&sort=latest");
+  assert.equal(max.status, 200, JSON.stringify(max.json));
+  assert.equal(max.json.pagination.total, 1);
+  assert.deepEqual(ids(max.json), [String(live._id)]);
+  assert.equal(max.json.products[0].price, 800);
+
+  const min = await query("minPrice=900&sort=latest");
+  assert.equal(min.status, 200, JSON.stringify(min.json));
+  assert.equal(min.json.pagination.total, 2);
+  assert.deepEqual(ids(min.json).sort(), [String(expired._id), String(flat._id)].sort());
+
+  const expiredBand = await query("minPrice=950&maxPrice=1050&sort=latest");
+  assert.equal(expiredBand.status, 200, JSON.stringify(expiredBand.json));
+  assert.equal(expiredBand.json.pagination.total, 1);
+  assert.deepEqual(ids(expiredBand.json), [String(expired._id)]);
+  assert.equal(expiredBand.json.products[0].price, 1000);
+
+  const asc = await query("sort=price_asc");
+  assert.equal(asc.status, 200, JSON.stringify(asc.json));
+  assert.deepEqual(ids(asc.json), [String(live._id), String(expired._id), String(flat._id)]);
+
+  const desc = await query("sort=price_desc");
+  assert.equal(desc.status, 200, JSON.stringify(desc.json));
+  assert.deepEqual(ids(desc.json), [String(flat._id), String(expired._id), String(live._id)]);
+});
+
+test("seed manifest gives every product a unique description within its category", () => {
+  const manifestPath = path.join(__dirname, "..", "seed-assets", "products", "manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  assert.equal(manifest.length, 51);
+  const byCategory = new Map();
+  for (const product of manifest) {
+    assert.ok(product.description?.trim(), `${product.slug} has no description`);
+    if (!byCategory.has(product.category)) byCategory.set(product.category, new Map());
+    const seen = byCategory.get(product.category);
+    assert.equal(
+      seen.get(product.description),
+      undefined,
+      `${product.slug} repeats the description of ${seen.get(product.description)}`,
+    );
+    seen.set(product.description, product.slug);
+  }
 });

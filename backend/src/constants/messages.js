@@ -6,6 +6,7 @@ module.exports = {
     passwordMix: "Use upper case, lower case and a number",
     nameMin3: "Name must be at least 3 characters",
     nameNoDigits: "Name cannot contain numbers",
+    nameLettersOnly: "Name can contain only letters and spaces",
     emailInvalid: "Enter a valid email address",
     phoneInvalid: "Enter a valid 10-digit mobile number",
     passwordMismatch: "Passwords do not match",
@@ -35,6 +36,7 @@ module.exports = {
     dateInvalid: "Enter a valid date",
     scopeInvalid: "Invalid scope",
     groupInvalid: "Invalid group",
+    codesInvalid: "Coupon codes must be a list",
     ratingInvalid: "Choose a rating from 1 to 5",
     reviewBodyMin: "Write at least 10 characters",
     reviewBodyMax: "Keep the review under 1000 characters",
@@ -48,6 +50,7 @@ module.exports = {
     variantMrpPositive: "MRP must be greater than zero",
     variantPricePositive: "Selling price must be greater than zero",
     variantStockWhole: "Stock must be a whole number",
+    variantFieldRequired: (field) => `${field} is required`,
     variantFieldNonNegative: (field) => `${field} must be zero or more`,
     colourHex: "Colour hex must look like #1a2b3c",
   },
@@ -115,6 +118,13 @@ module.exports = {
     profileRequestFailed: (provider) => `${provider} profile request failed`,
     tokenExchangeFailed: "Token exchange failed",
     noEmail: "That account has no email address",
+    missingProfileId: (provider) =>
+      `${provider} did not return an account id`,
+    emailNotVerified: "Google account email is not verified",
+    localAccount: "This email already has a password account. Sign in with your password.",
+    adminBlocked: "Admin accounts must sign in with email and password",
+    linkedElsewhere: (provider) =>
+      `This email is already linked to a different ${provider} account`,
   },
 
   user: {
@@ -150,6 +160,8 @@ module.exports = {
 
   home: {
     saved: "Home page saved",
+    invalidSections: "Home sections must list active products",
+    invalidLimits: "Home limits must be numbers from 1 to 12",
   },
 
   category: {
@@ -227,10 +239,14 @@ module.exports = {
     wrongState: (code) => `${code} is not valid for this delivery state`,
     notApplicable: (code) => `${code} does not apply to your cart`,
     addressRequired: "Add a delivery address before applying coupons",
-    maxCoupons: (count) => `You can apply up to ${count} coupons`,
+    oneOnly: "Only one coupon can be applied at a time",
     unknownCode: "Unknown code",
     outOfStock: (name) => `${name} is out of stock`,
+    unavailable: (name) => `${name} is not available`,
+    codUnavailable: (name) => `${name} is not available for cash on delivery (COD)`,
+    cartChanged: "Your cart has changed. Please refresh and try again.",
     noLongerAvailable: (code) => `${code} is no longer available`,
+    usedCannotDelete: "This coupon has been used. Disable it instead of deleting.",
   },
 
   order: {
@@ -248,10 +264,71 @@ module.exports = {
     statusUpdated: "Order status updated",
   },
 
+  payment: {
+    notConfigured: "Online payment is not configured yet. Use cash on delivery or contact support.",
+    misconfigured: "Online payment is not configured correctly. Contact support.",
+    gatewayError: "Could not reach the payment gateway. Please try again.",
+    attemptNotFound: "Payment attempt not found",
+    expired: "This payment session has expired. Please start checkout again.",
+    invalidSignature: "We could not verify this payment",
+    notPaid: "Payment was not successful. Please try again.",
+    simulatorOnly: "The payment simulator is only available in local test mode.",
+    zeroTotal: "Online payment cannot be used for a zero-value order.",
+    processing: "Payment is already being confirmed. Please wait a moment.",
+    orderNotPlaced:
+      "Payment was received but your order could not be placed. Please contact support.",
+    cancelled: "Payment was cancelled before it completed.",
+    failed: "Payment failed. Please try again.",
+  },
+
+  wallet: {
+    insufficient: "Not enough wallet balance for this order.",
+    refundOrderCancel: "Refund for cancelled order",
+    refundOrderReturn: "Refund for returned item",
+    orderPayment: "Order payment",
+    referralReward: "Referral signup reward",
+  },
+
+  offer: {
+    notFound: "Offer not found",
+    titleRequired: "Enter an offer title",
+    scopeInvalid: "Choose product, category or referral",
+    typeInvalid: "Choose percent or flat discount",
+    valueInvalid: "Enter a valid discount value",
+    percentMax: "A percentage offer cannot exceed 100%",
+    referralFlat: "Referral rewards must be a flat rupee amount",
+    referralWhole: "Referral reward must be a whole number of rupees",
+    flatWhole: "Flat discounts must be a whole number of rupees",
+    rewardMax: "A referral reward cannot exceed ₹5000",
+    maxUsesInvalid: "Max uses must be a whole number, 1 or more",
+    usedCannotDelete: "This offer has been used. Disable it instead of deleting.",
+    productRequired: "Choose a product for this offer",
+    categoryRequired: "Choose a category for this offer",
+    productNotFound: "Product not found",
+    categoryNotFound: "Category not found",
+    datesOrder: "The end date must be after the start date",
+    codeInvalid: "Use 4-24 letters, numbers or hyphens for the referral code",
+    codeExists: "That referral code is already in use",
+    notLive: "This referral code is not active right now",
+  },
+
+  report: {
+    presetInvalid: "Choose daily, weekly, yearly or custom",
+    datesRequired: "Choose both a from date and a to date",
+    dateInvalid: "Enter valid dates as YYYY-MM-DD",
+    datesOrder: "The from date must be on or before the to date",
+    rangeTooLong: (days) => `Custom reports can cover at most ${days} days`,
+    tooManyRows: (max) => `This range has more than ${max} orders. Narrow the date range.`,
+    formatInvalid: "Choose pdf or xlsx",
+    periodInvalid: "Choose monthly or yearly",
+    yearInvalid: "Choose a valid year",
+  },
+
   review: {
     guestName: "Shopper",
     notAvailableForReview: "This product is not available for review",
     alreadyReviewed: "You have already reviewed this product",
     ownHelpful: "You cannot mark your own review as helpful",
+    imagesNotAllowed: "Review photos must be uploaded from your device",
   },
 };

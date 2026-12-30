@@ -10,6 +10,15 @@ localStorage.removeItem("adminToken");
 
 export const getAdminToken = () => adminToken;
 
+export const getAdminUser = () => {
+  try {
+    const user = JSON.parse(localStorage.getItem("adminUser") || "null");
+    return user && typeof user === "object" && !Array.isArray(user) ? user : null;
+  } catch {
+    return null;
+  }
+};
+
 // The admin refresh token lives in its own httpOnly cookie.
 export const setAdmin = (token, user) => {
   adminToken = token;
@@ -31,25 +40,32 @@ adminApi.interceptors.request.use((config) => {
 
 let renewal = null;
 
-const hasAdmin = () => Boolean(localStorage.getItem("adminUser"));
+const hasAdmin = () => Boolean(getAdminUser());
+
+const refresh = () =>
+  axios
+    .post(
+      `${API_BASE}/user/auth/refresh`,
+      { scope: "admin" },
+      { withCredentials: true, timeout: 15000 },
+    )
+    .then(({ data }) => {
+      adminToken = data.token;
+      return data.token;
+    });
 
 const renew = () => {
   if (!hasAdmin()) return Promise.reject(new Error("No admin session"));
 
   if (!renewal) {
-    renewal = axios
-      .post(
-        `${API_BASE}/user/auth/refresh`,
-        { scope: "admin" },
-        { withCredentials: true, timeout: 15000 },
-      )
-      .then(({ data }) => {
-        adminToken = data.token;
-        return data.token;
-      })
-      .finally(() => {
-        renewal = null;
-      });
+    // Same cross-tab lock as the shopper client, separate name for admin cookie.
+    const run = () =>
+      navigator.locks
+        ? navigator.locks.request("samverse-admin-refresh", { mode: "exclusive" }, refresh)
+        : refresh();
+    renewal = run().finally(() => {
+      renewal = null;
+    });
   }
   return renewal;
 };
@@ -72,10 +88,12 @@ adminApi.interceptors.response.use(
         const token = await renew();
         config.headers = { ...config.headers, Authorization: `Bearer ${token}` };
         return adminApi(config);
-      } catch {
-        clearAdmin();
-        if (window.location.pathname !== "/admin/login")
-          window.location.replace("/admin/login");
+      } catch (renewError) {
+        if ([401, 403].includes(renewError?.response?.status)) {
+          clearAdmin();
+          if (window.location.pathname !== "/admin/login")
+            window.location.replace("/admin/login");
+        }
         return Promise.reject(error);
       }
     }

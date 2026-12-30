@@ -5,15 +5,10 @@ import useAuth, { setAuth } from "../api/auth";
 import { mergeGuestCart } from "../api/cart";
 import AuthLayout from "../components/AuthLayout";
 import OtpInput from "../components/OtpInput";
+import PasswordField from "../components/PasswordField";
 import OtpSuccess from "../components/OtpSuccess";
 import useCountdown, { clock } from "../hooks/useCountdown";
-
-const passwordError = (password) => {
-  if (password.length < 8) return "Password must be at least 8 characters";
-  if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password))
-    return "Use upper case, lower case and a number";
-  return "";
-};
+import { passwordError } from "../utils/validation";
 
 export default function ResetPassword() {
   const { state } = useLocation();
@@ -23,7 +18,6 @@ export default function ResetPassword() {
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [show, setShow] = useState(false);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [info, setInfo] = useState("");
@@ -117,7 +111,7 @@ export default function ResetPassword() {
       <AuthLayout
         title="Password updated"
         subtitle="You are signed in with your new password."
-        headline={"New password,\nfresh start"}
+        headline={"Set a new\npassword"}
       >
         <div className="mt-10">
           <OtpSuccess
@@ -134,9 +128,9 @@ export default function ResetPassword() {
     <AuthLayout
       title="Set a new password"
       subtitle={`Enter the code we sent to ${email}`}
-      headline={"New password,\nfresh start"}
+      headline={"Set a new\npassword"}
     >
-      <form onSubmit={submit} className="mt-8" noValidate>
+      <form onSubmit={submit} className="mt-5" noValidate>
         <OtpInput
           value={digits}
           onChange={(next) => {
@@ -145,9 +139,24 @@ export default function ResetPassword() {
             setErrors({ ...errors, code: "" });
           }}
           invalid={Boolean(errors.code)}
+          describedBy={
+            [
+              errors.code && "reset-code-error",
+              serverError && "reset-error",
+              info && "reset-info",
+            ]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
         />
         {errors.code && (
-          <p className="mt-2 text-center text-xs text-red-600">{errors.code}</p>
+          <p
+            id="reset-code-error"
+            role="alert"
+            className="mt-2 text-center text-xs text-red-600"
+          >
+            {errors.code}
+          </p>
         )}
 
         <div className="mt-4 flex items-center justify-center gap-2 text-sm">
@@ -166,96 +175,73 @@ export default function ResetPassword() {
         </div>
 
         {verified && (
-          <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-center text-sm text-emerald-700">
+          <p
+            role="status"
+            className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-center text-sm text-emerald-700"
+          >
             Code verified. Pick a new password.
           </p>
         )}
 
         {verified && (
-          <div className="mt-6 space-y-4">
-            <div>
-              <label htmlFor="reset-password" className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
-                New password
-              </label>
-              <div className="relative">
-                <input
-                  id="reset-password"
-                  autoComplete="new-password"
-                  type={show ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    setErrors({ ...errors, password: "" });
-                  }}
-                  placeholder="At least 8 characters"
-                  className={`h-12 w-full rounded-lg border px-4 pr-12 text-[15px] outline-none transition focus:ring-2 ${
-                    errors.password
-                      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                      : "border-slate-300 focus:border-brand focus:ring-brand/15"
-                  }`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShow(!show)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 hover:text-slate-600"
-                >
-                  {show ? "Hide" : "Show"}
-                </button>
-              </div>
-              {errors.password && (
-                <p className="mt-1.5 text-xs text-red-600">{errors.password}</p>
-              )}
-            </div>
-
-            <div>
-              <label htmlFor="reset-confirm" className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
-                Confirm password
-              </label>
-              <input
-                id="reset-confirm"
-                autoComplete="new-password"
-                type={show ? "text" : "password"}
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  setErrors({ ...errors, confirmPassword: "" });
-                }}
-                placeholder="Repeat your password"
-                className={`h-12 w-full rounded-lg border px-4 text-[15px] outline-none transition focus:ring-2 ${
-                  errors.confirmPassword
-                    ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-                    : "border-slate-300 focus:border-brand focus:ring-brand/15"
-                }`}
-              />
-              {errors.confirmPassword && (
-                <p className="mt-1.5 text-xs text-red-600">
-                  {errors.confirmPassword}
-                </p>
-              )}
-            </div>
+          <div className="mt-5 space-y-3">
+            <PasswordField
+              id="reset-password"
+              name="password"
+              label="New password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setErrors({ ...errors, password: "" });
+              }}
+              placeholder="At least 8 characters"
+              error={errors.password}
+            />
+            <PasswordField
+              id="reset-confirm"
+              name="confirmPassword"
+              label="Confirm password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                setErrors({ ...errors, confirmPassword: "" });
+              }}
+              placeholder="Repeat your password"
+              error={errors.confirmPassword}
+            />
           </div>
         )}
 
         {serverError && (
-          <p className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-center text-sm text-red-600">
+          <p
+            id="reset-error"
+            role="alert"
+            className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-center text-sm text-red-600"
+          >
             {serverError}
           </p>
         )}
         {info && (
-          <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-center text-sm text-emerald-700">
+          <p
+            id="reset-info"
+            role="status"
+            className="mt-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-center text-sm text-emerald-700"
+          >
             {info}
           </p>
         )}
 
         <button
           disabled={loading}
-          className="mt-6 h-13 w-full rounded-lg bg-brand text-[15px] font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
+          className="mt-5 h-11 w-full rounded-lg bg-brand text-[15px] font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
         >
           {actionLabel}
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-slate-600">
+      <p className="mt-4 text-center text-sm text-slate-600">
         Wrong email?{" "}
         <Link
           to="/forgot-password"

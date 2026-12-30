@@ -179,7 +179,9 @@ const discard = (images) =>
 
 const listProducts = async ({ search = "", page = 1, limit = 10, status = "active", category = "", stockMode = "" } = {}) => {
   const filter = { mergedInto: null };
-  if (status !== "all") filter.status = status === "deleted" ? "deleted" : "active";
+  if (status === "deleted") filter.status = "deleted";
+  else if (status === "unlisted") filter.status = "unlisted";
+  else if (status !== "all") filter.status = { $in: ["active", "unlisted"] };
 
   const term = String(search ?? "").trim();
   if (term) filter.name = new RegExp(escapeRx(term), "i");
@@ -203,8 +205,15 @@ const listProducts = async ({ search = "", page = 1, limit = 10, status = "activ
 
   await variantService.attach(products, false);
 
+  const categoryIds = [...new Set(products.map((p) => String(p.category)).filter(Boolean))];
+  const categories = await Category.find({ _id: { $in: categoryIds } }).select("name");
+  const categoryNames = new Map(categories.map((c) => [String(c._id), c.name]));
+
   return {
-    products: products.map(productView),
+    products: products.map((product) => ({
+      ...productView(product),
+      categoryName: categoryNames.get(String(product.category)) || "No category",
+    })),
     dealNames: deals.map((d) => d.name),
     lowStock: lowStock.map((d) => ({ name: d.name, stock: d.stock })),
     pagination: {
@@ -342,7 +351,7 @@ const setStock = async (id, value) => {
   await product.save();
 
   await variantService.attach(product, false);
-  return productView(product);
+  return withCategoryName(product);
 };
 
 // Option stock moves one option at a time; the product total follows it.
@@ -363,7 +372,7 @@ const setVariantStock = async (id, variantId, value) => {
 
   const fresh = await Product.findById(product._id);
   await variantService.attach(fresh, false);
-  return productView(fresh);
+  return withCategoryName(fresh);
 };
 
 const replaceVariants = async (id, rows) => variantService.replaceVariants(id, rows);
@@ -372,11 +381,16 @@ const addVariantImages = async (id, variantId, files) =>
 const removeVariantImage = async (id, variantId, publicId) =>
   variantService.removeVariantImage(id, variantId, publicId);
 
+const withCategoryName = async (product) => {
+  const category = await Category.findById(product.category).select("name");
+  return { ...productView(product), categoryName: category?.name || "No category" };
+};
+
 const getProduct = async (id) => {
   const product = await Product.findById(id);
   if (!product) fail(messages.common.productNotFound, NOT_FOUND);
   await variantService.attach(product, false);
-  return productView(product);
+  return withCategoryName(product);
 };
 
 module.exports = {

@@ -9,7 +9,11 @@ export default function Reviews({ productId, rating, user }) {
   const [form, setForm] = useState({ rating: 5, title: "", body: "" });
   const [photos, setPhotos] = useState([]);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [loadingList, setLoadingList] = useState(true);
+  const [reload, setReload] = useState(0);
   const [notice, setNotice] = useState("");
+  const [helpfulError, setHelpfulError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const loadReviews = () =>
@@ -18,8 +22,11 @@ export default function Reviews({ productId, rating, user }) {
       .then(({ data }) => {
         setReviews(data.data.reviews);
         setDistribution(data.data.distribution || {});
+        setLoadError("");
       })
-      .catch(() => {});
+      .catch((err) => {
+        setLoadError(err.response?.data?.message || "Could not load reviews");
+      });
 
   useEffect(() => {
     let alive = true;
@@ -29,12 +36,19 @@ export default function Reviews({ productId, rating, user }) {
         if (!alive) return;
         setReviews(data.data.reviews);
         setDistribution(data.data.distribution || {});
+        setLoadError("");
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (!alive) return;
+        setLoadError(err.response?.data?.message || "Could not load reviews");
+      })
+      .finally(() => {
+        if (alive) setLoadingList(false);
+      });
     return () => {
       alive = false;
     };
-  }, [productId]);
+  }, [productId, reload]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -87,6 +101,7 @@ export default function Reviews({ productId, rating, user }) {
       navigate(`/signin?next=/products/${productId}`);
       return;
     }
+    setHelpfulError("");
     try {
       const { data } = await api.post(`/user/reviews/${review._id}/helpful`);
       setReviews((list) =>
@@ -96,7 +111,11 @@ export default function Reviews({ productId, rating, user }) {
             : r,
         ),
       );
-    } catch { /* keep the current count on failure */ }
+    } catch (err) {
+      setHelpfulError(
+        err.response?.data?.message || "Could not save your vote. Try again.",
+      );
+    }
   };
 
   const distTotal = Object.values(distribution).reduce((sum, n) => sum + (Number(n) || 0), 0);
@@ -109,7 +128,15 @@ export default function Reviews({ productId, rating, user }) {
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="text-lg font-bold text-ink">Customer reviews</h2>
         <p className="text-sm text-slate-500">
-          <span className="text-lg font-bold text-ink">{distTotal ? distAverage : rating?.average || 0}</span> / 5 · {distTotal || rating?.count || 0} reviews
+          {loadingList ? (
+            "Loading reviews…"
+          ) : loadError ? (
+            "Reviews unavailable"
+          ) : (
+            <>
+              <span className="text-lg font-bold text-ink">{distTotal ? distAverage : rating?.average || 0}</span> / 5 · {distTotal || rating?.count || 0} {(distTotal || rating?.count || 0) === 1 ? "review" : "reviews"}
+            </>
+          )}
         </p>
       </div>
 
@@ -153,7 +180,8 @@ export default function Reviews({ productId, rating, user }) {
                     type="button"
                     onClick={() => setForm((f) => ({ ...f, rating: n }))}
                     aria-label={`${n} stars`}
-                    className={`text-2xl ${n <= form.rating ? "text-amber-500" : "text-slate-300"}`}
+                    aria-pressed={form.rating === n}
+                    className={`grid h-11 w-11 place-items-center text-2xl ${n <= form.rating ? "text-amber-500" : "text-slate-300"}`}
                   >
                     ★
                   </button>
@@ -163,13 +191,15 @@ export default function Reviews({ productId, rating, user }) {
                 value={form.title}
                 onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                 placeholder="Review title (optional)"
-                className="mt-4 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand"
+                aria-label="Review title (optional)"
+                className="mt-4 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand"
               />
               <textarea
                 value={form.body}
                 onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
                 rows={4}
                 placeholder="What did you like or dislike?"
+                aria-label="Your review"
                 className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
               />
               <div className="mt-3">
@@ -196,8 +226,8 @@ export default function Reviews({ productId, rating, user }) {
                   </div>
                 )}
               </div>
-              {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-              {notice && <p className="mt-2 text-sm text-emerald-700">{notice}</p>}
+              {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
+              {notice && <p role="status" className="mt-2 text-sm text-emerald-700">{notice}</p>}
               <button type="submit" disabled={busy} className="mt-4 h-10 w-full rounded-lg bg-brand text-sm font-semibold text-white disabled:opacity-60">
                 {busy ? "Submitting..." : "Submit review"}
               </button>
@@ -207,7 +237,23 @@ export default function Reviews({ productId, rating, user }) {
         </div>
 
         <div className="space-y-4">
-          {reviews.length === 0 ? (
+          {helpfulError && (
+            <p role="alert" className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">
+              {helpfulError}
+            </p>
+          )}
+          {loadingList ? null : loadError ? (
+            <div role="alert" className="rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center">
+              <p className="text-sm text-red-600">{loadError}</p>
+              <button
+                type="button"
+                onClick={() => setReload((n) => n + 1)}
+                className="mt-3 h-10 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark"
+              >
+                Retry
+              </button>
+            </div>
+          ) : reviews.length === 0 ? (
             <p className="rounded-2xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">
               No reviews yet. Be the first.
             </p>
@@ -221,14 +267,14 @@ export default function Reviews({ productId, rating, user }) {
                       <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Verified Buyer</span>
                     )}
                   </p>
-                  <span className="text-amber-500">{"★".repeat(review.rating)}<span className="text-slate-300">{"★".repeat(5 - review.rating)}</span></span>
+                  <span role="img" aria-label={`Rated ${review.rating} out of 5`} className="text-amber-500">{"★".repeat(review.rating)}<span className="text-slate-300">{"★".repeat(5 - review.rating)}</span></span>
                 </div>
                 {review.title && <h4 className="mt-2 text-sm font-semibold text-ink">{review.title}</h4>}
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">{review.body}</p>
                 {review.images?.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {review.images.map((img) => (
-                      <a key={img.publicId} href={assetUrl(img.url)} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 bg-white p-0.5">
+                      <a key={img.publicId} href={assetUrl(img.url)} target="_blank" rel="noreferrer" aria-label={`Review photo by ${review.userName}`} className="rounded-lg border border-slate-200 bg-white p-0.5">
                         <img src={assetUrl(img.url)} alt="" loading="lazy" className="h-16 w-16 rounded-md object-contain" />
                       </a>
                     ))}
@@ -243,7 +289,7 @@ export default function Reviews({ productId, rating, user }) {
                     type="button"
                     onClick={() => toggleHelpful(review)}
                     aria-pressed={!!review.helpfulByMe}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                    className={`min-h-11 rounded-full border px-4 text-xs font-medium transition ${
                       review.helpfulByMe
                         ? "border-brand bg-brand/10 text-brand"
                         : "border-slate-300 text-slate-600 hover:border-brand hover:text-brand"

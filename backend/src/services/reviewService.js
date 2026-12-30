@@ -69,19 +69,25 @@ const listForProduct = async (productId, userId = null) => {
   const distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   for (const row of rows) distribution[row._id] = row.count;
 
-  const reviewerIds = [...new Set(reviews.map((r) => String(r.user?._id || r.user)))];
+  // A review can outlive its account (direct DB deletes skip deleteUser's
+  // cleanup). Skipping the missing reviewer keeps "null" out of the ObjectId query.
+  const reviewerIds = [
+    ...new Set(reviews.map((r) => r.user?._id).filter(Boolean).map(String)),
+  ];
   const orders = reviewerIds.length
     ? await Order.find({ user: { $in: reviewerIds }, "items.product": pid }).select("user").lean()
     : [];
   const verified = new Set(orders.map((o) => String(o.user)));
 
   return {
-    reviews: reviews.map((r) => reviewView(r, verified.has(String(r.user?._id || r.user)), userId)),
+    reviews: reviews.map((r) =>
+      reviewView(r, verified.has(String(r.user?._id || "")), userId),
+    ),
     distribution,
   };
 };
 
-const create = async (userId, { productId, rating, title, body, images = [], files = [] }) => {
+const create = async (userId, { productId, rating, title, body, files = [] }) => {
   const product = await Product.findById(productId);
   if (!product || product.status !== "active")
     fail(messages.review.notAvailableForReview, NOT_FOUND);
@@ -92,12 +98,6 @@ const create = async (userId, { productId, rating, title, body, images = [], fil
   const saved = files.length
     ? await Promise.all(files.slice(0, 3).map((file) => imageStore.save({ buffer: file.buffer, mimetype: file.mimetype })))
     : [];
-  const attached = [
-    ...saved,
-    ...(Array.isArray(images) ? images : [])
-      .filter((img) => img && typeof img.url === "string" && typeof img.publicId === "string")
-      .map((img) => ({ url: img.url, publicId: img.publicId })),
-  ].slice(0, 3);
 
   let review;
   try {
@@ -107,7 +107,7 @@ const create = async (userId, { productId, rating, title, body, images = [], fil
       rating: Number(rating),
       title: String(title || "").trim(),
       body: String(body).trim(),
-      images: attached,
+      images: saved,
       status: "approved",
     });
   } catch (err) {

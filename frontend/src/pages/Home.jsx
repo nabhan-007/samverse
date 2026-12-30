@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api, { assetUrl } from "../api/axios";
+import { assetUrl } from "../api/axios";
+import { getHome } from "../api/home";
 import ProductCard from "../components/ProductCard";
 import PageLoader from "../components/PageLoader";
 import { useShop } from "../context/ShopContext";
@@ -20,7 +21,7 @@ const categoryKind = (slug) =>
   /phone/.test(slug) ? "phone" : /tab/.test(slug) ? "tablet" : /watch/.test(slug) ? "watch" : "buds";
 
 const categoryIcon = (kind) => {
-  const common = { className: "h-6 w-6", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round" };
+  const common = { className: "h-6 w-6", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", "aria-hidden": "true" };
   if (kind === "tablet") return <svg viewBox="0 0 24 24" {...common}><rect x="4" y="2.5" width="16" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg>;
   if (kind === "watch") return <svg viewBox="0 0 24 24" {...common}><rect x="7" y="6" width="10" height="12" rx="3" /><path d="M9 6V3h6v3M9 18v3h6v-3" /></svg>;
   if (kind === "buds") return <svg viewBox="0 0 24 24" {...common}><path d="M7 4.5a3 3 0 0 0-3 3v3a3 3 0 0 0 6 0v-3a3 3 0 0 0-3-3ZM17 4.5a3 3 0 0 1 3 3v3a3 3 0 0 1-6 0v-3a3 3 0 0 1 3-3Z" /><path d="M7 13.5v3a3 3 0 0 0 3 3M17 13.5v3a3 3 0 0 1-3 3" /></svg>;
@@ -55,7 +56,7 @@ function DealCountdown({ endMs, onEnd }) {
   const seconds = remaining % 60;
 
   return (
-    <div className="mt-6 flex items-center gap-3" aria-label={`Deal ends in ${days} days ${pad(hours)} hours ${pad(minutes)} minutes`}>
+    <div role="timer" className="mt-6 flex items-center gap-3" aria-label={`Deal ends in ${days} days ${pad(hours)} hours ${pad(minutes)} minutes`}>
       {[
         ...(days > 0 ? [{ v: pad(days), l: "DAYS" }] : []),
         { v: pad(hours), l: "HRS" }, { v: pad(minutes), l: "MIN" }, { v: pad(seconds), l: "SEC" },
@@ -73,6 +74,8 @@ export default function Home() {
   const [data, setData] = useState({ hero: null, featured: [], bestsellers: [], deal: null, categories: [] });
   const [recent, setRecent] = useState(readRecent);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reload, setReload] = useState(0);
   const [dealBusy, setDealBusy] = useState(false);
   const [dealEndMs, setDealEndMs] = useState(0);
   const [dealActive, setDealActive] = useState(false);
@@ -82,8 +85,9 @@ export default function Home() {
     let alive = true;
     (async () => {
       try {
-        const { data: result } = await api.get("/products/home");
+        const { data: result } = await getHome();
         if (alive) {
+          setLoadError("");
           setData(result);
           if (result.deal) {
             const end = result.deal.dealEndsAt
@@ -99,8 +103,9 @@ export default function Home() {
             setDealActive(false);
           }
         }
-      } catch {
+      } catch (err) {
         if (alive) {
+          setLoadError(err.response?.data?.message || "Could not load the home page");
           setData({ hero: null, featured: [], bestsellers: [], deal: null, categories: [] });
           setDealActive(false);
         }
@@ -109,7 +114,7 @@ export default function Home() {
       }
     })();
     return () => { alive = false; };
-  }, []);
+  }, [reload]);
 
   useEffect(() => {
     const sync = () => setRecent(readRecent());
@@ -119,6 +124,7 @@ export default function Home() {
   }, []);
 
   const { hero, featured, bestsellers, deal, categories: rawCategories } = data;
+  const heroImage = hero?.images?.[2] || hero?.images?.[0];
 
   const addDealToCart = async () => {
     if (!deal || dealBusy || deal.stock === 0) return;
@@ -140,6 +146,29 @@ export default function Home() {
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 py-6 md:px-12 md:py-8">
+      {loadError && (
+        <div
+          role="alert"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          <span>{loadError}</span>
+          <span className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setReload((n) => n + 1);
+              }}
+              className="font-semibold underline"
+            >
+              Retry
+            </button>
+            <Link to="/products" className="font-semibold underline">
+              Browse all products
+            </Link>
+          </span>
+        </div>
+      )}
       <section className="grid items-center gap-8 overflow-hidden rounded-3xl bg-[#eef2f8] p-6 md:grid-cols-2 md:p-10">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-600 shadow-sm">
@@ -155,7 +184,7 @@ export default function Home() {
           {hero && (
             <div className="mt-6 flex items-baseline gap-3">
               <span className="text-3xl font-bold text-ink">{rupees(hero.price)}</span>
-              {hero.mrp > hero.price && <span className="text-lg text-slate-400 line-through">{rupees(hero.mrp)}</span>}
+              {hero.mrp > hero.price && <span className="text-lg text-slate-600 line-through">{rupees(hero.mrp)}</span>}
             </div>
           )}
           <Link to={hero ? `/products/${hero._id}` : "/products"} className="mt-7 inline-flex h-11 items-center rounded-lg bg-brand px-7 text-sm font-semibold text-white hover:bg-brand-dark">
@@ -164,8 +193,8 @@ export default function Home() {
         </div>
         <div className="relative flex justify-center md:justify-end">
           <div className="absolute inset-x-6 bottom-2 h-24 rounded-full bg-brand/10 blur-2xl" />
-          {hero?.images?.[0] ? (
-            <img src={assetUrl(hero.images[0].url)} alt={hero.name} className="relative h-64 w-auto max-w-full rounded-3xl bg-white object-contain p-4 shadow-xl md:h-[340px]" />
+          {heroImage ? (
+            <img src={assetUrl(heroImage.url)} alt={hero.name} width={1000} height={800} loading="eager" fetchPriority="high" decoding="async" draggable={false} className="relative h-64 w-auto max-w-full rounded-3xl bg-white object-contain p-4 shadow-xl md:h-[340px]" />
           ) : (
             <div className="relative h-64 w-64 rounded-3xl bg-white/60 md:h-[340px]" />
           )}
@@ -193,7 +222,7 @@ export default function Home() {
       {dealActive && (
         <section className="mt-14 overflow-hidden rounded-3xl bg-gradient-to-r from-brand via-[#2258ea] to-[#3f7bff] text-white">
           <div className="grid items-center gap-6 p-8 md:grid-cols-[1.15fr_1fr] md:p-10">
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/80">Deal of the Day</p>
               <h2 className="mt-2 text-2xl font-semibold md:text-3xl">{deal.name}</h2>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-white/85">
@@ -211,15 +240,21 @@ export default function Home() {
               <DealCountdown endMs={dealEndMs} onEnd={() => setDealActive(false)} />
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link to={`/products/${deal._id}`} className="inline-flex h-11 items-center rounded-lg bg-white px-7 text-sm font-semibold text-brand hover:bg-slate-100">Shop deal</Link>
-                <button type="button" onClick={addDealToCart} disabled={dealBusy || deal.stock === 0} className="inline-flex h-11 items-center rounded-lg border border-white/60 px-7 text-sm font-semibold text-white transition hover:bg-white/10 disabled:opacity-50">
-                  {deal.stock === 0 ? "Out of stock" : dealBusy ? "Adding..." : "Add to cart"}
-                </button>
+                {deal.variantCount > 1 ? (
+                  <Link to={`/products/${deal._id}`} className="inline-flex h-11 items-center rounded-lg border border-white/60 px-7 text-sm font-semibold text-white transition hover:bg-white/10">
+                    Choose options
+                  </Link>
+                ) : (
+                  <button type="button" onClick={addDealToCart} disabled={dealBusy || deal.stock === 0} className="inline-flex h-11 items-center rounded-lg border border-white/60 px-7 text-sm font-semibold text-white transition hover:bg-white/10 disabled:opacity-50">
+                    {deal.stock === 0 ? "Out of stock" : dealBusy ? "Adding..." : "Add to cart"}
+                  </button>
+                )}
               </div>
             </div>
             <div className="hidden justify-center md:flex">
               {deal.images?.[0] && (
                 <Link to={`/products/${deal._id}`} className="rounded-2xl bg-white p-3 shadow-xl transition hover:shadow-2xl">
-                  <img src={assetUrl(deal.images[0].url)} alt={deal.name} loading="lazy" className="h-56 w-auto object-contain" />
+                  <img src={assetUrl(deal.images[0].url)} alt={deal.name} width={1000} height={800} loading="lazy" className="h-56 w-auto object-contain" />
                 </Link>
               )}
             </div>

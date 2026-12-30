@@ -4,6 +4,7 @@ import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
+import CategorySelect from "../../components/admin/CategorySelect";
 import { rupees } from "../../utils/money";
 import { formatDatePadded as joined } from "../../utils/date";
 
@@ -59,7 +60,6 @@ function StatusToggle({ product, onToggle }) {
 export default function AdminProducts() {
   const location = useLocation();
   const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [dealNames, setDealNames] = useState([]);
   const [lowStock, setLowStock] = useState([]);
@@ -75,6 +75,7 @@ export default function AdminProducts() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice || "");
   const [target, setTarget] = useState(null);
+  const [dialogError, setDialogError] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
 
@@ -82,17 +83,6 @@ export default function AdminProducts() {
     const id = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 350);
     return () => clearTimeout(id);
   }, [search]);
-
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const { data } = await adminApi.get("/admin/categories", { params: { limit: 50, status: "active" } });
-        if (alive) setCategories(data.categories.filter((c) => c.status === "active"));
-      } catch { /* the form will show an empty select */ }
-    })();
-    return () => { alive = false; };
-  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -136,13 +126,17 @@ export default function AdminProducts() {
       setError(err.response?.data?.message || "Could not update status");
     }
   };
-  const categoryName = (id) => categories.find((c) => c._id === id)?.name || "No category";
+  const openTarget = (next) => {
+    setDialogError("");
+    setTarget(next);
+  };
 
   const runAction = async () => {
     const { product, action } = target;
     setBusy(true);
     setError("");
     setNotice("");
+    setDialogError("");
     try {
       if (action === "delete") {
         await adminApi.delete(`/admin/products/${product._id}`);
@@ -156,7 +150,7 @@ export default function AdminProducts() {
       }
       setTarget(null);
     } catch (err) {
-      setError(err.response?.data?.message || "Could not update the product");
+      setDialogError(err.response?.data?.message || "Could not update the product");
     } finally {
       setBusy(false);
     }
@@ -215,10 +209,12 @@ export default function AdminProducts() {
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products" className="h-11 w-full rounded-xl border border-slate-200 pl-4 pr-10 text-[15px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
             {search && <button onClick={() => { setSearch(""); setQuery(""); setPage(1); }} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">✕</button>}
           </div>
-          <select value={catFilter} onChange={(e) => { setCatFilter(e.target.value); setPage(1); }} aria-label="Filter by category" className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-600 outline-none focus:border-brand">
-            <option value="">All Categories</option>
-            {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
-          </select>
+          <CategorySelect
+            value={catFilter}
+            onPick={(id) => { setCatFilter(id); setPage(1); }}
+            allLabel="All Categories"
+            ariaLabel="Filter by category"
+          />
           <select value={stockFilter} onChange={(e) => { setStockFilter(e.target.value); setPage(1); }} aria-label="Filter by stock" className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-600 outline-none focus:border-brand">
             <option value="all">All Stock</option>
             <option value="in">In stock</option>
@@ -258,8 +254,8 @@ export default function AdminProducts() {
                         <div><p className="font-medium text-slate-900">{product.name}</p><p className="text-xs text-slate-400">{product.images.length} images · {joined(product.createdAt)}{product.homePlacement && product.homePlacement !== "none" ? ` · ${product.homePlacement}` : ""}{product.codEligible ? " · COD" : ""}</p></div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{categoryName(product.category)}</td>
-                    <td className="px-4 py-3 text-slate-600">{rupees(product.price)} <span className="text-xs text-slate-400 line-through">{rupees(product.mrp)}</span>{product.salePrice ? <span className="block text-xs font-medium text-emerald-600">On sale at {rupees(product.salePrice)}</span> : null}</td>
+                    <td className="px-4 py-3 text-slate-600">{product.categoryName || "No category"}</td>
+                    <td className="px-4 py-3 text-slate-600">{rupees(product.price)} <span className="text-xs text-slate-600 line-through">{rupees(product.mrp)}</span>{product.salePrice ? <span className="block text-xs font-medium text-emerald-600">On sale at {rupees(product.salePrice)}</span> : null}</td>
                     <td className="px-4 py-3 text-slate-600">
                       <span className="flex items-center gap-2">
                         {product.stock}
@@ -281,11 +277,11 @@ export default function AdminProducts() {
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
                         {view === "deleted" ? (
-                          <button onClick={() => setTarget({ product, action: "restore" })} className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-700">Restore</button>
+                          <button onClick={() => openTarget({ product, action: "restore" })} className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-700">Restore</button>
                         ) : (
                           <>
                             <Link to={`/admin/products/${product._id}`} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-brand">Edit</Link>
-                            <button onClick={() => setTarget({ product, action: "delete" })} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-red-400 hover:text-red-700">Delete</button>
+                            <button onClick={() => openTarget({ product, action: "delete" })} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-red-400 hover:text-red-700">Delete</button>
                           </>
                         )}
                       </div>
@@ -306,12 +302,12 @@ export default function AdminProducts() {
               </div>
               <div className="flex shrink-0 gap-2">
                 {view === "deleted" ? (
-                  <button onClick={() => setTarget({ product, action: "restore" })} className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-700">Restore</button>
+                  <button onClick={() => openTarget({ product, action: "restore" })} className="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-700">Restore</button>
                 ) : (
                   <>
                     <StatusToggle product={product} onToggle={toggleStatus} />
                     <Link to={`/admin/products/${product._id}`} className="px-2 text-xs font-semibold text-brand">Edit</Link>
-                    <button onClick={() => setTarget({ product, action: "delete" })} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600">Delete</button>
+                    <button onClick={() => openTarget({ product, action: "delete" })} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600">Delete</button>
                   </>
                 )}
               </div>
@@ -333,8 +329,17 @@ export default function AdminProducts() {
           confirmLabel={target.action === "delete" ? "Delete product" : "Restore"}
           busy={busy}
           onConfirm={runAction}
-          onClose={() => setTarget(null)}
-        />
+          onClose={() => {
+            setTarget(null);
+            setDialogError("");
+          }}
+        >
+          {dialogError && (
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-600">
+              {dialogError}
+            </p>
+          )}
+        </ConfirmDialog>
       )}
     </AdminShell>
   );

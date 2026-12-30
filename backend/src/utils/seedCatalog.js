@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const Category = require("../models/categoryModel");
 const Product = require("../models/productModel");
 const variantService = require("../services/variantService");
+const seedVariants = require("./seedVariants");
 
 const ASSETS = path.join(__dirname, "../../seed-assets/products");
 const SERVED = path.join(__dirname, "../../uploads/products/seed");
@@ -78,10 +79,14 @@ const ONLY = process.argv.slice(2);
       },
       { upsert: true, new: true },
     );
-    if (Array.isArray(item.variants) && item.variants.length) {
-      await variantService.replaceVariants(product._id, item.variants);
+    const rows = seedVariants.expandColourVariants(
+      item,
+      variantService.storageFromName({ name: item.name, specs: item.specs || {} }),
+    );
+    if (rows.length) {
+      await variantService.replaceVariants(product._id, rows);
     } else {
-      await variantService.ensureDefault(product);
+      await variantService.applyProductFields(product);
       await variantService.syncProduct(product._id);
     }
     count += 1;

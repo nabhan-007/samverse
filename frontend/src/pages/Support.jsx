@@ -41,11 +41,27 @@ function Faq({ q, a }) {
   );
 }
 
+const SUPPORT_EMAIL = "support@samverse.in";
+
 export default function Support() {
   const [form, setForm] = useState({ name: "", email: "", topic: "Order help", message: "" });
   const [notice, setNotice] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const copyEmail = async () => {
+    setCopyError(false);
+    try {
+      await navigator.clipboard.writeText(SUPPORT_EMAIL);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
+      setCopyError(true);
+    }
+  };
 
   const send = (e) => {
     e.preventDefault();
@@ -53,7 +69,7 @@ export default function Support() {
     const body = encodeURIComponent(
       `${form.message}\n\nName: ${form.name}\nEmail: ${form.email}\nTopic: ${form.topic}`,
     );
-    window.location.href = `mailto:support@samverse.in?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
     setNotice("Your email app should open with the message ready. Press send there to reach us.");
   };
 
@@ -88,9 +104,18 @@ export default function Support() {
           <section id="returns" className={`${card} scroll-mt-24`}>
             <h2 className={heading}>Returns and warranty</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Returns are not part of this demo yet. For warranty service on a Galaxy
-              device, contact Samsung support or visit an authorised Samsung service
-              centre with your purchase details.
+              After delivery, open the order in Orders and choose Return item, then add a
+              reason of at least 10 characters. An admin approves or declines the request.
+              If approved, the item is marked returned and its stock is restocked.
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              Cash on delivery orders are paid in cash or UPI when the order arrives. For
+              refund questions, contact support. Support arranges the refund after the
+              return is inspected.
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              For warranty service on a Galaxy device, contact Samsung support or visit an
+              authorised Samsung service centre with your purchase details.
             </p>
           </section>
         </div>
@@ -101,7 +126,21 @@ export default function Support() {
             <div className="mt-4 space-y-3 text-sm">
               <p>
                 <span className="block text-xs font-medium text-slate-500">Email</span>
-                <a href="mailto:support@samverse.in" className="font-semibold text-brand hover:underline">support@samverse.in</a>
+                <span className="flex flex-wrap items-center gap-2">
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-brand hover:underline">{SUPPORT_EMAIL}</a>
+                  <button
+                    type="button"
+                    onClick={copyEmail}
+                    className="rounded-md border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-600 transition hover:border-brand hover:text-brand"
+                  >
+                    <span aria-live="polite">{copied ? "Copied" : "Copy email"}</span>
+                  </button>
+                </span>
+                {copyError && (
+                  <span role="alert" className="mt-1 block text-xs text-red-600">
+                    Couldn&apos;t copy. Select the address and copy it yourself.
+                  </span>
+                )}
               </p>
               <p>
                 <span className="block text-xs font-medium text-slate-500">Phone</span>
@@ -117,7 +156,7 @@ export default function Support() {
           <section className={card}>
             <h2 className={heading}>Send a message</h2>
             <p className="mt-1 text-sm text-slate-500">This opens your email app with the message filled in.</p>
-            {notice && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2.5 text-sm text-emerald-700">{notice}</p>}
+            {notice && <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2.5 text-sm text-emerald-700">{notice}</p>}
             <form onSubmit={send} className="mt-4 space-y-3">
               <div>
                 <label htmlFor="support-name" className={label}>Your name</label>

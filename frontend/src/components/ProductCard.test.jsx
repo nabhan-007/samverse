@@ -42,7 +42,15 @@ beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
   api.get.mockResolvedValue({ data: { data: { items: [] } } });
+  api.patch.mockResolvedValue({ data: { data: { items: [] } } });
+  api.delete.mockResolvedValue({ data: { data: { items: [] } } });
 });
+
+const inCart = (quantity) => {
+  api.get.mockResolvedValue({
+    data: { data: { items: [{ productId: "p1", variantId: null, quantity }] } },
+  });
+};
 
 describe("ProductCard", () => {
   it("shows the name, price and struck-through MRP", async () => {
@@ -101,6 +109,135 @@ describe("ProductCard", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Add to cart" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Could not update your cart");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not update your cart");
+  });
+
+  it("lets long titles use two lines instead of clipping to one", async () => {
+    renderCard({ name: "Galaxy S24 Ultra 5G 256GB Titanium Gray" });
+
+    const title = await screen.findByRole("heading", {
+      name: "Galaxy S24 Ultra 5G 256GB Titanium Gray",
+    });
+    expect(title).toHaveClass("line-clamp-2");
+    expect(title).not.toHaveClass("truncate");
+  });
+
+  it("keeps badges clear of the wishlist button", async () => {
+    renderCard({ homePlacement: "deal" });
+
+    const badge = await screen.findByText("Deal of the Day");
+    expect(badge).toHaveClass("max-w-full", "truncate");
+    expect(badge.parentElement).toHaveClass("max-w-[calc(100%-4rem)]");
+    expect(screen.getByRole("button", { name: "Add Galaxy Test to wishlist" })).toHaveClass(
+      "right-2",
+      "top-2",
+    );
+  });
+
+  it("uses dark text on the amber badge and lets the price row wrap", async () => {
+    renderCard({ homePlacement: "bestseller" });
+
+    const badge = await screen.findByText("Bestseller");
+    expect(badge).toHaveClass("bg-amber-500", "text-ink");
+    expect(badge).not.toHaveClass("text-white");
+    expect(screen.getByText(/1,000/).parentElement).toHaveClass("flex", "flex-wrap");
+  });
+
+  it("shows colour dots and an accessible label for multi-colour variants", async () => {
+    renderCard({
+      variants: [
+        { attributes: { colour: "Titanium Gray", colourHex: "#6B6B6B" } },
+        { attributes: { colour: "Titanium Black", colourHex: "#111111" } },
+        { attributes: { colour: "Titanium Silverblue", colourHex: "#B8C5D6" } },
+        { attributes: { colour: "Titanium Gray", colourHex: "#6B6B6B" } },
+      ],
+    });
+
+    const swatches = await screen.findByRole("img", {
+      name: "Available in 3 colours: Titanium Gray, Titanium Black, Titanium Silverblue",
+    });
+    const dots = [...swatches.querySelectorAll('span[aria-hidden="true"]')].filter(
+      (node) => node.style.backgroundColor,
+    );
+    expect(dots).toHaveLength(3);
+    expect(dots[0]).toHaveStyle({ backgroundColor: "#6b6b6b" });
+  });
+
+  it("caps colour dots at five and shows the remaining count", async () => {
+    const colours = ["One", "Two", "Three", "Four", "Five", "Six", "Seven"];
+    renderCard({
+      variants: colours.map((colour, index) => ({
+        attributes: { colour, colourHex: `#00000${index}` },
+      })),
+    });
+
+    const swatches = await screen.findByRole("img", {
+      name: `Available in 7 colours: ${colours.join(", ")}`,
+    });
+    const dots = [...swatches.querySelectorAll('span[aria-hidden="true"]')].filter(
+      (node) => node.style.backgroundColor,
+    );
+    expect(dots).toHaveLength(5);
+    expect(swatches).toHaveTextContent("+2");
+  });
+
+  it("shows a compact stepper with remove at one and a stock cap", async () => {
+    inCart(1);
+    renderCard({ stock: 3 });
+
+    const remove = await screen.findByRole("button", { name: "Remove Galaxy Test from cart" });
+    const plus = screen.getByRole("button", { name: "Increase quantity of Galaxy Test" });
+    expect(screen.getByText("in cart")).toBeInTheDocument();
+    expect(plus).toBeEnabled();
+    expect(remove).toHaveClass("h-full", "w-11");
+
+    fireEvent.click(plus);
+    await waitFor(() => {
+      expect(api.patch).toHaveBeenCalledWith(
+        "/cart/p1",
+        { quantity: 2, variantId: null },
+        expect.objectContaining({ headers: { "x-cart-session": expect.any(String) } }),
+      );
+    });
+
+    fireEvent.click(remove);
+    await waitFor(() => {
+      expect(api.delete).toHaveBeenCalledWith(
+        "/cart/p1",
+        expect.objectContaining({ params: { variantId: null } }),
+      );
+    });
+  });
+
+  it("disables the plus button once the stock cap is reached", async () => {
+    inCart(3);
+    renderCard({ stock: 3 });
+
+    const decrease = await screen.findByRole("button", {
+      name: "Decrease quantity of Galaxy Test",
+    });
+    const plus = screen.getByRole("button", { name: "Increase quantity of Galaxy Test" });
+    expect(decrease).toBeEnabled();
+    expect(plus).toBeDisabled();
+    expect(plus).toHaveAttribute("title", "Max stock reached");
+  });
+
+  it("hides colour dots when there are no colour variants", async () => {
+    renderCard();
+
+    expect(await screen.findByText("Galaxy Test")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /Available in/ })).toBeNull();
+  });
+
+  it("skips dots when no colour variant has a valid hex", async () => {
+    renderCard({
+      variants: [
+        { attributes: { colour: "Mystery", colourHex: "red" } },
+        { attributes: { colour: "Ghost", colourHex: "" } },
+      ],
+    });
+
+    expect(await screen.findByText("Galaxy Test")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /Available in/ })).toBeNull();
   });
 });

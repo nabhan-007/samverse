@@ -110,6 +110,7 @@ export default function AdminUsers() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [target, setTarget] = useState(null);
+  const [dialogError, setDialogError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -146,11 +147,17 @@ export default function AdminUsers() {
     };
   }, [query, sort, page, limit]);
 
+  const openTarget = (next) => {
+    setDialogError("");
+    setTarget(next);
+  };
+
   const runAction = async () => {
     const { user, action } = target;
     setBusy(true);
     setError("");
     setNotice("");
+    setDialogError("");
     try {
       if (action === "delete") {
         await adminApi.delete(`/admin/users/${user._id}`);
@@ -173,10 +180,7 @@ export default function AdminUsers() {
       );
       setTarget(null);
     } catch (err) {
-      setError(err.response?.data?.message || "Could not update the user");
-      // The banner sits behind the overlay; close the dialog so the reason is
-      // visible instead of looking like a dead button.
-      setTarget(null);
+      setDialogError(err.response?.data?.message || "Could not update the user");
     } finally {
       setBusy(false);
     }
@@ -342,7 +346,7 @@ export default function AdminUsers() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              setTarget({
+                              openTarget({
                                 user,
                                 action: user.isBlocked ? "unblock" : "block",
                               });
@@ -358,7 +362,7 @@ export default function AdminUsers() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              setTarget({ user, action: "delete" });
+                              openTarget({ user, action: "delete" });
                             }}
                             className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-[#c1121f] hover:text-[#c1121f]"
                           >
@@ -413,7 +417,7 @@ export default function AdminUsers() {
                     <div className="flex gap-2">
                       <button
                         onClick={() =>
-                          setTarget({
+                          openTarget({
                             user,
                             action: user.isBlocked ? "unblock" : "block",
                           })
@@ -427,7 +431,7 @@ export default function AdminUsers() {
                         {user.isBlocked ? "Unblock" : "Block"}
                       </button>
                       <button
-                        onClick={() => setTarget({ user, action: "delete" })}
+                        onClick={() => openTarget({ user, action: "delete" })}
                         className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600"
                       >
                         Delete
@@ -463,8 +467,17 @@ export default function AdminUsers() {
           {...dialogFor(target)}
           busy={busy}
           onConfirm={runAction}
-          onClose={() => setTarget(null)}
-        />
+          onClose={() => {
+            setTarget(null);
+            setDialogError("");
+          }}
+        >
+          {dialogError && (
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-600">
+              {dialogError}
+            </p>
+          )}
+        </ConfirmDialog>
       )}
     </AdminShell>
   );

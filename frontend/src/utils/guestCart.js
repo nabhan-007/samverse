@@ -17,22 +17,18 @@ export const getSessionId = () => {
 const config = () => ({ headers: { "x-cart-session": getSessionId() } });
 
 export const getGuestCart = async () => {
-  try {
-    const { data } = await api.get("/cart", config());
-    return (data.data.items || []).map((item) => ({
-      product: item.productId,
-      variantId: item.variantId || null,
-      quantity: item.quantity,
-    }));
-  } catch {
-    return [];
-  }
+  const { data } = await api.get("/cart", config());
+  return (data.data.items || []).map((item) => ({
+    product: item.productId,
+    variantId: item.variantId || null,
+    quantity: item.quantity,
+  }));
 };
 
-export const addGuestItem = async (product, variantId) => {
+export const addGuestItem = async (product, variantId, quantity = 1) => {
   const { data } = await api.post(
     `/cart/${product._id}`,
-    { quantity: 1, variantId },
+    { quantity, variantId },
     config(),
   );
   return data.data.items || [];

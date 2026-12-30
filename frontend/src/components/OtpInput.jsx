@@ -1,6 +1,12 @@
 import { useRef } from "react";
 
-export default function OtpInput({ value, onChange, invalid }) {
+export default function OtpInput({
+  value,
+  onChange,
+  invalid,
+  describedBy,
+  label = "Verification code",
+}) {
   const refs = useRef([]);
 
   const setAt = (i, raw) => {
@@ -31,7 +37,12 @@ export default function OtpInput({ value, onChange, invalid }) {
   };
 
   return (
-    <div className="flex justify-center gap-2 sm:gap-3" onPaste={onPaste}>
+    <div
+      role="group"
+      aria-label={label}
+      className="flex justify-center gap-2 sm:gap-3"
+      onPaste={onPaste}
+    >
       {value.map((digit, i) => (
         <input
           key={i}
@@ -41,9 +52,14 @@ export default function OtpInput({ value, onChange, invalid }) {
           value={digit}
           onChange={(e) => setAt(i, e.target.value)}
           onKeyDown={(e) => onKeyDown(i, e)}
+          type="text"
           inputMode="numeric"
+          pattern="[0-9]*"
+          autoComplete={i === 0 ? "one-time-code" : "off"}
           maxLength={1}
           aria-label={`Digit ${i + 1}`}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy || undefined}
           className={`h-14 w-11 rounded-lg border text-center text-xl font-semibold outline-none transition focus:ring-2 sm:w-12 ${
             invalid
               ? "border-red-400 focus:border-red-500 focus:ring-red-100"

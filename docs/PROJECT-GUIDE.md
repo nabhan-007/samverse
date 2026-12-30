@@ -30,8 +30,8 @@ Three surfaces share one codebase:
   survives sign-in (guest cart merged on login), coupons, cash-on-delivery
   checkout with transactional stock reservation, order history with cancel /
   returns / PDF invoice, and a support FAQ.
-- **Accounts** — signup with a real emailed OTP, password login, Google and
-  Facebook SSO, forgot/reset password, profile with photo, name, phone and
+- **Accounts** - signup with a real emailed OTP, password login (with a working
+  "Remember me"), Google SSO, forgot/reset password, profile with photo, name, phone and
   email change (proved with a code), saved delivery addresses with optional
   India Post PIN lookup, short-lived access tokens, rotating refresh cookies,
   and role-based access.
@@ -70,7 +70,7 @@ Browser
   │                                                              │
   │                                                              ├── Mongoose ──► MongoDB
   │                                                              └── imageStore ──► Cloudflare R2 or local disk
-  └── Google / Facebook ── OAuth redirect back to the API ──► SPA with ?code=… (exchanged, never a token)
+  └── Google OAuth redirect back to the API ──► SPA with ?code=… (exchanged, never a token)
 ```
 
 - The frontend is a single-page app. It never renders HTML on the server; it
@@ -297,7 +297,7 @@ in the model files.
 |---|---|---|
 | `name`, `email`, `phone` | String | `email` unique, lowercased; `phone` is required at signup, `null` for an SSO account until the user adds one |
 | `passwordHash` | String | bcrypt, cost 10; random for SSO-only accounts |
-| `provider` | `local` / `google` / `facebook` | how the account signs in |
+| `provider` | `local` / `google` | how the account signs in |
 | `providerId` | String | the id at that provider; `provider + providerId` is how SSO finds you |
 | `role` | `user` / `admin` | checked by `adminMiddleware` |
 | `isBlocked` | Boolean | re-read on **every** request by `authMiddleware` |
@@ -393,10 +393,11 @@ created or moderated.
 ### `refreshtokens`, `oauthcodes`, `homeconfigs`
 
 - `RefreshToken`: one row per signed-in session, storage of only the SHA-256
-  hash (`tokenHash` unique), `user`, `expiresAt` (30 days, TTL index),
-  `revokedAt`, `replacedBy`. Rotation revokes the old row and inserts the new
-  one in one transaction; replaying a rotated token revokes every live row for
-  that user.
+  hash (`tokenHash` unique), `user`, `remember` (default true), `expiresAt`
+  (30 days when remembered, 1 day otherwise, TTL index), `revokedAt`,
+  `replacedBy`. Rotation revokes the old row and inserts the new one in one
+  transaction, keeping the remembered flag; replaying a rotated token revokes
+  every live row for that user.
 - `OauthCode`: `codeHash` unique, `user`, `expiresAt`, `usedAt` — hashed,
   single-use, two-minute code so the OAuth redirect URL never carries a JWT.
 - `HomeConfig`: one `key: "home"` row with `featured` and `bestseller` slot
@@ -635,7 +636,7 @@ and the reviews section. Reviews are covered below.
 
 Limits: 120 s TTL, 5 attempts, one document per `email + purpose`.
 
-### Single sign-on (Google and Facebook)
+### Single sign-on (Google)
 
 No Passport. The code flow is done by hand in `services/oauthService.js` and
 `controllers/oauthController.js`:
@@ -644,8 +645,8 @@ No Passport. The code flow is done by hand in `services/oauthService.js` and
    an **httpOnly SameSite=Lax cookie**, then redirects.
 2. The provider returns to `GET /user/auth/google/callback` with `code` and
    `state`. A mismatched `state` is rejected — that is the CSRF guard.
-3. The code is exchanged for an access token (`POST` with a form body for both
-   providers), then the profile is fetched.
+3. The code is exchanged for an access token (`POST` with a form body), then
+   the Google profile is fetched.
 4. The account is resolved in this order: match `provider + providerId` → match
    by email (and link the provider onto the existing row) → otherwise create a
    new user with a random password hash and `emailVerified: true`.
@@ -661,8 +662,9 @@ The provider's profile photo is copied into `avatar.url` only when the account
 has no photo of its own, so an upload always wins. Provider URLs can expire; the
 `Avatar` component falls back to initials when the image stops loading.
 
-Facebook's Graph API is pinned to `v26.0` in `oauthService.js`; older versions
-are retired.
+A safe relative `?next=` path is kept in an httpOnly `oauth_next` cookie across
+the provider round trip and passed through to `/auth/callback`. `next` is
+validated on both ends (must begin with `/`, no `//`, no backslash, not `/admin`).
 
 ### Forgot password
 
@@ -963,13 +965,13 @@ Credential/OTP routes are behind `authLimiter` (50 requests / 15 min / IP).
 | POST | `/register` | name, email, phone, password, confirmPassword | `201 { data:{ email, expiresIn } }` |
 | POST | `/verifyotp` | email, code | `200 { token, user }` + refresh cookie |
 | POST | `/resendotp` | email | `200 { data:{ email, expiresIn } }` |
-| POST | `/login` | email, password | `200 { token, user }` + refresh cookie |
+| POST | `/login` | email, password, remember (optional, default true) | `200 { token, user }` + refresh cookie |
 | POST | `/forgotpassword` | email | `200` |
 | POST | `/verify-reset-code` | email, code | `200` — code checked, not consumed |
 | POST | `/newpassword` | email, code, password, confirmPassword | `200 { token, user }` + refresh cookie |
 | POST | `/refresh` | `{ scope?: "admin" }` (cookie carries token) | `200 { token }`, rotates cookie |
 | POST | `/logout` | `{ scope?: "admin" }` | `200`, deletes refresh row + clears cookie |
-| GET | `/google`, `/facebook` | — | `302` to the provider (state cookie) |
+| GET | `/google` | `next` (optional relative path) | `302` to Google (state + next cookies) |
 | GET | `/:provider/callback` | — | `302` to SPA `/auth/callback?code=…` |
 | POST | `/oauth/exchange` | `{ code }` | `200 { token, user }` + refresh cookie |
 
@@ -1194,7 +1196,7 @@ Listed here so nobody has to guess whether something is missing or skipped.
 | Piece | As built |
 |---|---|
 | Access token | 15-minute JWT, same `{ id, role }` claims, kept in memory only |
-| Refresh token | 32 random bytes, only its SHA-256 stored in Mongo, 30 days; one row per session, so a second device does not end the first |
+| Refresh token | 32 random bytes, only its SHA-256 stored in Mongo; one row per session, so a second device does not end the first. "Remember me" on (default) = 30-day expiry and persistent cookie; off = 1-day expiry and browser-session cookie (no `Max-Age`), preserved across rotation |
 | Transport | **httpOnly SameSite=Lax cookie** (`refreshToken`, or `adminRefresh` for staff); the body of the refresh call only says which scope to read |
 | Rotation | revoke and reissue run in **one MongoDB transaction**, so a crash cannot orphan the session |
 | Reuse | presenting a rotated token revokes every live session for that user |

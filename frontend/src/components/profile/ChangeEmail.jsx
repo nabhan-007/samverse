@@ -1,10 +1,13 @@
 import { useState } from "react";
 import api from "../../api/axios";
 import OtpInput from "../OtpInput";
+import PasswordField from "../PasswordField";
+import { emailError } from "../../utils/validation";
 
 export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
   const [step, setStep] = useState("idle");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -13,6 +16,7 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
   const reset = () => {
     setStep("idle");
     setEmail("");
+    setPassword("");
     setDigits(["", "", "", "", "", ""]);
     setError("");
     setInfo("");
@@ -20,10 +24,19 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
 
   const sendCode = async (e) => {
     e.preventDefault();
+    const emailProblem = emailError(email);
+    if (emailProblem) {
+      setError(emailProblem);
+      return;
+    }
+    if (!password) {
+      setError("Enter your current password");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
-      await client.post("/user/email-change", { email });
+      await client.post("/user/email-change", { email, currentPassword: password });
       setStep("verify");
       setInfo(`We sent a 6-digit code to ${email}`);
     } catch (err) {
@@ -52,6 +65,7 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
       const { data } = await client.post("/user/email-change/verify", {
         email,
         code,
+        currentPassword: password,
       });
       onChanged(data.data);
       reset();
@@ -82,18 +96,39 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
       </div>
 
       {step === "email" && (
-        <form onSubmit={sendCode} className="mt-4 space-y-3">
-          <input
-            type="email"
-            value={email}
+        <form onSubmit={sendCode} noValidate className="mt-4 space-y-3">
+          <div>
+            <label
+              htmlFor="email-change-new"
+              className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-600"
+            >
+              New email address
+            </label>
+            <input
+              id="email-change-new"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError("");
+              }}
+              placeholder="new@example.com"
+              className="h-11 w-full rounded-lg border border-slate-300 px-3.5 text-[15px] outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/15"
+            />
+          </div>
+          <PasswordField
+            id="email-change-password"
+            label="Current password"
+            autoComplete="current-password"
+            value={password}
             onChange={(e) => {
-              setEmail(e.target.value);
+              setPassword(e.target.value);
               setError("");
             }}
-            placeholder="new@example.com"
-            className="h-11 w-full rounded-lg border border-slate-300 px-4 text-[15px] outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+            placeholder="Your current password"
           />
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
           <div className="flex gap-3">
             <button
               disabled={loading}
@@ -114,7 +149,7 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
 
       {step === "verify" && (
         <form onSubmit={confirm} className="mt-4 space-y-3">
-          <p className="text-sm text-slate-600">{info}</p>
+          <p role="status" className="text-sm text-slate-600">{info}</p>
           <OtpInput
             value={digits}
             onChange={(next) => {
@@ -124,7 +159,7 @@ export default function ChangeEmail({ currentEmail, onChanged, client = api }) {
             invalid={Boolean(error)}
           />
           {error && (
-            <p className="text-center text-xs text-red-600">{error}</p>
+            <p role="alert" className="text-center text-xs text-red-600">{error}</p>
           )}
           <div className="flex gap-3">
             <button

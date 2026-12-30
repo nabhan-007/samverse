@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import adminApi, { setAdmin } from "../../api/admin";
+import adminApi, { getAdminUser, setAdmin } from "../../api/admin";
 import Logo from "../../components/Logo";
+import PasswordField from "../../components/PasswordField";
+import { emailError } from "../../utils/validation";
 
 const LockIcon = () => (
   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -13,14 +15,20 @@ const LockIcon = () => (
 export default function AdminSignIn() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", password: "" });
-  const [show, setShow] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
-  if (localStorage.getItem("adminUser")) return <Navigate to="/admin/users" replace />;
+  if (getAdminUser()) return <Navigate to="/admin/users" replace />;
 
   const submit = async (e) => {
     e.preventDefault();
+    const errors = {};
+    const emailProblem = emailError(form.email);
+    if (emailProblem) errors.email = emailProblem;
+    if (!form.password) errors.password = "Enter your password";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
     setLoading(true);
     setError("");
     try {
@@ -40,7 +48,7 @@ export default function AdminSignIn() {
   };
 
   const field =
-    "h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-[15px] text-ink outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10";
+    "h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-[15px] text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/15";
 
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[#f4f7fd] px-4 py-10">
@@ -63,7 +71,7 @@ export default function AdminSignIn() {
             Use your staff account to manage Samverse users.
           </p>
 
-          <form onSubmit={submit} className="mt-7 space-y-5">
+          <form onSubmit={submit} noValidate className="mt-7 space-y-5">
             {error && (
               <p
                 role="alert"
@@ -82,43 +90,40 @@ export default function AdminSignIn() {
               </label>
               <input
                 id="admin-email"
+                name="email"
                 type="email"
                 autoComplete="username"
-                required
+                spellCheck={false}
+                aria-describedby={fieldErrors.email ? "admin-email-error" : undefined}
                 value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, email: e.target.value });
+                  setFieldErrors((prev) => ({ ...prev, email: "" }));
+                }}
+                aria-invalid={fieldErrors.email ? "true" : undefined}
                 placeholder="admin@samverse.in"
                 className={field}
               />
+              {fieldErrors.email && (
+                <p id="admin-email-error" className="mt-1.5 text-xs font-medium text-red-600">
+                  {fieldErrors.email}
+                </p>
+              )}
             </div>
 
-            <div>
-              <label
-                htmlFor="admin-password"
-                className="mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-600"
-              >
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  id="admin-password"
-                  type={show ? "text" : "password"}
-                  autoComplete="current-password"
-                  required
-                  value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="••••••••"
-                  className={`${field} pr-16`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShow(!show)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
-                >
-                  {show ? "Hide" : "Show"}
-                </button>
-              </div>
-            </div>
+            <PasswordField
+              id="admin-password"
+              name="password"
+              label="Password"
+              autoComplete="current-password"
+              value={form.password}
+              onChange={(e) => {
+                setForm({ ...form, password: e.target.value });
+                setFieldErrors((prev) => ({ ...prev, password: "" }));
+              }}
+              error={fieldErrors.password}
+              placeholder="••••••••"
+            />
 
             <button
               disabled={loading}

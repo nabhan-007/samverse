@@ -18,8 +18,8 @@ const login = async (req, res, next) => {
     }
     // Admins get their own cookie, so a shopper session in the same browser
     // keeps working.
-    const { refreshToken, ...data } = result;
-    cookies.setRefresh(res, "admin", refreshToken);
+    const { refreshToken, remember, ...data } = result;
+    cookies.setRefresh(res, "admin", refreshToken, remember);
     res.json({ success: true, message: messages.admin.loginSuccess, ...data });
   } catch (err) {
     next(err);

@@ -695,7 +695,8 @@ Backlog found during Phase 4:
       products. Built 12 Dec; two tests in `inventory.test.js`.
 - [x] Cancelled totals: the admin list keeps the original total and adds a "Due"
       line when it differs; the detail already showed both; the PDF strikes
-      cancelled and returned line amounts.
+      cancelled line amounts (returned rows keep the amount plus a "refunded
+      separately" note).
 
 ## 25. Full audit - 12 Dec 2026
 
@@ -1019,3 +1020,342 @@ clean, e2e 5/5. CI green on `bd98b91` (run `49767811441`). Manual check on the
 Galaxy S25 Ultra product: uploaded and removed option images, set Titanium /
 `#8E8E93`, saved and reloaded, storefront swatch and option gallery correct; the
 product was restored to its baseline afterwards.
+
+## 31. Owner audit (§29) executed + fixes - 25-26 Dec 2026
+
+The §29 section pass ran on disposable local stacks (Samverse untouched
+during the audit): baseline at `86df6b3` was backend 114, frontend 46,
+e2e 5/5 green. The pass produced 38 findings (A-01..A-38: 1 P0, 12 P1,
+13 P2, 12 P3), each tagged Firefox/API/Service/Source-only in the audit
+report kept with the working notes. Owner decisions applied: partial-cancel
+discount retention kept (display fixed only), COD stays product-level and
+is now enforced at checkout, guest merge never silently drops lines,
+shipped orders are not cancellable (list action removed), invoice offered
+on every order row, quick-add never silently picks an option, replay
+revocation kept with a cross-tab refresh lock added.
+
+Fixes are on local branch `fix/audit-g1-g8` (9 commits, not pushed yet):
+`cfb46e0` + `033a122` G1 order/checkout integrity (exact cart claim,
+whole quantities, availability+COD recheck, lossless merge, coupon and
+invoice reconciliation, returns queue, undo guard, checkout address carry,
+rejected-code handling); `4f74ce5` G2+G3 failed-load guards and honest
+error/stale/empty states with retry; `40926db` G5 mobile admin drawer,
+dialog focus/Escape everywhere, skip link, route titles/focus, target
+sizes; `99b0ed2` reviewer follow-ups (resumable product-save dedupe,
+dialog trap edges); `f9ff17e` G4 category search, effective-price
+filter/sort, unique seed copy for all 51 products, returns/terms copy,
+single cached home fetch; `9ef2f45` G6 visible admin dialog errors,
+searchable category pickers, returns pagination, G7 OAuth provider links,
+seed-admin session revocation, cross-tab refresh lock, production boot
+env checks; `afec0b7` polish (resumable-save no longer wipes uploaded
+option images, home cache reset on admin save, drawer focus, initial
+rejected-code notice); `d236464` seed Wi-Fi typo.
+
+Verification: backend 146/146, frontend 146/146 in 41 files, lint clean.
+Whole-branch Firefox re-verification on a disposable stack: 13 checks
+pass, polish rerun checks 10/12/15 pass live (invoice reconciles
+31998 - 3999 cancelled - 100 coupon = 27899 due); the one logged FAIL
+(#3) was a probe criterion bug — measured overlap was 0px², gap 12px.
+Left open, non-blocking: production boot now requires all five `R2_*`
+vars (confirm deployment sets them; no local-disk fallback in
+production), alternate-address carry verified by unit test only (fixture
+had one address), cross-tab lock verified for API availability only (no
+live two-tab expiry race), axe-core/non-Firefox/native-text-zoom/load
+timings untested, and a low-priority backlog (CategorySelect
+Escape/outside-close, AdminCoupons raw ID chip past 20, RouteEffects
+observer linger). A later full-test pass (commit `c41585f`) closed the
+axe and reflow gaps: axe 0 critical / 0 serious / 0 moderate on the
+seven audited routes (was 12 serious rules, 37 nodes), repo e2e 5/5,
+Chromium and Edge key checks pass, live two-tab refresh race and
+alternate-address carry pass, production boot with all env vars present
+serves `/health`, and a proper 200% zoom check (640x400 viewport) shows
+no horizontal overflow; frontend is now 151/151. Module 19 remains
+deferred until the owner approves this branch and the improved site. A
+later fresh full-codebase review found 17 further P1s (OTP/email-change/
+OAuth hardening, in-transaction checkout re-verification, cart
+concurrency, atomic guest merge, variant SKU/transaction, home-PUT
+safety, session isolation) plus a P2 bundle (rate limiters, upload magic
+bytes, validator types, block/delete cleanup, coupon expiry timezone,
+admin UI edges); fixes landed as `b35e048`, `e41c21a`, `04bbe8f`,
+`d9b44b6` and sign-off blocker fix `ce30765`, taking the suites to
+backend 190/190 and frontend 196/196. Reviewer re-check of `ce30765`
+closed every item: zero P0/P1 remain, branch ready to push on the
+owner's go (production deploys must set all five `R2_*` env vars).
+
+## 32. Walkthrough polish - 27-28 Dec 2026
+
+Owner walkthrough feedback (15 items) plus independent audit on branch
+`feat/walkthrough-polish` (from `fix/audit-g1-g8` at `8f1c32a`; local
+commits only, not pushed):
+
+- `a8d1335` Batch A: Facebook sign-in removed everywhere; AuthLayout first
+  redesign; PhoneField (+91 prefix) on signup/profile/address/admin; password
+  show/hide toggles wired. privacy.html and data-deletion.html updated.
+- `8de2c69` Batch B+C: AddressForm, AddressModal, SettingsNav, EditProfile,
+  Profile and Orders redesign; Header Offers rename + badges; Coupons heading
+  "Offers & coupons"; Wishlist compact cards; ProductListing battery presets
+  and tighter top gap.
+- `99d9177` + `7bc074d` Batch D: colour variants end to end. Manifest
+  `colours` expands to base storage rows x colours (MAX_VARIANTS 24), stock
+  split; official Samsung India colour names + per-colour images (51
+  products, 159 colour rows, 279 JPEGs, uploaded to R2). Storefront colour
+  swatches, storage chips, OOS handling, gallery reset; admin swatch
+  preview; ProductCard colour dots.
+- Final pass (this commit): code-review findings fixed - admin base
+  price/stock read-only and derived when more than one option; blank option
+  stock refused (400 "Stock is required"); legacy variant:null cart lines
+  matched as the default option and upgraded beside new colour lines; SKU
+  collisions from punctuation deduped; seedCatalog applies manifest price to
+  single-option products; hash scrolling safe for non-selector hashes
+  (#/foo); dead wishlist rating branch removed; clipboard failures no longer
+  claim "Copied" (Coupons + PDP). AuthLayout v2 after AGY review: light
+  editorial panel, halo locked behind product, quieter caption link, 34/40px
+  headline, distinct trust chips (Cash on delivery / Saved addresses / Offers
+  in cart), card lift shadow. Tests added: backend legacy cart + SKU
+  punctuation + blank stock; frontend admin multi-option derived fields +
+  blank stock, coupon clipboard failure, scrollToHash.
+
+Verification: backend 201/201, frontend 230/230 in 53 files, lint clean,
+build passes. Auth pages re-shot at 1366x768 and 390x844: 0 console errors,
+0 horizontal overflow, hero loaded. Disposable walkthrough user
+`walkthrough@samverse.test` and its cart/tokens deleted from the dev DB.
+Skipped: push to remote and deployment (Module 20 is the first deploy).
+
+Live browser click-through (29 Dec 2026, Patchright Chrome, dev servers,
+disposable walkthrough@samverse.test, DB read after each step):
+- Legacy `variant: null` cart line: qty +/-/remove work (stock checked at
+  product level); PDP stepper on the default option upgrades the legacy
+  line to the default variant (variant id persisted, qty 2).
+- Variant line: stock cap shows "Only 2 left in stock" at stock 2; remove
+  works. Found live: that notice stayed visible after removing the line or
+  retrying. Fixed: Cart.jsx clears `notice` at the start of changeQty and
+  drop; regression test in Cart.test.jsx.
+- Non-default colour added beside legacy: legacy upgraded to default +
+  second line; cart +/- and Remove hit only the right line (DB matched).
+- Hash scroll: `/profile#addresses` and `/profile/edit#password` put the
+  section at the 122px scroll margin; `#/not-a-selector` and `#/bad`
+  render with scrollY 0 and no JS error.
+Re-verified after the fix: frontend 231/231, lint clean, build passes.
+
+Client-validation patch (29 Dec 2026, same branch, before owner check):
+- New `frontend/src/utils/validation.js` mirrors backend rules/messages
+  (email, password min 8 + upper/lower/digit, profile name >= 3 / no digits /
+  optional 10-digit phone). Shared `passwordError`/`emailError` reused by
+  SignUp and ResetPassword (no behavior change).
+- Inline validation + field errors wired on SignIn (email required format,
+  password required), ChangePassword (current password, new password rule,
+  confirmation match), EditProfile and AdminUserDetail (name/phone),
+  AdminCoupons (code 3-20 A-Z0-9-, value > 0, percent <= 100, non-negative
+  minCartValue/maxDiscount, whole-number >= 1 maxUses/maxUsesPerUser, valid
+  expiry date). Invalid submits no longer hit the API; server `errors`
+  still map to fields.
+- Tests: new SignIn.test.jsx + ChangePassword.test.jsx; extended
+  EditProfile/AdminUserDetail/AdminCoupons tests (RED first, then GREEN).
+  Frontend 243/243 in 55 files, lint clean, build passes. Backend unchanged.
+
+Live re-verification (29 Dec 2026, Playwright Firefox 1366x768, dev servers,
+disposable walkthrough@samverse.test): 17/17 checks passed, 0 console/page
+errors, 0 horizontal overflow. All 5 forms block invalid submits with no
+API call and save when valid (admin coupon created then deleted); SignUp
+validation unaffected. `/profile` cold reload 401s confirmed expected:
+access token is memory-only, each request 401s then axios refreshes once
+(`/user/auth/refresh` 200) and retries to 200 - no code change needed.
+Cleanup: QA968528 coupon, walkthrough user + cart + 9 refresh tokens
+deleted; ports 5000/5173 freed.
+
+Next: owner review -> approve -> push branch -> Module 20 (deploy).
+
+## 33. Owner walkthrough fixes - 29 Dec 2026
+
+Same branch `feat/walkthrough-polish`, local commit only (not pushed).
+Owner feedback plus audit against Module 16-19 docs.
+
+- Reverted AuthLayout to the dark navy split panel (`1de40e4^`); hero
+  descriptions for Galaxy S24 Ultra / S25 Ultra shortened in the manifest and
+  reseeded in Atlas (`npm run seed:catalog -- galaxy-s24-ultra galaxy-s25-ultra`);
+  descriptions stay unique per category (catalog test).
+- Names: letters and spaces only (`\p{L}`), digits rejected with "Name cannot
+  contain numbers", symbols with "Name can contain only letters and spaces"
+  in backend register/profile/address validators and frontend SignUp,
+  EditProfile, AddressForm.
+- Reviews "Invalid id": orphan reviews (deleted user) no longer put `"null"`
+  into the Order ObjectId query; live `/products/:id/reviews` for S24 Ultra
+  and S23 FE returns 200 with guest fallback. The 2 orphan rejected rows in
+  Atlas were left untouched.
+- Offers: PDP offer card no longer has Copy buttons, lists codes + single
+  coupon note; backend enforces one coupon (400 `Only one coupon can be
+  applied at a time`), listApplicable offers replacements; Cart/Checkout
+  applying a code replaces the current one; URL codes sliced to 1.
+- PDP specs accordion uses a rotated chevron in a circular badge with focus
+  ring on summary.
+- Header pincode popover: dialog semantics, digits-only input, inline states
+  (empty, partial, leading zero, saved), aria-live/alert, 900ms auto-close.
+- ProductCard stepper: compact SVG minus/plus, remove label at qty 1, live
+  "in cart" count, stock/MAX_QTY cap disables plus.
+- Module 16 gap: Facebook SSO restored (routes, oauthService Graph v26.0,
+  user model enums, SsoButtons, .env.example, tests, docs). Also client
+  validation for AdminSignIn and ChangeEmail.
+- Running issue cause: `npm run dev 127.0.0.1` from frontend/ lets npm eat
+  `--host` and passes `127.0.0.1` to Vite as project root -> every route 404.
+  Correct: `npm run dev` or `npm run dev -- --host 127.0.0.1` (README noted).
+  Restarted dev servers: backend :5000 and frontend :5173 both return 200.
+- Tests: backend 202/202 (temp local mongod rs0), frontend 252/252 in 56
+  files, lint clean, build passes. Live probes: reviews 200, Facebook route
+  302 to v26.0 Graph, seeded descriptions returned by `/products`.
+
+Skipped: full browser click-through of the reverted auth page and stepper,
+Module 19 build (still deferred per section 32), push/deploy.
+
+## 34. Storefront UX audit phases 1-5 - 29 Dec 2026
+
+Same branch `feat/walkthrough-polish`, local commits only (not pushed, not
+merged). Implemented AGY's audit order in revertible phase commits.
+
+- Phase 1 `8bec32a` Require three images for product options: non-empty variant
+  image override needs 3-10 images; empty falls back to product images.
+  (Option minimum later relaxed to 1-10 in section 36; product gallery still
+  requires 3-10.)
+- Phase 2 `57fd824` Redesign auth pages and make Remember me real: dark navy
+  AuthLayout and credential pages; unchecked Remember me = 1 day refresh token
+  (cookie without maxAge), checked = long session; rotate keeps the flag; Google
+  is the only SSO (Facebook removed from UI, routes, service, model, tests);
+  OAuth returns to `next` via `oauth_next` cookie + safeNext.
+- Phase 3 `e706659` Improve storefront error states and accessibility: error
+  and status roles, form labels, retry states, listbox keyboard navigation,
+  unsaved-changes cancel guard.
+- Phase 4a `a46284f` Add mobile quick purchase bar and polish PDP and header
+  a11y: mobile-only quick purchase region after scroll (inline row inert),
+  PDP main image eager/fetchpriority high, lazy thumbnails, Stars role,
+  breadcrumb aria-current; header icons aria-hidden, account menu
+  aria-controls + Escape returns focus.
+- Phase 4b `078624c` Share filter panel with a mobile draft drawer: shared
+  FilterPanel, mobile dialog with draft state applied on Apply, focus trap,
+  Escape returns focus, backdrop/resize close, body scroll lock; disjunctive
+  facet test added (catalog already counted facets per group).
+- Phase 4c `c4a4fdf` Add save-for-later, checkout pending total and polish:
+  Cart save-for-later adds to Wishlist then removes the cart line (skips
+  add-off if already wishlisted; guests get `/signin?next=/cart`); Checkout
+  Place order shows the payable total, is disabled with aria-busy while
+  pending and ignores re-entry; Hero image eager/high LCP; Cart, Checkout,
+  Orders, OrderDetail images lazy/async; search/coupon/reason autocomplete
+  off; tabular-nums on money and quantity displays.
+- Phase 5 verification gate (this commit): mobile drawer scroll
+  `overscroll-contain`, price filter autocomplete off, ellipsis loading labels
+  (`Saving…`, `Placing your order…`).
+
+Verification:
+- Backend `npm test`: 212/212 pass (temp local mongod rs0 on 27017).
+- Frontend `npx vitest run`: 285/285 in 57 files; `npm run lint` clean;
+  `npm run build` passes.
+- Browser (Firefox, 390x844 and 1440x900): 64/64 checks pass on a disposable
+  local e2e stack (temp local `samverse_e2e` with seeded catalog and fixtures,
+  API :5100 + Vite mode e2e :5174, torn down and DB dropped afterwards):
+  Google-only sign-in + Remember me, hero LCP attrs, skip link/main landmark
+  and route title, mobile filter drawer focus/Escape/focus return, desktop
+  inline filters, PDP hero image, quick bar visible on mobile and hidden on
+  desktop, cart lazy image/tabular-nums/save-for-later remove + wishlist,
+  checkout total/pending disabled/re-entry guard/declined recovery, orders
+  search attrs, no horizontal overflow, zero unexpected console errors.
+- Atlas was unreachable during the gate: every connection failed with
+  `0A000438 ssl3_read_bytes:tlsv1 alert internal error` (SSL alert 80) from
+  the Atlas side, so dev API :5000 could not be restarted after checking; Vite
+  :5173 was left running. Start `npm run dev` from backend/ once Atlas is
+  reachable (its `predev` re-adds the current IP, which also changed).
+
+Deferred/skipped: guest checkout (mitigated by `?next=` preservation),
+Cart cross-sell, Module 19; push/merge.
+
+## 35. Visual pass follow-up - 29 Dec 2026
+
+Same branch `feat/walkthrough-polish`, local commits only (not pushed, not
+merged).
+
+- Atlas outage resolved: the SSL alert 80 was an access-list rejection for
+  the laptop's current public IP, not a cluster fault. `scripts/atlas-allow-ip.ps1`
+  added the IP; dev API :5000 (`npm run dev` from backend/) and Vite :5173 are
+  serving again (`/health` 200, `/products` 200, `/api/products` proxy 200).
+- Visual pass in Patchright (Chromium, 1440x900 and 390x844) against dev API
+  and Atlas, using a disposable `visualpass@samverse.test` user:
+  storefront Home, Products (filters + mobile drawer), PDP (gallery, variants,
+  quick bar, reviews), Cart, Checkout (address, payment, review, placed a COD
+  order), OrderSuccess, Orders, OrderDetail, Wishlist (empty + saved), Coupons,
+  Support, Profile, Edit Profile, Sign Up, Sign In, Forgot password, 404,
+  account menu, mobile search; admin Sign in, Home page, Users, User detail,
+  Products, Edit product, New product, Inventory, Categories, Reviews, Coupons,
+  Orders, Order detail, Returns, plus admin mobile nav drawer. Every page
+  checked for horizontal overflow, broken images, and key copy; screenshots in
+  `%TEMP%\opencode\Samverse-visual-pass`.
+- Finding 1 (fixed `c7d2f73`): `/admin/home` at 390px had a 5px horizontal
+  overflow because the sections grid (`grid gap-4 lg:grid-cols-2`) had an
+  implicit auto column whose min-content was widened by product rows; adding
+  `grid-cols-1` clamps the track (`minmax(0, 1fr)`).
+- Finding 2 (fixed `c7d2f73`): PDP and Reviews header said "1 ratings" and
+  "1 reviews"; both now use the singular for a count of 1.
+- Left as-is: mobile filter drawer is `w-full max-w-sm` (384px) so a 6px
+  backdrop sliver shows at 390px - intentional sheet peek, not changed.
+  AdminCoupons table scrolls inside its `overflow-x-auto` wrapper (no page
+  overflow).
+- Verification: frontend `npx vitest run` 287/287 in 57 files (2 new tests),
+  `npm run lint` clean, `npm run build` passes; live checks after fix:
+  `/admin/home` 390 no overflow (track 343.2px), PDP "1 rating" and
+  "5 / 5 · 1 review".
+- Disposable pass data removed from Atlas: order `SV-1798539202229-113720`
+  deleted with stock restored (product + variant +1), address, cart, refresh
+  tokens and the temp user deleted; 8 users remain. Browser session logged out
+  (admin + user scopes) and closed.
+
+Deferred/skipped: guest checkout, Cart cross-sell, Module 19, push/merge.
+
+## 36. Variant colour galleries + default-colour hero order - 29 Dec 2026
+
+Same branch `feat/walkthrough-polish`, local commit only (not pushed, not
+merged). Fixes Watch8 Graphite showing a white/silver watch and makes the
+first product image the default colour's own hero.
+
+- Root cause 1: `seedVariants.expandColourVariants` padded 1-2 colour photos
+  up to 3 using the generic product gallery (other colours). It now keeps
+  only the colour's own deduped images (max 10); empty stays empty.
+- Root cause 2: `variantService.replaceVariants` copied `product.images`
+  into any option saved with `images: []` (and new options / single-variant
+  sync did the same via `applyProductFields`), freezing other colours'
+  photos into the variant. Option images now store `[]`; the storefront
+  falls back to product images at display time (ProductDetail/Cart already
+  do). `ensureDefault` also starts empty instead of copying the gallery.
+- Min-3 option image rule from `8bec32a` relaxed to 1-10 (or empty):
+  removed `variant.minImages` from `messages.js` and the admin form check;
+  product gallery still requires 3-10. Tests updated in
+  `seedVariants.test.js`, `variants.test.js`, `AdminProductForm.test.jsx`.
+- Manifest reordered: first colour = default colour for all 51 products;
+  product hero + colour images lead with default-colour own photos (48/51
+  products changed). Reseeded 51 manifest slugs into Atlas, then the 4
+  zero-own products after the empty-list fix. Post-reseed audit: active
+  products clean (no foreign images), `firstIsColour=true` for 48/51.
+- Samsung press has no clean solo product shots for the 7 zero-own colours
+  (tab-s8 graphite only family/eco; tab-s8-plus graphite/silver only
+  family/eco; watch5 pink gold hands-on/lifestyle only; gear-iconx old
+  low-res 2016 set), so the owner chose to remove those options instead of
+  showing the fallback: `galaxy-tab-s8-256gb` Graphite + Pink Gold,
+  `galaxy-tab-s8-plus-256gb` Graphite + Silver, `galaxy-watch5-40mm`
+  Pink Gold, `gear-iconx` Black + White. Manifest `colours` lists drop
+  them; reseed marked the old rows `unlisted` (SKU kept, hidden from the
+  storefront). Every active colour option now has its own photos, and
+  stock is re-split across the remaining colours:
+  tab-s8 Silver (default, 6); tab-s8-plus Pink Gold (default, 5);
+  watch5 Graphite (default, 7) + Silver (6); gear-iconx Blue (default, 8).
+  No new colour-variant rows are referenced by carts or orders.
+- Earlier step: `gear-iconx` Blue mapped to `gear-iconx-1.jpg` (blue
+  earbuds). Tab S8 generics (`tab-s8-1/2`) were not mapped to Graphite:
+  Samsung's own press filename labels them silver renders
+  (`001_galaxytabs8_silver_front.jpg`).
+- Gallery minimum: a colour option can still store 1-2 own photos, but
+  `ProductDetail` pads the displayed gallery from product images (deduped,
+  selected colour first, capped at 3) so every product page shows at least
+  3 images. Every manifest product gallery has at least 3 distinct images
+  (audit: 0 short galleries). Test: `ProductDetail.test.jsx` pads a short
+  colour gallery to `1 / 3` and pages through to the third image.
+- Verification: backend `npm test` 212/212; frontend `npx vitest run`
+  288/288 in 57 files; `npm run lint` clean; `npm run build` passes. Live
+  API check: watch8-40mm returns hero `seed-watch8-40mm-graphite-1.jpg`,
+  Graphite 2 own photos, Silver 2 own photos; after the option removal,
+  the 4 trimmed products return only their active colours, each with own
+  photos and default hero matching its colour.

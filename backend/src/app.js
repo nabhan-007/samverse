@@ -10,17 +10,13 @@ const catalogRoutes = require("./routes/catalogRoutes");
 const guestCartRoutes = require("./routes/guestCartRoutes");
 const { generalLimiter } = require("./middlewares/rateLimitMiddleware");
 const imageStore = require("./utils/imageStore");
+const { parseTrustProxy } = require("./utils/trustProxy");
 
 const app = express();
 
-// The tunnel puts one proxy in front of Express, so req.ip is the visitor and
-// not the tunnel itself. A deployment without a proxy must set TRUST_PROXY=0,
-// otherwise X-Forwarded-For lets a caller change its own limiter key.
-const trustProxy = process.env.TRUST_PROXY;
-app.set(
-  "trust proxy",
-  trustProxy === undefined || trustProxy === "" ? 1 : Number(trustProxy) || 0,
-);
+// A proxy deployment sets TRUST_PROXY to its hop count (or "true"). Without
+// that, X-Forwarded-For stays untrusted so callers cannot forge limiter keys.
+app.set("trust proxy", parseTrustProxy(process.env.TRUST_PROXY));
 app.use(helmet());
 
 // Cookies need credentials, so the allowed origins are explicit. The SPA talks
@@ -31,7 +27,11 @@ const webOrigins = [
   "http://localhost:5173",
 ].filter(Boolean);
 app.use(
-  cors({ origin: webOrigins.length ? webOrigins : true, credentials: true }),
+  cors({
+    origin: webOrigins.length ? webOrigins : true,
+    credentials: true,
+    exposedHeaders: ["Content-Disposition"],
+  }),
 );
 app.use(express.json());
 

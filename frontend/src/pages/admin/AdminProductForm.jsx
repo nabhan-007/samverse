@@ -5,7 +5,9 @@ import Cropper from "react-easy-crop";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
+import CategorySelect from "../../components/admin/CategorySelect";
 import { getCroppedBlob } from "../../utils/cropImage";
+import { colourSwatch } from "../../utils/variant";
 
 const NAME_PATTERN = /^[\p{L}\p{N} .,&+()-]+$/u;
 
@@ -65,13 +67,14 @@ const STOCK_RULE = {
     (Number.isInteger(Number(value)) && Number(value) >= 0) || "Stock must be a whole number, 0 or more",
 };
 
-function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
+function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
   const s = initial.specs || {};
   const boolText = (value) => (value === true ? "true" : value === false ? "false" : "");
   const {
     register,
     handleSubmit,
     control,
+    setValue,
     setError: setFieldError,
     formState: { errors },
   } = useForm({
@@ -84,7 +87,7 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
       price: initial.price ?? "",
       stock: initial.stock ?? "",
       highlights: (initial.highlights || []).join("\n"),
-      category: initial.category || categories[0]?._id || "",
+      category: initial.category || "",
       homePlacement: initial.homePlacement || "none",
       codEligible: initial.codEligible !== false,
       dealEndsAt: initial.dealEndsAt ? new Date(new Date(initial.dealEndsAt).getTime() - new Date(initial.dealEndsAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "",
@@ -118,9 +121,10 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
   });
   const homePlacement = useWatch({ control, name: "homePlacement" });
   const discountType = useWatch({ control, name: "discountType" });
-  const fieldError = (path) => {
+  const category = useWatch({ control, name: "category" });
+  const fieldError = (path, id) => {
     const found = path.split(".").reduce((value, key) => value?.[key], errors);
-    return found ? <p role="alert" className="mt-1 text-xs text-red-600">{found.message}</p> : null;
+    return found ? <p id={id} role="alert" className="mt-1 text-xs text-red-600">{found.message}</p> : null;
   };
   const [slots, setSlots] = useState(() =>
     (initial.images || []).map((image) => ({ ...image, kind: "kept" })),
@@ -152,6 +156,26 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
     setVariantRows((rows) => (rows.length === 1 ? rows : rows.filter((_, i) => i !== index)));
 
   const productImageIds = new Set((initial.images || []).map((image) => image.publicId));
+
+  // With more than one option the server mirrors the cheapest option's price
+  // and MRP and the total stock onto the product, so the base fields follow
+  // the option rows instead of being separately editable.
+  const multiOption = variantRows.length > 1;
+  const pricedRows = variantRows.filter(
+    (row) => String(row.mrp).trim() !== "" && String(row.price).trim() !== "",
+  );
+  const cheapestRow = pricedRows
+    .map((row) => ({ mrp: Number(row.mrp), price: Number(row.price) }))
+    .filter((row) => Number.isFinite(row.mrp) && row.mrp > 0 && Number.isFinite(row.price) && row.price > 0)
+    .sort((a, b) => a.price - b.price)[0];
+  const derived = {
+    mrp: cheapestRow?.mrp || "",
+    price: cheapestRow?.price || "",
+    stock: pricedRows.reduce((sum, row) => {
+      const n = Number(row.stock);
+      return sum + (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
+    }, 0),
+  };
 
   const patchRow = (index, change) =>
     setVariantRows((rows) => rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
@@ -258,6 +282,7 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
   const [area, setArea] = useState(null);
   const [cropping, setCropping] = useState(false);
   const [error, setError] = useState("");
+  const [resumable, setResumable] = useState(false);
 
   const listOf = (value) =>
     String(value || "")
@@ -323,13 +348,27 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
 
   const submit = handleSubmit(async (values) => {
     setError("");
+    setResumable(false);
     if (slots.length < 3) return setError("Add at least 3 images");
     if (slots.length > 10) return setError("At most 10 images per product");
-
+    if (
+      variantRows.some(
+        (row) =>
+          String(row.mrp).trim() !== "" &&
+          String(row.price).trim() !== "" &&
+          String(row.stock).trim() === "",
+      )
+    ) {
+      return setError("Enter stock for every option");
+    }
     const data = new FormData();
-    ["name", "slug", "brand", "description", "mrp", "price", "stock", "highlights", "category", "homePlacement", "codEligible", "dealEndsAt", "discountType", "discountValue", "discountStartsAt", "discountEndsAt"].forEach((key) =>
-      data.append(key, values[key]),
-    );
+    const override = multiOption
+      ? { mrp: derived.mrp, price: derived.price, stock: derived.stock }
+      : {};
+    ["name", "slug", "brand", "description", "mrp", "price", "stock", "highlights", "category", "homePlacement", "codEligible", "dealEndsAt", "discountType", "discountValue", "discountStartsAt", "discountEndsAt"].forEach((key) => {
+      const value = key in override ? override[key] : values[key];
+      data.append(key, value ?? "");
+    });
     data.append(
       "images",
       JSON.stringify(
@@ -368,8 +407,19 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
         else setFieldError(field, { message });
       });
       if (result.message) setError(result.message);
+      setResumable(Boolean(result.resumable));
     }
   });
+
+  const retryOptions = async () => {
+    if (!onRetryOptions) return;
+    setError("");
+    const result = await onRetryOptions();
+    if (result && !result.ok) {
+      setError(result.message || "Could not save options");
+      setResumable(Boolean(result.resumable));
+    }
+  };
 
   const input = "mt-1.5 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15";
   const specHead = "mt-4 text-xs font-bold uppercase tracking-wide text-slate-500";
@@ -382,56 +432,91 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium text-slate-700">Name<input autoFocus {...register("name", NAME_RULE)} aria-invalid={!!errors.name} className={input} />{fieldError("name")}</label>
           <label className="text-sm font-medium text-slate-700">Slug <span className="font-normal text-slate-400">(optional)</span><input {...register("slug", SLUG_RULE)} aria-invalid={!!errors.slug} className={input} />{fieldError("slug")}</label>
-          <label className="text-sm font-medium text-slate-700">Category<select {...register("category", { required: "Choose a category" })} aria-invalid={!!errors.category} className={input}>
-            {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
-          </select>{fieldError("category")}</label>
-          <label className="text-sm font-medium text-slate-700">MRP<input type="number" inputMode="decimal" {...register("mrp", MRP_RULE)} aria-invalid={!!errors.mrp} className={input} />{fieldError("mrp")}</label>
-          <label className="text-sm font-medium text-slate-700">Selling price<input type="number" inputMode="decimal" {...register("price", PRICE_RULE)} aria-invalid={!!errors.price} className={input} />{fieldError("price")}</label>
-          <label className="text-sm font-medium text-slate-700">Stock<input type="number" inputMode="numeric" {...register("stock", STOCK_RULE)} aria-invalid={!!errors.stock} className={input} />{fieldError("stock")}</label>
+          <div className="text-sm font-medium text-slate-700">
+            <p>Category</p>
+            <input type="hidden" {...register("category", { required: "Choose a category" })} />
+            <CategorySelect
+              value={category}
+              onPick={(id) => setValue("category", id, { shouldValidate: true })}
+              selectedLabel={initial.categoryName || ""}
+              ariaLabel="Choose category"
+              error={errors.category?.message}
+            />
+            {fieldError("category", "category-error")}
+          </div>
+          {multiOption ? (
+            <>
+              <label className="text-sm font-medium text-slate-700">MRP <span className="font-normal text-slate-400">(from options)</span><input disabled value={derived.mrp} inputMode="decimal" className={`${input} bg-slate-50 text-slate-500`} /></label>
+              <label className="text-sm font-medium text-slate-700">Selling price <span className="font-normal text-slate-400">(from options)</span><input disabled value={derived.price} inputMode="decimal" className={`${input} bg-slate-50 text-slate-500`} /></label>
+              <label className="text-sm font-medium text-slate-700">Stock <span className="font-normal text-slate-400">(from options)</span><input disabled value={derived.stock} inputMode="numeric" className={`${input} bg-slate-50 text-slate-500`} /></label>
+            </>
+          ) : (
+            <>
+              <label className="text-sm font-medium text-slate-700">MRP<input type="number" inputMode="decimal" {...register("mrp", MRP_RULE)} aria-invalid={!!errors.mrp} className={input} />{fieldError("mrp")}</label>
+              <label className="text-sm font-medium text-slate-700">Selling price<input type="number" inputMode="decimal" {...register("price", PRICE_RULE)} aria-invalid={!!errors.price} className={input} />{fieldError("price")}</label>
+              <label className="text-sm font-medium text-slate-700">Stock<input type="number" inputMode="numeric" {...register("stock", STOCK_RULE)} aria-invalid={!!errors.stock} className={input} />{fieldError("stock")}</label>
+            </>
+          )}
 
           <div className="sm:col-span-2">
             <div className="flex items-baseline justify-between">
               <p className="text-sm font-medium text-slate-700">Options</p>
-              <button type="button" onClick={addVariant} className="text-xs font-semibold text-brand hover:underline">+ Add option</button>
+              <button type="button" onClick={addVariant} disabled={resumable} className="text-xs font-semibold text-brand hover:underline disabled:opacity-50">+ Add option</button>
             </div>
             <p className="mt-0.5 text-xs text-slate-400">
-              Storage or colour rows a shopper picks from. Leave one row for a single-option product. With more than one, the price shown on cards becomes the cheapest option and stock becomes the total.
+              Each row can be a storage and colour combination (e.g. 256GB · Titanium Gray). Leave one row for a single-option product. Colour variants show as swatches on the product page. With more than one row, the base MRP, selling price and stock are not editable: they follow the cheapest option&apos;s price and MRP and the total stock.
             </p>
             <div className="mt-2 space-y-2">
-              {variantRows.map((row, index) => (
-                <div key={row._id || index} className="rounded-xl border border-slate-200 p-2.5">
+              {variantRows.map((row, index) => {
+                const preview = colourSwatch({ attributes: { colourHex: row.colourHex } });
+                return (
+                <fieldset key={row._id || index} className="rounded-xl border border-slate-200 p-2.5">
+                  <legend className="px-1 text-xs font-semibold text-slate-600">Option {index + 1}</legend>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                    <label className="text-xs text-slate-500">Storage<input value={row.storage} onChange={(e) => setVariant(index, "storage", e.target.value)} placeholder="256GB" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                    <label className="text-xs text-slate-500">Storage<input disabled={resumable} aria-label={`Option ${index + 1} Storage`} value={row.storage} onChange={(e) => setVariant(index, "storage", e.target.value)} placeholder="256GB" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand disabled:opacity-60" /></label>
                     <div className="text-xs text-slate-500">
-                      <label>Colour<input value={row.colour} onChange={(e) => setVariant(index, "colour", e.target.value)} placeholder="Titanium" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                      <label className="block">
+                        <span className="flex items-center gap-1.5">
+                          Colour
+                          {preview && (
+                            <span
+                              aria-hidden="true"
+                              className="inline-block h-3 w-3 rounded-full border border-slate-300"
+                              style={{ backgroundColor: preview }}
+                            />
+                          )}
+                        </span>
+                        <input disabled={resumable} aria-label={`Option ${index + 1} Colour`} value={row.colour} onChange={(e) => setVariant(index, "colour", e.target.value)} placeholder="Titanium" className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand disabled:opacity-60" />
+                      </label>
                       <div className="mt-1 flex gap-1">
-                        <input type="color" aria-label="Colour swatch" value={row.colourHex || "#000000"} onChange={(e) => setVariant(index, "colourHex", e.target.value)} className="h-10 w-10 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5" />
-                        <input value={row.colourHex} onChange={(e) => setVariant(index, "colourHex", e.target.value)} placeholder="#1a2b3c" maxLength={7} aria-label="Colour hex" className="h-10 w-full min-w-0 rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" />
+                        <input disabled={resumable} type="color" aria-label={`Option ${index + 1} Colour swatch`} value={row.colourHex || "#000000"} onChange={(e) => setVariant(index, "colourHex", e.target.value)} className="h-10 w-10 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5 disabled:opacity-60" />
+                        <input disabled={resumable} value={row.colourHex} onChange={(e) => setVariant(index, "colourHex", e.target.value)} placeholder="#1a2b3c" maxLength={7} aria-label={`Option ${index + 1} Colour hex`} className="h-10 w-full min-w-0 rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand disabled:opacity-60" />
                       </div>
                     </div>
-                    <label className="text-xs text-slate-500">MRP<input type="number" inputMode="decimal" value={row.mrp} onChange={(e) => setVariant(index, "mrp", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
-                    <label className="text-xs text-slate-500">Price<input type="number" inputMode="decimal" value={row.price} onChange={(e) => setVariant(index, "price", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
-                    <label className="text-xs text-slate-500">Stock<input type="number" inputMode="numeric" value={row.stock} onChange={(e) => setVariant(index, "stock", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand" /></label>
+                    <label className="text-xs text-slate-500">MRP<input disabled={resumable} type="number" inputMode="decimal" aria-label={`Option ${index + 1} MRP`} value={row.mrp} onChange={(e) => setVariant(index, "mrp", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand disabled:opacity-60" /></label>
+                    <label className="text-xs text-slate-500">Price<input disabled={resumable} type="number" inputMode="decimal" aria-label={`Option ${index + 1} Price`} value={row.price} onChange={(e) => setVariant(index, "price", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand disabled:opacity-60" /></label>
+                    <label className="text-xs text-slate-500">Stock<input disabled={resumable} type="number" inputMode="numeric" aria-label={`Option ${index + 1} Stock`} value={row.stock} onChange={(e) => setVariant(index, "stock", e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand disabled:opacity-60" /></label>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {(row.images || []).filter((image) => !productImageIds.has(image.publicId)).map((image) => (
                       <div key={image.publicId} className="relative">
                         <img src={image.url} alt="" className="h-12 w-12 rounded-lg border border-slate-200 bg-white object-contain p-0.5" />
-                        <button type="button" onClick={() => removeRowImage(index, image)} aria-label="Remove option image" className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-slate-900 text-[11px] font-bold leading-none text-white">×</button>
+                        <button type="button" disabled={resumable} onClick={() => removeRowImage(index, image)} aria-label="Remove option image" className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-slate-900 text-[11px] font-bold leading-none text-white disabled:opacity-50">×</button>
                       </div>
                     ))}
                     {(row.queued || []).map((item, qIndex) => (
                       <div key={item.url} className="relative">
                         <img src={item.url} alt="" className="h-12 w-12 rounded-lg border border-dashed border-brand/60 bg-white object-contain p-0.5" />
-                        <button type="button" onClick={() => removeQueuedImage(index, qIndex)} aria-label="Remove queued option image" className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-slate-900 text-[11px] font-bold leading-none text-white">×</button>
+                        <button type="button" disabled={resumable} onClick={() => removeQueuedImage(index, qIndex)} aria-label="Remove queued option image" className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-slate-900 text-[11px] font-bold leading-none text-white disabled:opacity-50">×</button>
                       </div>
                     ))}
                     <label className="cursor-pointer rounded-lg border border-slate-300 px-2 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">
                       Add images
-                      <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => addRowFiles(index, e)} className="hidden" />
+                      <input disabled={resumable} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => addRowFiles(index, e)} className="hidden" />
                     </label>
                     <span className="text-[11px] text-slate-400">{(row.images?.length || 0) + (row.queued?.length || 0)}/10</span>
                   </div>
+                  <p className="mt-1 text-[11px] text-slate-400">Up to 10 images per option; leave empty to use the product images.</p>
                   {productImageIds.size > 0 && (
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <span className="text-[11px] text-slate-400">Product images:</span>
@@ -441,6 +526,7 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
                           <button
                             key={image.publicId}
                             type="button"
+                            disabled={resumable}
                             aria-pressed={on}
                             aria-label={`Use product image ${image.publicId}`}
                             onClick={() => toggleRowImage(index, image)}
@@ -453,10 +539,11 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
                     </div>
                   )}
                   {variantRows.length > 1 && (
-                    <button type="button" onClick={() => removeVariant(index)} className="mt-2 text-xs font-semibold text-red-600">Remove this option</button>
+                    <button type="button" disabled={resumable} onClick={() => removeVariant(index)} className="mt-2 inline-flex min-h-6 items-center px-1 text-xs font-semibold text-red-600 disabled:opacity-50">Remove this option</button>
                   )}
-                </div>
-              ))}
+                </fieldset>
+                );
+              })}
             </div>
           </div>
 
@@ -606,9 +693,9 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
                 <img src={slot.url} alt={`Image ${index + 1}`} className="h-20 w-full bg-white object-contain p-1" />
                 <span className="absolute left-1 top-1 rounded bg-black/60 px-1.5 text-[10px] text-white">{index === 0 ? "1 · Primary" : index + 1}</span>
                 <div className="flex justify-between bg-slate-50 p-1">
-                  <button type="button" onClick={() => move(index, -1)} aria-label="Move left" className="px-1 text-slate-500">←</button>
-                  <button type="button" onClick={() => removeSlot(index)} aria-label="Remove image" className="text-xs text-red-600">Remove</button>
-                  <button type="button" onClick={() => move(index, 1)} aria-label="Move right" className="px-1 text-slate-500">→</button>
+                  <button type="button" onClick={() => move(index, -1)} aria-label="Move left" className="inline-flex min-h-6 min-w-6 items-center justify-center text-slate-500">←</button>
+                  <button type="button" onClick={() => removeSlot(index)} aria-label="Remove image" className="inline-flex min-h-6 items-center text-xs text-red-600">Remove</button>
+                  <button type="button" onClick={() => move(index, 1)} aria-label="Move right" className="inline-flex min-h-6 min-w-6 items-center justify-center text-slate-500">→</button>
                 </div>
               </div>
             ))}
@@ -617,6 +704,16 @@ function ProductEditor({ initial, categories, busy, onSave, onCancel }) {
         </div>
 
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+        {resumable && (
+          <button
+            type="button"
+            onClick={retryOptions}
+            disabled={busy}
+            className="mt-2 h-10 rounded-lg border border-brand px-4 text-sm font-semibold text-brand hover:bg-brand/5 disabled:opacity-60"
+          >
+            Retry options
+          </button>
+        )}
 
         <div className="sticky bottom-0 -mx-5 mt-6 flex gap-3 border-t border-slate-100 bg-white/95 px-5 py-3 backdrop-blur sm:-mx-6 sm:px-6">
           <button type="submit" disabled={busy} className="h-11 flex-1 rounded-lg bg-brand text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60">
@@ -657,40 +754,48 @@ const rowKey = (storage, colour) =>
 
 // Files picked on a new option row upload after the save creates the variant,
 // matched back by storage + colour because that pair is the unique key.
-const uploadQueuedVariantImages = async (productId, rows, variants) => {
+const uploadQueuedVariantImages = async (productId, rows, variants, uploaded) => {
   for (const row of rows) {
     if (!row.queued?.length) continue;
+    const key = rowKey(row.storage, row.colour);
+    if (uploaded.has(key)) continue;
     const match = (variants || []).find(
       (variant) =>
-        rowKey(variant.attributes?.storage, variant.attributes?.colour) ===
-        rowKey(row.storage, row.colour),
+        rowKey(variant.attributes?.storage, variant.attributes?.colour) === key,
     );
     if (!match) continue;
     const data = new FormData();
     row.queued.forEach((item) => data.append("images", item.file, item.file.name));
     await adminApi.post(`/admin/products/${productId}/variants/${match._id}/images`, data);
+    uploaded.add(key);
   }
+};
+
+const saveVariants = async (pending) => {
+  if (!pending.variants) {
+    const patched = await adminApi.patch(`/admin/products/${pending.productId}/variants`, { variants: pending.payload });
+    pending.variants = patched.data.variants;
+  }
+  await uploadQueuedVariantImages(pending.productId, pending.rows, pending.variants, pending.uploaded);
 };
 
 export default function AdminProductForm() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [initial, setInitial] = useState(id ? null : {});
-  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pendingSave, setPendingSave] = useState(null);
 
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
-        const [cats, product] = await Promise.all([
-          adminApi.get("/admin/categories", { params: { limit: 50, status: "active" } }),
-          id ? adminApi.get(`/admin/products/${id}`) : Promise.resolve({ data: { product: {} } }),
-        ]);
+        const product = id
+          ? await adminApi.get(`/admin/products/${id}`)
+          : { data: { product: {} } };
         if (!alive) return;
-        setCategories(cats.data.categories.filter((c) => c.status === "active"));
         setInitial(product.data.product);
       } catch (err) {
         if (alive) setLoadError(err.response?.data?.message || "Could not load this product");
@@ -701,7 +806,27 @@ export default function AdminProductForm() {
     return () => { alive = false; };
   }, [id]);
 
+  const retryVariants = async () => {
+    if (!pendingSave) return { ok: false, message: "Nothing to retry" };
+    setBusy(true);
+    try {
+      await saveVariants(pendingSave);
+      setPendingSave(null);
+      navigate("/admin/products", { state: { notice: id ? "Product updated" : "Product created" } });
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        resumable: true,
+        message: `Product saved \u2014 options/images failed: ${err.response?.data?.message || "Could not save options"}`,
+      };
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const save = async (data, variantRows) => {
+    if (pendingSave) return retryVariants();
     setBusy(true);
     try {
       const response = id
@@ -711,19 +836,29 @@ export default function AdminProductForm() {
       const rows = (variantRows || []).filter(
         (row) => String(row.mrp).trim() !== "" && String(row.price).trim() !== "",
       );
+      const payload = rows.map((row) => ({
+        _id: row._id,
+        storage: row.storage,
+        colour: row.colour,
+        colourHex: row.colourHex,
+        mrp: row.mrp,
+        price: row.price,
+        stock: row.stock,
+        images: (row.images || []).map((image) => ({ url: image.url, publicId: image.publicId })),
+      }));
       if (saved?._id && rows.length > 0) {
-        const payload = rows.map((row) => ({
-          _id: row._id,
-          storage: row.storage,
-          colour: row.colour,
-          colourHex: row.colourHex,
-          mrp: row.mrp,
-          price: row.price,
-          stock: row.stock,
-          images: (row.images || []).map((image) => ({ url: image.url, publicId: image.publicId })),
-        }));
-        const patched = await adminApi.patch(`/admin/products/${saved._id}/variants`, { variants: payload });
-        await uploadQueuedVariantImages(saved._id, rows, patched.data.variants);
+        const uploaded = new Set();
+        const pending = { productId: saved._id, rows, payload, uploaded };
+        try {
+          await saveVariants(pending);
+        } catch (err) {
+          setPendingSave(pending);
+          return {
+            ok: false,
+            resumable: true,
+            message: `Product saved \u2014 options/images failed: ${err.response?.data?.message || "Could not save options"}`,
+          };
+        }
       }
       navigate("/admin/products", { state: { notice: id ? "Product updated" : "Product created" } });
       return { ok: true };
@@ -759,7 +894,7 @@ export default function AdminProductForm() {
     <AdminShell title={id ? "Edit product" : "New product"} subtitle={id ? initial.name : "Catalogue, images and pricing"}>
       <div className="mx-auto w-full max-w-[820px]">
         <Link to="/admin/products" className="mb-3 inline-block text-xs font-semibold text-brand hover:underline">Back to products</Link>
-        <ProductEditor initial={initial} categories={categories} busy={busy} onSave={save} onCancel={() => navigate("/admin/products")} />
+        <ProductEditor initial={initial} busy={busy} onSave={save} onRetryOptions={retryVariants} onCancel={() => navigate("/admin/products")} />
       </div>
     </AdminShell>
   );

@@ -24,6 +24,35 @@ const formatDate = (value) =>
   new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 const paymentLine = (order) => {
+  const refunded = Number(order.refundedAmount || 0);
+  const fullRefund =
+    order.paymentStatus === "refunded" || (order.total > 0 && refunded >= order.total);
+  if (order.paymentMethod === "razorpay" || order.paymentMethod === "wallet") {
+    const ref = order.razorpayPaymentId ? ` (${order.razorpayPaymentId})` : "";
+    const paidLabel =
+      order.paymentMethod === "wallet" ? "Paid from wallet" : `Paid online via Razorpay${ref}`;
+    if (fullRefund) {
+      return [
+        "Payment",
+        `${paidLabel} ${rupees(order.total)}; ${rupees(refunded || order.total)} refunded to wallet.`,
+      ];
+    }
+    if (order.status === "cancelled" || order.status === "returned") {
+      return [
+        "Payment",
+        refunded > 0
+          ? `${paidLabel}; ${rupees(refunded)} refunded to wallet.`
+          : `${paidLabel}; refund pending.`,
+      ];
+    }
+    if (refunded > 0) {
+      return [
+        "Payment",
+        `${paidLabel} ${rupees(order.total)}; ${rupees(refunded)} refunded to wallet.`,
+      ];
+    }
+    return ["Payment", `${paidLabel} ${rupees(order.total)}`];
+  }
   if (order.status === "cancelled") return ["Payment", "No payment was taken for this order."];
   if (order.status === "returned") return ["Payment", "Refund arranged by support after inspection."];
   if (order.status === "delivered") return ["Payment", `Collected on delivery ${rupees(order.amountDue)}`];
@@ -165,16 +194,28 @@ const drawTotals = (doc, order, y) => {
     y = 60;
   }
 
-  const rows = [["Subtotal", order.activeSubtotal ?? order.subtotal]];
-  if (order.subtotal > order.activeSubtotal) {
-    rows.push(["Cancelled items", -(order.subtotal - order.activeSubtotal)]);
+  const activeSubtotal = order.activeSubtotal ?? order.subtotal;
+  const rows = [["Subtotal", order.subtotal]];
+  let balance = order.subtotal;
+  if (order.subtotal > activeSubtotal) {
+    const cancelled = order.subtotal - activeSubtotal;
+    rows.push(["Cancelled items", -cancelled]);
+    balance -= cancelled;
   }
-  for (const discount of order.discounts || []) {
-    rows.push([`Coupon ${discount.code}`, -discount.discount]);
-  }
-  if (!order.discounts?.length && order.totalDiscount > 0) {
+  const discounts = order.discounts || [];
+  if (discounts.length) {
+    for (const discount of discounts) {
+      rows.push([`Coupon ${discount.code}`, -discount.discount]);
+      balance -= discount.discount;
+    }
+  } else if (order.totalDiscount > 0) {
     rows.push(["Discount", -order.totalDiscount]);
+    balance -= order.totalDiscount;
   }
+  // A retained discount can exceed the remaining subtotal after a partial
+  // cancel; show the unused portion so every printed row reaches amountDue.
+  const due = order.amountDue ?? Math.max(activeSubtotal - order.totalDiscount, 0);
+  if (balance !== due) rows.push(["Unused discount", due - balance]);
   rows.push(["Delivery", 0]);
 
   for (const [label, value] of rows) {

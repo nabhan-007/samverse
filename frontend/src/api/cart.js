@@ -14,6 +14,21 @@ export const quoteCoupons = (codes, addressId) =>
   api.post("/user/coupons/quote", { codes, addressId }).then((r) => r.data.data);
 export const checkout = (codes, addressId, paymentMethod = "cod") =>
   api.post("/user/checkout", { codes, addressId, paymentMethod }).then((r) => r.data.data);
+export const createPaymentOrder = (codes, addressId) =>
+  api.post("/user/payments/razorpay/order", { codes, addressId }).then((r) => r.data.data);
+export const verifyPayment = (payload) =>
+  api.post("/user/payments/razorpay/verify", payload).then((r) => r.data.data);
+export const cancelPayment = (attemptRef, reason) =>
+  api.post("/user/payments/razorpay/cancel", { attemptRef, reason }).then((r) => r.data.data);
+export const getPaymentAttempt = (attemptRef) =>
+  api
+    .get(`/user/payments/razorpay/attempts/${attemptRef}`)
+    .then((r) => r.data.data);
+export const getWallet = () => api.get("/user/wallet").then((r) => r.data.data);
+export const payWithWallet = (codes, addressId) =>
+  api
+    .post("/user/payments/wallet/pay", { codes, addressId })
+    .then((r) => r.data.data);
 export const getOrderByRef = (orderRef) =>
   api.get(`/user/orders/${orderRef}`).then((r) => r.data.data);
 export const cancelOrderItems = (orderRef, itemIndexes, reason = "") =>
@@ -35,15 +50,24 @@ export const removeFromWishlist = (id) =>
   api.delete(`/user/wishlist/${id}`).then((r) => r.data.data);
 
 // Called after a successful login: copy the server-side guest cart into the
-// user's cart, then drop the guest session.
+// user's cart, then drop the guest session only once the server cart is empty.
 export const mergeGuestCart = async () => {
   const sessionId = getSessionId();
-  const items = await getGuestCart();
-  if (items.length === 0) return null;
   try {
+    const items = await getGuestCart();
+    if (items.length === 0) return null;
     const { data } = await api.post("/user/cart/merge", { items, sessionId });
     const merged = data.data;
-    clearGuestCart();
+    let serverNowEmpty = merged?.guestRemaining === 0;
+    if (merged?.guestRemaining === undefined) {
+      // Older servers omit guestRemaining; check the guest cart directly.
+      try {
+        serverNowEmpty = (await getGuestCart()).length === 0;
+      } catch {
+        serverNowEmpty = false;
+      }
+    }
+    if (serverNowEmpty) clearGuestCart();
     // The server reports items it could not add; say so instead of letting
     // them disappear without a word.
     if (merged?.skipped?.length)
@@ -52,7 +76,7 @@ export const mergeGuestCart = async () => {
   } catch {
     // The items stay in localStorage; say so rather than showing an empty cart
     // with no explanation.
-    toast("Signed in, but your guest cart could not be merged. Try again from the cart page.");
+    toast("Signed in, but your guest cart could not be merged. Your guest items are saved; sign out and sign in again to retry the merge.");
     return null;
   }
 };

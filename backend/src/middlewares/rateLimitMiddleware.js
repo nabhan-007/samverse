@@ -31,4 +31,18 @@ const generalLimiter = rateLimit({
   },
 });
 
-module.exports = { authLimiter, generalLimiter };
+// Public catalog reads carry no credentials, so a high ceiling stops scrapers
+// without getting in the way of normal browsing or cached page loads.
+const readLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 600,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: (req) => process.env.NODE_ENV === "test",
+  message: {
+    success: false,
+    message: messages.common.tooManyRequests,
+  },
+});
+
+module.exports = { authLimiter, generalLimiter, readLimiter };

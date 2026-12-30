@@ -97,7 +97,15 @@ const uploadImages = async (productId, variantId, token = adminToken, count = 1)
   for (let index = 0; index < count; index += 1) {
     form.append(
       "images",
-      new Blob([Buffer.from(`image-${index}`)], { type: "image/png" }),
+      new Blob(
+        [
+          Buffer.concat([
+            Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+            Buffer.from(`image-${index}`),
+          ]),
+        ],
+        { type: "image/png" },
+      ),
       `variant-${index}.png`,
     );
   }
@@ -133,7 +141,7 @@ before(async () => {
   };
 
   await mongoose.connect(process.env.MONGO_URI);
-  await Promise.all([User.init(), Product.init()]);
+  await Promise.all([User.init(), Product.init(), Variant.init()]);
 
   const [admin, shopper] = await Promise.all([
     User.create({
@@ -216,13 +224,25 @@ test("uploading images appends them to one option", async () => {
   const product = await makeProduct();
   const variant = await makeVariant(product, { images: [] });
 
-  const { status, json } = await uploadImages(product._id, variant._id, adminToken, 2);
+  const { status, json } = await uploadImages(product._id, variant._id, adminToken, 3);
   assert.equal(status, 200, JSON.stringify(json));
   const updated = json.variants.find((row) => String(row._id) === String(variant._id));
-  assert.equal(updated.images.length, 2);
+  assert.equal(updated.images.length, 3);
 
   const stored = await Variant.findById(variant._id);
-  assert.equal(stored.images.length, 2);
+  assert.equal(stored.images.length, 3);
+});
+
+test("uploading a single image to an empty option is allowed", async () => {
+  const product = await makeProduct();
+  const variant = await makeVariant(product, { images: [] });
+
+  const { status, json } = await uploadImages(product._id, variant._id, adminToken, 1);
+  assert.equal(status, 200, JSON.stringify(json));
+  const updated = json.variants.find((row) => String(row._id) === String(variant._id));
+  assert.equal(updated.images.length, 1);
+  const stored = await Variant.findById(variant._id);
+  assert.equal(stored.images.length, 1);
 });
 
 test("uploading images removes the objects it saved when a later save fails", async () => {
@@ -238,7 +258,7 @@ test("uploading images removes the objects it saved when a later save fails", as
   };
   removed.length = 0;
   try {
-    const { status } = await uploadImages(product._id, variant._id, adminToken, 2);
+    const { status } = await uploadImages(product._id, variant._id, adminToken, 3);
     assert.equal(status, 500);
   } finally {
     imageStore.save = originalSave;
@@ -252,19 +272,45 @@ test("uploading images removes the objects it saved when a later save fails", as
 test("saving an option keeps the images it uploaded", async () => {
   const product = await makeProduct();
   const variant = await makeVariant(product, { images: [] });
-  await uploadImages(product._id, variant._id, adminToken, 1);
+  await uploadImages(product._id, variant._id, adminToken, 3);
   const stored = await Variant.findById(variant._id);
-  const own = stored.images[0];
+  const own = stored.images.map((image) => ({ url: image.url, publicId: image.publicId }));
 
   const { status, json } = await saveVariants(product._id, [
-    rowFor({ _id: String(variant._id), images: [{ url: own.url, publicId: own.publicId }] }),
+    rowFor({ _id: String(variant._id), images: own }),
   ]);
   assert.equal(status, 200, JSON.stringify(json));
   const updated = json.variants.find((row) => String(row._id) === String(variant._id));
-  assert.deepEqual(updated.images.map((image) => image.publicId), [own.publicId]);
+  assert.deepEqual(
+    updated.images.map((image) => image.publicId),
+    own.map((image) => image.publicId),
+  );
 });
 
-test("saving an empty image list falls back to the product images", async () => {
+test("saving one or two option images is allowed", async () => {
+  const product = await makeProduct();
+  const two = product.images.slice(0, 2);
+
+  let result = await saveVariants(product._id, [rowFor({ images: two })]);
+  assert.equal(result.status, 200, JSON.stringify(result.json));
+  assert.deepEqual(
+    result.json.variants[0].images.map((image) => image.publicId),
+    two.map((image) => image.publicId),
+  );
+
+  // Duplicates collapse before saving, so three references to one image store one.
+  const duplicate = product.images[0];
+  result = await saveVariants(product._id, [
+    rowFor({ images: [duplicate, duplicate, duplicate] }),
+  ]);
+  assert.equal(result.status, 200, JSON.stringify(result.json));
+  assert.deepEqual(
+    result.json.variants[0].images.map((image) => image.publicId),
+    [duplicate.publicId],
+  );
+});
+
+test("saving an empty image list stores no option images", async () => {
   const product = await makeProduct();
   const variant = await makeVariant(product, { images: [] });
 
@@ -273,10 +319,17 @@ test("saving an empty image list falls back to the product images", async () => 
   ]);
   assert.equal(status, 200, JSON.stringify(json));
   const updated = json.variants.find((row) => String(row._id) === String(variant._id));
-  assert.deepEqual(
-    updated.images.map((image) => image.publicId),
-    product.images.map((image) => image.publicId),
-  );
+  assert.deepEqual(updated.images, []);
+  const stored = await Variant.findById(variant._id);
+  assert.deepEqual(stored.images, []);
+
+  // A new option with no images is stored empty too, not given the product gallery.
+  const created = await saveVariants(product._id, [
+    rowFor({ _id: String(variant._id), storage: "128GB", images: [] }),
+    rowFor({ storage: "512GB", images: [] }),
+  ]);
+  assert.equal(created.status, 200, JSON.stringify(created.json));
+  for (const row of created.json.variants) assert.deepEqual(row.images, []);
 });
 
 test("an option cannot pass ten images", async () => {
@@ -301,23 +354,50 @@ test("only an admin can upload option images", async () => {
   assert.equal(status, 403, JSON.stringify(json));
 });
 
+test("removing an option image can leave fewer than three", async () => {
+  const product = await makeProduct();
+  const variant = await makeVariant(product, { images: product.images });
+  removed.length = 0;
+
+  const { status, json } = await removeImage(product._id, variant._id, product.images[0].publicId);
+  assert.equal(status, 200, JSON.stringify(json));
+  const stored = await Variant.findById(variant._id);
+  assert.deepEqual(
+    stored.images.map((image) => image.publicId),
+    product.images.slice(1).map((image) => image.publicId),
+  );
+  assert.deepEqual(removed, []);
+});
+
 test("removing an option image keeps an object the product still uses", async () => {
   const product = await makeProduct();
   const shared = product.images[0];
-  const variant = await makeVariant(product, { images: [shared] });
+  const extras = [1, 2, 3].map((index) => ({
+    url: `https://example.com/keep/${suffix}-${index}.jpg`,
+    publicId: `keep-${suffix}-${index}`,
+  }));
+  const variant = await makeVariant(product, { images: [shared, ...extras] });
   removed.length = 0;
 
   const { status, json } = await removeImage(product._id, variant._id, shared.publicId);
   assert.equal(status, 200, JSON.stringify(json));
-  assert.equal(json.variants.find((row) => String(row._id) === String(variant._id)).images.length, 0);
+  assert.equal(json.variants.find((row) => String(row._id) === String(variant._id)).images.length, 3);
   assert.deepEqual(removed, []);
 });
 
 test("removing an option image keeps an object another option still uses", async () => {
   const product = await makeProduct();
   const shared = { url: `https://example.com/shared/${suffix}.jpg`, publicId: `shared-${suffix}` };
-  const first = await makeVariant(product, { images: [shared] });
-  await makeVariant(product, { images: [shared], attributes: { storage: "256GB", colour: "Titanium" } });
+  const extras = (prefix) =>
+    [1, 2, 3].map((index) => ({
+      url: `https://example.com/${prefix}/${suffix}-${index}.jpg`,
+      publicId: `${prefix}-${suffix}-${index}`,
+    }));
+  const first = await makeVariant(product, { images: [shared, ...extras("first")] });
+  await makeVariant(product, {
+    images: [shared, ...extras("second")],
+    attributes: { storage: "256GB", colour: "Titanium" },
+  });
   removed.length = 0;
 
   const { status } = await removeImage(product._id, first._id, shared.publicId);
@@ -328,7 +408,11 @@ test("removing an option image keeps an object another option still uses", async
 test("removing the last reference to an option image unlinks the object", async () => {
   const product = await makeProduct();
   const own = { url: `https://example.com/own/${suffix}.jpg`, publicId: `own-${suffix}` };
-  const variant = await makeVariant(product, { images: [own] });
+  const extras = [1, 2, 3].map((index) => ({
+    url: `https://example.com/own-extra/${suffix}-${index}.jpg`,
+    publicId: `own-extra-${suffix}-${index}`,
+  }));
+  const variant = await makeVariant(product, { images: [own, ...extras] });
   removed.length = 0;
 
   const { status } = await removeImage(product._id, variant._id, own.publicId);
@@ -339,7 +423,11 @@ test("removing the last reference to an option image unlinks the object", async 
 test("a failed object delete does not fail the request", async () => {
   const product = await makeProduct();
   const own = { url: `https://example.com/own2/${suffix}.jpg`, publicId: `own2-${suffix}` };
-  const variant = await makeVariant(product, { images: [own] });
+  const extras = [1, 2, 3].map((index) => ({
+    url: `https://example.com/own2-extra/${suffix}-${index}.jpg`,
+    publicId: `own2-extra-${suffix}-${index}`,
+  }));
+  const variant = await makeVariant(product, { images: [own, ...extras] });
   const recorder = imageStore.remove;
   imageStore.remove = async () => {
     throw new Error("storage down");
@@ -352,7 +440,92 @@ test("a failed object delete does not fail the request", async () => {
   }
 
   const stored = await Variant.findById(variant._id);
-  assert.equal(stored.images.length, 0);
+  assert.equal(stored.images.length, 3);
+});
+
+test("options with the same storage in different colours get different SKUs", async () => {
+  const product = await makeProduct();
+  const { status, json } = await saveVariants(product._id, [
+    rowFor({ storage: "256GB", colour: "Blue" }),
+    rowFor({ storage: "256GB", colour: "Red" }),
+  ]);
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.equal(json.variants.length, 2);
+  const skus = json.variants.map((variant) => variant.sku);
+  assert.equal(new Set(skus).size, 2);
+  for (const variant of json.variants) {
+    const colour = variant.attributes.colour.toLowerCase();
+    assert.ok(variant.sku.includes(colour), `${variant.sku} should include ${colour}`);
+  }
+  assert.equal(await Variant.countDocuments({ product: product._id }), 2);
+});
+
+test("colours that differ only in punctuation get distinct SKUs", async () => {
+  const product = await makeProduct();
+  const { status, json } = await saveVariants(product._id, [
+    rowFor({ storage: "256GB", colour: "Midnight Blue" }),
+    rowFor({ storage: "256GB", colour: "Midnight-Blue" }),
+  ]);
+  assert.equal(status, 200, JSON.stringify(json));
+  const skus = json.variants.map((variant) => variant.sku);
+  assert.equal(new Set(skus).size, 2);
+  assert.equal(await Variant.countDocuments({ product: product._id }), 2);
+});
+
+test("a blank stock is refused instead of saved as zero", async () => {
+  const product = await makeProduct();
+  const { status, json } = await saveVariants(product._id, [rowFor({ stock: "" })]);
+  assert.equal(status, 400, JSON.stringify(json));
+  assert.equal(json.message, "Stock is required");
+  assert.equal(await Variant.countDocuments({ product: product._id }), 0);
+});
+
+test("an existing option is matched regardless of case and whitespace", async () => {
+  const product = await makeProduct();
+  const existing = await makeVariant(product, {
+    attributes: { storage: "128gb", colour: "titanium" },
+  });
+  const { status, json } = await saveVariants(product._id, [
+    rowFor({ storage: "128GB", colour: "Titanium" }),
+  ]);
+  assert.equal(status, 200, JSON.stringify(json));
+  assert.equal(json.variants.length, 1);
+  assert.equal(String(json.variants[0]._id), String(existing._id));
+  assert.equal(json.variants[0].attributes.storage, "128GB");
+  assert.equal(json.variants[0].attributes.colour, "Titanium");
+  const stored = await Variant.findById(existing._id);
+  assert.equal(stored.status, "active");
+  assert.equal(stored.attributes.storage, "128GB");
+  assert.equal(stored.attributes.colour, "Titanium");
+});
+
+test("a failed option save leaves every earlier change untouched", async () => {
+  const product = await makeProduct();
+  const existing = await makeVariant(product, {
+    attributes: { storage: "128GB", colour: "Titanium" },
+    price: 1800,
+  });
+  const other = await makeProduct();
+  const foreign = await makeVariant(other, {
+    sku: `sv-${product.slug}-1tb-blue`,
+    attributes: { storage: "1TB", colour: "Blue" },
+  });
+
+  const { status } = await saveVariants(product._id, [
+    rowFor({ _id: String(existing._id), storage: "128GB", colour: "Titanium", price: 1500 }),
+    rowFor({ storage: "1TB", colour: "Blue", price: 1600 }),
+  ]);
+
+  assert.notEqual(status, 200);
+  const stored = await Variant.findById(existing._id);
+  assert.equal(stored.price, 1800);
+  assert.equal(stored.attributes.storage, "128GB");
+  assert.equal(stored.attributes.colour, "Titanium");
+  assert.equal(await Variant.countDocuments({ product: product._id, status: "active" }), 1);
+  const storedProduct = await Product.findById(product._id);
+  assert.equal(storedProduct.price, 1800);
+  assert.equal(storedProduct.stock, 10);
+  assert.equal(foreign.sku, `sv-${product.slug}-1tb-blue`);
 });
 
 test("unknown products and options are 404s", async () => {

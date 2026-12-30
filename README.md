@@ -2,7 +2,7 @@
 
 A Samsung-style e-commerce storefront built on the MERN stack (React SPA +
 Express JSON API + MongoDB). It began as the Brototype **Module 16** exam
-project — accounts, OTP email verification, Google / Facebook SSO, profile and
+project - accounts, OTP email verification, Google SSO, profile and
 addresses, plus an admin user console — and now has a practice build on top: a
 seeded 51-product catalogue with search, facets and variants, a curated home
 page, server-side cart with guest merge, wishlist, coupons, cash-on-delivery
@@ -10,9 +10,8 @@ checkout and orders, reviews, and admin tools for catalogue, inventory,
 reviews, coupons, orders and the home page.
 
 Two audiences share one codebase. Shoppers browse the storefront, create an
-account with a code emailed to them, sign in with a password or with Google /
-Facebook, keep their profile and delivery addresses up to date, and shop end to
-end. Staff sign in at `/admin` and manage shoppers plus the catalogue,
+account with a code emailed to them, sign in with a password or with Google,
+keep their profile and delivery addresses up to date, and shop end to end. Staff sign in at `/admin` and manage shoppers plus the catalogue,
 inventory, reviews, coupons, orders and the home page.
 
 ## What the five exam portals map to
@@ -25,7 +24,7 @@ project.
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Git setup         | `main` ← `week-1` ← feature branches, squash-merged block by block; CI in `.github/workflows/ci.yml`                |
 | Admin side        | `/admin/login`, `/admin/users`, `/admin/users/:id` — search, pagination, sort, block/unblock, user detail and edit; plus `/admin/categories`, `/admin/products`, `/admin/inventory`, `/admin/reviews`, `/admin/coupons`, `/admin/orders`, `/admin/returns`, `/admin/home` |
-| User side         | `/` curated home, `/products` catalogue with facets and variants, signup with OTP, login, Google + Facebook SSO, forgot password, profile, addresses, cart with guest merge, wishlist, coupons, COD checkout, orders with cancel/returns/invoice, reviews |
+| User side         | `/` curated home, `/products` catalogue with facets and variants, signup with OTP, login, Google SSO, forgot password, profile, addresses, cart with guest merge, wishlist, coupons, COD/Razorpay/wallet checkout, wallet page, orders with cancel/returns/invoice, reviews |
 | Project structure | `backend/src/{routes,controllers,services,models,middlewares,validators,utils}`                                     |
 | Go live           | VS Code port forwarding — see `docs/PORT-FORWARDING.md`                                                             |
 
@@ -54,6 +53,10 @@ cd frontend
 npm install
 npm run dev            # http://localhost:5173
 ```
+
+To bind Vite to a specific host, use the `--` separator that npm requires:
+`npm run dev -- --host 127.0.0.1`. Without `--`, npm passes the address to Vite as
+the project root and every page returns 404.
 
 First run only — set `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` in
 `backend/.env`, then seed the staff account, the shopper catalogue and some rows
@@ -98,6 +101,22 @@ users get one cart by user id; guests get a server cart keyed by an
 `x-cart-session` header, merged on login, and guest carts expire after 7 days.
 Checkout reserves stock conditionally and rolls back stock/coupon writes if a
 later write fails.
+
+Online payment uses Razorpay Checkout. Set `RAZORPAY_KEY_ID` and
+`RAZORPAY_KEY_SECRET` in `backend/.env` (test keys start with `rzp_test_`).
+With both empty, a development server offers a local payment simulator
+(success, failure, cancel) instead; production returns "not configured" rather
+than accepting fake payments. The order is only created after the payment
+signature is verified server-side, and a failed or cancelled payment leaves the
+cart and stock untouched.
+
+The wallet is a rupee balance on the User document (`walletBalance`) with an
+append-only `WalletTransaction` ledger. Shoppers can pay an order total from the
+wallet at checkout (shown when balance > 0 and enough to cover the total). Paid
+orders (Razorpay or wallet) refund to the wallet: immediately when the customer
+or an admin cancels, and after admin approval of a return. Partial settlements
+credit the discounted share and the final settlement lands exactly on the order
+total. Refunds never apply to COD orders.
 
 Backend money-path tests use Node's built-in test runner against a local
 MongoDB single-node replica set (`samverse_test`, set in `tests/test.env`) and

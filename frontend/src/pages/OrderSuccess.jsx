@@ -28,6 +28,7 @@ export default function OrderSuccess() {
   const { orderRef } = useParams();
   const [order, setOrder] = useState(null);
   const [state, setState] = useState("loading");
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -39,12 +40,13 @@ export default function OrderSuccess() {
       })
       .catch((err) => {
         if (!alive) return;
-        setState(err.response?.status === 401 ? "unauth" : "missing");
+        const status = err.response?.status;
+        setState(status === 401 ? "unauth" : status === 404 ? "missing" : "error");
       });
     return () => {
       alive = false;
     };
-  }, [orderRef]);
+  }, [orderRef, reload]);
 
   if (state === "loading") {
     return (
@@ -55,6 +57,36 @@ export default function OrderSuccess() {
   }
 
   if (state !== "ready") {
+    if (state === "error") {
+      return (
+        <div className="mx-auto w-full max-w-[640px] px-4 py-16">
+          <div role="alert" className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+            <h1 className="text-2xl font-bold text-ink">Couldn&apos;t load your order</h1>
+            <p className="mt-2 text-sm text-slate-500">
+              We couldn&apos;t load your order right now. Try again in a moment.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setState("loading");
+                  setReload((n) => n + 1);
+                }}
+                className="rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark"
+              >
+                Retry
+              </button>
+              <Link
+                to="/products"
+                className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Continue shopping
+              </Link>
+            </div>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="mx-auto w-full max-w-[640px] px-4 py-16">
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
@@ -86,6 +118,9 @@ export default function OrderSuccess() {
   }
 
   const itemCount = (order.items || []).reduce((s, i) => s + i.quantity, 0);
+  const paidOnline = order.paymentMethod === "razorpay";
+  const paidWallet = order.paymentMethod === "wallet";
+  const paid = paidOnline || paidWallet;
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-10 md:px-8 md:py-14">
@@ -97,7 +132,11 @@ export default function OrderSuccess() {
               Thank you for your order
             </h1>
             <p className="mt-2 text-sm text-slate-500">
-              Your order is placed. Keep {rupees(order.total)} ready to pay on delivery.
+              {paidOnline
+                ? `Your order is placed. We received ${rupees(order.total)} via Razorpay.`
+                : paidWallet
+                  ? `Your order is placed. We received ${rupees(order.total)} from your wallet.`
+                  : `Your order is placed. Keep ${rupees(order.total)} ready to pay on delivery.`}
             </p>
 
             {order.address && (
@@ -122,10 +161,24 @@ export default function OrderSuccess() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Payment</span>
-                <span className="font-medium text-ink">Cash on delivery</span>
+                <span className="font-medium text-ink">
+                  {paidOnline
+                    ? "Paid online · Razorpay"
+                    : paidWallet
+                      ? "Paid from wallet"
+                      : "Cash on delivery"}
+                </span>
               </div>
+              {paidOnline && order.razorpayPaymentId && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Transaction</span>
+                  <span className="font-mono text-xs font-medium text-slate-600">
+                    {order.razorpayPaymentId}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-ink">
-                <span>Pay on delivery</span>
+                <span>{paid ? "Paid" : "Pay on delivery"}</span>
                 <span>{rupees(order.total)}</span>
               </div>
             </div>

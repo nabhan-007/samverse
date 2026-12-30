@@ -19,15 +19,22 @@ const readCookie = (req, name) => {
     .split(";")
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${name}=`));
-  return hit ? decodeURIComponent(hit.slice(name.length + 1)) : null;
+  if (!hit) return null;
+  try {
+    return decodeURIComponent(hit.slice(name.length + 1));
+  } catch {
+    // A malformed percent escape is treated as a missing cookie, not a 500.
+    return null;
+  }
 };
 
 const readRefresh = (req, scope) => readCookie(req, COOKIE_NAMES[scope]);
 
-const setRefresh = (res, scope, raw) =>
+const setRefresh = (res, scope, raw, remember = true) =>
   res.cookie(COOKIE_NAMES[scope], raw, {
     ...options(),
-    maxAge: REFRESH_DAYS * 24 * 60 * 60 * 1000,
+    // Unchecked "Remember me" gets a session cookie that dies with the browser.
+    ...(remember ? { maxAge: REFRESH_DAYS * 24 * 60 * 60 * 1000 } : {}),
   });
 
 const clearRefresh = (res, scope) =>

@@ -1,6 +1,8 @@
+const mongoose = require("mongoose");
 const Product = require("../models/productModel");
 const Category = require("../models/categoryModel");
 const variantService = require("./variantService");
+const offerService = require("./offerService");
 const homeService = require("./homeService");
 const pricing = require("../utils/pricing");
 const { CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
@@ -8,15 +10,109 @@ const messages = require("../constants/messages");
 
 const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Mirrors utils/pricing.effectivePrice in aggregation expressions so list
+// filters and sorts see the same live price as productView.
+const discountPriceExpr = (baseExpr, discountExpr, now) => ({
+  $let: {
+    vars: { base: baseExpr, discount: discountExpr },
+    in: {
+      $let: {
+        vars: {
+          live: {
+            $and: [
+              { $in: [{ $ifNull: ["$$discount.type", ""] }, ["percent", "flat"]] },
+              { $gt: [{ $ifNull: ["$$discount.value", 0] }, 0] },
+              {
+                $or: [
+                  { $eq: [{ $ifNull: ["$$discount.startsAt", null] }, null] },
+                  { $lte: ["$$discount.startsAt", now] },
+                ],
+              },
+              {
+                $or: [
+                  { $eq: [{ $ifNull: ["$$discount.endsAt", null] }, null] },
+                  { $gt: ["$$discount.endsAt", now] },
+                ],
+              },
+            ],
+          },
+          raw: {
+            $cond: [
+              { $eq: ["$$discount.type", "percent"] },
+              { $divide: [{ $multiply: ["$$base", "$$discount.value"] }, 100] },
+              { $ifNull: ["$$discount.value", 0] },
+            ],
+          },
+        },
+        in: {
+          $cond: [
+            { $and: [{ $gt: ["$$base", 0] }, "$$live"] },
+            {
+              $max: [
+                {
+                  $subtract: [
+                    "$$base",
+                    {
+                      $min: [
+                        { $floor: { $add: ["$$raw", 0.5] } },
+                        { $subtract: ["$$base", 1] },
+                      ],
+                    },
+                  ],
+                },
+                1,
+              ],
+            },
+            "$$base",
+          ],
+        },
+      },
+    },
+  },
+});
+
+// Product sale, product offer and category offer all compete at read time;
+// the lowest resulting price wins, matching pricing.bestOffer.
+// shortcut: one $cond candidate per live offer in the catalog pipeline; move to
+// a $lookup join if the store ever runs dozens of simultaneous live offers.
+const effectivePriceExpr = (now, offers = null) => {
+  const baseExpr = { $ifNull: ["$price", 0] };
+  const candidates = [discountPriceExpr(baseExpr, { $ifNull: ["$discount", {}] }, now)];
+  if (offers) {
+    const add = (field, id, list) => {
+      for (const discount of list) {
+        candidates.push({
+          $cond: [
+            { $eq: [field, new mongoose.Types.ObjectId(id)] },
+            discountPriceExpr(
+              baseExpr,
+              { $literal: { type: discount.type, value: discount.value } },
+              now,
+            ),
+            baseExpr,
+          ],
+        });
+      }
+    };
+    for (const [id, list] of offers.byProduct) add("$_id", id, list);
+    for (const [id, list] of offers.byCategory) add("$category", id, list);
+  }
+  return candidates.length === 1 ? candidates[0] : { $min: candidates };
+};
+
 const fail = (message, status) => {
   const error = new Error(message);
   error.status = status;
   throw error;
 };
 
-const productView = (product) => {
-  const saleLive = pricing.isLive(product.discount);
-  const price = pricing.effectivePrice(product.price, product.discount);
+const productView = (product, offers = null, now = new Date()) => {
+  const best = pricing.bestOffer(
+    product.price,
+    offers ? offers.discountsFor(product) : [product.discount],
+    now,
+  );
+  const price = best.price;
   return {
     _id: product._id,
     name: product.name,
@@ -30,7 +126,7 @@ const productView = (product) => {
     mrp: product.mrp,
     price,
     discountPercent: pricing.percentOff(product.mrp, price),
-    saleEndsAt: saleLive ? product.discount.endsAt || null : null,
+    saleEndsAt: best.discount?.endsAt || null,
     stock: product.stock,
     highlights: product.highlights,
     homePlacement: product.homePlacement || "none",
@@ -181,13 +277,29 @@ const listProducts = async (query = {}) => {
     maxPrice,
   } = query;
 
+  const now = new Date();
+  const offers = await offerService.context(now);
   const base = {
     status: "active",
     mergedInto: null,
     category: { $in: await activeCategoryIds() },
   };
   const term = String(search ?? "").trim();
-  if (term) base.name = new RegExp(escapeRx(term), "i");
+  if (term) {
+    const rx = new RegExp(escapeRx(term), "i");
+    const matchedCategories = await Category.find({
+      status: "active",
+      $or: [{ name: rx }, { slug: term.toLowerCase() }],
+    }).select("_id");
+    base.$and = [
+      {
+        $or: [
+          { name: rx },
+          { category: { $in: matchedCategories.map((row) => row._id) } },
+        ],
+      },
+    ];
+  }
   if (category) {
     const categoryDoc = await Category.findOne({
       status: "active",
@@ -200,15 +312,16 @@ const listProducts = async (query = {}) => {
 
   const min = Number(minPrice);
   const max = Number(maxPrice);
-  if (Number.isFinite(min) && min > 0) base.price = { $gte: min };
-  if (Number.isFinite(max) && max > 0)
-    base.price = { ...(base.price || {}), $lte: max };
+  const bounds = {};
+  if (Number.isFinite(min) && min > 0) bounds.$gte = min;
+  if (Number.isFinite(max) && max > 0) bounds.$lte = max;
+  const priceBounds = Object.keys(bounds).length > 0;
+  const priceSort = sort === "price_asc" || sort === "price_desc";
+  const needsPipeline = sort === "featured" || priceSort || priceBounds;
 
   const filter = { ...base, ...facetFilter(query) };
   const sortMap = {
     latest: { createdAt: -1 },
-    price_asc: { price: 1 },
-    price_desc: { price: -1 },
     name_asc: { name: 1 },
     name_desc: { name: -1 },
   };
@@ -217,39 +330,51 @@ const listProducts = async (query = {}) => {
 
   let products;
   let total;
-  if (sort === "featured") {
-    const [facet] = await Product.aggregate([
+  if (needsPipeline) {
+    const pipeline = [
       { $match: filter },
-      {
-        $addFields: {
-          _featuredRank: {
-            $switch: {
-              branches: [
-                { case: { $eq: ["$homePlacement", "deal"] }, then: 0 },
-                { case: { $eq: ["$homePlacement", "featured"] }, then: 1 },
-                { case: { $eq: ["$homePlacement", "hero"] }, then: 2 },
-                { case: { $eq: ["$homePlacement", "bestseller"] }, then: 3 },
-              ],
-              default: 4,
+      { $addFields: { effPrice: effectivePriceExpr(now, offers) } },
+    ];
+    if (priceBounds) pipeline.push({ $match: { effPrice: bounds } });
+    if (sort === "featured") {
+      pipeline.push(
+        {
+          $addFields: {
+            _featuredRank: {
+              $switch: {
+                branches: [
+                  { case: { $eq: ["$homePlacement", "deal"] }, then: 0 },
+                  { case: { $eq: ["$homePlacement", "featured"] }, then: 1 },
+                  { case: { $eq: ["$homePlacement", "hero"] }, then: 2 },
+                  { case: { $eq: ["$homePlacement", "bestseller"] }, then: 3 },
+                ],
+                default: 4,
+              },
             },
           },
         },
+        { $sort: { _featuredRank: 1, "rating.average": -1, createdAt: -1, _id: -1 } },
+      );
+    } else {
+      const sortSpec = priceSort
+        ? { effPrice: sort === "price_asc" ? 1 : -1 }
+        : sortMap[sort] || sortMap.latest;
+      pipeline.push({ $sort: sortSpec });
+    }
+    pipeline.push({
+      $facet: {
+        data: [
+          { $skip: (pageNum - 1) * limitNum },
+          { $limit: limitNum },
+          { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
+          { $unwind: { path: "$category", preserveNullAndEmptyArrays: true } },
+        ],
+        total: [{ $count: "count" }],
       },
-      { $sort: { _featuredRank: 1, "rating.average": -1, createdAt: -1, _id: -1 } },
-      {
-        $facet: {
-          data: [
-            { $skip: (pageNum - 1) * limitNum },
-            { $limit: limitNum },
-            { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
-            { $unwind: { path: "$category", preserveNullAndEmptyArrays: true } },
-          ],
-          total: [{ $count: "count" }],
-        },
-      },
-    ]);
-    products = facet.data;
-    total = facet.total[0]?.count || 0;
+    });
+    const [facet] = await Product.aggregate(pipeline);
+    products = facet?.data || [];
+    total = facet?.total?.[0]?.count || 0;
   } else {
     [products, total] = await Promise.all([
       Product.find(filter)
@@ -260,11 +385,26 @@ const listProducts = async (query = {}) => {
       Product.countDocuments(filter),
     ]);
   }
-  const facets = await buildFacets(base, query);
+  const facetBase = priceBounds
+    ? {
+        ...base,
+        $expr: {
+          $and: [
+            ...(bounds.$gte !== undefined
+              ? [{ $gte: [effectivePriceExpr(now, offers), bounds.$gte] }]
+              : []),
+            ...(bounds.$lte !== undefined
+              ? [{ $lte: [effectivePriceExpr(now, offers), bounds.$lte] }]
+              : []),
+          ],
+        },
+      }
+    : base;
+  const facets = await buildFacets(facetBase, query);
   await variantService.attach(products);
 
   return {
-    products: products.map(productView),
+    products: products.map((product) => productView(product, offers, now)),
     categories: await listCategories(),
     facets,
     pagination: {
@@ -300,9 +440,14 @@ const getProduct = async (id) => {
     .sort({ createdAt: -1 })
     .limit(4);
 
+  const now = new Date();
+  const offers = await offerService.context(now);
   await variantService.attach([product, ...related]);
 
-  return { product: productView(product), related: related.map(productView) };
+  return {
+    product: productView(product, offers, now),
+    related: related.map((item) => productView(item, offers, now)),
+  };
 };
 
 const listHome = async () => {
@@ -329,16 +474,20 @@ const listHome = async () => {
     return new Date(a.dealEndsAt) - new Date(b.dealEndsAt) || b.createdAt - a.createdAt;
   });
 
-  const [hero, featured, bestsellers, categories] = await Promise.all([
-    pick("hero", 1), pick("featured", sizes.featured), pick("bestseller", sizes.bestseller), listCategories(),
+  const [offers, hero, featured, bestsellers, categories] = await Promise.all([
+    offerService.context(now),
+    pick("hero", 1),
+    pick("featured", sizes.featured),
+    pick("bestseller", sizes.bestseller),
+    listCategories(),
   ]);
   const deal = dealDocs[0] || null;
   await variantService.attach([...hero, ...featured, ...bestsellers, ...[deal].filter(Boolean)]);
   return {
-    hero: hero[0] ? productView(hero[0]) : null,
-    featured: featured.map(productView),
-    bestsellers: bestsellers.map(productView),
-    deal: deal ? productView(deal) : null,
+    hero: hero[0] ? productView(hero[0], offers, now) : null,
+    featured: featured.map((item) => productView(item, offers, now)),
+    bestsellers: bestsellers.map((item) => productView(item, offers, now)),
+    deal: deal ? productView(deal, offers, now) : null,
     categories,
   };
 };

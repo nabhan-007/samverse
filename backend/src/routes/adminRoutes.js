@@ -21,13 +21,19 @@ const productController = require("../controllers/productController");
 const homeController = require("../controllers/homeController");
 const reviewController = require("../controllers/reviewController");
 const couponController = require("../controllers/couponController");
+const offerController = require("../controllers/offerController");
 const orderController = require("../controllers/orderController");
+const reportController = require("../controllers/reportController");
 const { validateCoupon } = require("../validators/couponValidator");
-const { authLimiter } = require("../middlewares/rateLimitMiddleware");
+const {
+  authLimiter,
+  generalLimiter,
+} = require("../middlewares/rateLimitMiddleware");
 
 const router = express.Router();
 
 router.post("/auth/login", authLimiter, validate(validateLogin), login);
+router.use(generalLimiter);
 router.get("/users", protect, adminOnly, listUsers);
 router.get("/users/:id", protect, adminOnly, getUser);
 router.patch(
@@ -140,10 +146,22 @@ router.patch(
   couponController.update,
 );
 router.patch("/coupons/:id/toggle", protect, adminOnly, couponController.toggle);
+router.delete("/coupons/:id", protect, adminOnly, couponController.remove);
+
+router.get("/offers", protect, adminOnly, offerController.list);
+router.post("/offers", protect, adminOnly, offerController.create);
+router.patch("/offers/:id", protect, adminOnly, offerController.update);
+router.patch("/offers/:id/toggle", protect, adminOnly, offerController.toggle);
+router.delete("/offers/:id", protect, adminOnly, offerController.remove);
 
 router.post("/orders/:orderRef/return", protect, adminOnly, orderController.review);
 router.get("/orders", protect, adminOnly, orderController.adminList);
 router.get("/orders/:orderRef", protect, adminOnly, orderController.adminByRef);
 router.patch("/orders/:orderRef/status", protect, adminOnly, orderController.adminStatus);
+
+router.get("/reports/dashboard", protect, adminOnly, reportController.dashboard);
+router.get("/reports/sales", protect, adminOnly, reportController.sales);
+router.get("/reports/sales/export", protect, adminOnly, reportController.salesExport);
+router.get("/reports/ledger/export", protect, adminOnly, reportController.ledgerExport);
 
 module.exports = router;

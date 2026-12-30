@@ -5,8 +5,10 @@ import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import Avatar from "../../components/Avatar";
+import PhoneField from "../../components/PhoneField";
 import { formatPhone, localPhone } from "../../utils/phone";
 import { formatDatePadded as joined } from "../../utils/date";
+import { hasErrors, profileErrors } from "../../utils/validation";
 
 const label =
   "mb-2 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-600";
@@ -24,6 +26,7 @@ export default function AdminUserDetail() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState(null);
+  const [dialogError, setDialogError] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
 
   useEffect(() => {
@@ -56,10 +59,12 @@ export default function AdminUserDetail() {
 
   const save = async (e) => {
     e.preventDefault();
-    setBusy(true);
     setError("");
     setNotice("");
-    setErrors({});
+    const found = profileErrors(form);
+    setErrors(found);
+    if (hasErrors(found)) return;
+    setBusy(true);
     try {
       const { data } = await adminApi.patch(`/admin/users/${id}`, form);
       setUser(data.user);
@@ -74,10 +79,16 @@ export default function AdminUserDetail() {
     }
   };
 
+  const openTarget = (next) => {
+    setDialogError("");
+    setTarget(next);
+  };
+
   const runAction = async () => {
     setActionBusy(true);
     setError("");
     setNotice("");
+    setDialogError("");
     try {
       if (target.action === "delete") {
         await adminApi.delete(`/admin/users/${id}`);
@@ -89,7 +100,7 @@ export default function AdminUserDetail() {
       setNotice(target.action === "block" ? "User blocked" : "User unblocked");
       setTarget(null);
     } catch (err) {
-      setError(err.response?.data?.message || "Could not update the user");
+      setDialogError(err.response?.data?.message || "Could not update the user");
     } finally {
       setActionBusy(false);
     }
@@ -248,24 +259,17 @@ export default function AdminUserDetail() {
               )}
             </div>
 
-            <div>
-              <label htmlFor="phone" className={label}>
-                Phone number
-              </label>
-              <input
-                id="phone"
-                value={form.phone}
-                onChange={(e) => {
-                  setForm({ ...form, phone: e.target.value });
-                  setErrors({ ...errors, phone: "" });
-                }}
-                placeholder="98765 43210"
-                className={input("phone")}
-              />
-              {errors.phone && (
-                <p className="mt-1.5 text-xs text-red-600">{errors.phone}</p>
-              )}
-            </div>
+            <PhoneField
+              id="phone"
+              label="Phone number"
+              labelClassName={label}
+              value={form.phone}
+              onChange={(digits) => {
+                setForm({ ...form, phone: digits });
+                setErrors({ ...errors, phone: "" });
+              }}
+              error={errors.phone}
+            />
 
             <div className="flex justify-end sm:col-span-2">
               <button
@@ -331,7 +335,7 @@ export default function AdminUserDetail() {
           <div className="mt-4 flex flex-wrap gap-3">
             <button
               onClick={() =>
-                setTarget({ action: user.isBlocked ? "unblock" : "block" })
+                openTarget({ action: user.isBlocked ? "unblock" : "block" })
               }
               className={`h-10 rounded-lg border px-4 text-sm font-semibold ${
                 user.isBlocked
@@ -342,7 +346,7 @@ export default function AdminUserDetail() {
               {user.isBlocked ? "Unblock user" : "Block user"}
             </button>
             <button
-              onClick={() => setTarget({ action: "delete" })}
+              onClick={() => openTarget({ action: "delete" })}
               className="h-10 rounded-lg border border-red-300 px-4 text-sm font-semibold text-[#c1121f] hover:bg-red-50"
             >
               Delete user
@@ -356,8 +360,17 @@ export default function AdminUserDetail() {
           {...dialog}
           busy={actionBusy}
           onConfirm={runAction}
-          onClose={() => setTarget(null)}
-        />
+          onClose={() => {
+            setTarget(null);
+            setDialogError("");
+          }}
+        >
+          {dialogError && (
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-600">
+              {dialogError}
+            </p>
+          )}
+        </ConfirmDialog>
       )}
     </AdminShell>
   );

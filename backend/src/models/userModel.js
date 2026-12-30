@@ -14,14 +14,29 @@ const userSchema = new mongoose.Schema(
     passwordHash: { type: String, required: true },
     provider: {
       type: String,
-      enum: ["local", "google", "facebook"],
+      enum: ["local", "google"],
       default: "local",
     },
     providerId: { type: String, default: null },
+    linkedProviders: [
+      {
+        _id: false,
+        provider: { type: String, enum: ["google"], required: true },
+        providerId: { type: String, required: true },
+      },
+    ],
     role: { type: String, enum: ["user", "admin"], default: "user" },
     isBlocked: { type: Boolean, default: false },
     avatar: { url: String, publicId: String },
     wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
+    // Rupees, integer. Only walletService may change it (always with a ledger row).
+    walletBalance: { type: Number, default: 0, min: 0 },
+    referralOffer: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Offer",
+      default: null,
+    },
+    referralCode: { type: String, default: "", trim: true, uppercase: true },
     emailVerified: { type: Boolean, default: false },
   },
   { timestamps: true },

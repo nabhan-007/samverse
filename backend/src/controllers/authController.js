@@ -1,4 +1,5 @@
 const authService = require("../services/authService");
+const offerService = require("../services/offerService");
 const tokenService = require("../services/tokenService");
 const cookies = require("../utils/authCookies");
 const { CREATED } = require("../constants/httpStatus");
@@ -7,19 +8,20 @@ const messages = require("../constants/messages");
 // The raw refresh token goes into an httpOnly cookie and never into the JSON
 // body, so page scripts cannot read it.
 const sendSession = (res, message, result) => {
-  const { refreshToken, ...data } = result;
-  cookies.setRefresh(res, "user", refreshToken);
+  const { refreshToken, remember = true, ...data } = result;
+  cookies.setRefresh(res, "user", refreshToken, remember);
   res.json({ success: true, message, ...data });
 };
 
 const register = async (req, res, next) => {
   try {
-    const { name, email, phone, password } = req.body;
+    const { name, email, phone, password, referral } = req.body;
     const data = await authService.requestSignup({
       name,
       email,
       phone,
       password,
+      referral,
     });
     res
       .status(CREATED)
@@ -34,6 +36,15 @@ const verifyOtp = async (req, res, next) => {
     const { email, code } = req.body;
     const data = await authService.verifySignup({ email, code });
     sendSession(res, messages.auth.emailVerified, data);
+  } catch (err) {
+    next(err);
+  }
+};
+
+const referral = async (req, res, next) => {
+  try {
+    const data = await offerService.resolveReferral(req.params.code);
+    res.json({ success: true, data });
   } catch (err) {
     next(err);
   }
@@ -80,7 +91,8 @@ const verifyResetCode = async (req, res, next) => {
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    const result = await authService.login({ email, password });
+    const remember = req.body.remember !== false;
+    const result = await authService.login({ email, password, remember });
     sendSession(res, messages.auth.loginSuccess, result);
   } catch (err) {
     next(err);
@@ -93,7 +105,7 @@ const refresh = async (req, res, next) => {
     const result = await tokenService.rotate(
       cookies.readRefresh(req, scope),
     );
-    cookies.setRefresh(res, scope, result.refreshToken);
+    cookies.setRefresh(res, scope, result.refreshToken, result.remember);
     res.json({ success: true, token: result.token });
   } catch (err) {
     // The cookie is dead either way; clearing it stops the browser resending it.
@@ -115,6 +127,7 @@ const logout = async (req, res, next) => {
 
 module.exports = {
   register,
+  referral,
   verifyOtp,
   resendOtp,
   forgotPassword,
