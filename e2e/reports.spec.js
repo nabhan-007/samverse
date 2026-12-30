@@ -51,7 +51,7 @@ test("admin dashboard, offers and report downloads work", async ({ page }) => {
   await expect(page.getByText("E2E Deal").first()).toBeVisible();
 
   await nav.getByRole("link", { name: "Reports" }).click();
-  await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
 
   const salesPdf = await download(page, "Download PDF");
   expect(salesPdf.filename).toMatch(/\.pdf$/);
