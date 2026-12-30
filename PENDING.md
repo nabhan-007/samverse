@@ -1400,6 +1400,10 @@ partial refund below settledShare (documented + tested); legacy
 | 12 | `685a47b` | `verifiedBuyer` excludes cancelled/returned orders and lines (`$elemMatch`); `toggleHelpful` atomic pipeline update | REJECT -> APPROVE |
 | 13 | `e8bdfad` | `ACCOUNT_BLOCKED` code from `protect` + `tokenService.rotate` preserved by errorMiddleware; axios matches code, handles blocked renewals, redirects only from protected shopper paths | REJECT -> APPROVE |
 
+Follow-up `542f6c2`: tests pin the `$elemMatch` mixed-line order and
+item-level `returned` case in `reviews.test.js`, and pin default
+Asia/Kolkata in expiry tests (`REPORT_TZ` saved/cleared/restored).
+
 Verification: backend 299/299, frontend lint + 62 files / 345 tests,
 targeted axios 7/7.
 
