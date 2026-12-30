@@ -10,14 +10,18 @@ const offerService = require("../src/services/offerService");
 const { parseExpiresAt } = require("../src/validators/couponValidator");
 
 const createdOfferIds = [];
+const previousTz = process.env.REPORT_TZ;
 
 before(async () => {
   assert.ok(process.env.MONGO_URI, "MONGO_URI is required");
+  delete process.env.REPORT_TZ;
   await mongoose.connect(process.env.MONGO_URI);
 });
 
 after(async () => {
   if (createdOfferIds.length) await Offer.deleteMany({ _id: { $in: createdOfferIds } });
+  if (previousTz === undefined) delete process.env.REPORT_TZ;
+  else process.env.REPORT_TZ = previousTz;
   await mongoose.disconnect();
 });
 

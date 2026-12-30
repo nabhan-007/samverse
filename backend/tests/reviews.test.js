@@ -105,16 +105,37 @@ test("verified buyer excludes cancelled and returned orders and lines", async ()
   const returnedUser = await makeUser("returned");
   const deliveredUser = await makeUser("delivered");
   const partialUser = await makeUser("partial");
+  const mixedLinesUser = await makeUser("mixed-lines");
+  const returnedLineUser = await makeUser("returned-line");
 
   await makeOrder(cancelledUser._id, product._id, "cancelled", "cancelled");
   await makeOrder(returnedUser._id, product._id, "returned", "returned");
   await makeOrder(deliveredUser._id, product._id, "delivered");
   await makeOrder(partialUser._id, product._id, "placed", "cancelled");
+  await makeOrder(returnedLineUser._id, product._id, "delivered", "returned");
+  await makeOrder(mixedLinesUser._id, product._id, "placed", "cancelled");
+  await Order.updateOne(
+    { user: mixedLinesUser._id },
+    {
+      $push: {
+        items: {
+          product: keptProduct._id,
+          name: "Review Test Product",
+          price: 1000,
+          quantity: 1,
+          lineTotal: 1000,
+          status: "active",
+        },
+      },
+    },
+  );
   await makeReview(cancelledUser._id, product._id);
   await makeReview(returnedUser._id, product._id);
   await makeReview(deliveredUser._id, product._id);
   await makeReview(partialUser._id, product._id);
   await makeReview(partialUser._id, keptProduct._id);
+  await makeReview(mixedLinesUser._id, product._id);
+  await makeReview(returnedLineUser._id, product._id);
 
   const { reviews } = await reviewService.listForProduct(String(product._id));
   const verifiedByUser = new Map(reviews.map((r) => [String(r.user), r.verifiedBuyer]));
@@ -122,6 +143,8 @@ test("verified buyer excludes cancelled and returned orders and lines", async ()
   assert.equal(verifiedByUser.get(String(returnedUser._id)), false);
   assert.equal(verifiedByUser.get(String(deliveredUser._id)), true);
   assert.equal(verifiedByUser.get(String(partialUser._id)), false);
+  assert.equal(verifiedByUser.get(String(mixedLinesUser._id)), false);
+  assert.equal(verifiedByUser.get(String(returnedLineUser._id)), false);
 
   // An active line in a placed order still counts as a verified purchase.
   await Order.updateOne(

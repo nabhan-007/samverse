@@ -601,24 +601,31 @@ test("coupon validation rejects non-numeric minimum cart and discount cap", () =
 });
 
 test("date-only coupon expiry is end of storefront day, datetimes stay as-is", async () => {
-  // 2026-12-31 23:59:59.999 in Asia/Kolkata (UTC+5:30), independent of host TZ.
-  const endOfDay = parseExpiresAt("2026-12-31");
-  assert.equal(endOfDay.toISOString(), "2026-12-31T18:29:59.999Z");
+  const previousTz = process.env.REPORT_TZ;
+  delete process.env.REPORT_TZ;
+  try {
+    // 2026-12-31 23:59:59.999 in Asia/Kolkata (UTC+5:30), independent of host TZ.
+    const endOfDay = parseExpiresAt("2026-12-31");
+    assert.equal(endOfDay.toISOString(), "2026-12-31T18:29:59.999Z");
 
-  const iso = "2026-12-31T10:30:00.000Z";
-  assert.equal(parseExpiresAt(iso).getTime(), new Date(iso).getTime());
+    const iso = "2026-12-31T10:30:00.000Z";
+    assert.equal(parseExpiresAt(iso).getTime(), new Date(iso).getTime());
 
-  const admin = await makeUser("couponadmin");
-  const body = {
-    code: `TZ${suffix.toUpperCase()}`,
-    type: "flat",
-    value: 100,
-    expiresAt: "2026-12-31",
-  };
-  assert.deepEqual(validateCoupon(body), {});
-  const created = await couponService.create(body, admin._id);
-  couponIds.push(created._id);
+    const admin = await makeUser("couponadmin");
+    const body = {
+      code: `TZ${suffix.toUpperCase()}`,
+      type: "flat",
+      value: 100,
+      expiresAt: "2026-12-31",
+    };
+    assert.deepEqual(validateCoupon(body), {});
+    const created = await couponService.create(body, admin._id);
+    couponIds.push(created._id);
 
-  const stored = await Coupon.findById(created._id);
-  assert.equal(stored.expiresAt.toISOString(), "2026-12-31T18:29:59.999Z");
+    const stored = await Coupon.findById(created._id);
+    assert.equal(stored.expiresAt.toISOString(), "2026-12-31T18:29:59.999Z");
+  } finally {
+    if (previousTz === undefined) delete process.env.REPORT_TZ;
+    else process.env.REPORT_TZ = previousTz;
+  }
 });
