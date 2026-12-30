@@ -41,9 +41,11 @@ describe("AdminShell mobile navigation", () => {
     expect(drawer).toHaveFocus();
 
     for (const label of [
+      "Dashboard",
       "Home page",
       "Orders",
       "Returns",
+      "Reports",
       "Users",
       "Categories",
       "Products",

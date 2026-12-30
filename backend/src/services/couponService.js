@@ -152,6 +152,16 @@ const toggle = async (id) => {
   return couponView(coupon);
 };
 
+// Used coupons stay for order history: disable them instead of deleting.
+const remove = async (id) => {
+  if (!mongoose.isValidObjectId(id)) fail(messages.common.invalidId, BAD_REQUEST);
+  if (await CouponUse.exists({ coupon: id })) fail(messages.coupon.usedCannotDelete, CONFLICT);
+  const deleted = await Coupon.findOneAndDelete({ _id: id, usedCount: 0 });
+  if (deleted) return { _id: String(deleted._id) };
+  if (await Coupon.exists({ _id: id })) fail(messages.coupon.usedCannotDelete, CONFLICT);
+  fail(messages.common.couponNotFound, NOT_FOUND);
+};
+
 const lineName = (product, variant) => {
   const label = variant ? variantService.labelOf(variant) : "";
   return label ? `${product.name} (${label})` : product.name;
@@ -178,7 +188,7 @@ const cartLines = async (userId, { strict = false } = {}) => {
   const cart = await Cart.findOne({ user: userId })
     .populate({
       path: "items.product",
-      select: "name images price mrp stock status category discount mergedInto codEligible",
+      select: "name images price mrp stock status category brand discount mergedInto codEligible",
       populate: { path: "category", select: "status" },
     })
     .populate({
@@ -224,6 +234,7 @@ const cartLines = async (userId, { strict = false } = {}) => {
         variantLabel: variant ? variantService.labelOf(variant) : "",
         name,
         category: line.product.category?._id || line.product.category,
+        brand: String(line.product.brand || "").trim() || null,
         mrp: variant?.mrp ?? line.product.mrp,
         price,
         stock: variant?.stock ?? line.product.stock,
@@ -420,6 +431,7 @@ const freshCheckoutState = async (userId, body, result, applied, session) => {
       variantLabel: variant ? variantService.labelOf(variant) : "",
       name,
       category: product.category?._id || product.category,
+      brand: String(product.brand || "").trim() || null,
       mrp: variant?.mrp ?? product.mrp,
       originalPrice,
       price,
@@ -644,6 +656,8 @@ const checkout = async (userId, body, payment = {}) => {
               variant: line.variantId,
               variantLabel: line.variantLabel,
               name: line.name,
+              category: line.category || null,
+              brand: line.brand || null,
               mrp: line.mrp ?? line.price,
               originalPrice: line.originalPrice ?? line.price,
               price: line.price,
@@ -739,6 +753,7 @@ module.exports = {
   create,
   update,
   toggle,
+  remove,
   computeQuote,
   quote,
   checkout,

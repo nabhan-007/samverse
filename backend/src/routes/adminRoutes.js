@@ -23,6 +23,7 @@ const reviewController = require("../controllers/reviewController");
 const couponController = require("../controllers/couponController");
 const offerController = require("../controllers/offerController");
 const orderController = require("../controllers/orderController");
+const reportController = require("../controllers/reportController");
 const { validateCoupon } = require("../validators/couponValidator");
 const {
   authLimiter,
@@ -145,6 +146,7 @@ router.patch(
   couponController.update,
 );
 router.patch("/coupons/:id/toggle", protect, adminOnly, couponController.toggle);
+router.delete("/coupons/:id", protect, adminOnly, couponController.remove);
 
 router.get("/offers", protect, adminOnly, offerController.list);
 router.post("/offers", protect, adminOnly, offerController.create);
@@ -156,5 +158,10 @@ router.post("/orders/:orderRef/return", protect, adminOnly, orderController.revi
 router.get("/orders", protect, adminOnly, orderController.adminList);
 router.get("/orders/:orderRef", protect, adminOnly, orderController.adminByRef);
 router.patch("/orders/:orderRef/status", protect, adminOnly, orderController.adminStatus);
+
+router.get("/reports/dashboard", protect, adminOnly, reportController.dashboard);
+router.get("/reports/sales", protect, adminOnly, reportController.sales);
+router.get("/reports/sales/export", protect, adminOnly, reportController.salesExport);
+router.get("/reports/ledger/export", protect, adminOnly, reportController.ledgerExport);
 
 module.exports = router;

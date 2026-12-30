@@ -246,6 +246,7 @@ module.exports = {
     codUnavailable: (name) => `${name} is not available for cash on delivery (COD)`,
     cartChanged: "Your cart has changed. Please refresh and try again.",
     noLongerAvailable: (code) => `${code} is no longer available`,
+    usedCannotDelete: "This coupon has been used. Disable it instead of deleting.",
   },
 
   order: {
@@ -309,6 +310,18 @@ module.exports = {
     codeInvalid: "Use 4-24 letters, numbers or hyphens for the referral code",
     codeExists: "That referral code is already in use",
     notLive: "This referral code is not active right now",
+  },
+
+  report: {
+    presetInvalid: "Choose daily, weekly, yearly or custom",
+    datesRequired: "Choose both a from date and a to date",
+    dateInvalid: "Enter valid dates as YYYY-MM-DD",
+    datesOrder: "The from date must be on or before the to date",
+    rangeTooLong: (days) => `Custom reports can cover at most ${days} days`,
+    tooManyRows: (max) => `This range has more than ${max} orders. Narrow the date range.`,
+    formatInvalid: "Choose pdf or xlsx",
+    periodInvalid: "Choose monthly or yearly",
+    yearInvalid: "Choose a valid year",
   },
 
   review: {

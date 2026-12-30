@@ -17,6 +17,8 @@ describe("routeTitle", () => {
   });
 
   it("names admin pages, including new vs existing products", () => {
+    expect(routeTitle("/admin/dashboard")).toBe("Dashboard | Samverse Admin");
+    expect(routeTitle("/admin/reports")).toBe("Reports | Samverse Admin");
     expect(routeTitle("/admin/users")).toBe("Users | Samverse Admin");
     expect(routeTitle("/admin/users/u1")).toBe("User details | Samverse Admin");
     expect(routeTitle("/admin/products/new")).toBe("New product | Samverse Admin");

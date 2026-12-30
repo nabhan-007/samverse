@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import adminApi from "../../api/admin";
 import AdminShell from "../../components/admin/AdminShell";
+import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import { hasErrors } from "../../utils/validation";
 import useDialog from "../../utils/useDialog";
 
@@ -63,6 +64,9 @@ export default function AdminCoupons() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [target, setTarget] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const formRef = useDialog(() => {
     setForm(null);
@@ -199,6 +203,24 @@ export default function AdminCoupons() {
     }
   };
 
+  const confirmRemove = async () => {
+    if (!target) return;
+    setDeleteBusy(true);
+    setDeleteError("");
+    try {
+      await adminApi.delete(`/admin/coupons/${target._id}`);
+      setNotice(`${target.code} deleted`);
+      setError("");
+      setTarget(null);
+      if (coupons.length === 1 && page > 1) setPage(page - 1);
+      else reload();
+    } catch (err) {
+      setDeleteError(err.response?.data?.message || "Could not delete the coupon");
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
+
   const input = (name) =>
     `mt-1 h-10 w-full rounded-lg border px-3 text-sm outline-none focus:border-brand ${
       errors[name] ? "border-red-400" : "border-slate-200"
@@ -253,6 +275,19 @@ export default function AdminCoupons() {
                         <button onClick={() => { setFormError(""); setErrors({}); setCategorySearch(""); setCategoryQuery(""); setForm({ ...coupon, maxDiscount: coupon.maxDiscount ?? "", maxUses: coupon.maxUses ?? "", maxUsesPerUser: coupon.maxUsesPerUser ?? "" }); }} className="text-xs font-semibold text-brand">Edit</button>
                         <button onClick={() => toggle(coupon)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600">
                           {coupon.isActive ? "Disable" : "Enable"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError("");
+                            setTarget(coupon);
+                          }}
+                          disabled={coupon.usedCount > 0}
+                          title={coupon.usedCount > 0 ? "Used coupons can only be disabled" : undefined}
+                          aria-label={`Delete ${coupon.code}`}
+                          className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Delete
                         </button>
                       </div>
                     </td>
@@ -405,6 +440,27 @@ export default function AdminCoupons() {
             </div>
           </form>
         </div>
+      )}
+
+      {target && (
+        <ConfirmDialog
+          danger
+          title="Delete coupon"
+          message={`Delete "${target.code}"? This cannot be undone.`}
+          confirmLabel="Delete"
+          busy={deleteBusy}
+          onConfirm={confirmRemove}
+          onClose={() => {
+            setTarget(null);
+            setDeleteError("");
+          }}
+        >
+          {deleteError && (
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-600">
+              {deleteError}
+            </p>
+          )}
+        </ConfirmDialog>
       )}
     </AdminShell>
   );

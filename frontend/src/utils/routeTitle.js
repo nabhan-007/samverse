@@ -18,6 +18,8 @@ const TITLES = {
   "/auth/callback": "Signing in | Samverse",
   "/loader-preview": "Loader preview | Samverse",
   "/admin/login": "Admin sign in | Samverse",
+  "/admin/dashboard": "Dashboard | Samverse Admin",
+  "/admin/reports": "Reports | Samverse Admin",
   "/admin/home": "Home page | Samverse Admin",
   "/admin/users": "Users | Samverse Admin",
   "/admin/categories": "Categories | Samverse Admin",

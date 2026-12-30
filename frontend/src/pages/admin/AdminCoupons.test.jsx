@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const adminApi = vi.hoisted(() => ({
@@ -168,6 +168,72 @@ describe("AdminCoupons form dialog", () => {
         }),
       ),
     );
+  });
+});
+
+describe("AdminCoupons delete", () => {
+  const coupon = (overrides = {}) => ({
+    _id: "c1",
+    code: "SAVE10",
+    description: "Ten off",
+    type: "flat",
+    value: 10,
+    scope: "all",
+    minCartValue: 0,
+    stackGroup: "catalog",
+    usedCount: 0,
+    isActive: true,
+    ...overrides,
+  });
+
+  const mockList = (list) =>
+    adminApi.get.mockImplementation((url) => {
+      if (url === "/admin/coupons") {
+        return Promise.resolve({
+          data: { data: { coupons: list, pagination: { totalPages: 1, total: list.length } } },
+        });
+      }
+      return Promise.resolve({ data: { categories: [] } });
+    });
+
+  it("confirms and deletes an unused coupon", async () => {
+    mockList([coupon()]);
+    adminApi.delete.mockResolvedValue({ data: { success: true, data: {} } });
+    render(<AdminCoupons />);
+    expect(await screen.findByText("SAVE10")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete SAVE10" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete coupon" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(adminApi.delete).toHaveBeenCalledWith("/admin/coupons/c1"));
+    expect(await screen.findByText("SAVE10 deleted")).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("keeps the dialog open with the server message when delete is refused", async () => {
+    mockList([coupon()]);
+    adminApi.delete.mockRejectedValue({
+      response: { data: { message: "This coupon has been used. Disable it instead of deleting." } },
+    });
+    render(<AdminCoupons />);
+    await screen.findByText("SAVE10");
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete SAVE10" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete coupon" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "This coupon has been used. Disable it instead of deleting.",
+    );
+    expect(adminApi.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables delete for a coupon that has been used", async () => {
+    mockList([coupon({ usedCount: 2 })]);
+    render(<AdminCoupons />);
+    expect(await screen.findByText("SAVE10")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete SAVE10" })).toBeDisabled();
   });
 });
 

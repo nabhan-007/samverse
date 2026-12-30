@@ -94,6 +94,23 @@ const InventoryIcon = () => (
   </svg>
 );
 
+const DashboardIcon = () => (
+  <svg {...iconProps}>
+    <path d="M4 20V10" />
+    <path d="M10 20V4" />
+    <path d="M16 20v-7" />
+    <path d="M22 20H2" />
+  </svg>
+);
+
+const ReportIcon = () => (
+  <svg {...iconProps}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
+    <path d="M14 3v5h5" />
+    <path d="M9 13h6M9 17h4" />
+  </svg>
+);
+
 const StoreIcon = () => (
   <svg {...iconProps}>
     <path d="M19 12H5" />
@@ -110,9 +127,11 @@ const SignOutIcon = () => (
 );
 
 const NAV = [
+  { to: "/admin/dashboard", label: "Dashboard", icon: <DashboardIcon /> },
   { to: "/admin/home", label: "Home page", icon: <HomeIcon /> },
   { to: "/admin/orders", label: "Orders", icon: <OrderIcon /> },
   { to: "/admin/returns", label: "Returns", icon: <ReturnsIcon /> },
+  { to: "/admin/reports", label: "Reports", icon: <ReportIcon /> },
   { to: "/admin/users", label: "Users", icon: <UsersIcon /> },
   { to: "/admin/categories", label: "Categories", icon: <CategoryIcon /> },
   { to: "/admin/products", label: "Products", icon: <ProductIcon /> },

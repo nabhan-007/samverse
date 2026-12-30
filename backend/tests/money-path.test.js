@@ -579,6 +579,8 @@ test("successful checkout decrements stock, records one coupon use, and clears t
   assert.equal(order.items[0].name, product.name);
   assert.equal(order.items[0].quantity, 2);
   assert.equal(order.items[0].lineTotal, 2000);
+  assert.equal(order.items[0].brand, "Samverse Test");
+  assert.equal(String(order.items[0].category), String(defaultCategory._id));
   assert.equal(order.total, 1750);
   assert.equal(order.address.city, "calicut");
   assert.equal(order.discounts[0].code, coupon.code);

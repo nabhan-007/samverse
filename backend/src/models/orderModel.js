@@ -6,6 +6,9 @@ const orderItemSchema = new mongoose.Schema(
     variant: { type: mongoose.Schema.Types.ObjectId, ref: "Variant", default: null },
     variantLabel: { type: String, default: "", trim: true },
     name: { type: String, required: true, trim: true },
+    // Snapshotted for sales reports; older orders fall back via product lookup.
+    category: { type: mongoose.Schema.Types.ObjectId, ref: "Category", default: null },
+    brand: { type: String, trim: true, default: null },
     mrp: { type: Number, min: 0, default: 0 },
     // Selling price before sale/offer discount, snapshotted for sales reports.
     originalPrice: { type: Number, min: 0, default: null },
@@ -108,5 +111,6 @@ const orderSchema = new mongoose.Schema(
 // Both order lists filter and sort together; one compound index serves each.
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index({ createdAt: -1, status: 1 });
 
 module.exports = mongoose.model("Order", orderSchema);

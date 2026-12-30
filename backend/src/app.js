@@ -27,7 +27,11 @@ const webOrigins = [
   "http://localhost:5173",
 ].filter(Boolean);
 app.use(
-  cors({ origin: webOrigins.length ? webOrigins : true, credentials: true }),
+  cors({
+    origin: webOrigins.length ? webOrigins : true,
+    credentials: true,
+    exposedHeaders: ["Content-Disposition"],
+  }),
 );
 app.use(express.json());
 
