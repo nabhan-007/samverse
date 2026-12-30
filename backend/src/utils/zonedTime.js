@@ -42,4 +42,22 @@ const zonedTime = (
   return new Date(utc);
 };
 
-module.exports = { reportTz, tzParts, zonedTime };
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+// Date-only strings mean the whole storefront day (REPORT_TZ), so endOfDay
+// lands on 23:59:59.999 local; datetimes are parsed as-is.
+const parseZonedDate = (value, { endOfDay = false } = {}) => {
+  if (value === null || value === undefined || value === "") return null;
+  const raw = typeof value === "string" ? value.trim() : value;
+  if (typeof raw === "string" && DATE_ONLY.test(raw)) {
+    const [year, month, day] = raw.split("-").map(Number);
+    const local = endOfDay
+      ? zonedTime(year, month, day, undefined, 23, 59, 59, 999)
+      : zonedTime(year, month, day);
+    return Number.isNaN(local.getTime()) ? null : local;
+  }
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+module.exports = { reportTz, tzParts, zonedTime, parseZonedDate };

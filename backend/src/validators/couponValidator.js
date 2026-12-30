@@ -1,22 +1,10 @@
 const messages = require("../constants/messages");
-const { zonedTime } = require("../utils/zonedTime");
-
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const { parseZonedDate } = require("../utils/zonedTime");
 
 // A date-only value from the admin date input means the whole storefront day
 // (REPORT_TZ, India by default), so the coupon stays live through 23:59:59.999
 // IST even on a UTC host. Datetimes are parsed as-is.
-const parseExpiresAt = (value) => {
-  if (value === undefined || value === null || value === "") return null;
-  const raw = typeof value === "string" ? value.trim() : value;
-  if (typeof raw === "string" && DATE_ONLY.test(raw)) {
-    const [year, month, day] = raw.split("-").map(Number);
-    const endOfDay = zonedTime(year, month, day, undefined, 23, 59, 59, 999);
-    return Number.isNaN(endOfDay.getTime()) ? null : endOfDay;
-  }
-  const parsed = new Date(raw);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-};
+const parseExpiresAt = (value) => parseZonedDate(value, { endOfDay: true });
 
 const validateCoupon = (body = {}) => {
   const errors = {};
