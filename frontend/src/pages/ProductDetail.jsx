@@ -6,8 +6,8 @@ import { useShop } from "../context/ShopContext";
 import ProductCard from "../components/ProductCard";
 import Reviews from "../components/Reviews";
 import PageLoader from "../components/PageLoader";
-import NotAvailable from "./NotAvailable";
 import { rupees } from "../utils/money";
+import { toast } from "../utils/toast";
 import { applicableOffers as selectOffers } from "../utils/offers";
 import {
   availableStorages,
@@ -19,6 +19,14 @@ import {
   variantColours,
   variantStorages,
 } from "../utils/variant";
+
+// Blocked or unlisted products send the shopper back to the listing on load and on actions.
+const redirectIfUnavailable = (err, navigate) => {
+  if (err?.response?.data?.code !== "PRODUCT_UNAVAILABLE") return false;
+  toast(err.response.data.message || "This product is not available");
+  navigate("/products", { replace: true });
+  return true;
+};
 
 const Stars = ({ value }) => (
   <span className="text-amber-500" role="img" aria-label={`${value} out of 5`}>
@@ -37,7 +45,6 @@ export default function ProductDetail() {
   const [zoom, setZoom] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
   const [error, setError] = useState("");
-  const [unavailable, setUnavailable] = useState(null);
   const [notice, setNotice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [descOpen, setDescOpen] = useState(false);
@@ -46,10 +53,18 @@ export default function ProductDetail() {
   const [couponsReload, setCouponsReload] = useState(0);
   const [selectedVariantId, setSelectedVariantId] = useState("");
   const actionsRef = useRef(null);
+  const mounted = useRef(false);
   const [stickyVisible, setStickyVisible] = useState(false);
   const [mobile, setMobile] = useState(
     () => typeof window !== "undefined" && window.matchMedia?.("(max-width: 1023px)").matches,
   );
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return undefined;
@@ -90,7 +105,7 @@ export default function ProductDetail() {
     (async () => {
       setLoading(true);
       setError("");
-      setUnavailable(null);
+      let redirected = false;
       try {
         const { data: result } = await api.get(`/products/${id}`);
         if (alive) {
@@ -100,19 +115,19 @@ export default function ProductDetail() {
         }
       } catch (err) {
         if (!alive) return;
-        if (err.response?.status === 409 && err.response?.data?.code === "PRODUCT_UNAVAILABLE") {
-          setUnavailable(err.response.data.message);
-        } else {
-          setError(err.response?.data?.message || "Could not load this product");
+        if (redirectIfUnavailable(err, navigate)) {
+          redirected = true;
+          return;
         }
+        setError(err.response?.data?.message || "Could not load this product");
       } finally {
-        if (alive) setLoading(false);
+        if (alive && !redirected) setLoading(false);
       }
     })();
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, navigate]);
 
   useEffect(() => {
     if (!data?.product) return;
@@ -131,7 +146,6 @@ export default function ProductDetail() {
   }, [data, id]);
 
   if (loading) return <PageLoader label="Loading product" className="py-24" />;
-  if (unavailable) return <NotAvailable message={unavailable} />;
   if (error || !data) {
     return (
       <div className="mx-auto max-w-[720px] px-4 py-20 text-center">
@@ -204,6 +218,7 @@ export default function ProductDetail() {
     try {
       await shopAddToCart(product, 1, variantId);
     } catch (err) {
+      if (mounted.current && redirectIfUnavailable(err, navigate)) return;
       setNotice({ text: err.response?.data?.message || "Could not add to your cart", error: true });
       return;
     }
@@ -214,6 +229,7 @@ export default function ProductDetail() {
     try {
       await changeQuantity(product._id, next, variantId);
     } catch (err) {
+      if (mounted.current && redirectIfUnavailable(err, navigate)) return;
       setNotice({ text: err.response?.data?.message || "Could not update quantity", error: true });
     }
   };
@@ -223,6 +239,7 @@ export default function ProductDetail() {
     try {
       if (qty === 0) await shopAddToCart(product, 1, variantId);
     } catch (err) {
+      if (mounted.current && redirectIfUnavailable(err, navigate)) return;
       setNotice({ text: err.response?.data?.message || "Could not add to your cart", error: true });
       return;
     }

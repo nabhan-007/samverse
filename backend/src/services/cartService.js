@@ -13,9 +13,10 @@ const MAX_QTY = 10;
 const GUEST_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_WRITE_RETRIES = 50;
 
-const fail = (message, status) => {
+const fail = (message, status, code) => {
   const error = new Error(message);
   error.status = status;
+  if (code) error.code = code;
   throw error;
 };
 
@@ -184,7 +185,7 @@ const checkProduct = async (productId) => {
     !product.category ||
     product.category.status !== "active"
   )
-    fail(messages.cart.productNotAvailable, NOT_FOUND);
+    fail(messages.cart.productNotAvailable, NOT_FOUND, "PRODUCT_UNAVAILABLE");
   return product;
 };
 

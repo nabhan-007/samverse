@@ -1406,6 +1406,7 @@ test("adding a product from an unlisted category fails until the category is re-
   });
   assert.equal(added.status, 404, JSON.stringify(added.json));
   assert.equal(added.json.message, "This product is not available");
+  assert.equal(added.json.code, "PRODUCT_UNAVAILABLE");
 
   await categoryService.setCategoryStatus(String(category._id), "active");
   added = await request(`/user/cart/${product._id}`, {

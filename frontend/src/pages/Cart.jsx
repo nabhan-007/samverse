@@ -10,6 +10,9 @@ import useDialog from "../utils/useDialog";
 import PageLoader from "../components/PageLoader";
 import { rupees } from "../utils/money";
 
+// Mirrors the backend cart cap; the server still rejects anything over stock or this limit.
+const MAX_QTY = 10;
+
 export default function Cart() {
   const user = useAuth();
   const location = useLocation();
@@ -297,6 +300,14 @@ export default function Cart() {
           <div className="min-w-0 space-y-3">
             {shown.map((item) => {
               const lineKey = `${item.productId || item._id}-${item.variantId || ""}`;
+              const cap = Math.min(item.stock ?? MAX_QTY, MAX_QTY);
+              const atCap = item.available === false || item.quantity >= cap;
+              const capNote =
+                atCap && item.available !== false
+                  ? item.stock <= MAX_QTY
+                    ? `Only ${item.stock} left`
+                    : `Max ${MAX_QTY} per item`
+                  : "";
               return (
               <div key={lineKey} className="flex flex-wrap gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 lg:flex-nowrap">
                 <img src={assetUrl(item.image || item.images?.[0]?.url)} alt={item.name} loading="lazy" decoding="async" className="h-24 w-24 shrink-0 rounded-xl border border-slate-100 bg-white object-contain p-1" />
@@ -310,8 +321,15 @@ export default function Cart() {
                   <div className="flex items-center gap-2">
                     <button onClick={() => changeQty(item.productId || item._id, -1, item.variantId)} aria-label="Decrease quantity" className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 text-xl font-bold">−</button>
                     <span className="w-8 text-center text-base font-semibold tabular-nums">{item.quantity}</span>
-                    <button onClick={() => changeQty(item.productId || item._id, 1, item.variantId)} aria-label="Increase quantity" className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 text-xl font-bold">+</button>
+                    <button
+                      onClick={() => changeQty(item.productId || item._id, 1, item.variantId)}
+                      disabled={atCap}
+                      title={atCap ? (item.available === false ? "Currently unavailable" : "Maximum quantity reached") : undefined}
+                      aria-label="Increase quantity"
+                      className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 text-xl font-bold disabled:cursor-not-allowed disabled:opacity-40"
+                    >+</button>
                   </div>
+                  {capNote && <p className="text-xs text-slate-500">{capNote}</p>}
                   <div className="flex items-center gap-3">
                     {user ? (
                       <button

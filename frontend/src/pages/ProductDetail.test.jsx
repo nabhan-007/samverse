@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ get: vi.fn() }));
+const toast = vi.hoisted(() => vi.fn());
 const shop = vi.hoisted(() => ({
   cartItems: [],
   wishlistIds: [],
@@ -15,6 +16,7 @@ vi.mock("../api/axios", () => ({ default: api, assetUrl: (path) => path }));
 vi.mock("../api/auth", () => ({ default: () => null }));
 vi.mock("../context/ShopContext", () => ({ useShop: () => shop }));
 vi.mock("../components/Reviews", () => ({ default: () => null }));
+vi.mock("../utils/toast", () => ({ toast }));
 
 import ProductDetail from "./ProductDetail";
 
@@ -40,6 +42,7 @@ const renderPage = () =>
     <MemoryRouter initialEntries={["/products/p1"]}>
       <Routes>
         <Route path="/products/:id" element={<ProductDetail />} />
+        <Route path="/products" element={<div>Product listing</div>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -552,5 +555,43 @@ describe("ProductDetail variant selectors", () => {
 
     expect(screen.getByText("₹800")).toBeInTheDocument();
     expect(within(optionGroup).getByRole("button", { name: "Plus" })).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("ProductDetail unavailable products", () => {
+  const blocked = {
+    response: {
+      status: 409,
+      data: { code: "PRODUCT_UNAVAILABLE", message: "Galaxy Phone is not available" },
+    },
+  };
+
+  it("redirects to the listing with a message when the product is blocked on load", async () => {
+    api.get.mockImplementation((url) => {
+      if (url === "/products/p1") return Promise.reject(blocked);
+      if (url === "/products/coupons") return Promise.resolve({ data: { data: { coupons: [] } } });
+      return Promise.reject(new Error(`Unexpected request ${url}`));
+    });
+    renderPage();
+
+    expect(await screen.findByText("Product listing")).toBeInTheDocument();
+    expect(toast).toHaveBeenCalledWith("Galaxy Phone is not available");
+  });
+
+  it("redirects to the listing when adding a product that became blocked fails", async () => {
+    mockProduct(product);
+    // Cart endpoints answer 404 with the same PRODUCT_UNAVAILABLE code as the detail page.
+    shop.addToCart.mockRejectedValueOnce({
+      response: {
+        status: 404,
+        data: { code: "PRODUCT_UNAVAILABLE", message: "This product is not available" },
+      },
+    });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Add to cart" }));
+
+    expect(await screen.findByText("Product listing")).toBeInTheDocument();
+    expect(toast).toHaveBeenCalledWith("This product is not available");
   });
 });

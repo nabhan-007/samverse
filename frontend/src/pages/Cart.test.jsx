@@ -85,6 +85,46 @@ describe("Cart", () => {
     expect(await screen.findByText("Your cart is empty")).toBeInTheDocument();
   });
 
+  it("disables Increase when a line reaches its stock or the maximum quantity", async () => {
+    cartApi.getCart.mockResolvedValue({
+      items: [
+        { productId: "p1", name: "Stock Capped", variantId: null, quantity: 2, stock: 2, price: 100, available: true },
+        { productId: "p2", name: "Max Capped", variantId: null, quantity: 10, stock: 50, price: 100, available: true },
+        { productId: "p3", name: "Room Left", variantId: null, quantity: 1, stock: 5, price: 100, available: true },
+      ],
+    });
+    renderCart();
+
+    await screen.findByText("Stock Capped");
+    const plusButtons = screen.getAllByRole("button", { name: "Increase quantity" });
+    expect(plusButtons[0]).toBeDisabled();
+    expect(plusButtons[1]).toBeDisabled();
+    expect(plusButtons[2]).toBeEnabled();
+    expect(screen.getByText("Only 2 left")).toBeInTheDocument();
+    expect(screen.getByText("Max 10 per item")).toBeInTheDocument();
+  });
+
+  it("disables Increase for unavailable, zero-stock, over-stock and unknown-stock lines", async () => {
+    cartApi.getCart.mockResolvedValue({
+      items: [
+        { productId: "p1", name: "Unavailable Line", variantId: null, quantity: 1, stock: 5, price: 100, available: false },
+        { productId: "p2", name: "Zero Stock", variantId: null, quantity: 1, stock: 0, price: 100, available: true },
+        { productId: "p3", name: "Over Stock", variantId: null, quantity: 3, stock: 2, price: 100, available: true },
+        { productId: "p4", name: "Unknown Stock", variantId: null, quantity: 10, price: 100, available: true },
+      ],
+    });
+    renderCart();
+
+    await screen.findByText("Unavailable Line");
+    const plusButtons = screen.getAllByRole("button", { name: "Increase quantity" });
+    const minusButtons = screen.getAllByRole("button", { name: "Decrease quantity" });
+    for (const button of plusButtons) expect(button).toBeDisabled();
+    for (const button of minusButtons) expect(button).toBeEnabled();
+    expect(screen.getByText("Only 0 left")).toBeInTheDocument();
+    expect(screen.getByText("Only 2 left")).toBeInTheDocument();
+    expect(screen.getByText("Max 10 per item")).toBeInTheDocument();
+  });
+
   it("carries the chosen delivery address to checkout", async () => {
     renderCart();
 
