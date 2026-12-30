@@ -18,3 +18,11 @@ test("signs in and keeps the session after a hard reload", async ({ page }) => {
   await page.goto("/orders");
   await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
 });
+
+test("resolves a referral link on the signup page", async ({ page }) => {
+  await page.goto("/signup?ref=E2EREF");
+  await expect(page.locator("#referral")).toHaveValue("E2EREF");
+  await expect(
+    page.getByText(/Referral applied: E2E Referral - get ₹50 in your wallet on your first paid order\./),
+  ).toBeVisible();
+});

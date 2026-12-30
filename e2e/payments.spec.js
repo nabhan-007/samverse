@@ -76,3 +76,48 @@ test("shows the failure page when a simulated payment fails", async ({ page }) =
   await expect(page.getByRole("heading", { name: "Payment failed" })).toBeVisible();
   expect(await readBalance(page)).toBe(balanceBefore);
 });
+
+test("cancels a wallet-paid order and refunds the wallet", async ({ page }) => {
+  const balanceBefore = await startPayment(page, /Pay from wallet/);
+  await page.waitForURL(/\/order-success\/[^/?#]+$/);
+  const orderRef = decodeURIComponent(new URL(page.url()).pathname.split("/").pop());
+
+  await page.goto(`/orders/${orderRef}`);
+  await page.getByRole("button", { name: "Cancel entire order" }).click();
+  await page.getByRole("button", { name: "Confirm cancel" }).click();
+  await expect(
+    page.getByText("Order cancelled. The amount was refunded to your wallet."),
+  ).toBeVisible();
+  await expect(page.getByText("Refunded to wallet").first()).toBeVisible();
+  expect(await readBalance(page)).toBe(balanceBefore);
+});
+
+test("returns a delivered wallet order and refunds the wallet after admin approval", async ({
+  page,
+}) => {
+  const balanceBefore = await startPayment(page, /Pay from wallet/);
+  await page.waitForURL(/\/order-success\/[^/?#]+$/);
+  const orderRef = decodeURIComponent(new URL(page.url()).pathname.split("/").pop());
+
+  await page.goto("/admin/login");
+  await page.locator("#admin-email").fill(USERS.admin.email);
+  await page.locator("#admin-password").fill(USERS.admin.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/users/);
+  await page.goto(`/admin/orders/${orderRef}`);
+  await page.getByRole("button", { name: "Mark packed" }).click();
+  await page.getByRole("button", { name: "Mark shipped" }).click();
+  await page.getByRole("button", { name: "Mark delivered" }).click();
+  await expect(page.getByText("Order moved to Delivered")).toBeVisible();
+
+  await page.goto(`/orders/${orderRef}`);
+  await page.getByRole("button", { name: "Return item" }).click();
+  await page.locator("#return-reason").fill("Screen arrived with a dead pixel.");
+  await page.getByRole("button", { name: "Request return" }).click();
+  await expect(page.getByText(/Return requested\./)).toBeVisible();
+
+  await page.goto(`/admin/orders/${orderRef}`);
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(page.getByText("Return approved. Stock is back on sale.")).toBeVisible();
+  expect(await readBalance(page)).toBe(balanceBefore);
+});
