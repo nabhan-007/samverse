@@ -12,8 +12,8 @@ export const removeFromCart = (id, variantId) =>
 
 export const quoteCoupons = (codes, addressId) =>
   api.post("/user/coupons/quote", { codes, addressId }).then((r) => r.data.data);
-export const checkout = (codes, addressId, paymentMethod = "cod") =>
-  api.post("/user/checkout", { codes, addressId, paymentMethod }).then((r) => r.data.data);
+export const checkout = (codes, addressId) =>
+  api.post("/user/checkout", { codes, addressId }).then((r) => r.data.data);
 export const createPaymentOrder = (codes, addressId) =>
   api.post("/user/payments/razorpay/order", { codes, addressId }).then((r) => r.data.data);
 export const verifyPayment = (payload) =>

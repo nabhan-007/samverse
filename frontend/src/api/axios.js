@@ -5,8 +5,8 @@ export const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 export const assetUrl = (path) => {
   if (!path) return null;
-  // provider photos are absolute URLs; uploads are paths on our API
-  return /^https?:\/\//.test(path) ? path : `${API_BASE}${path}`;
+  // provider photos, blob previews and safe raster data URLs pass through; uploads are paths on our API
+  return /^(https?:\/\/|blob:|data:image\/(?!svg\+xml))/i.test(path) ? path : `${API_BASE}${path}`;
 };
 
 // A hung call must fail into the normal error state, not spin forever.
@@ -94,7 +94,9 @@ api.interceptors.response.use(
         } else if ([401, 403].includes(renewRes?.status)) {
           clearAuth();
           if (isProtectedPath(window.location.pathname))
-            window.location.replace("/signin");
+            window.location.replace(
+              `/signin?next=${encodeURIComponent(window.location.pathname + (window.location.search || ""))}`,
+            );
         }
         return Promise.reject(error);
       }

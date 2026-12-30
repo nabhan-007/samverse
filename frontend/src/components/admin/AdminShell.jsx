@@ -1,6 +1,6 @@
 import { Link, Navigate, NavLink, useNavigate } from "react-router-dom";
-import { useRef, useState } from "react";
-import adminApi, { clearAdmin, getAdminUser } from "../../api/admin";
+import { useEffect, useRef, useState } from "react";
+import adminApi, { ADMIN_EVENT, clearAdmin, getAdminUser } from "../../api/admin";
 import Logo from "../Logo";
 import initials from "../../utils/initials";
 import useDialog from "../../utils/useDialog";
@@ -146,6 +146,12 @@ export default function AdminShell({ title, subtitle, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const suppressDrawerRestore = useRef(false);
   const drawerRef = useDialog(() => setMenuOpen(false), menuOpen, suppressDrawerRestore);
+  const [, setSessionTick] = useState(0);
+  useEffect(() => {
+    const sync = () => setSessionTick((tick) => tick + 1);
+    window.addEventListener(ADMIN_EVENT, sync);
+    return () => window.removeEventListener(ADMIN_EVENT, sync);
+  }, []);
   const admin = getAdminUser();
 
   if (!admin) return <Navigate to="/admin/login" replace />;
@@ -305,7 +311,14 @@ export default function AdminShell({ title, subtitle, children }) {
           </button>
         </header>
 
-        <main id="main-content" tabIndex={-1} className="flex-1 p-4 outline-none md:px-8 md:py-4">{children}</main>
+        <main
+          key={admin._id || admin.email || admin.name || "admin"}
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 p-4 outline-none md:px-8 md:py-4"
+        >
+          {children}
+        </main>
       </div>
     </div>
   );

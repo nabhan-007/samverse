@@ -37,10 +37,33 @@ export default function Cart() {
   const [savingLine, setSavingLine] = useState("");
   // Quote responses can land out of order; only the latest may set the total.
   const quoteSeq = useRef(0);
+  // Cart writes replace the whole cart, so every line mutation shares one queue
+  // and reads the latest items from refs instead of stale render state.
+  const itemsRef = useRef([]);
+  const guestRef = useRef([]);
+  const cartQueue = useRef(Promise.resolve());
+  const mounted = useRef(true);
+  const applyItems = (next) => {
+    if (!mounted.current) return;
+    itemsRef.current = next;
+    setItems(next);
+  };
+  const enqueue = (task) => {
+    const nextTask = cartQueue.current.then(task, task);
+    cartQueue.current = nextTask.catch(() => {});
+    return nextTask;
+  };
   const couponRef = useDialog(() => setShowCoupons(false), showCoupons);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const load = useCallback(async (isAlive) => {
-    const alive = () => !isAlive || isAlive();
+    if (!mounted.current) return;
+    const alive = () => mounted.current && (!isAlive || isAlive());
     setLoading(true);
     setError("");
     setGuestFailed(0);
@@ -51,7 +74,7 @@ export default function Cart() {
           api.get("/user/addresses").then((r) => r.data.data),
         ]);
         if (!alive()) return;
-        setItems(cart.items);
+        applyItems(cart.items);
         setAddresses(addr.addresses || addr || []);
         const def = (addr.addresses || addr || []).find((a) => a.isDefault);
         setAddressId((current) => current || def?._id || (addr.addresses || addr || [])[0]?._id || "");
@@ -82,6 +105,7 @@ export default function Cart() {
         );
         const loaded = details.filter(Boolean);
         if (alive()) {
+          guestRef.current = loaded;
           setGuest(loaded);
           setGuestFailed(details.length - loaded.length);
         }
@@ -103,72 +127,95 @@ export default function Cart() {
     };
   }, [load]);
 
-  const changeQty = async (id, delta, variantId) => {
-    const list = user ? items : guest;
-    const item = list.find(
-      (x) =>
-        String(x.productId || x._id) === String(id) &&
-        String(x.variantId || "") === String(variantId || ""),
-    );
-    if (!item) return;
-    setNotice("");
-    try {
-      if (user) {
-        const next = item.quantity + delta;
-        const data =
-          next <= 0
-            ? await removeFromCart(id, variantId)
-            : await setQuantity(id, next, variantId);
-        setItems(data.items);
-      } else {
-        const next = item.quantity + delta;
-        if (next <= 0) await removeGuestItem(id, variantId);
-        else await setGuestQuantity(id, next, variantId);
-        await load();
+  const changeQty = (id, delta, variantId) =>
+    enqueue(async () => {
+      const list = user ? itemsRef.current : guestRef.current;
+      const item = list.find(
+        (x) =>
+          String(x.productId || x._id) === String(id) &&
+          String(x.variantId || "") === String(variantId || ""),
+      );
+      if (!item) return;
+      if (mounted.current) setNotice("");
+      try {
+        if (user) {
+          const next = item.quantity + delta;
+          const data =
+            next <= 0
+              ? await removeFromCart(id, variantId)
+              : await setQuantity(id, next, variantId);
+          applyItems(data.items);
+        } else {
+          const next = item.quantity + delta;
+          if (next <= 0) await removeGuestItem(id, variantId);
+          else await setGuestQuantity(id, next, variantId);
+          await load();
+        }
+      } catch (err) {
+        if (mounted.current)
+          setNotice(err.response?.data?.message || "Could not update quantity");
+        return;
       }
+      if (!mounted.current) return;
       setQuote(null);
-      await refreshCart();
-    } catch (err) {
-      setNotice(err.response?.data?.message || "Could not update quantity");
-    }
-  };
-
-  const drop = async (id, variantId) => {
-    setNotice("");
-    try {
-      if (user) {
-        const data = await removeFromCart(id, variantId);
-        setItems(data.items);
-      } else {
-        await removeGuestItem(id, variantId);
-        await load();
+      try {
+        await refreshCart();
+      } catch {
+        /* badge refresh is best-effort; the cart update already succeeded */
       }
-      setQuote(null);
-      await refreshCart();
-    } catch (err) {
-      setNotice(err.response?.data?.message || "Could not remove item");
-    }
-  };
+    });
 
-  const saveForLater = async (item) => {
-    const id = item.productId || item._id;
-    const lineKey = `${id}-${item.variantId || ""}`;
-    setNotice("");
-    setSavingLine(lineKey);
-    try {
-      const saved = (wishlistIds || []).some((value) => String(value) === String(id));
-      if (!saved) await toggleWishlist(id);
-      const data = await removeFromCart(id, item.variantId);
-      setItems(data.items);
+  const drop = (id, variantId) =>
+    enqueue(async () => {
+      if (mounted.current) setNotice("");
+      try {
+        if (user) {
+          const data = await removeFromCart(id, variantId);
+          applyItems(data.items);
+        } else {
+          await removeGuestItem(id, variantId);
+          await load();
+        }
+      } catch (err) {
+        if (mounted.current)
+          setNotice(err.response?.data?.message || "Could not remove item");
+        return;
+      }
+      if (!mounted.current) return;
       setQuote(null);
-      await refreshCart();
-      toast(`${item.name} saved to your wishlist`);
-    } catch (err) {
-      setNotice(err.response?.data?.message || "Could not save that item for later");
-    } finally {
-      setSavingLine("");
-    }
-  };
+      try {
+        await refreshCart();
+      } catch {
+        /* badge refresh is best-effort; the removal already succeeded */
+      }
+    });
+
+  const saveForLater = (item) =>
+    enqueue(async () => {
+      if (!mounted.current) return;
+      const id = item.productId || item._id;
+      const lineKey = `${id}-${item.variantId || ""}`;
+      setNotice("");
+      setSavingLine(lineKey);
+      try {
+        const saved = (wishlistIds || []).some((value) => String(value) === String(id));
+        if (!saved) await toggleWishlist(id);
+        const data = await removeFromCart(id, item.variantId);
+        applyItems(data.items);
+        if (mounted.current) setQuote(null);
+        try {
+          await refreshCart();
+        } catch {
+          /* badge refresh is best-effort; the removal already succeeded */
+        }
+        if (mounted.current) toast(`${item.name} saved to your wishlist`);
+      } catch (err) {
+        if (mounted.current)
+          setNotice(err.response?.data?.message || "Could not save that item for later");
+      } finally {
+        if (mounted.current) setSavingLine("");
+      }
+    });
 
   const applyCodes = async (next) => {
     setBusy(true);
@@ -242,7 +289,7 @@ export default function Cart() {
   };
 
   const shown = user ? items : guest;
-  const subtotal = quote ? quote.subtotal : (user ? items.filter((i) => i.available).reduce((s, i) => s + i.lineTotal, 0) : guest.reduce((s, p) => s + p.price * p.quantity, 0));
+  const subtotal = quote ? quote.subtotal : (user ? items.filter((i) => i.available).reduce((s, i) => s + i.lineTotal, 0) : guest.filter((p) => p.available !== false).reduce((s, p) => s + p.price * p.quantity, 0));
   const discount = quote?.totalDiscount || 0;
   const total = quote ? quote.total : subtotal;
   const blocked = shown.some((item) => item.available === false);
@@ -360,7 +407,19 @@ export default function Cart() {
             {user && (
               <>
                 <label className="mt-4 block text-xs font-medium text-slate-500">Deliver to
-                  <select value={addressId} onChange={(e) => { setAddressId(e.target.value); setQuote(null); }} className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand">
+                  <select
+                    value={addressId}
+                    onChange={(e) => {
+                      setAddressId(e.target.value);
+                      // A quote is address-specific: drop it and the applied codes.
+                      quoteSeq.current += 1;
+                      setCodes([]);
+                      setCode("");
+                      setQuote(null);
+                      setCouponData(null);
+                    }}
+                    className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-2 text-sm outline-none focus:border-brand"
+                  >
                     <option value="">Choose an address</option>
                     {addresses.map((a) => <option key={a._id} value={a._id}>{a.name}, {a.city}, {a.state || a.pin}</option>)}
                   </select>

@@ -4,9 +4,22 @@ import { API_BASE } from "./axios";
 // The admin access token is memory-only; the httpOnly admin refresh cookie
 // renews it after a reload. `adminUser` is the non-secret session marker.
 let adminToken = null;
+export const ADMIN_EVENT = "samverse-admin";
 
 // Remove the copy older builds kept in localStorage.
 localStorage.removeItem("adminToken");
+
+// Another tab logged out or switched admin: drop this tab's in-memory token
+// and let mounted admin screens re-check the session marker. localStorage.clear()
+// fires with key === null, so treat that as a session change too.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.storageArea && event.storageArea !== localStorage) return;
+    if (event.key !== null && event.key !== "adminUser") return;
+    adminToken = null;
+    window.dispatchEvent(new Event(ADMIN_EVENT));
+  });
+}
 
 export const getAdminToken = () => adminToken;
 

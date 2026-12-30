@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import adminApi from "../../api/admin";
+import { assetUrl } from "../../api/axios";
 import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
@@ -250,7 +251,7 @@ export default function AdminProducts() {
                   <tr key={product._id} className="border-t border-slate-100 hover:bg-slate-50/70">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        {product.images[0] && <img src={product.images[0].url} alt="" className="h-10 w-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5" />}
+                        {product.images[0] && <img src={assetUrl(product.images[0].url)} alt="" className="h-10 w-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5" />}
                         <div><p className="font-medium text-slate-900">{product.name}</p><p className="text-xs text-slate-400">{product.images.length} images · {joined(product.createdAt)}{product.homePlacement && product.homePlacement !== "none" ? ` · ${product.homePlacement}` : ""}{product.codEligible ? " · COD" : ""}</p></div>
                       </div>
                     </td>
@@ -297,7 +298,7 @@ export default function AdminProducts() {
           {products.map((product) => (
             <div key={product._id} className="flex items-center justify-between gap-3 p-4">
               <div className="flex min-w-0 items-center gap-3">
-                {product.images[0] && <img src={product.images[0].url} alt="" className="h-10 w-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5" />}
+                {product.images[0] && <img src={assetUrl(product.images[0].url)} alt="" className="h-10 w-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5" />}
                 <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{product.name}</p><p className="text-xs text-slate-500">{rupees(product.price)} · {product.stock} in stock</p></div>
               </div>
               <div className="flex shrink-0 gap-2">

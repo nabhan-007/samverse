@@ -14,7 +14,7 @@ vi.mock("axios", () => ({
 }));
 vi.mock("./axios", () => ({ API_BASE: "http://api.test" }));
 
-import { getAdminUser } from "./admin";
+import { getAdminToken, getAdminUser, setAdmin } from "./admin";
 
 const onRejected = axiosMock.instance.interceptors.response.use.mock.calls[0][1];
 
@@ -43,6 +43,23 @@ describe("getAdminUser", () => {
 
     localStorage.setItem("adminUser", "\"admin\"");
     expect(getAdminUser()).toBeNull();
+  });
+
+  it("clears the in-memory token when another tab changes the admin session", () => {
+    setAdmin("admin-token", { name: "Admin" });
+    const event = new Event("storage");
+    event.key = "adminUser";
+    event.newValue = null;
+    window.dispatchEvent(event);
+    expect(getAdminToken()).toBeNull();
+  });
+
+  it("clears the in-memory token when another tab calls localStorage.clear()", () => {
+    setAdmin("admin-token", { name: "Admin" });
+    const event = new Event("storage");
+    event.key = null;
+    window.dispatchEvent(event);
+    expect(getAdminToken()).toBeNull();
   });
 });
 
