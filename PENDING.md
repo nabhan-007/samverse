@@ -1414,7 +1414,7 @@ keys + verification, XLSX opened in Excel, cancel/return refund browser
 e2e, visual pass for fixes #7-#9.
 Module 20 has no RAW file yet.
 
-### Round 3 (branch `fix/audit-round3`, off `main` @ `17c7ed8`; merged via PR #33 `--merge` on 30 Dec 2026 13:35 UTC -> `9bd05d1`; branch deleted, `main` synced; CI green on PR run `52760524056`)
+### Round 3 (branch `fix/audit-round3`, off `main` @ `17c7ed8`; merged via PR #33 `--merge` on 30 Dec 2026 13:35 UTC -> `9bd05d1`; branch deleted, `main` synced; CI green on PR run `52760524056`, merge run `52761014276`, docs run `52761113427`)
 
 Remaining P2/P3 cleanup, money-path hardening, extra e2e and doc counts.
 AGY reviewed backend and frontend batches, both APPROVE after fixes.
