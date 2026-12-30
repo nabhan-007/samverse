@@ -1391,7 +1391,7 @@ partial refund below settledShare (documented + tested); legacy
 "Active refunded (incl. partial)" includes already-deducted lines so
 `Active totals - Active refunded` != `Net collected` (intentional).
 
-### Round 2 (branch `fix/audit-round2`, off `main` @ `5c59798`, local only)
+### Round 2 (branch `fix/audit-round2`, off `main` @ `5c59798`; merged via PR #32 `--merge` on 30 Dec 2026 08:20 UTC -> `4b077bd`, branch deleted, `main` synced; CI green)
 
 | # | Commit | Fix | AGY |
 |---|---|---|---|
@@ -1411,5 +1411,5 @@ Still open: remaining full-review P2/P3 findings (indexes/unbounded reads
 + page clamps + PaymentAttempt TTL, security P2s, Cart/wishlist, admin
 thumbnails/localStorage adminUser, P3 one-liners), Razorpay real test-mode
 keys + verification, XLSX opened in Excel, cancel/return refund browser
-e2e, visual pass for fixes #7-#9, and push/PR for `fix/audit-round2`.
+e2e, visual pass for fixes #7-#9.
 Module 20 has no RAW file yet.
