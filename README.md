@@ -82,8 +82,7 @@ public or commercial deployment.
 
 For this demo the five `R2_*` keys are set and `backend` uses Cloudflare R2
 bucket `samverse` through its r2.dev public URL. New uploads go to R2. Existing
-local images were moved by `npm run migrate:r2:apply`; `npm run migrate:r2`
-still runs a safe dry run.
+local images were migrated to R2 when the bucket was set up.
 
 Each product also carries scraped specs (display, battery, network, RAM/ROM,
 camera, OS, weight, special features) from Samsung Mobile Press. The storefront
@@ -156,9 +155,10 @@ npm run e2e
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the same three suites on every
-push to `main` and on pull requests: backend 112 tests on a `mongo:8.0` replica
-set, frontend lint + 46 Vitest tests in 11 files + build, and the 5 e2e flows.
-Last verified green on the last code commit, `bd98b91` (run `49767811441`).
+push to `main` and on pull requests: backend 305 tests in 31 files on a `mongo:8.0`
+replica set, frontend lint + 355 Vitest tests in 62 files + build, and the 15
+e2e tests in 6 specs. Last verified green on the Round 3 merge (run recorded in
+`PENDING.md`).
 
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`) whose
 password comes from `DEMO_PASSWORD` in the environment. They are filler

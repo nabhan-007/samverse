@@ -8,10 +8,10 @@ questions about any file in the repository.
 For review answers in spoken form, use `STUDY-NOTES.md`. This file is the map;
 that one is the script.
 
-Status: docs updated 16 Dec 2026; code last verified on `bd98b91` (`main`) —
-backend 112/112 tests in 12 files, frontend lint + 46/46 tests in 11 files +
-build, Playwright e2e 5/5 flows, CI green. Nothing is deployed; CD is only a
-proposal in `docs/CD-PROPOSAL.md`.
+Status: docs updated 30 Dec 2026; code last verified on the Round 3 merge
+(recorded in `PENDING.md`) - backend 305/305 tests in 31 files, frontend lint +
+355/355 tests in 62 files + build, Playwright e2e 15/15 tests in 6 specs, CI
+green. Nothing is deployed; CD is only a proposal in `docs/CD-PROPOSAL.md`.
 
 ---
 
@@ -915,10 +915,10 @@ services) and consistent naming. Both are literal here:
   `utils/invoice.js` (pdfkit), `utils/phone.js`, `utils/token.js` +
   `utils/authCookies.js` (JWT/cookie scopes), `middlewares/rateLimitMiddleware.js`,
   and `middlewares/uploadMiddleware.js` (memory storage, 2 MB, jpeg/png/webp).
-- Tests and CI: `backend/tests` uses Node's built-in test runner (12 files, 112
+- Tests and CI: `backend/tests` uses Node's built-in test runner (31 files, 305
   tests) against the local `samverse_test` replica set; `frontend` uses Vitest
-  + jsdom + Testing Library (46 tests in 11 files, API mocked); `e2e` uses
-  Playwright Chromium (4 specs, 5 flows) against disposable `samverse_e2e`.
+  + jsdom + Testing Library (355 tests in 62 files, API mocked); `e2e` uses
+  Playwright Chromium (6 specs, 15 tests) against disposable `samverse_e2e`.
   CI runs all three in `.github/workflows/ci.yml`.
 
 ---
@@ -1174,22 +1174,25 @@ Listed here so nobody has to guess whether something is missing or skipped.
 
 ### Tests and CI
 
-- Backend: Node's built-in test runner, **112 tests** in 12 files
-  (`backend/npm test`), against local `samverse_test` on replica set `rs0` —
+- Backend: Node's built-in test runner, **305 tests** in 31 files
+  (`backend/npm test`), against local `samverse_test` on replica set `rs0` -
   offline, disposable fixtures, never Atlas.
-- Frontend: Vitest + jsdom + Testing Library, **46 tests** in 11 files
+- Frontend: Vitest + jsdom + Testing Library, **355 tests** in 62 files
   (`frontend/npm test`) covering money/dates/phone/order status/offers/guest
-  cart/useDialog/api auth token storage/ProductCard/colour swatch/VerifyOtp;
-  `npm run lint` and `npm run build` are clean.
-- Browser e2e: Playwright 1.66 Chromium only, **5 flows in 4 specs** (`npm run
-  e2e` from repo root): guest browse and cart, sign-in plus hard reload, coupon
-  apply, COD checkout, admin order view. API runs on `:5100` with disposable
+  cart/useDialog/api auth token storage/ProductCard/colour swatch/VerifyOtp,
+  plus cart, checkout, admin screens and reports; `npm run lint` and
+  `npm run build` are clean.
+- Browser e2e: Playwright 1.66 Chromium only, **15 tests in 6 specs** (`npm run
+  e2e` from repo root): guest browse and cart, sign-in plus referral signup,
+  coupon apply, COD checkout + admin order view, wallet/Razorpay payments and
+  the simulated failure, wallet cancel and return refunds, admin
+  dashboard/offers/reports/products/coupons. API runs on `:5100` with disposable
   `samverse_e2e`; built SPA previews on `:4173` behind the `/api` proxy.
 - CI: `.github/workflows/ci.yml` runs on every push to `main` and on pull
-  requests — backend job starts `mongo:8.0` as replica set `rs0` and runs the
-  112 tests; frontend job runs lint + 46 Vitest tests + build; e2e job installs
+  requests - backend job starts `mongo:8.0` as replica set `rs0` and runs the
+  305 tests; frontend job runs lint + 355 Vitest tests + build; e2e job installs
   Chromium, runs `npm run e2e`, and uploads report/traces on failure. Last
-  checked green on `bd98b91` (run `49767811441`).
+  checked green on the Round 3 merge (run recorded in `PENDING.md`).
 
 ### Short-lived access tokens
 

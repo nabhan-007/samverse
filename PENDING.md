@@ -1413,3 +1413,27 @@ thumbnails/localStorage adminUser, P3 one-liners), Razorpay real test-mode
 keys + verification, XLSX opened in Excel, cancel/return refund browser
 e2e, visual pass for fixes #7-#9.
 Module 20 has no RAW file yet.
+
+### Round 3 (branch `fix/audit-round3`, off `main` @ `17c7ed8`; PR/merge pending)
+
+Remaining P2/P3 cleanup, money-path hardening, extra e2e and doc counts.
+AGY reviewed backend and frontend batches, both APPROVE after fixes.
+
+| Commit | Fix | AGY |
+|---|---|---|
+| `191a707` | Remove finished R2/variant migration scripts + npm scripts, duplicate XLSX row helpers, dead `guestCartCount` | APPROVE |
+| `df8772f` | Shared validator helpers (`validators/common.js`) and `parseZonedDate` reused by coupons/offers | APPROVE |
+| `718e38d` | Compound indexes, PaymentAttempt 7-day partial TTL, deterministic home deal sort/limit, bounded list lookups, `distinct` verified-reviewer lookup, duplicate categories query removed | APPROVE |
+| `bfd1414` | Login checks password before blocked message; per-shopper `moneyLimiter` on checkout-start routes (verify/cancel excluded); OAuth clear-cookie options; coupon city/state trim; clear `couponCodes` after checkout; zero-total paid refund; wishlist offer pricing + visibility | APPROVE |
+| `ea41c0b` | Cart single mutation queue + mounted guards + best-effort badge refresh; checkout simulator Esc/focus + Retry + dead arg dropped; admin cross-tab session sync (`localStorage.clear()` included) + remount on admin switch; `assetUrl` raster-only data URLs; admin thumbnails via `assetUrl` | APPROVE |
+| `a76d314` | E2E: wallet cancel refund, delivered return refund via admin approve, referral signup link, admin product COD toggle + resolved thumbnail | APPROVE |
+
+Verification: backend 305/305, frontend lint + 62 files / 355 tests + build
+clean, Playwright e2e 15/15 in 6 specs. XLSX exports generated from
+`salesXlsx`/`ledgerXlsx` and converted to CSV by LibreOffice (content checked),
+not opened in Excel desktop. Visual pass for fixes #7-#9 folded into e2e
+(referral signup copy, admin product COD/thumbnail, admin dashboard/offers/reports).
+
+Still open: Razorpay real test-mode keys + verification, Excel desktop open,
+Module 20 (no RAW file yet). Manifest watch8 64GB storage is correct per
+Samsung/GSMArena specs (not an anomaly).

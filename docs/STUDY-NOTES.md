@@ -553,8 +553,8 @@ the 21 of them.
    layout, screens Figma never had, and the profile blocks that M16 scope
    excludes.
 10. **What is not finished?** CD: no host picked yet (`docs/CD-PROPOSAL.md`).
-    CI is in place and green: 112 backend tests, 46 Vitest frontend tests and a
-    Playwright e2e suite (5 flows) in GitHub Actions. Cart, checkout, orders,
+    CI is in place and green: 305 backend tests, 355 Vitest frontend tests and a
+    Playwright e2e suite (15 tests in 6 specs) in GitHub Actions. Cart, checkout, orders,
     catalog and coupons were added after M16 as a practice build.
 11. **How does a guest cart survive sign-in, and what happens to lines that
     cannot merge?** The guest cart is a server document keyed by the
@@ -616,7 +616,7 @@ the 21 of them.
 | Guest merge cap | 20 lines per merge |
 | Coupon codes per quote | 5 |
 | Return reason minimum | 10 characters |
-| Rate limits | auth 50 / 15 min / IP; general writes 300 / 15 min / IP |
-| Home slots | hero 1, deal 1, featured 1–12 (default 4), bestseller 1–12 (default 4) |
-| Tests | backend 112 in 12 files, frontend 46 in 11 files, e2e 5 flows |
+| Rate limits | auth 50 / 15 min / IP; general writes 300 / 15 min / IP; catalog reads 600 / 15 min / IP; quote/checkout/payment-start 60 / 15 min per shopper (IP fallback) |
+| Home slots | hero 1, deal 1, featured 1-12 (default 4), bestseller 1-12 (default 4) |
+| Tests | backend 305 in 31 files, frontend 355 in 62 files, e2e 15 in 6 specs |
 | Brand blue / footer / mark | `#1a44d6` / `#15171c` / `#0055FF` |
