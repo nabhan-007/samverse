@@ -1,15 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
 import AuthLayout from "../components/AuthLayout";
 import PasswordField from "../components/PasswordField";
 import PhoneField from "../components/PhoneField";
 import SsoButtons from "../components/SsoButtons";
+import { rupees } from "../utils/money";
 import { isPhone } from "../utils/phone";
 import safeNext from "../utils/safeNext";
 import { emailError, nameError, passwordError } from "../utils/validation";
 
-const empty = { name: "", email: "", phone: "", password: "", confirmPassword: "" };
+const empty = { name: "", email: "", phone: "", password: "", confirmPassword: "", referral: "" };
 
 const validate = (form) => {
   const e = {};
@@ -51,15 +52,49 @@ export default function SignUp() {
   const next = safeNext(params.get("next"));
   const signinTo =
     next !== "/" ? `/signin?next=${encodeURIComponent(next)}` : "/signin";
-  const [form, setForm] = useState(empty);
+  const referralParam = (params.get("ref") || params.get("code") || "").trim();
+  const [form, setForm] = useState(() => ({ ...empty, referral: referralParam }));
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [referralOffer, setReferralOffer] = useState(null);
+  const [referralError, setReferralError] = useState("");
+
+  const referralInput = form.referral.trim();
+
+  // Resolve both the ?ref= link value and a manually typed code before signup
+  // so typos and expired offers show a warning instead of vanishing silently.
+  useEffect(() => {
+    if (!referralInput) return undefined;
+    let alive = true;
+    const id = setTimeout(() => {
+      api
+        .get(`/user/auth/referral/${encodeURIComponent(referralInput)}`)
+        .then(({ data }) => {
+          if (!alive) return;
+          setReferralOffer(data.data);
+          setReferralError("");
+        })
+        .catch((err) => {
+          if (!alive) return;
+          setReferralOffer(null);
+          setReferralError(err.response?.data?.message || "Referral offer not found");
+        });
+    }, 350);
+    return () => {
+      alive = false;
+      clearTimeout(id);
+    };
+  }, [referralInput]);
 
   const change = (e) => {
     const nextForm = { ...form, [e.target.name]: e.target.value };
     setForm(nextForm);
     if (errors[e.target.name]) setErrors({ ...errors, [e.target.name]: "" });
+    if (e.target.name === "referral") {
+      setReferralOffer(null);
+      setReferralError("");
+    }
   };
 
   const setField = (name, value) => {
@@ -82,7 +117,10 @@ export default function SignUp() {
 
     setLoading(true);
     try {
-      const { data } = await api.post("/user/auth/register", form);
+      const { data } = await api.post("/user/auth/register", {
+        ...form,
+        referral: form.referral.trim(),
+      });
       navigate("/verify-otp", {
         state: { email: form.email, expiresIn: data.data.expiresIn, next },
       });
@@ -198,6 +236,39 @@ export default function SignUp() {
           onBlur={blur}
           error={errors.confirmPassword}
         />
+
+        <div>
+          <label htmlFor="referral" className={labelClass}>
+            Referral code
+          </label>
+          <input
+            id="referral"
+            name="referral"
+            placeholder="Optional — enter a friend's referral code"
+            value={form.referral}
+            onChange={change}
+            className={inputClass("")}
+          />
+          {referralOffer && (
+            <div
+              role="status"
+              className="mt-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700"
+            >
+              <p>
+                Referral applied: <strong>{referralOffer.title}</strong> - get{" "}
+                {rupees(referralOffer.value)} in your wallet after email verification.
+              </p>
+              <p className="mt-1 text-emerald-700/80">
+                Referral rewards apply to email signup only.
+              </p>
+            </div>
+          )}
+          {referralError && (
+            <p role="status" className="mt-1.5 text-xs text-amber-700">
+              {referralError}
+            </p>
+          )}
+        </div>
 
         <button
           disabled={loading}

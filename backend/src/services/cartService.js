@@ -5,6 +5,7 @@ const Product = require("../models/productModel");
 const Variant = require("../models/variantModel");
 const pricing = require("../utils/pricing");
 const variantService = require("./variantService");
+const offerService = require("./offerService");
 const { BAD_REQUEST, NOT_FOUND } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
 
@@ -115,13 +116,17 @@ const findVariantLine = async (cart, productId, variantId) => {
   return { item: legacy, variant };
 };
 
-const cartView = (cart) =>
+const cartView = (cart, offers) =>
   cart.items
     .filter((item) => item.product)
     .map((item) => {
       const p = item.product;
       const v = item.variant;
-      const price = pricing.effectivePrice(v?.price ?? p.price, p.discount);
+      const price = pricing.bestOffer(
+        v?.price ?? p.price,
+        offers.discountsFor(p),
+        offers.now,
+      ).price;
       const mrp = v?.mrp ?? p.mrp;
       const stock = v?.stock ?? p.stock;
       const categoryOff =
@@ -148,8 +153,8 @@ const cartView = (cart) =>
       };
     });
 
-const summary = (cart) => {
-  const items = cartView(cart);
+const summary = (cart, offers) => {
+  const items = cartView(cart, offers);
   return {
     items,
     count: items.reduce((sum, item) => sum + item.quantity, 0),
@@ -162,9 +167,12 @@ const summary = (cart) => {
 };
 
 const getCart = async (userId, sessionId) => {
-  const cart = await findCart(userId, sessionId);
+  const [cart, offers] = await Promise.all([
+    findCart(userId, sessionId),
+    offerService.context(),
+  ]);
   if (!cart) return { items: [], count: 0, subtotal: 0, couponCodes: [], addressId: null };
-  return summary(cart);
+  return summary(cart, offers);
 };
 
 const checkProduct = async (productId) => {

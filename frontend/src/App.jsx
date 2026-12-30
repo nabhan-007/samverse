@@ -42,6 +42,7 @@ const AdminProducts = lazy(() => import("./pages/admin/AdminProducts"));
 const AdminProductForm = lazy(() => import("./pages/admin/AdminProductForm"));
 const AdminReviews = lazy(() => import("./pages/admin/AdminReviews"));
 const AdminCoupons = lazy(() => import("./pages/admin/AdminCoupons"));
+const AdminOffers = lazy(() => import("./pages/admin/AdminOffers"));
 const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
 const AdminReturns = lazy(() => import("./pages/admin/AdminReturns"));
 const AdminOrderDetail = lazy(() => import("./pages/admin/AdminOrderDetail"));
@@ -152,6 +153,7 @@ function Admin() {
       <Route path="products/:id" element={<AdminProductForm />} />
       <Route path="reviews" element={<AdminReviews />} />
       <Route path="coupons" element={<AdminCoupons />} />
+      <Route path="offers" element={<AdminOffers />} />
       <Route path="orders" element={<AdminOrders />} />
       <Route path="returns" element={<AdminReturns />} />
       <Route path="orders/:orderRef" element={<AdminOrderDetail />} />

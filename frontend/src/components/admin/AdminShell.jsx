@@ -64,6 +64,13 @@ const CouponIcon = () => (
   </svg>
 );
 
+const OfferIcon = () => (
+  <svg {...iconProps}>
+    <path d="M20.6 13.4 11 3.8H4v7l9.6 9.6a2 2 0 0 0 2.8 0l4.2-4.2a2 2 0 0 0 0-2.8Z" />
+    <circle cx="7.5" cy="7.5" r="1.2" />
+  </svg>
+);
+
 const OrderIcon = () => (
   <svg {...iconProps}>
     <path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7Z" />
@@ -112,6 +119,7 @@ const NAV = [
   { to: "/admin/inventory", label: "Inventory", icon: <InventoryIcon /> },
   { to: "/admin/reviews", label: "Reviews", icon: <ReviewIcon /> },
   { to: "/admin/coupons", label: "Coupons", icon: <CouponIcon /> },
+  { to: "/admin/offers", label: "Offers", icon: <OfferIcon /> },
 ];
 
 export default function AdminShell({ title, subtitle, children }) {

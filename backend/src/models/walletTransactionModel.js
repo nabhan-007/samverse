@@ -10,7 +10,12 @@ const walletTransactionSchema = new mongoose.Schema(
     balanceAfter: { type: Number, required: true, min: 0 },
     reason: {
       type: String,
-      enum: ["order_payment", "order_cancel_refund", "order_return_refund"],
+      enum: [
+        "order_payment",
+        "order_cancel_refund",
+        "order_return_refund",
+        "referral_reward",
+      ],
       required: true,
     },
     orderRef: { type: String, default: "", trim: true, index: true },

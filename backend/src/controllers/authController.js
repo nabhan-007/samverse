@@ -1,4 +1,5 @@
 const authService = require("../services/authService");
+const offerService = require("../services/offerService");
 const tokenService = require("../services/tokenService");
 const cookies = require("../utils/authCookies");
 const { CREATED } = require("../constants/httpStatus");
@@ -14,12 +15,13 @@ const sendSession = (res, message, result) => {
 
 const register = async (req, res, next) => {
   try {
-    const { name, email, phone, password } = req.body;
+    const { name, email, phone, password, referral } = req.body;
     const data = await authService.requestSignup({
       name,
       email,
       phone,
       password,
+      referral,
     });
     res
       .status(CREATED)
@@ -34,6 +36,15 @@ const verifyOtp = async (req, res, next) => {
     const { email, code } = req.body;
     const data = await authService.verifySignup({ email, code });
     sendSession(res, messages.auth.emailVerified, data);
+  } catch (err) {
+    next(err);
+  }
+};
+
+const referral = async (req, res, next) => {
+  try {
+    const data = await offerService.resolveReferral(req.params.code);
+    res.json({ success: true, data });
   } catch (err) {
     next(err);
   }
@@ -116,6 +127,7 @@ const logout = async (req, res, next) => {
 
 module.exports = {
   register,
+  referral,
   verifyOtp,
   resendOtp,
   forgotPassword,

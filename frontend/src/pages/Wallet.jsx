@@ -10,6 +10,7 @@ const REASONS = {
   order_payment: "Order payment",
   order_cancel_refund: "Refund for cancelled order",
   order_return_refund: "Refund for returned item",
+  referral_reward: "Referral signup reward",
 };
 
 export default function Wallet() {

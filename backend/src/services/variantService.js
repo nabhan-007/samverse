@@ -3,6 +3,7 @@ const Product = require("../models/productModel");
 const Variant = require("../models/variantModel");
 const imageStore = require("../utils/imageStore");
 const pricing = require("../utils/pricing");
+const offerService = require("./offerService");
 const {
   BAD_REQUEST,
   NOT_FOUND,
@@ -23,8 +24,8 @@ const labelOf = (variant) => {
   return [storage, colour].filter(Boolean).join(" / ") || "Default";
 };
 
-const view = (variant, discount = null) => {
-  const price = pricing.effectivePrice(variant.price, discount);
+const view = (variant, discounts = null, now = new Date()) => {
+  const price = pricing.bestOffer(variant.price, discounts, now).price;
   return {
     _id: variant._id,
     sku: variant.sku,
@@ -118,14 +119,14 @@ const attach = async (products, applyDiscount = true) => {
     .sort({ price: 1, createdAt: 1 })
     .lean();
 
+  const offers = applyDiscount ? await offerService.context() : null;
+  const productById = new Map(list.map((product) => [String(product._id), product]));
   const grouped = new Map();
-  const discountById = new Map(
-    list.map((product) => [String(product._id), applyDiscount ? product.discount : null]),
-  );
   for (const row of rows) {
     const key = String(row.product);
     if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key).push(view(row, discountById.get(key)));
+    const discounts = offers ? offers.discountsFor(productById.get(key)) : null;
+    grouped.get(key).push(view(row, discounts, offers?.now));
   }
   for (const product of list) product.variants = grouped.get(String(product._id)) || [];
   return products;
@@ -285,7 +286,7 @@ const replaceVariants = async (productId, rows) => {
     await session.endSession();
   }
 
-  return (active || []).map(view);
+  return (active || []).map((row) => view(row));
 };
 
 const applyProductFields = async (product) => {

@@ -21,6 +21,7 @@ const productController = require("../controllers/productController");
 const homeController = require("../controllers/homeController");
 const reviewController = require("../controllers/reviewController");
 const couponController = require("../controllers/couponController");
+const offerController = require("../controllers/offerController");
 const orderController = require("../controllers/orderController");
 const { validateCoupon } = require("../validators/couponValidator");
 const {
@@ -144,6 +145,12 @@ router.patch(
   couponController.update,
 );
 router.patch("/coupons/:id/toggle", protect, adminOnly, couponController.toggle);
+
+router.get("/offers", protect, adminOnly, offerController.list);
+router.post("/offers", protect, adminOnly, offerController.create);
+router.patch("/offers/:id", protect, adminOnly, offerController.update);
+router.patch("/offers/:id/toggle", protect, adminOnly, offerController.toggle);
+router.delete("/offers/:id", protect, adminOnly, offerController.remove);
 
 router.post("/orders/:orderRef/return", protect, adminOnly, orderController.review);
 router.get("/orders", protect, adminOnly, orderController.adminList);

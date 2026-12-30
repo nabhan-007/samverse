@@ -1,8 +1,11 @@
 const bcrypt = require("bcryptjs");
+const mongoose = require("mongoose");
 const User = require("../models/userModel");
 const { normalizePhone } = require("../utils/phone");
 const otpService = require("./otpService");
 const tokenService = require("./tokenService");
+const offerService = require("./offerService");
+const walletService = require("./walletService");
 const {
   CONFLICT,
   FORBIDDEN,
@@ -20,7 +23,7 @@ const fail = (message, status) => {
   throw err;
 };
 
-const requestSignup = async ({ name, email, phone, password }) => {
+const requestSignup = async ({ name, email, phone, password, referral }) => {
   const existing = await User.findOne({ email });
   if (existing) fail(messages.auth.emailRegistered, CONFLICT);
 
@@ -28,7 +31,13 @@ const requestSignup = async ({ name, email, phone, password }) => {
   return otpService.issue({
     email,
     purpose: "signup",
-    payload: { name, email, phone: normalizePhone(phone), passwordHash },
+    payload: {
+      name,
+      email,
+      phone: normalizePhone(phone),
+      passwordHash,
+      referral: typeof referral === "string" ? referral.trim() : "",
+    },
   });
 };
 
@@ -37,13 +46,47 @@ const verifySignup = async ({ email, code }) => {
 
   if (await User.findOne({ email })) fail(messages.auth.emailRegistered, CONFLICT);
 
-  const user = await User.create({
-    name: payload.name,
-    email: payload.email,
-    phone: payload.phone,
-    passwordHash: payload.passwordHash,
-    emailVerified: true,
-  });
+  // The account, the referral usage counter and the wallet credit commit or
+  // roll back together; a capped or expired referral just skips the reward.
+  let user;
+  let referralReward = null;
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      referralReward = null;
+      const referral = payload.referral
+        ? await offerService.redeemReferral(payload.referral, { session })
+        : null;
+      const [created] = await User.create(
+        [
+          {
+            name: payload.name,
+            email: payload.email,
+            phone: payload.phone,
+            passwordHash: payload.passwordHash,
+            emailVerified: true,
+            referralOffer: referral?._id || null,
+            referralCode: referral?.code || "",
+          },
+        ],
+        { session },
+      );
+      if (referral) {
+        const walletBalance = await walletService.credit({
+          userId: created._id,
+          amount: referral.value,
+          reason: "referral_reward",
+          note: referral.title,
+          key: `referral:${created._id}`,
+          session,
+        });
+        referralReward = { code: referral.code, amount: referral.value, walletBalance };
+      }
+      user = created;
+    });
+  } finally {
+    await session.endSession();
+  }
 
   return {
     ...(await tokenService.issue(user)),
@@ -53,7 +96,9 @@ const verifySignup = async ({ email, code }) => {
       email: user.email,
       role: user.role,
       avatar: user.avatar?.url || null,
+      walletBalance: referralReward?.walletBalance || 0,
     },
+    ...(referralReward ? { referralReward } : {}),
   };
 };
 

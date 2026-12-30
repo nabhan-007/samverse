@@ -9,6 +9,7 @@ const {
 } = require("../validators/authValidator");
 const {
   register,
+  referral,
   verifyOtp,
   resendOtp,
   forgotPassword,
@@ -23,6 +24,7 @@ const { authLimiter } = require("../middlewares/rateLimitMiddleware");
 
 const router = express.Router();
 
+router.get("/referral/:code", authLimiter, referral);
 router.post("/register", authLimiter, validate(validateRegister), register);
 router.post("/verifyotp", authLimiter, validate(validateVerifyOtp), verifyOtp);
 router.post("/resendotp", authLimiter, validate(validateEmailOnly), resendOtp);

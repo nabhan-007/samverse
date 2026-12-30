@@ -9,6 +9,7 @@ const Variant = require("../models/variantModel");
 const pricing = require("../utils/pricing");
 const cartService = require("./cartService");
 const variantService = require("./variantService");
+const offerService = require("./offerService");
 const walletService = require("./walletService");
 const Address = require("../models/addressModel");
 const Order = require("../models/orderModel");
@@ -184,6 +185,7 @@ const cartLines = async (userId, { strict = false } = {}) => {
       path: "items.variant",
       select: "price mrp stock status attributes isDefault",
     });
+  const offers = await offerService.context();
   const rawItems = cart?.items || [];
   if (strict) {
     for (const line of rawItems) {
@@ -209,10 +211,11 @@ const cartLines = async (userId, { strict = false } = {}) => {
     )
     .map((line) => {
       const variant = line.variant;
-      const price = pricing.effectivePrice(
+      const price = pricing.bestOffer(
         variant?.price ?? line.product.price,
-        line.product.discount,
-      );
+        offers.discountsFor(line.product),
+        offers.now,
+      ).price;
       const name = lineName(line.product, variant);
       return {
         id: line._id,
@@ -384,6 +387,7 @@ const freshCheckoutState = async (userId, body, result, applied, session) => {
   if (!cart) checkoutChanged();
   const storedItems = cart.items || [];
   const lines = [];
+  const offers = await offerService.context(new Date(), session);
 
   for (const quoted of result.items) {
     const stored = storedItems.find((item) => String(item._id) === String(quoted.id));
@@ -403,7 +407,12 @@ const freshCheckoutState = async (userId, body, result, applied, session) => {
       checkoutChanged();
     }
 
-    const price = pricing.effectivePrice(variant?.price ?? product.price, product.discount);
+    const originalPrice = Number(variant?.price ?? product.price) || 0;
+    const price = pricing.bestOffer(
+      variant?.price ?? product.price,
+      offers.discountsFor(product),
+      offers.now,
+    ).price;
     const line = {
       id: stored._id,
       productId: product._id,
@@ -412,6 +421,7 @@ const freshCheckoutState = async (userId, body, result, applied, session) => {
       name,
       category: product.category?._id || product.category,
       mrp: variant?.mrp ?? product.mrp,
+      originalPrice,
       price,
       stock: variant?.stock ?? product.stock,
       quantity: stored.quantity,
@@ -635,6 +645,7 @@ const checkout = async (userId, body, payment = {}) => {
               variantLabel: line.variantLabel,
               name: line.name,
               mrp: line.mrp ?? line.price,
+              originalPrice: line.originalPrice ?? line.price,
               price: line.price,
               quantity: line.quantity,
               lineTotal: line.lineTotal,

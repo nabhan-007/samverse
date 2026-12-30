@@ -14,14 +14,22 @@ const passwordError = (password) => {
   return "";
 };
 
+const REFERRAL_INPUT = /^[A-Za-z0-9-]{4,64}$/;
+
 const validateRegister = ({
   name,
   email,
   phone,
   password,
   confirmPassword,
+  referral,
 }) => {
   const errors = {};
+
+  if (referral !== undefined && referral !== null && referral !== "") {
+    if (typeof referral !== "string" || !REFERRAL_INPUT.test(referral.trim()))
+      errors.referral = messages.offer.codeInvalid;
+  }
 
   if (typeof name !== "string" || name.trim().length < 3)
     errors.name = messages.validation.nameMin3;

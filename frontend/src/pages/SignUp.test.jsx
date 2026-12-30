@@ -88,4 +88,56 @@ describe("SignUp", () => {
     );
     expect(await screen.findByText("verify marker")).toBeInTheDocument();
   });
+
+  it("resolves a referral link and sends it with the registration", async () => {
+    api.get.mockResolvedValue({
+      data: { data: { code: "REF-AB12", title: "Friend gift", value: 250 } },
+    });
+    renderPage("/signup?ref=abc123token");
+
+    expect(await screen.findByText("Friend gift")).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith("/user/auth/referral/abc123token");
+
+    fireEvent.change(screen.getByLabelText("Full Name"), {
+      target: { value: "Rahul Sharma" },
+    });
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "rahul@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Phone Number"), {
+      target: { value: "9876543210" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "Secret@123" },
+    });
+    fireEvent.change(screen.getByLabelText("Confirm Password"), {
+      target: { value: "Secret@123" },
+    });
+    expect(screen.getByLabelText("Referral code")).toHaveValue("abc123token");
+    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/user/auth/register",
+        expect.objectContaining({ referral: "abc123token" }),
+      ),
+    );
+  });
+
+  it("warns when a referral link or typed code is not active", async () => {
+    api.get.mockRejectedValue({
+      response: { data: { message: "This referral code is not active right now" } },
+    });
+    renderPage("/signup?ref=EXPIRED");
+
+    expect(
+      await screen.findByText("This referral code is not active right now"),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Referral code"), {
+      target: { value: "MANUAL99" },
+    });
+    expect(await screen.findByText("This referral code is not active right now", undefined, { timeout: 2000 })).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith("/user/auth/referral/MANUAL99");
+  });
 });

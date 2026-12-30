@@ -1,6 +1,8 @@
+const mongoose = require("mongoose");
 const Product = require("../models/productModel");
 const Category = require("../models/categoryModel");
 const variantService = require("./variantService");
+const offerService = require("./offerService");
 const homeService = require("./homeService");
 const pricing = require("../utils/pricing");
 const { CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
@@ -10,12 +12,9 @@ const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Mirrors utils/pricing.effectivePrice in aggregation expressions so list
 // filters and sorts see the same live price as productView.
-const effectivePriceExpr = (now) => ({
+const discountPriceExpr = (baseExpr, discountExpr, now) => ({
   $let: {
-    vars: {
-      base: { $ifNull: ["$price", 0] },
-      discount: { $ifNull: ["$discount", {}] },
-    },
+    vars: { base: baseExpr, discount: discountExpr },
     in: {
       $let: {
         vars: {
@@ -72,15 +71,48 @@ const effectivePriceExpr = (now) => ({
   },
 });
 
+// Product sale, product offer and category offer all compete at read time;
+// the lowest resulting price wins, matching pricing.bestOffer.
+// shortcut: one $cond candidate per live offer in the catalog pipeline; move to
+// a $lookup join if the store ever runs dozens of simultaneous live offers.
+const effectivePriceExpr = (now, offers = null) => {
+  const baseExpr = { $ifNull: ["$price", 0] };
+  const candidates = [discountPriceExpr(baseExpr, { $ifNull: ["$discount", {}] }, now)];
+  if (offers) {
+    const add = (field, id, list) => {
+      for (const discount of list) {
+        candidates.push({
+          $cond: [
+            { $eq: [field, new mongoose.Types.ObjectId(id)] },
+            discountPriceExpr(
+              baseExpr,
+              { $literal: { type: discount.type, value: discount.value } },
+              now,
+            ),
+            baseExpr,
+          ],
+        });
+      }
+    };
+    for (const [id, list] of offers.byProduct) add("$_id", id, list);
+    for (const [id, list] of offers.byCategory) add("$category", id, list);
+  }
+  return candidates.length === 1 ? candidates[0] : { $min: candidates };
+};
+
 const fail = (message, status) => {
   const error = new Error(message);
   error.status = status;
   throw error;
 };
 
-const productView = (product) => {
-  const saleLive = pricing.isLive(product.discount);
-  const price = pricing.effectivePrice(product.price, product.discount);
+const productView = (product, offers = null, now = new Date()) => {
+  const best = pricing.bestOffer(
+    product.price,
+    offers ? offers.discountsFor(product) : [product.discount],
+    now,
+  );
+  const price = best.price;
   return {
     _id: product._id,
     name: product.name,
@@ -94,7 +126,7 @@ const productView = (product) => {
     mrp: product.mrp,
     price,
     discountPercent: pricing.percentOff(product.mrp, price),
-    saleEndsAt: saleLive ? product.discount.endsAt || null : null,
+    saleEndsAt: best.discount?.endsAt || null,
     stock: product.stock,
     highlights: product.highlights,
     homePlacement: product.homePlacement || "none",
@@ -246,6 +278,7 @@ const listProducts = async (query = {}) => {
   } = query;
 
   const now = new Date();
+  const offers = await offerService.context(now);
   const base = {
     status: "active",
     mergedInto: null,
@@ -300,7 +333,7 @@ const listProducts = async (query = {}) => {
   if (needsPipeline) {
     const pipeline = [
       { $match: filter },
-      { $addFields: { effPrice: effectivePriceExpr(now) } },
+      { $addFields: { effPrice: effectivePriceExpr(now, offers) } },
     ];
     if (priceBounds) pipeline.push({ $match: { effPrice: bounds } });
     if (sort === "featured") {
@@ -358,10 +391,10 @@ const listProducts = async (query = {}) => {
         $expr: {
           $and: [
             ...(bounds.$gte !== undefined
-              ? [{ $gte: [effectivePriceExpr(now), bounds.$gte] }]
+              ? [{ $gte: [effectivePriceExpr(now, offers), bounds.$gte] }]
               : []),
             ...(bounds.$lte !== undefined
-              ? [{ $lte: [effectivePriceExpr(now), bounds.$lte] }]
+              ? [{ $lte: [effectivePriceExpr(now, offers), bounds.$lte] }]
               : []),
           ],
         },
@@ -371,7 +404,7 @@ const listProducts = async (query = {}) => {
   await variantService.attach(products);
 
   return {
-    products: products.map(productView),
+    products: products.map((product) => productView(product, offers, now)),
     categories: await listCategories(),
     facets,
     pagination: {
@@ -407,9 +440,14 @@ const getProduct = async (id) => {
     .sort({ createdAt: -1 })
     .limit(4);
 
+  const now = new Date();
+  const offers = await offerService.context(now);
   await variantService.attach([product, ...related]);
 
-  return { product: productView(product), related: related.map(productView) };
+  return {
+    product: productView(product, offers, now),
+    related: related.map((item) => productView(item, offers, now)),
+  };
 };
 
 const listHome = async () => {
@@ -436,16 +474,20 @@ const listHome = async () => {
     return new Date(a.dealEndsAt) - new Date(b.dealEndsAt) || b.createdAt - a.createdAt;
   });
 
-  const [hero, featured, bestsellers, categories] = await Promise.all([
-    pick("hero", 1), pick("featured", sizes.featured), pick("bestseller", sizes.bestseller), listCategories(),
+  const [offers, hero, featured, bestsellers, categories] = await Promise.all([
+    offerService.context(now),
+    pick("hero", 1),
+    pick("featured", sizes.featured),
+    pick("bestseller", sizes.bestseller),
+    listCategories(),
   ]);
   const deal = dealDocs[0] || null;
   await variantService.attach([...hero, ...featured, ...bestsellers, ...[deal].filter(Boolean)]);
   return {
-    hero: hero[0] ? productView(hero[0]) : null,
-    featured: featured.map(productView),
-    bestsellers: bestsellers.map(productView),
-    deal: deal ? productView(deal) : null,
+    hero: hero[0] ? productView(hero[0], offers, now) : null,
+    featured: featured.map((item) => productView(item, offers, now)),
+    bestsellers: bestsellers.map((item) => productView(item, offers, now)),
+    deal: deal ? productView(deal, offers, now) : null,
     categories,
   };
 };

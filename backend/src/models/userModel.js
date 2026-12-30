@@ -31,6 +31,12 @@ const userSchema = new mongoose.Schema(
     wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
     // Rupees, integer. Only walletService may change it (always with a ledger row).
     walletBalance: { type: Number, default: 0, min: 0 },
+    referralOffer: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Offer",
+      default: null,
+    },
+    referralCode: { type: String, default: "", trim: true, uppercase: true },
     emailVerified: { type: Boolean, default: false },
   },
   { timestamps: true },
