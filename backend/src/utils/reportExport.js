@@ -39,25 +39,9 @@ const orderCells = (row) => [
   row.netRealized,
 ];
 
-const orderRowForXlsx = (row) => [
-  row.orderRef,
-  row.date,
-  row.customer || "-",
-  row.status,
-  paymentText(row),
-  row.orderAmount,
-  row.itemDiscount,
-  row.couponDiscount,
-  row.netSales,
-  row.refundedAmount,
-  row.netRealized,
-];
-
 const LEDGER_HEADERS = [...ORDER_HEADERS, "Order total", "Settled"];
 
 const ledgerCells = (row) => [...orderCells(row), row.originalTotal, row.settledShare];
-
-const ledgerRowForXlsx = (row) => [...orderRowForXlsx(row), row.originalTotal, row.settledShare];
 
 const orderColumns = () => [
   { label: "Order ref", width: 92 },
@@ -290,7 +274,7 @@ const salesXlsx = (report) =>
       [],
       ["Orders"],
       ORDER_HEADERS,
-      ...report.rows.map(orderRowForXlsx),
+      ...report.rows.map(orderCells),
     ],
   });
 
@@ -311,7 +295,7 @@ const ledgerXlsx = (report) =>
       [],
       ["Orders (including cancelled)"],
       LEDGER_HEADERS,
-      ...report.rows.map(ledgerRowForXlsx),
+      ...report.rows.map(ledgerCells),
     ],
   });
 

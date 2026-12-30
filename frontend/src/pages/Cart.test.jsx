@@ -363,4 +363,150 @@ describe("Cart", () => {
       "/signin?next=/cart",
     );
   });
+
+  it("drops an applied coupon quote when the delivery address changes", async () => {
+    api.get.mockResolvedValue({
+      data: {
+        data: {
+          addresses: [
+            { _id: "a1", name: "Home", city: "Calicut", isDefault: true },
+            { _id: "a2", name: "Office", city: "Kochi" },
+          ],
+        },
+      },
+    });
+    cartApi.quoteCoupons.mockResolvedValue({
+      subtotal: 100,
+      totalDiscount: 50,
+      discounts: [{ code: "FIRST", discount: 50 }],
+      rejected: [],
+    });
+    renderCart();
+
+    const input = await screen.findByPlaceholderText("e.g. EID50");
+    fireEvent.change(input, { target: { value: "first" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(await screen.findByText(/FIRST/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Deliver to/), { target: { value: "a2" } });
+
+    expect(screen.queryByText(/FIRST/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Proceed to checkout" })).toHaveAttribute(
+      "href",
+      "/checkout?address=a2",
+    );
+  });
+
+  it("queues rapid quantity clicks so no increment is lost", async () => {
+    let resolveFirst;
+    const first = new Promise((resolve) => {
+      resolveFirst = resolve;
+    });
+    let resolveSecond;
+    const second = new Promise((resolve) => {
+      resolveSecond = resolve;
+    });
+    const line = (quantity) => ({
+      productId: "p1",
+      name: "Galaxy Test",
+      variantId: null,
+      quantity,
+      lineTotal: 100 * quantity,
+      price: 100,
+      stock: 5,
+      available: true,
+    });
+    cartApi.setQuantity
+      .mockImplementationOnce(() => first)
+      .mockImplementationOnce(() => second);
+    renderCart();
+
+    await screen.findByText("Galaxy Test");
+    const plus = screen.getByRole("button", { name: "Increase quantity" });
+    fireEvent.click(plus);
+    fireEvent.click(plus);
+
+    await waitFor(() => expect(cartApi.setQuantity).toHaveBeenCalledTimes(1));
+    expect(cartApi.setQuantity).toHaveBeenNthCalledWith(1, "p1", 2, null);
+    resolveFirst({ items: [line(2)] });
+
+    await waitFor(() => expect(cartApi.setQuantity).toHaveBeenCalledTimes(2));
+    expect(cartApi.setQuantity).toHaveBeenNthCalledWith(2, "p1", 3, null);
+    resolveSecond({ items: [line(3)] });
+
+    expect(await screen.findByText("3")).toBeInTheDocument();
+  });
+
+  it("leaves unavailable guest lines out of the subtotal", async () => {
+    auth.user = null;
+    guestCart.getGuestCart.mockResolvedValue([
+      { product: "p1", variantId: null, quantity: 1 },
+      { product: "p2", variantId: null, quantity: 1 },
+    ]);
+    api.get.mockImplementation((url) =>
+      Promise.resolve(
+        url === "/products/p1"
+          ? {
+              data: {
+                product: { _id: "p1", name: "Good Phone", price: 100, mrp: 200, stock: 5, images: [] },
+              },
+            }
+          : {
+              data: {
+                product: { _id: "p2", name: "Gone Phone", price: 500, mrp: 600, stock: 0, images: [] },
+              },
+            },
+      ),
+    );
+    renderCart();
+
+    await screen.findByText("Gone Phone");
+    const subtotalRow = screen.getByText("Subtotal").parentElement;
+    expect(subtotalRow.textContent).toContain("100");
+    expect(subtotalRow.textContent).not.toContain("600");
+  });
+
+  it("serializes quantity clicks across different lines so a slow first write cannot overwrite the second", async () => {
+    let resolveFirst;
+    const first = new Promise((resolve) => {
+      resolveFirst = resolve;
+    });
+    let resolveSecond;
+    const second = new Promise((resolve) => {
+      resolveSecond = resolve;
+    });
+    const line = (id, name, quantity) => ({
+      productId: id,
+      name,
+      variantId: null,
+      quantity,
+      lineTotal: 100 * quantity,
+      price: 100,
+      stock: 5,
+      available: true,
+    });
+    cartApi.getCart.mockResolvedValue({
+      items: [line("p1", "Phone One", 1), line("p2", "Phone Two", 1)],
+    });
+    cartApi.setQuantity
+      .mockImplementationOnce(() => first)
+      .mockImplementationOnce(() => second);
+    renderCart();
+
+    await screen.findByText("Phone One");
+    const plus = screen.getAllByRole("button", { name: "Increase quantity" });
+    fireEvent.click(plus[0]);
+    fireEvent.click(plus[1]);
+
+    await waitFor(() => expect(cartApi.setQuantity).toHaveBeenCalledTimes(1));
+    expect(cartApi.setQuantity).toHaveBeenNthCalledWith(1, "p1", 2, null);
+    expect(cartApi.setQuantity).not.toHaveBeenCalledWith("p2", 2, null);
+
+    resolveFirst({ items: [line("p1", "Phone One", 2), line("p2", "Phone Two", 1)] });
+    await waitFor(() => expect(cartApi.setQuantity).toHaveBeenCalledTimes(2));
+    expect(cartApi.setQuantity).toHaveBeenNthCalledWith(2, "p2", 2, null);
+
+    resolveSecond({ items: [line("p1", "Phone One", 2), line("p2", "Phone Two", 2)] });
+    await waitFor(() => expect(screen.getAllByText("2")).toHaveLength(2));
+  });
 });

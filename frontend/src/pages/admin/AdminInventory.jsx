@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import adminApi from "../../api/admin";
+import { assetUrl } from "../../api/axios";
 import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
 import { rupees } from "../../utils/money";
@@ -396,7 +397,7 @@ export default function AdminInventory() {
                         <div className="flex items-center gap-3">
                           {product.images?.[0] && (
                             <img
-                              src={product.images[0].url}
+                              src={assetUrl(product.images[0].url)}
                               alt=""
                               className="h-10 w-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5"
                             />

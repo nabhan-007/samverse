@@ -21,6 +21,7 @@ import { rupees } from "../utils/money";
 import { toast } from "../utils/toast";
 import { pickAddressId, quoteMatches, resolveQuoteCodes } from "../utils/checkout";
 import loadRazorpay from "../utils/razorpay";
+import useDialog from "../utils/useDialog";
 
 function Section({ step, title, summary, open, canOpen, onOpen, children }) {
   return (
@@ -419,7 +420,7 @@ export default function Checkout() {
     setNotice("");
     try {
       if (paymentMethod === "cod") {
-        const result = await checkout(codes, addressId, "cod");
+        const result = await checkout(codes, addressId);
         await refreshCart();
         navigate(`/order-success/${result.orderRef}`, { replace: true });
         return;
@@ -449,6 +450,7 @@ export default function Checkout() {
     setPlacing(true);
     await failAttempt(gateway, "Payment cancelled by shopper.");
   };
+  const simRef = useDialog(closeSimulator, Boolean(gateway));
 
   if (!user) return <Navigate to="/signin?next=/checkout" replace />;
 
@@ -479,7 +481,21 @@ export default function Checkout() {
       </p>
 
       {error && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>
+        <div
+          role="alert"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600"
+        >
+          <span>{error}</span>
+          {!loading && (
+            <button
+              type="button"
+              onClick={() => load(() => aliveRef.current)}
+              className="font-semibold underline"
+            >
+              Retry
+            </button>
+          )}
+        </div>
       )}
       {notice && (
         <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{notice}</p>
@@ -924,10 +940,12 @@ export default function Checkout() {
       {gateway && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4">
           <div
+            ref={simRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="sim-payment-title"
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl outline-none"
           >
             <div className="flex items-start justify-between gap-3">
               <div>

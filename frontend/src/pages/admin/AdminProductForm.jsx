@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useForm, useWatch } from "react-hook-form";
 import Cropper from "react-easy-crop";
 import adminApi from "../../api/admin";
+import { assetUrl } from "../../api/axios";
 import AdminShell from "../../components/admin/AdminShell";
 import PageLoader from "../../components/PageLoader";
 import CategorySelect from "../../components/admin/CategorySelect";
@@ -500,13 +501,13 @@ function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {(row.images || []).filter((image) => !productImageIds.has(image.publicId)).map((image) => (
                       <div key={image.publicId} className="relative">
-                        <img src={image.url} alt="" className="h-12 w-12 rounded-lg border border-slate-200 bg-white object-contain p-0.5" />
+                        <img src={assetUrl(image.url)} alt="" className="h-12 w-12 rounded-lg border border-slate-200 bg-white object-contain p-0.5" />
                         <button type="button" disabled={resumable} onClick={() => removeRowImage(index, image)} aria-label="Remove option image" className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-slate-900 text-[11px] font-bold leading-none text-white disabled:opacity-50">×</button>
                       </div>
                     ))}
                     {(row.queued || []).map((item, qIndex) => (
                       <div key={item.url} className="relative">
-                        <img src={item.url} alt="" className="h-12 w-12 rounded-lg border border-dashed border-brand/60 bg-white object-contain p-0.5" />
+                        <img src={assetUrl(item.url)} alt="" className="h-12 w-12 rounded-lg border border-dashed border-brand/60 bg-white object-contain p-0.5" />
                         <button type="button" disabled={resumable} onClick={() => removeQueuedImage(index, qIndex)} aria-label="Remove queued option image" className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-slate-900 text-[11px] font-bold leading-none text-white disabled:opacity-50">×</button>
                       </div>
                     ))}
@@ -532,7 +533,7 @@ function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
                             onClick={() => toggleRowImage(index, image)}
                             className={`h-9 w-9 overflow-hidden rounded border-2 bg-white p-0.5 ${on ? "border-brand" : "border-slate-200 opacity-60 hover:opacity-100"}`}
                           >
-                            <img src={image.url} alt="" className="h-full w-full object-contain" />
+                            <img src={assetUrl(image.url)} alt="" className="h-full w-full object-contain" />
                           </button>
                         );
                       })}
@@ -690,7 +691,7 @@ function ProductEditor({ initial, busy, onSave, onRetryOptions, onCancel }) {
                 }}
                 className={`relative cursor-grab overflow-hidden rounded-lg border border-slate-200 active:cursor-grabbing ${hoverIndex === index && dragIndex !== index ? "ring-2 ring-brand" : ""} ${dragIndex === index ? "opacity-50" : ""}`}
               >
-                <img src={slot.url} alt={`Image ${index + 1}`} className="h-20 w-full bg-white object-contain p-1" />
+                <img src={assetUrl(slot.url)} alt={`Image ${index + 1}`} className="h-20 w-full bg-white object-contain p-1" />
                 <span className="absolute left-1 top-1 rounded bg-black/60 px-1.5 text-[10px] text-white">{index === 0 ? "1 · Primary" : index + 1}</span>
                 <div className="flex justify-between bg-slate-50 p-1">
                   <button type="button" onClick={() => move(index, -1)} aria-label="Move left" className="inline-flex min-h-6 min-w-6 items-center justify-center text-slate-500">←</button>

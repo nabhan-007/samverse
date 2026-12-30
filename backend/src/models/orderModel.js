@@ -112,5 +112,8 @@ const orderSchema = new mongoose.Schema(
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ createdAt: -1, status: 1 });
+// Admin order list also sorts by total with a createdAt tiebreak (both ways).
+orderSchema.index({ total: -1, createdAt: -1 });
+orderSchema.index({ total: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Order", orderSchema);

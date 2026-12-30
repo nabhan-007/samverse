@@ -122,6 +122,10 @@ test("catalog facets count the products in the filtered category", async () => {
   assert.equal(status, 200, JSON.stringify(json));
   assert.equal(json.pagination.total, 3);
   assert.equal(json.products.length, 3);
+  assert.ok(
+    json.categories.some((row) => row.slug === category.slug),
+    "catalog response carries the active category list",
+  );
 
   const { facets } = json;
   assert.deepEqual(facetMap(facets.displayType), { AMOLED: 2, "IPS LCD": 1 });

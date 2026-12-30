@@ -51,4 +51,7 @@ const variantSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Variant attach/lookup loads active variants for a set of products.
+variantSchema.index({ product: 1, status: 1 });
+
 module.exports = mongoose.model("Variant", variantSchema);

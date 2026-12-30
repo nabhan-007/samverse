@@ -148,7 +148,7 @@ describe("Checkout", () => {
     const place = await screen.findByRole("button", { name: /^Place order/ });
     await waitFor(() => expect(place).not.toBeDisabled());
     fireEvent.click(place);
-    await waitFor(() => expect(cartApi.checkout).toHaveBeenCalledWith([], "a2", "cod"));
+    await waitFor(() => expect(cartApi.checkout).toHaveBeenCalledWith([], "a2"));
   });
 
   it("shows a rejected URL code reason on first load with no discount", async () => {
@@ -170,7 +170,7 @@ describe("Checkout", () => {
     expect(place).not.toBeDisabled();
     expect(screen.queryByText("Coupon savings")).toBeNull();
     fireEvent.click(place);
-    await waitFor(() => expect(cartApi.checkout).toHaveBeenCalledWith([], "a1", "cod"));
+    await waitFor(() => expect(cartApi.checkout).toHaveBeenCalledWith([], "a1"));
   });
 
   it("falls back to the default address when the carried address no longer exists", async () => {
@@ -578,5 +578,35 @@ describe("Checkout", () => {
 
     expect(await screen.findByRole("radio", { name: /Pay from wallet/ })).toBeDisabled();
     expect(screen.getByText(/Not enough to cover this order/)).toBeInTheDocument();
+  });
+
+  it("offers Retry when checkout fails to load and reloads on click", async () => {
+    cartApi.getCart.mockRejectedValueOnce({
+      response: { data: { message: "Checkout service down" } },
+    });
+    renderCheckout("/checkout?address=a1");
+
+    expect(await screen.findByText("Checkout service down")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByRole("radio", { name: /Home/ })).toBeInTheDocument();
+  });
+
+  it("focuses the simulator dialog and cancels the attempt on Escape", async () => {
+    renderRouted();
+    const place = await chooseOnline();
+    fireEvent.click(place);
+
+    const dialog = await screen.findByRole("dialog", { name: "Test payment simulator" });
+    expect(dialog).toHaveFocus();
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    await waitFor(() =>
+      expect(cartApi.cancelPayment).toHaveBeenCalledWith(
+        "PAY-1",
+        "Payment cancelled by shopper.",
+      ),
+    );
+    expect(await screen.findByText("failed marker")).toBeInTheDocument();
   });
 });

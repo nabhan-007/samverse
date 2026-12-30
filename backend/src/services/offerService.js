@@ -7,7 +7,7 @@ const WalletTransaction = require("../models/walletTransactionModel");
 const walletService = require("./walletService");
 const { BAD_REQUEST, CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
-const { zonedTime } = require("../utils/zonedTime");
+const { parseZonedDate } = require("../utils/zonedTime");
 
 const fail = (message, status) => {
   const error = new Error(message);
@@ -18,7 +18,6 @@ const fail = (message, status) => {
 const REFERRAL_CODE = /^[A-Z0-9-]{4,24}$/;
 const REFERRAL_INPUT = /^[A-Za-z0-9-]{4,64}$/;
 const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_REFERRAL_REWARD = 5000;
 
 const liveWindow = (now) => [
@@ -117,17 +116,8 @@ const readDate = (value, endOfDay = false) => {
   if (value === null || value === undefined || value === "") return null;
   if (typeof value !== "string" && !(value instanceof Date))
     fail(messages.validation.dateInvalid, BAD_REQUEST);
-  const raw = typeof value === "string" ? value.trim() : value;
-  if (typeof raw === "string" && DATE_ONLY.test(raw)) {
-    const [year, month, day] = raw.split("-").map(Number);
-    const local = endOfDay
-      ? zonedTime(year, month, day, undefined, 23, 59, 59, 999)
-      : zonedTime(year, month, day);
-    if (Number.isNaN(local.getTime())) fail(messages.validation.dateInvalid, BAD_REQUEST);
-    return local;
-  }
-  const date = new Date(raw);
-  if (Number.isNaN(date.getTime())) fail(messages.validation.dateInvalid, BAD_REQUEST);
+  const date = parseZonedDate(value, { endOfDay });
+  if (!date) fail(messages.validation.dateInvalid, BAD_REQUEST);
   return date;
 };
 
@@ -279,7 +269,8 @@ const list = async ({ scope } = {}) => {
   const rows = await Offer.find(filter)
     .populate("product", "name")
     .populate("category", "name slug")
-    .sort({ createdAt: -1 });
+    .sort({ createdAt: -1 })
+    .limit(500);
   const now = new Date();
   return rows.map((row) => adminView(row, now));
 };

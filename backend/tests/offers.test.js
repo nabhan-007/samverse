@@ -20,6 +20,7 @@ const Variant = require("../src/models/variantModel");
 const WalletTransaction = require("../src/models/walletTransactionModel");
 const pricing = require("../src/utils/pricing");
 const couponService = require("../src/services/couponService");
+const orderService = require("../src/services/orderService");
 const mailer = require("../src/utils/mailer");
 const { signToken } = require("../src/utils/token");
 
@@ -893,6 +894,11 @@ test("a fully coupon-covered wallet order does not trigger the referral reward",
     { paymentMethod: "wallet", paymentStatus: "paid", debitWallet: true, paidAt: new Date() },
   );
   assert.equal(covered.total, 0);
+  const cancelled = await orderService.cancelItems(user._id, covered.orderRef, {
+    itemIndexes: [0],
+    reason: "zero total cancel",
+  });
+  assert.equal(cancelled.paymentStatus, "refunded");
   const pending = await User.findById(user._id).lean();
   assert.equal(pending.walletBalance, 0);
   assert.equal(String(pending.referralOffer), String(referral._id));

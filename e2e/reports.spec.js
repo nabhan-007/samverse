@@ -50,6 +50,27 @@ test("admin dashboard, offers and report downloads work", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Offers", exact: true })).toBeVisible();
   await expect(page.getByText("E2E Deal").first()).toBeVisible();
 
+  await nav.getByRole("link", { name: "Products" }).click();
+  await page.getByPlaceholder("Search products").fill("E2E Test Phone");
+  const row = page.getByRole("row", { name: /E2E Test Phone/ });
+  await expect(row).toContainText("COD");
+  const thumb = row.locator("img");
+  await expect(thumb).toHaveAttribute("src", /\/health$/);
+  await row.getByRole("link", { name: "Edit" }).click();
+  const cod = page.getByLabel("Cash on delivery eligible");
+  await expect(cod).toBeChecked();
+  await cod.uncheck();
+  await page.getByRole("button", { name: "Save product" }).click();
+  await expect(page).toHaveURL(/\/admin\/products$/);
+  await expect(page.getByText("Product updated")).toBeVisible();
+  await page.getByPlaceholder("Search products").fill("E2E Test Phone");
+  await expect(page.getByRole("row", { name: /E2E Test Phone/ })).not.toContainText("COD");
+  await page.getByRole("row", { name: /E2E Test Phone/ }).getByRole("link", { name: "Edit" }).click();
+  await page.getByLabel("Cash on delivery eligible").check();
+  await page.getByRole("button", { name: "Save product" }).click();
+  await expect(page).toHaveURL(/\/admin\/products$/);
+  await expect(page.getByText("Product updated")).toBeVisible();
+
   await nav.getByRole("link", { name: "Reports" }).click();
   await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
 

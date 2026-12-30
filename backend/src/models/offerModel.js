@@ -30,4 +30,7 @@ const offerSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Admin offer list filters by scope and sorts newest.
+offerSchema.index({ scope: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Offer", offerSchema);

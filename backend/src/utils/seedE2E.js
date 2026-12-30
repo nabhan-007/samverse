@@ -154,7 +154,20 @@ const address = (userId) => ({
       createdBy: admin._id,
     });
 
-    console.log(`e2e data ready in ${db}: 3 users, 2 products, 1 offer, 1 coupon`);
+    await Offer.create({
+      title: "E2E Referral",
+      description: "E2E fixture referral offer",
+      scope: "referral",
+      type: "flat",
+      value: 50,
+      code: "E2EREF",
+      token: "e2ereferraltoken",
+      maxUses: 10,
+      isActive: true,
+      createdBy: admin._id,
+    });
+
+    console.log(`e2e data ready in ${db}: 3 users, 2 products, 2 offers, 1 coupon`);
   }
 
   await mongoose.disconnect();

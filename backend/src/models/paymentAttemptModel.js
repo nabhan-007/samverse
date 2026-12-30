@@ -44,4 +44,16 @@ paymentAttemptSchema.index(
   { unique: true, partialFilterExpression: { razorpayPaymentId: { $gt: "" } } },
 );
 
+// Expired/failed attempts stay 7 days past expiry for late webhooks, support
+// lookup and audits; captured/processing attempts are financial records and
+// stay outside this partial TTL.
+paymentAttemptSchema.index(
+  { expiresAt: 1 },
+  {
+    name: "expired_failed_attempts_ttl",
+    expireAfterSeconds: 7 * 24 * 60 * 60,
+    partialFilterExpression: { status: { $in: ["expired", "failed"] } },
+  },
+);
+
 module.exports = mongoose.model("PaymentAttempt", paymentAttemptSchema);

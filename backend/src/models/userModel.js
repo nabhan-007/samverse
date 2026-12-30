@@ -42,4 +42,7 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Admin shopper list filters role and sorts newest.
+userSchema.index({ role: 1, createdAt: -1 });
+
 module.exports = mongoose.model("User", userSchema);

@@ -2,7 +2,7 @@ const express = require("express");
 const protect = require("../middlewares/authMiddleware");
 const validate = require("../middlewares/validateMiddleware");
 const { imageUpload } = require("../middlewares/uploadMiddleware");
-const { authLimiter } = require("../middlewares/rateLimitMiddleware");
+const { authLimiter, moneyLimiter } = require("../middlewares/rateLimitMiddleware");
 const {
   validateProfileUpdate,
   validateAddress,
@@ -77,15 +77,15 @@ router.post(
 );
 router.post("/reviews/:reviewId/helpful", reviewController.helpful);
 
-router.post("/coupons/quote", couponController.quote);
-router.post("/coupons/applicable", couponController.applicable);
-router.post("/checkout", couponController.checkout);
-router.post("/payments/razorpay/order", paymentController.createOrder);
+router.post("/coupons/quote", moneyLimiter, couponController.quote);
+router.post("/coupons/applicable", moneyLimiter, couponController.applicable);
+router.post("/checkout", moneyLimiter, couponController.checkout);
+router.post("/payments/razorpay/order", moneyLimiter, paymentController.createOrder);
 router.post("/payments/razorpay/verify", paymentController.verify);
 router.post("/payments/razorpay/cancel", paymentController.cancel);
 router.get("/payments/razorpay/attempts/:attemptRef", paymentController.attempt);
 router.get("/wallet", paymentController.wallet);
-router.post("/payments/wallet/pay", paymentController.walletPay);
+router.post("/payments/wallet/pay", moneyLimiter, paymentController.walletPay);
 router.get("/orders", orderController.list);
 router.get("/orders/:orderRef", orderController.byRef);
 router.post("/orders/:orderRef/cancel", orderController.cancel);

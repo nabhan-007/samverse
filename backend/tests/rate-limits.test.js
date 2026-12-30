@@ -9,6 +9,7 @@ const {
   authLimiter,
   generalLimiter,
   readLimiter,
+  moneyLimiter,
 } = require("../src/middlewares/rateLimitMiddleware");
 const messages = require("../src/constants/messages");
 const authRoutes = require("../src/routes/authRoutes");
@@ -66,6 +67,60 @@ test("auth limiter covers OAuth, refresh and credential-change routes", () => {
 
 test("catalog routes carry the read limiter", () => {
   assert.ok(catalogRoutes.stack.some((layer) => layer.handle === readLimiter));
+});
+
+test("money limiter covers checkout-start routes and leaves post-payment routes out", () => {
+  for (const routePath of [
+    "/coupons/quote",
+    "/coupons/applicable",
+    "/checkout",
+    "/payments/razorpay/order",
+    "/payments/wallet/pay",
+  ]) {
+    assert.ok(routeHas(userRoutes, "post", routePath, moneyLimiter), routePath);
+  }
+  for (const routePath of ["/payments/razorpay/verify", "/payments/razorpay/cancel"]) {
+    assert.ok(!routeHas(userRoutes, "post", routePath, moneyLimiter), routePath);
+  }
+});
+
+test("money limiter is keyed per shopper and enforces its 60 request budget", async () => {
+  const express = require("express");
+  const mini = express();
+  mini.post(
+    "/limited",
+    (req, res, next) => {
+      req.user = { _id: req.get("x-user") || "" };
+      next();
+    },
+    moneyLimiter,
+    (req, res) => res.json({ ok: true }),
+  );
+  const extra = mini.listen(0, "127.0.0.1");
+  await new Promise((resolve, reject) => {
+    extra.once("listening", resolve);
+    extra.once("error", reject);
+  });
+  const url = `http://127.0.0.1:${extra.address().port}/limited`;
+  const previous = process.env.NODE_ENV;
+  process.env.NODE_ENV = "development";
+  try {
+    const anon = await fetch(url, { method: "POST" });
+    assert.equal(anon.status, 200, "IP fallback path works");
+    for (let attempt = 1; attempt <= 60; attempt += 1) {
+      const response = await fetch(url, { method: "POST", headers: { "x-user": "shopper-a" } });
+      assert.equal(response.status, 200, `attempt ${attempt}`);
+    }
+    const blocked = await fetch(url, { method: "POST", headers: { "x-user": "shopper-a" } });
+    assert.equal(blocked.status, 429);
+    assert.equal((await blocked.json()).message, messages.common.tooManyRequests);
+    const other = await fetch(url, { method: "POST", headers: { "x-user": "shopper-b" } });
+    assert.equal(other.status, 200, "another shopper is not throttled");
+  } finally {
+    process.env.NODE_ENV = previous;
+    extra.closeAllConnections?.();
+    await new Promise((resolve) => extra.close(resolve));
+  }
 });
 
 test("admin non-GET routes carry the general limiter, login keeps authLimiter", () => {

@@ -102,4 +102,9 @@ productSchema.path("images").validate(
   messages.validation.productImages,
 );
 
+// Catalog listing filters active/merged/category and sorts by newest; home
+// sections filter status + placement and rank by homeRank/createdAt.
+productSchema.index({ status: 1, mergedInto: 1, category: 1, createdAt: -1 });
+productSchema.index({ status: 1, homePlacement: 1, homeRank: -1, createdAt: -1 });
+
 module.exports = mongoose.model("Product", productSchema);

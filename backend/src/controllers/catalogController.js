@@ -2,11 +2,8 @@ const catalogService = require("../services/catalogService");
 
 const list = async (req, res, next) => {
   try {
-    const [data, categories] = await Promise.all([
-      catalogService.listProducts(req.query),
-      catalogService.listCategories(),
-    ]);
-    res.json({ success: true, ...data, categories });
+    const data = await catalogService.listProducts(req.query);
+    res.json({ success: true, ...data });
   } catch (err) {
     next(err);
   }
