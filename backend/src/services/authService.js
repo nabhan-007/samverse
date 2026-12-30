@@ -5,7 +5,6 @@ const { normalizePhone } = require("../utils/phone");
 const otpService = require("./otpService");
 const tokenService = require("./tokenService");
 const offerService = require("./offerService");
-const walletService = require("./walletService");
 const {
   CONFLICT,
   FORBIDDEN,
@@ -46,17 +45,21 @@ const verifySignup = async ({ email, code }) => {
 
   if (await User.findOne({ email })) fail(messages.auth.emailRegistered, CONFLICT);
 
-  // The account, the referral usage counter and the wallet credit commit or
-  // roll back together; a capped or expired referral just skips the reward.
+  // A live referral is only recorded at signup; the reward and the usage
+  // counter are deferred to the user's first paid order.
   let user;
-  let referralReward = null;
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
-      referralReward = null;
-      const referral = payload.referral
-        ? await offerService.redeemReferral(payload.referral, { session })
+      const offer = payload.referral
+        ? await offerService.findReferral(payload.referral, session)
         : null;
+      const referral =
+        offer &&
+        offerService.statusOf(offer) === "live" &&
+        (offer.maxUses == null || (offer.usedCount || 0) < offer.maxUses)
+          ? offer
+          : null;
       const [created] = await User.create(
         [
           {
@@ -71,17 +74,6 @@ const verifySignup = async ({ email, code }) => {
         ],
         { session },
       );
-      if (referral) {
-        const walletBalance = await walletService.credit({
-          userId: created._id,
-          amount: referral.value,
-          reason: "referral_reward",
-          note: referral.title,
-          key: `referral:${created._id}`,
-          session,
-        });
-        referralReward = { code: referral.code, amount: referral.value, walletBalance };
-      }
       user = created;
     });
   } finally {
@@ -96,9 +88,8 @@ const verifySignup = async ({ email, code }) => {
       email: user.email,
       role: user.role,
       avatar: user.avatar?.url || null,
-      walletBalance: referralReward?.walletBalance || 0,
+      walletBalance: user.walletBalance || 0,
     },
-    ...(referralReward ? { referralReward } : {}),
   };
 };
 

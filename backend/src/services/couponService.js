@@ -692,6 +692,13 @@ const checkout = async (userId, body, payment = {}) => {
         { session },
       );
 
+      // A referred user is rewarded only once the order is actually paid for
+      // a positive total; COD orders stay pending and defer the reward.
+      if (payment.paymentStatus === "paid" && total > 0) {
+        const reward = await offerService.rewardReferral(userId, { session });
+        if (reward && walletBalance !== undefined) walletBalance = reward.walletBalance;
+      }
+
       // The gateway payment and the order commit together, so a retry can
       // never see a paid attempt without its order (or the reverse).
       if (payment.attemptId) {

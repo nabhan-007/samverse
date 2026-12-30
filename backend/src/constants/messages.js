@@ -293,7 +293,7 @@ module.exports = {
     refundOrderCancel: "Refund for cancelled order",
     refundOrderReturn: "Refund for returned item",
     orderPayment: "Order payment",
-    referralReward: "Referral signup reward",
+    referralReward: "Referral reward",
   },
 
   offer: {
