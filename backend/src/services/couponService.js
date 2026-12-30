@@ -538,7 +538,7 @@ const checkout = async (userId, body, payment = {}) => {
 
       // Wallet debit happens here so a single transaction covers the balance,
       // ledger row, stock, coupons and the order.
-      if (payment.debitWallet) {
+      if (payment.debitWallet && total > 0) {
         walletBalance = await walletService.debit({
           userId,
           amount: total,

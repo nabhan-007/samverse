@@ -38,9 +38,9 @@ const validateProduct = (body = {}) => {
 
   const mrp = Number(body.mrp);
   const price = Number(body.price);
-  if (!Number.isFinite(mrp) || mrp <= 0) errors.mrp = messages.validation.mrpInvalid;
-  if (!Number.isFinite(price) || price <= 0) errors.price = messages.validation.priceInvalid;
-  else if (Number.isFinite(mrp) && price > mrp)
+  if (!Number.isInteger(mrp) || mrp <= 0) errors.mrp = messages.validation.mrpInvalid;
+  if (!Number.isInteger(price) || price <= 0) errors.price = messages.validation.priceInvalid;
+  else if (Number.isInteger(mrp) && price > mrp)
     errors.price = messages.validation.priceAboveMrp;
 
   const stock = Number(body.stock);

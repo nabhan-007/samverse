@@ -18,8 +18,8 @@ module.exports = {
     nameMax80: "Name must be at most 80 characters",
     nameChars: "Use letters, numbers, spaces and . , & + ( ) - only",
     categoryRequired: "Choose a category",
-    mrpInvalid: "Enter a valid MRP",
-    priceInvalid: "Enter a valid selling price",
+    mrpInvalid: "Enter a valid MRP in whole rupees",
+    priceInvalid: "Enter a valid selling price in whole rupees",
     priceAboveMrp: "Selling price cannot be greater than MRP",
     stockWhole: "Stock must be a whole number, 0 or more",
     specsUnreadable: "Could not read specifications",
@@ -49,6 +49,8 @@ module.exports = {
     productImages: "A product needs between 3 and 10 images",
     variantMrpPositive: "MRP must be greater than zero",
     variantPricePositive: "Selling price must be greater than zero",
+    variantMrpWhole: "MRP must be a whole rupee amount",
+    variantPriceWhole: "Selling price must be a whole rupee amount",
     variantStockWhole: "Stock must be a whole number",
     variantFieldRequired: (field) => `${field} is required`,
     variantFieldNonNegative: (field) => `${field} must be zero or more`,
@@ -282,6 +284,7 @@ module.exports = {
   },
 
   wallet: {
+    invalidAmount: "Amount must be a whole number greater than zero",
     insufficient: "Not enough wallet balance for this order.",
     refundOrderCancel: "Refund for cancelled order",
     refundOrderReturn: "Refund for returned item",

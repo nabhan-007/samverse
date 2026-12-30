@@ -32,6 +32,13 @@ test("MRP must be positive", () => {
   assert.match(validateProduct({ ...base, mrp: "0" }).mrp, /valid MRP/);
 });
 
+test("prices must be whole rupee amounts", () => {
+  assert.match(validateProduct({ ...base, price: "129999.5" }).price, /valid selling price/);
+  assert.match(validateProduct({ ...base, mrp: "129999.5" }).mrp, /valid MRP/);
+  // An invalid MRP must not cascade a second error onto a valid price.
+  assert.equal(validateProduct({ ...base, mrp: "99.5", price: "100" }).price, undefined);
+});
+
 test("stock must be a whole number, zero or more", () => {
   assert.match(validateProduct({ ...base, stock: "1.5" }).stock, /whole number/);
   assert.match(validateProduct({ ...base, stock: "-1" }).stock, /whole number/);

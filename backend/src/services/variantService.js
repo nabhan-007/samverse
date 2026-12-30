@@ -173,7 +173,9 @@ const replaceVariants = async (productId, rows) => {
     const price = rowNumber(row.price, "Selling price");
     const stock = rowNumber(row.stock, "Stock");
     if (mrp <= 0) fail(messages.validation.variantMrpPositive, BAD_REQUEST);
+    if (!Number.isInteger(mrp)) fail(messages.validation.variantMrpWhole, BAD_REQUEST);
     if (price <= 0) fail(messages.validation.variantPricePositive, BAD_REQUEST);
+    if (!Number.isInteger(price)) fail(messages.validation.variantPriceWhole, BAD_REQUEST);
     if (price > mrp) fail(messages.validation.priceAboveMrp, BAD_REQUEST);
     if (!Number.isInteger(stock)) fail(messages.validation.variantStockWhole, BAD_REQUEST);
     return {

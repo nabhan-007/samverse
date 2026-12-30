@@ -20,7 +20,7 @@ const credit = async ({
   key,
   session,
 }) => {
-  if (!Number.isInteger(amount) || amount <= 0) return null;
+  if (!Number.isSafeInteger(amount) || amount <= 0) fail(messages.wallet.invalidAmount, BAD_REQUEST);
   const user = await User.findOneAndUpdate(
     { _id: userId },
     { $inc: { walletBalance: amount } },
@@ -54,7 +54,7 @@ const debit = async ({
   key,
   session,
 }) => {
-  if (!Number.isInteger(amount) || amount <= 0) return null;
+  if (!Number.isSafeInteger(amount) || amount <= 0) fail(messages.wallet.invalidAmount, BAD_REQUEST);
   const user = await User.findOneAndUpdate(
     { _id: userId, walletBalance: { $gte: amount } },
     { $inc: { walletBalance: -amount } },
