@@ -19,9 +19,11 @@ const protect = async (req, res, next) => {
         .status(UNAUTHORIZED)
         .json({ success: false, message: messages.auth.userNoLongerExists });
     if (user.isBlocked)
-      return res
-        .status(FORBIDDEN)
-        .json({ success: false, message: messages.auth.accountBlocked });
+      return res.status(FORBIDDEN).json({
+        success: false,
+        message: messages.auth.accountBlocked,
+        code: "ACCOUNT_BLOCKED",
+      });
 
     req.user = user;
     next();

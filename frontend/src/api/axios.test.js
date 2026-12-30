@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const axiosMock = vi.hoisted(() => {
   const instance = vi.fn();
@@ -22,11 +22,24 @@ const failRequest = () => {
   return error;
 };
 
+const stubWindow = (pathname) => {
+  const replace = vi.fn();
+  vi.stubGlobal("window", {
+    location: { pathname, replace },
+    dispatchEvent: vi.fn(),
+  });
+  return replace;
+};
+
 beforeEach(() => {
   localStorage.clear();
   axiosMock.instance.mockReset();
   axiosMock.post.mockReset();
   window.history.replaceState({}, "", "/signin");
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe("shopper session renewal failures", () => {
@@ -46,5 +59,77 @@ describe("shopper session renewal failures", () => {
 
     await expect(onRejected(error)).rejects.toBe(error);
     expect(localStorage.getItem("user")).toBeNull();
+  });
+
+  it("does not redirect a public page when renewal is rejected with 401", async () => {
+    const replace = stubWindow("/");
+    localStorage.setItem("user", JSON.stringify({ _id: "u1", name: "Nabhan" }));
+    const error = failRequest();
+    axiosMock.post.mockRejectedValueOnce({ response: { status: 401 } });
+
+    await expect(onRejected(error)).rejects.toBe(error);
+    expect(localStorage.getItem("user")).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("redirects to sign-in when renewal fails on a protected page", async () => {
+    const replace = stubWindow("/orders");
+    localStorage.setItem("user", JSON.stringify({ _id: "u1", name: "Nabhan" }));
+    const error = failRequest();
+    axiosMock.post.mockRejectedValueOnce({ response: { status: 401 } });
+
+    await expect(onRejected(error)).rejects.toBe(error);
+    expect(localStorage.getItem("user")).toBeNull();
+    expect(replace).toHaveBeenCalledWith("/signin");
+  });
+
+  it("does not redirect product pages or admin pages", async () => {
+    for (const pathname of ["/products/abc", "/admin/dashboard", "/signin"]) {
+      vi.unstubAllGlobals();
+      const replace = stubWindow(pathname);
+      localStorage.setItem("user", JSON.stringify({ _id: "u1", name: "Nabhan" }));
+      const error = failRequest();
+      axiosMock.post.mockRejectedValueOnce({ response: { status: 401 } });
+
+      await expect(onRejected(error)).rejects.toBe(error);
+      expect(localStorage.getItem("user")).toBeNull();
+      expect(replace).not.toHaveBeenCalled();
+    }
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("blocked account responses", () => {
+  it("matches the ACCOUNT_BLOCKED code instead of the message text", async () => {
+    const replace = stubWindow("/");
+    localStorage.setItem("user", JSON.stringify({ _id: "u1", name: "Nabhan" }));
+    const error = {
+      response: {
+        status: 403,
+        data: { code: "ACCOUNT_BLOCKED", message: "Different copy" },
+      },
+      config: { url: "/user/profile", headers: {} },
+    };
+
+    await expect(onRejected(error)).rejects.toBe(error);
+    expect(localStorage.getItem("user")).toBeNull();
+    expect(replace).toHaveBeenCalledWith("/signin?blocked=1");
+  });
+
+  it("sends blocked renewals to the blocked sign-in page from public and protected pages", async () => {
+    for (const pathname of ["/", "/orders"]) {
+      vi.unstubAllGlobals();
+      const replace = stubWindow(pathname);
+      localStorage.setItem("user", JSON.stringify({ _id: "u1", name: "Nabhan" }));
+      const error = failRequest();
+      axiosMock.post.mockRejectedValueOnce({
+        response: { status: 403, data: { code: "ACCOUNT_BLOCKED", message: "Account blocked" } },
+      });
+
+      await expect(onRejected(error)).rejects.toBe(error);
+      expect(localStorage.getItem("user")).toBeNull();
+      expect(replace).toHaveBeenCalledWith("/signin?blocked=1");
+    }
+    vi.unstubAllGlobals();
   });
 });

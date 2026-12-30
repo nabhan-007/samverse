@@ -69,7 +69,10 @@ const rotate = async (raw) => {
       if (!user)
         throw Object.assign(new Error(messages.auth.signInAgain), { status: UNAUTHORIZED });
       if (user.isBlocked)
-        throw Object.assign(new Error(messages.auth.accountBlocked), { status: FORBIDDEN });
+        throw Object.assign(new Error(messages.auth.accountBlocked), {
+          status: FORBIDDEN,
+          code: "ACCOUNT_BLOCKED",
+        });
 
       const remember = record.remember !== false;
       await RefreshToken.create(
