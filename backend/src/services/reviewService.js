@@ -81,7 +81,17 @@ const listForProduct = async (productId, userId = null) => {
     ...new Set(reviews.map((r) => r.user?._id).filter(Boolean).map(String)),
   ];
   const orders = reviewerIds.length
-    ? await Order.find({ user: { $in: reviewerIds }, "items.product": pid }).select("user").lean()
+    ? await Order.find({
+        user: { $in: reviewerIds },
+        // The reviewed product must have a line that is still a kept purchase;
+        // a cancelled/returned line in another line's order does not count.
+        items: {
+          $elemMatch: { product: pid, status: { $nin: ["cancelled", "returned"] } },
+        },
+        status: { $nin: ["cancelled", "returned"] },
+      })
+        .select("user")
+        .lean()
     : [];
   const verified = new Set(orders.map((o) => String(o.user)));
 
@@ -125,17 +135,42 @@ const create = async (userId, { productId, rating, title, body, files = [] }) =>
 };
 
 const toggleHelpful = async (userId, reviewId) => {
-  const review = await Review.findById(reviewId);
+  const review = await Review.findById(reviewId).select("user status");
   if (!review || review.status !== "approved") fail(messages.common.reviewNotFound, NOT_FOUND);
   if (String(review.user) === String(userId)) fail(messages.review.ownHelpful, BAD_REQUEST);
-  const index = review.helpfulBy.findIndex((id) => String(id) === String(userId));
-  if (index >= 0) review.helpfulBy.splice(index, 1);
-  else review.helpfulBy.push(userId);
-  await review.save();
+
+  // One atomic pipeline update: parallel clicks can neither duplicate the
+  // voter nor lose another user's vote.
+  const voter = new mongoose.Types.ObjectId(userId);
+  const updated = await Review.findOneAndUpdate(
+    { _id: reviewId, status: "approved" },
+    [
+      {
+        $set: {
+          helpfulBy: {
+            $cond: [
+              { $in: [voter, { $ifNull: ["$helpfulBy", []] }] },
+              {
+                $filter: {
+                  input: "$helpfulBy",
+                  as: "id",
+                  cond: { $ne: ["$$id", voter] },
+                },
+              },
+              { $concatArrays: [{ $ifNull: ["$helpfulBy", []] }, [voter]] },
+            ],
+          },
+        },
+      },
+    ],
+    { returnDocument: "after", updatePipeline: true },
+  );
+  if (!updated) fail(messages.common.reviewNotFound, NOT_FOUND);
+  const helpfulBy = updated.helpfulBy || [];
   return {
-    reviewId: review._id,
-    helpfulCount: review.helpfulBy.length,
-    helpfulByMe: index < 0,
+    reviewId: updated._id,
+    helpfulCount: helpfulBy.length,
+    helpfulByMe: helpfulBy.some((id) => String(id) === String(userId)),
   };
 };
 
