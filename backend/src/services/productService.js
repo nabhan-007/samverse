@@ -214,7 +214,7 @@ const listProducts = async ({ search = "", page = 1, limit = 10, status = "activ
       .skip((pageNum - 1) * limitNum)
       .limit(limitNum),
     Product.countDocuments(filter),
-    Product.find({ status: "active", homePlacement: "deal" }).select("name dealEndsAt").sort({ dealEndsAt: 1, createdAt: -1 }),
+    Product.find({ status: "active", homePlacement: "deal" }).select("name dealEndsAt").sort({ dealEndsAt: 1, createdAt: -1 }).limit(100),
     Product.find({ status: "active", stock: { $lte: 5 } }).select("name stock").sort({ stock: 1, name: 1 }).limit(6),
   ]);
 

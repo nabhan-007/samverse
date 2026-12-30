@@ -35,5 +35,8 @@ const reviewSchema = new mongoose.Schema(
 );
 
 reviewSchema.index({ product: 1, user: 1 }, { unique: true });
+// Product review listing and admin moderation filter by status, newest first.
+reviewSchema.index({ product: 1, status: 1, createdAt: -1 });
+reviewSchema.index({ status: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Review", reviewSchema);

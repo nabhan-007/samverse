@@ -80,8 +80,9 @@ const listForProduct = async (productId, userId = null) => {
   const reviewerIds = [
     ...new Set(reviews.map((r) => r.user?._id).filter(Boolean).map(String)),
   ];
-  const orders = reviewerIds.length
-    ? await Order.find({
+  // distinct returns only reviewer ids instead of hydrating every matching order.
+  const orderUsers = reviewerIds.length
+    ? await Order.distinct("user", {
         user: { $in: reviewerIds },
         // The reviewed product must have a line that is still a kept purchase;
         // a cancelled/returned line in another line's order does not count.
@@ -90,10 +91,8 @@ const listForProduct = async (productId, userId = null) => {
         },
         status: { $nin: ["cancelled", "returned"] },
       })
-        .select("user")
-        .lean()
     : [];
-  const verified = new Set(orders.map((o) => String(o.user)));
+  const verified = new Set(orderUsers.map(String));
 
   return {
     reviews: reviews.map((r) =>
@@ -181,8 +180,8 @@ const listForAdmin = async ({ status = "approved", page = 1, limit = 10, search 
   if (term) {
     const rx = new RegExp(escapeRx(term), "i");
     const [users, products] = await Promise.all([
-      User.find({ name: rx }).select("_id"),
-      Product.find({ name: rx }).select("_id"),
+      User.find({ name: rx }).select("_id").limit(500),
+      Product.find({ name: rx }).select("_id").limit(500),
     ]);
     filter.$or = [
       { title: rx },

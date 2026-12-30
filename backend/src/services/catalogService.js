@@ -148,12 +148,13 @@ const productView = (product, offers = null, now = new Date()) => {
 const listCategories = async () => {
   const categories = await Category.find({ status: "active", isSystem: { $ne: true } })
     .select("name slug")
-    .sort({ name: 1 });
+    .sort({ name: 1 })
+    .limit(200);
   return categories;
 };
 
 const activeCategoryIds = async () =>
-  (await Category.find({ status: "active" }).select("_id")).map((row) => row._id);
+  (await Category.find({ status: "active" }).select("_id").limit(500)).map((row) => row._id);
 
 const listValues = (value) =>
   Array.isArray(value) ? value : String(value ?? "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -290,7 +291,9 @@ const listProducts = async (query = {}) => {
     const matchedCategories = await Category.find({
       status: "active",
       $or: [{ name: rx }, { slug: term.toLowerCase() }],
-    }).select("_id");
+    })
+      .select("_id")
+      .limit(50);
     base.$and = [
       {
         $or: [
@@ -465,7 +468,10 @@ const listHome = async () => {
     mergedInto: null,
     ...inCategory,
     $or: [{ dealEndsAt: null }, { dealEndsAt: { $gt: now } }],
-  }).populate("category", "name slug");
+  })
+    .populate("category", "name slug")
+    .sort({ homeRank: -1, createdAt: -1 })
+    .limit(200);
   dealDocs.sort((a, b) => {
     if (a.homeRank !== b.homeRank) return b.homeRank - a.homeRank;
     if (!a.dealEndsAt && !b.dealEndsAt) return b.createdAt - a.createdAt;
