@@ -2,9 +2,7 @@ const Order = require("../models/orderModel");
 const messages = require("../constants/messages");
 const { BAD_REQUEST } = require("../constants/httpStatus");
 const { salesPdf, ledgerPdf, salesXlsx, ledgerXlsx } = require("../utils/reportExport");
-
-// Atlas hosts resolve local time as UTC; orders are Indian-storefront dates.
-const reportTz = () => process.env.REPORT_TZ || "Asia/Kolkata";
+const { reportTz, tzParts, zonedTime } = require("../utils/zonedTime");
 
 const DAY_MS = 86400000;
 const MAX_RANGE_DAYS = 366;
@@ -26,37 +24,6 @@ const exportRowCap = () => {
 const toInt = (value, fallback) => {
   const parsed = Number.parseInt(String(value ?? ""), 10);
   return Number.isFinite(parsed) ? parsed : fallback;
-};
-
-const tzParts = (date, timeZone) => {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(date);
-  const out = {};
-  for (const part of parts) if (part.type !== "literal") out[part.type] = Number(part.value);
-  return out;
-};
-
-const offsetAt = (ms, timeZone) => {
-  const p = tzParts(new Date(ms), timeZone);
-  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000;
-};
-
-// Wall-clock time in `timeZone` -> UTC Date. A second pass covers DST shifts.
-const zonedTime = (year, month, day, timeZone) => {
-  const wall = Date.UTC(year, month - 1, day);
-  const offset = offsetAt(wall, timeZone);
-  let utc = wall - offset;
-  const check = offsetAt(utc, timeZone);
-  if (check !== offset) utc = wall - check;
-  return new Date(utc);
 };
 
 const todayIn = (timeZone) => {

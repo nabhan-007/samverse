@@ -600,15 +600,10 @@ test("coupon validation rejects non-numeric minimum cart and discount cap", () =
   assert.equal(errors.maxDiscount, messages.validation.maxDiscountNegative);
 });
 
-test("date-only coupon expiry is end of local day, datetimes stay as-is", async () => {
-  const local = parseExpiresAt("2026-12-31");
-  assert.equal(local.getFullYear(), 2026);
-  assert.equal(local.getMonth(), 11);
-  assert.equal(local.getDate(), 31);
-  assert.equal(local.getHours(), 23);
-  assert.equal(local.getMinutes(), 59);
-  assert.equal(local.getSeconds(), 59);
-  assert.equal(local.getMilliseconds(), 999);
+test("date-only coupon expiry is end of storefront day, datetimes stay as-is", async () => {
+  // 2026-12-31 23:59:59.999 in Asia/Kolkata (UTC+5:30), independent of host TZ.
+  const endOfDay = parseExpiresAt("2026-12-31");
+  assert.equal(endOfDay.toISOString(), "2026-12-31T18:29:59.999Z");
 
   const iso = "2026-12-31T10:30:00.000Z";
   assert.equal(parseExpiresAt(iso).getTime(), new Date(iso).getTime());
@@ -625,9 +620,5 @@ test("date-only coupon expiry is end of local day, datetimes stay as-is", async 
   couponIds.push(created._id);
 
   const stored = await Coupon.findById(created._id);
-  assert.equal(stored.expiresAt.getDate(), 31);
-  assert.equal(stored.expiresAt.getHours(), 23);
-  assert.equal(stored.expiresAt.getMinutes(), 59);
-  assert.equal(stored.expiresAt.getSeconds(), 59);
-  assert.equal(stored.expiresAt.getMilliseconds(), 999);
+  assert.equal(stored.expiresAt.toISOString(), "2026-12-31T18:29:59.999Z");
 });
