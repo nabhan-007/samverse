@@ -5,6 +5,7 @@ const User = require("../models/userModel");
 const Variant = require("../models/variantModel");
 const couponService = require("./couponService");
 const walletService = require("./walletService");
+const { activeSubtotal, dueAfterDiscount, settledShare } = require("../utils/orderAmounts");
 const { BAD_REQUEST, CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
 
@@ -16,12 +17,6 @@ const fail = (message, status) => {
   throw error;
 };
 
-const activeSubtotal = (items) =>
-  items.filter((line) => line.status !== "cancelled").reduce((sum, line) => sum + line.lineTotal, 0);
-
-// Cancelled lines leave the amount due, and a coupon can never push it below zero.
-const dueAfterDiscount = (items, totalDiscount) => Math.max(activeSubtotal(items) - totalDiscount, 0);
-
 // Paid orders (Razorpay or wallet) return money to the wallet: immediately on
 // cancellation and after admin approval on returns. Each step credits only the
 // newly settled share (proportional until every line is settled, then exactly
@@ -30,13 +25,7 @@ const settleRefund = async (order, reason, session) => {
   if (order.paymentStatus !== "paid") return 0;
   const settled = order.items.filter((item) => ["cancelled", "returned"].includes(item.status));
   if (!settled.length) return 0;
-  const settledTotal = settled.reduce((sum, item) => sum + item.lineTotal, 0);
-  const allSettled = settled.length === order.items.length;
-  const target = allSettled
-    ? order.total
-    : order.subtotal > 0
-      ? Math.min(order.total, Math.round((order.total * settledTotal) / order.subtotal))
-      : 0;
+  const target = settledShare(order, settled);
   const amount = target - (order.refundedAmount || 0);
   if (amount <= 0) return 0;
   await walletService.credit({
@@ -81,7 +70,7 @@ const orderView = (order) => ({
   activeSubtotal: activeSubtotal(order.items),
   totalDiscount: order.totalDiscount,
   total: order.total,
-  amountDue: dueAfterDiscount(order.items, order.totalDiscount),
+  amountDue: dueAfterDiscount(order),
   refundedAmount: order.refundedAmount || 0,
   paymentMethod: order.paymentMethod || "cod",
   paymentStatus: order.paymentStatus || "pending",
