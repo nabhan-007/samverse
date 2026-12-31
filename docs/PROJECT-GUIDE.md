@@ -8,7 +8,7 @@ questions about any file in the repository.
 For review answers in spoken form, use `STUDY-NOTES.md`. This file is the map;
 that one is the script.
 
-Status: docs updated 31 Dec 2026; code last verified on the Round 4 merge
+Status: docs updated 31 Dec 2026; code last verified on the Round 5 merge
 (recorded in `PENDING.md`) - backend 342/342 tests in 32 files, frontend lint +
 362/362 tests in 62 files + build, Playwright e2e 15/15 tests in 6 specs, CI
 green. Nothing is deployed; CD is only a proposal in `docs/CD-PROPOSAL.md`.
@@ -1268,7 +1268,7 @@ Listed here so nobody has to guess whether something is missing or skipped.
   requests - backend job starts `mongo:8.0` as replica set `rs0` and runs the
   342 tests; frontend job runs lint + 362 Vitest tests + build; e2e job installs
   Chromium, runs `npm run e2e`, and uploads report/traces on failure. Last
-  checked green on the Round 4 merge (run recorded in `PENDING.md`).
+  checked green on the Round 5 merge (run recorded in `PENDING.md`).
 
 ### Short-lived access tokens
 

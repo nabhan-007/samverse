@@ -6,8 +6,8 @@ anything about Samverse lives here.
 Updated 31 Dec 2026.
 
 Status 31 Dec: Modules 16-19 RAW checklists built and audited; audit rounds
-1-4 merged (`main` @ `a5df8a3`, CI run `52876643900` green) - backend
-319/319 tests in 32 files, frontend lint + 62 files / 357 tests + build,
+1-5 merged (`main` @ `abbe8f6`, CI run `52903613718` green) - backend
+342/342 tests in 32 files, frontend lint + 62 files / 362 tests + build,
 Playwright e2e 15/15 in 6 specs. Section 29's owner audit ran 25-26 Dec
 (section 31). Still open: Razorpay real test-mode keys + verification
 (`RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` in `backend/.env`; simulator
@@ -1475,3 +1475,23 @@ cleanup test now polls (bounded 2s) for the background delete instead of one
 Still open: Razorpay real test-mode keys + verification, Excel desktop open,
 Module 20 (no RAW file yet). Docs updated (counts, stale COD-only/wallet/
 enumeration/in-memory-limiter statements).
+
+### Round 5 (branch `feat/hardening-round5`, off `main` @ `63b02e7`; merged via PR #36 `--merge` on 31 Dec 2026 -> `abbe8f6`; branch deleted local+remote, `main` synced; CI green on PR run `52903613718`)
+
+Hardening pass on the six user-approved AGY decisions. AGY: REJECT (P1-P3)
+-> fixes -> APPROVE (5 pre-commit checks verified in code).
+
+| Area | Change | AGY |
+|---|---|---|
+| Order ladder | `placed -> shipped -> out_for_delivery -> delivered` (`packed` removed; migration maps `pending`/`packed -> placed`, backfills `deliveredAt`); cancellable only from `placed`; one-step admin undo; undo blocked while a return is requested/approved | APPROVE |
+| Access tokens | JWT `jti` + `tv`; `User.tokenVersion` + TTL `RevokedToken` deny-list; logout revokes presented access token; password change/reset bump `tokenVersion` and revoke refresh rows in one transaction; missing refresh cookie revokes all | APPROVE |
+| Coupons | per-user cap concurrency confirmed closed via transaction conflict test (2 parallel orders, 1 pass / 1 fail) | APPROVE |
+| Referral rewards | pending `ReferralReward` on first order with positive total (paid/COD/wallet); released after delivery + `RETURN_WINDOW_DAYS` (default 7) with no open return and positive `netRealized`; cancel frees offer slot atomically; post-release refund/cancel clawed back once; wallet shows pending; scoped lazy release + hourly sweep (limit 500, in-flight guard) | APPROVE |
+| Reports | `netRealized` formula documented and kept in lockstep with `utils/orderAmounts.js`; zero-subtotal guard + regression test | APPROVE |
+| Boot/storage | Mongo fail-closed limiter kept; `STORAGE_DRIVER=r2\|local`, prod defaults r2 and fails fast on missing/whitespace `R2_*`; explicit local warns; `RETURN_WINDOW_DAYS` whole number >= 0 | APPROVE |
+
+Verification: backend 342/342 in 32 files; frontend 62 files / 362 tests +
+`eslint src --max-warnings 0` + `npm run build`; Playwright e2e 15/15 in 6 specs.
+
+Still open: Razorpay real test-mode keys + verification, Excel desktop open,
+Module 20 (no RAW file yet).
