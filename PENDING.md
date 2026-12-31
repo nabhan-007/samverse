@@ -12,11 +12,16 @@ Playwright e2e 15/15 in 6 specs. Section 29's owner audit ran 25-26 Dec
 (section 31). Razorpay Test Mode happy-path checkout verified 31 Dec 2026
 with real test keys in `backend/.env` (gateway order `order_UIXSpzqPWL6YKc`,
 captured payment `pay_UIXaLZTPkeJhnt`, order `SV-1798694969238-3FF325` placed
-via signature-verified `/verify`; happy-path card capture only, no webhooks,
-live keys still blocked). Still open: Excel desktop open of XLSX report
-exports (content verified via LibreOffice CSV), and deployment/CD (proposal
-in `docs/CD-PROPOSAL.md`; nothing deployed - Module 20 is the first deploy
-and has no RAW file yet).
+via signature-verified `/verify`). Module 1-19 closeout 31 Dec: XLSX sales +
+ledger exports opened in Excel desktop via COM (no repair, zero formula
+errors); the Razorpay-paid test order was cancelled and refunded Rs 7,499 to
+the wallet with stock restored (wallet-credit refund path, not a Razorpay
+Refund API call); disposable test fixtures deleted from dev Atlas (0
+leftovers). Modules 1-19 code and local verification are closed (excluding
+Module 20 / deployment, live keys and webhooks, and the gateway paths not
+exercised in Round 5). Still open: deployment / CD (proposal in
+`docs/CD-PROPOSAL.md`; nothing deployed) - Module 20 is the first deploy and
+has no RAW file yet; see "Module 20 / Pre-Live Gate" below.
 Sections below keep their original dates as a build log.
 
 ## Module 18 plan
@@ -1508,10 +1513,54 @@ signature to `/user/payments/razorpay/verify`, backend placed order
 `SV-1798694969238-3FF325` (`placed`, `razorpay`, `paid`) and marked the
 attempt `paid`. Scope caveat: happy-path Test Mode card capture only - real
 refunds, declines/modal-close, UPI/netbanking and wallet split were not run,
-and live keys stay blocked until webhook reconciliation exists. Disposable
-test user/address/order remain in the dev Atlas DB as evidence, and the
-current dev machine IP was added via `scripts/atlas-allow-ip.ps1` (Cloudflare
-WARP egress).
+and live keys stay blocked until webhook reconciliation exists. The current
+dev machine IP was added via `scripts/atlas-allow-ip.ps1` (Cloudflare WARP
+egress rotates; entries remain).
 
-Still open: Excel desktop open of XLSX report exports, Module 20 (no RAW file
-yet).
+Module 1-19 closeout (31 Dec 2026, after AGY scope ruling - webhook
+reconciliation deferred to Module 20):
+- Excel desktop open: generated fresh sales + ledger XLSX exports from
+  current code against a disposable local test DB (`samverse_xlsx_check`, 3
+  seeded orders, Dec 2026 range) and opened both read-only in Excel desktop
+  via COM (`EXCEL.EXE`). Sales "Sales Report" 22 rows x 11 cols with Net
+  realized Rs 22,397; ledger "Ledger Book" 16 rows x 13 cols; scans of used
+  ranges found zero matches for the four checked formula-error tokens
+  (`#REF!`, `#VALUE!`, `#NAME?`, `#N/A`); no repair prompt; workbooks closed
+  and Excel quit with no Excel process left running.
+- Cancel -> wallet refund: `POST /user/orders/SV-1798694969238-3FF325/cancel`
+  on the Razorpay-paid test order returned 200; order `cancelled`,
+  `paymentStatus: refunded`, `refundedAmount: 7499`; line `cancelled` with
+  stock restored (product 19 -> 20, variant 9 -> 10); wallet credited
+  Rs 7,499 (one `WalletTransaction`, key
+  `refund:SV-1798694969238-3FF325:7499`, `balanceAfter: 7499`); repeat
+  cancel returned 409 "This order can no longer be cancelled" with no double
+  credit or extra stock. This is Samverse's wallet-credit refund path, not a
+  Razorpay Refund API call (the app does not call the gateway refund
+  endpoint; the Razorpay test payment remains test history there).
+- Disposable fixture cleanup: backed up matched docs to temp JSON
+  (`samverse-razorpay-fixture-backup.json`) then deleted only rows tied to
+  the disposable Razorpay-check test user (id
+  `6b35e79d7063438543c1898d`): 1 user, 1 address, 1 cart, 1 order, 1 payment
+  attempt, 1 wallet transaction, 4 refresh tokens. Post-cleanup scan across
+  all collections found 0 leftover references; users 9 -> 8; product stock
+  20 and variant stock 10. Razorpay test history and temporary Atlas IP
+  entries were left in place (owner to confirm removal).
+- Not exercised: real Razorpay refunds (no gateway Refund API integration),
+  gateway decline/modal-close recovery beyond simulator tests, UPI/netbanking,
+  and wallet split. Live keys remain fail-closed in
+  `paymentService.getConfig`.
+
+## Module 20 / Pre-Live Gate
+
+Before deploying or enabling live Razorpay keys (`rzp_live_...` is refused by
+`paymentService.getConfig`):
+- Add a raw-body HMAC-SHA256 verified Razorpay webhook endpoint using
+  `RAZORPAY_WEBHOOK_SECRET` (Express JSON parser ordering matters).
+- Handle `payment.captured` (and refund events) idempotently through the same
+  finalize path as `/verify`, covering dropped `/verify` responses and
+  cart/stock drift.
+- Decide whether to call the Razorpay Refund API (refunds currently only
+  credit the wallet ledger).
+- Add tests for webhook signatures, replay/idempotency and live-mode gating.
+
+Module 20 has no RAW file yet; deployment/CD is untouched.
