@@ -3,6 +3,7 @@ const Order = require("../models/orderModel");
 const Product = require("../models/productModel");
 const User = require("../models/userModel");
 const Variant = require("../models/variantModel");
+const WalletTransaction = require("../models/walletTransactionModel");
 const couponService = require("./couponService");
 const walletService = require("./walletService");
 const { activeSubtotal, dueAfterDiscount, settledShare } = require("../utils/orderAmounts");
@@ -15,6 +16,34 @@ const fail = (message, status) => {
   const error = new Error(message);
   error.status = status;
   throw error;
+};
+
+// Reverses the referral reward earned by a fully refunded order. Runs in the
+// refund transaction; the balance may go negative if the reward was spent.
+const clawbackReferral = async (order, session) => {
+  const orderRef = typeof order.orderRef === "string" ? order.orderRef.trim() : "";
+  if (!orderRef) return;
+  const reward = await WalletTransaction.findOne({
+    user: order.user,
+    reason: "referral_reward",
+    orderRef,
+  })
+    .select("amount")
+    .session(session);
+  if (!reward) return;
+  const key = `referral-clawback:${orderRef}`;
+  const existing = await WalletTransaction.findOne({ key }).select("_id").session(session);
+  if (existing) return;
+  await walletService.debit({
+    userId: order.user,
+    amount: reward.amount,
+    reason: "referral_clawback",
+    orderRef,
+    note: messages.wallet.referralClawback,
+    key,
+    allowNegative: true,
+    session,
+  });
 };
 
 // Paid orders (Razorpay or wallet) return money to the wallet: immediately on
@@ -47,7 +76,10 @@ const settleRefund = async (order, reason, session) => {
     session,
   });
   order.refundedAmount = target;
-  if (order.refundedAmount >= order.total) order.paymentStatus = "refunded";
+  if (order.refundedAmount >= order.total) {
+    order.paymentStatus = "refunded";
+    await clawbackReferral(order, session);
+  }
   return amount;
 };
 

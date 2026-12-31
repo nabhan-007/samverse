@@ -1,6 +1,9 @@
 const multer = require("multer");
+const sharp = require("sharp");
 const { BAD_REQUEST } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
+
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
 const allowed = ["image/jpeg", "image/png", "image/webp"];
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -40,21 +43,54 @@ const uploader = multer({
   },
 });
 
-const verifyUploads = (req, res, next) => {
-  const files = req.files || (req.file ? [req.file] : []);
-  const bad = files.find((file) => !signatureMatches(file.buffer, file.mimetype));
-  if (!bad) return next();
-  const err = new Error(messages.common.imageType);
+const badRequest = (message) => {
+  const err = new Error(message);
   err.status = BAD_REQUEST;
-  next(err);
+  return err;
+};
+
+// 40 MP covers any product camera while bounding decode memory against
+// decompression bombs (sharp's default allows ~268 MP).
+const MAX_INPUT_PIXELS = 40_000_000;
+
+// Re-encoding strips EXIF/GPS metadata; rotate() applies EXIF orientation first.
+const reencode = async (file) => {
+  let image = sharp(file.buffer, {
+    failOn: "error",
+    limitInputPixels: MAX_INPUT_PIXELS,
+  }).rotate();
+  if (file.mimetype === "image/jpeg") image = image.jpeg({ quality: 85 });
+  else if (file.mimetype === "image/png") image = image.png();
+  else if (file.mimetype === "image/webp") image = image.webp({ quality: 85 });
+  else throw new Error(messages.common.imageType);
+  return image.toBuffer();
+};
+
+const verifyUploads = async (req, res, next) => {
+  const files = req.files || (req.file ? [req.file] : []);
+  for (const file of files) {
+    if (!signatureMatches(file.buffer, file.mimetype))
+      return next(badRequest(messages.common.imageType));
+    let buffer;
+    try {
+      buffer = await reencode(file);
+    } catch {
+      return next(badRequest(messages.common.imageType));
+    }
+    if (buffer.length > MAX_IMAGE_BYTES)
+      return next(badRequest(messages.common.imageTooLarge));
+    file.buffer = buffer;
+    file.size = buffer.length;
+  }
+  next();
 };
 
 const wrap = (middleware) => (req, res, next) =>
-  middleware(req, res, (err) =>
-    err ? next(err) : verifyUploads(req, res, next),
-  );
+  middleware(req, res, (err) => {
+    if (err) return next(err);
+    verifyUploads(req, res, next).catch(next);
+  });
 
-// shortcut: EXIF metadata is not stripped from uploaded photos.
 const imageUpload = {
   single: (field) => wrap(uploader.single(field)),
   array: (field, maxCount) => wrap(uploader.array(field, maxCount)),

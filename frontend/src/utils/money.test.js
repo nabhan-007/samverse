@@ -15,4 +15,10 @@ describe("rupees", () => {
   it("accepts a numeric string", () => {
     expect(rupees("2500")).toBe("₹2,500");
   });
+
+  it("puts the minus sign before the symbol for negative amounts", () => {
+    expect(rupees(-300)).toBe("-₹300");
+    expect(rupees("-300")).toBe("-₹300");
+    expect(rupees(-1234567)).toBe("-₹12,34,567");
+  });
 });

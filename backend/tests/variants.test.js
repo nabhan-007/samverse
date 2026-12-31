@@ -6,6 +6,7 @@ require("dotenv").config({ path: path.join(__dirname, "test.env") });
 
 const { after, before, test } = require("node:test");
 const mongoose = require("mongoose");
+const sharp = require("sharp");
 
 const app = require("../src/app");
 const Product = require("../src/models/productModel");
@@ -92,20 +93,20 @@ const saveVariants = (productId, variants, token = adminToken) =>
     body: { variants },
   });
 
+let samplePng;
 const uploadImages = async (productId, variantId, token = adminToken, count = 1) => {
+  if (!samplePng) {
+    samplePng = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: { r: 200, g: 100, b: 50 } },
+    })
+      .png()
+      .toBuffer();
+  }
   const form = new FormData();
   for (let index = 0; index < count; index += 1) {
     form.append(
       "images",
-      new Blob(
-        [
-          Buffer.concat([
-            Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-            Buffer.from(`image-${index}`),
-          ]),
-        ],
-        { type: "image/png" },
-      ),
+      new Blob([samplePng], { type: "image/png" }),
       `variant-${index}.png`,
     );
   }

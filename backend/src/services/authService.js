@@ -9,6 +9,7 @@ const {
   CONFLICT,
   FORBIDDEN,
   NOT_FOUND,
+  TOO_MANY_REQUESTS,
   UNAUTHORIZED,
 } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
@@ -98,10 +99,23 @@ const resendSignup = async ({ email }) =>
 
 const requestReset = async ({ email }) => {
   const user = await User.findOne({ email });
-  // shortcut: reveals whether an email is registered, fine for a single-vendor exam demo
-  if (!user) fail(messages.auth.noAccount, NOT_FOUND);
+  if (!user) return { email, expiresIn: otpService.TTL_SECONDS };
 
-  return otpService.issue({ email, purpose: "reset", payload: { email } });
+  try {
+    return await otpService.issue({
+      email,
+      purpose: "reset",
+      payload: { email },
+      awaitMail: false,
+    });
+  } catch (err) {
+    // Swallow the cooldown so a repeated request looks identical for
+    // registered and unregistered emails; the existing code stays valid.
+    if (err.status === TOO_MANY_REQUESTS) {
+      return { email, expiresIn: otpService.TTL_SECONDS };
+    }
+    throw err;
+  }
 };
 
 const checkReset = async ({ email, code }) => {

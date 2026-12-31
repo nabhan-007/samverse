@@ -372,7 +372,7 @@ const seedFixtures = async () => {
   });
 
   // Isolated 2022 months for edge-case guards.
-  // Partial refund smaller than the settled share: documents netRealized max() limit.
+  // Cumulative refund: 600 settled share + 100 ad-hoc refund.
   await seedOrder({
     createdAt: monthsAgo("2022-02-10T10:00:00+05:30"),
     status: "placed",
@@ -386,7 +386,7 @@ const seedFixtures = async () => {
     total: 1000,
     paymentMethod: "razorpay",
     paymentStatus: "paid",
-    refundedAmount: 100,
+    refundedAmount: 700,
   });
   // Legacy cancelled order with stale active item status: order-level guard must settle it.
   await seedOrder({
@@ -415,6 +415,19 @@ const seedFixtures = async () => {
     paymentMethod: "razorpay",
     paymentStatus: "refunded",
     refundedAmount: 1200,
+  });
+  // Legacy returned order with stale active item status: order-level guard must settle it.
+  await seedOrder({
+    createdAt: monthsAgo("2022-05-10T10:00:00+05:30"),
+    status: "returned",
+    address: { name: "Legacy Returned Buyer" },
+    items: [line(productB, { originalPrice: 1500, price: 1500, quantity: 1, lineTotal: 1500 })],
+    subtotal: 1500,
+    totalDiscount: 0,
+    total: 1500,
+    paymentMethod: "razorpay",
+    paymentStatus: "refunded",
+    refundedAmount: 1500,
   });
 };
 
@@ -488,14 +501,14 @@ test("sales report computes discounts, refunds, coupons and pagination for a cus
   assert.equal(data.range.to, "2025-03-31");
   assert.deepEqual(data.summary, {
     salesCount: 3,
-    baseValue: 4100,
+    baseValue: 3200,
     itemDiscount: 800,
-    orderAmount: 3300,
-    couponDiscount: 148,
-    totalDiscount: 948,
-    netSales: 3152,
+    orderAmount: 2400,
+    couponDiscount: 100,
+    totalDiscount: 900,
+    netSales: 2300,
     totalRefunded: 500,
-    netRealized: 3125,
+    netRealized: 2300,
   });
   assert.deepEqual(data.coupons, [
     { code: "SAVE10", uses: 2, discount: 150 },
@@ -530,12 +543,12 @@ test("old orders without brand/category snapshots and legacy prices still report
   assert.equal(res.status, 200);
   const rows = res.json.data.rows;
   const returned = rows.find((row) => row.status === "returned");
-  assert.equal(returned.orderAmount, 900);
+  assert.equal(returned.orderAmount, 0);
   assert.equal(returned.itemDiscount, 0);
-  assert.equal(returned.couponDiscount, 48);
+  assert.equal(returned.couponDiscount, 0);
   assert.equal(returned.refundedAmount, 500);
-  assert.equal(returned.netSales, 852);
-  assert.equal(returned.netRealized, 825);
+  assert.equal(returned.netSales, 0);
+  assert.equal(returned.netRealized, 0);
   const legacy = rows.find((row) => row.customer === 'A & <B> "C"');
   assert.equal(legacy.itemDiscount, 400);
   assert.equal(legacy.baseValue, 1200);
@@ -660,8 +673,8 @@ test("sales export returns a real PDF and a valid five-part XLSX", async () => {
   const sheet = files.get("xl/worksheets/sheet1.xml").toString("utf8");
   assert.ok(sheet.includes("SAVE10"));
   assert.ok(sheet.includes("WELCOME"));
-  assert.ok(sheet.includes("3300"));
-  assert.ok(sheet.includes("3125"));
+  assert.ok(sheet.includes("2400"));
+  assert.ok(sheet.includes("2300"));
   assert.ok(sheet.includes("A &amp; &lt;B&gt; &quot;C&quot;"));
   assert.equal(/<f[\s>]/.test(sheet), false, "no formula tags");
 
@@ -699,18 +712,20 @@ test("ledger book includes cancelled orders and separate summaries", async () =>
   assert.match(workbook, /<sheet name="Ledger Book"/);
   const rows = sheetRows(sheet);
   assert.equal(summaryValue(rows, "Orders"), 4);
-  assert.equal(summaryValue(rows, "Active totals (Rs.)"), 3152);
-  assert.equal(summaryValue(rows, "Cancelled / settled (Rs.)"), 1473);
+  assert.equal(summaryValue(rows, "Active totals (Rs.)"), 2300);
+  assert.equal(summaryValue(rows, "Cancelled / settled (Rs.)"), 2325);
   assert.equal(summaryValue(rows, "Total refunded (Rs.)"), 1500);
-  assert.equal(summaryValue(rows, "Active refunded (incl. partial) (Rs.)"), 500);
-  assert.equal(summaryValue(rows, "Net collected (Rs.)"), 3125);
+  // Returned orders settle every line at order level, so their refunds are
+  // part of the cancelled/settled bucket, not active refunds.
+  assert.equal(summaryValue(rows, "Active refunded (incl. partial) (Rs.)"), 0);
+  assert.equal(summaryValue(rows, "Net collected (Rs.)"), 2300);
 
   const ledgerRows = tableRows(sheet, "Order ref");
   assert.equal(ledgerRows.length, 4);
   assert.ok("Order total" in ledgerRows[0] && "Settled" in ledgerRows[0], "ledger-only columns");
   const gross = ledgerRows.reduce((sum, row) => sum + row["Order total"], 0);
   assert.equal(gross, 4625);
-  assert.equal(3152 + 1473, gross, "active + cancelled/settled equals gross totals");
+  assert.equal(2300 + 2325, gross, "active + cancelled/settled equals gross totals");
 
   const cancelledRef = await Order.findOne({
     status: "cancelled",
@@ -747,7 +762,7 @@ test("dashboard chart buckets exclude cancelled orders and validate params", asy
   assert.equal(data.chart.buckets.length, 12);
   const byLabel = Object.fromEntries(data.chart.buckets.map((bucket) => [bucket.label, bucket]));
   assert.equal(byLabel.Mar.orders, 3);
-  assert.equal(byLabel.Mar.sales, 3125);
+  assert.equal(byLabel.Mar.sales, 2300);
   assert.equal(byLabel.Apr.orders, 1);
   assert.equal(byLabel.May.orders, 1, "May 1 IST order must not fall in April");
   for (const label of ["Jan", "Feb", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]) {
@@ -763,7 +778,7 @@ test("dashboard chart buckets exclude cancelled orders and validate params", asy
   assert.deepEqual(yearlyBuckets.map((bucket) => bucket.label), ["2021", "2022", "2023", "2024", "2025"]);
   const y2025 = yearlyBuckets.find((bucket) => bucket.label === "2025");
   assert.equal(y2025.orders, 5);
-  assert.equal(y2025.sales, 3125 + 800);
+  assert.equal(y2025.sales, 2300 + 800);
   const y2024 = yearlyBuckets.find((bucket) => bucket.label === "2024");
   assert.equal(y2024.orders, 3);
   assert.equal(y2024.sales, 900000 + 50000 + 32000);
@@ -806,7 +821,7 @@ test("dashboard top 10 ranks products, categories and brands with snapshot fallb
   assert.equal(fallback.name, `Fallback Live Product ${suffix}`);
 
   assert.equal(tops.brands[0].name, "ReportBrand");
-  assert.equal(tops.brands[0].qty, 905);
+  assert.equal(tops.brands[0].qty, 902);
   assert.ok(tops.brands.some((row) => row.name === "GhostBrand" && row.qty === 100));
   assert.ok(tops.brands.some((row) => row.name === "LiveBrand" && row.qty === 172));
 
@@ -952,7 +967,7 @@ test("partial cancellations, returned COD lines, full cancels and refunds reduce
   assert.equal(rowNetSales, 6300, "partial-cancel and returned rows reconcile with activeTotals");
 });
 
-test("partial refund smaller than settled share is absorbed by netRealized max()", async () => {
+test("cumulative refund beyond settled share reduces netRealized exactly", async () => {
   const res = await request("/admin/reports/sales?preset=custom&from=2022-02-01&to=2022-02-28", {
     token: adminToken,
   });
@@ -960,13 +975,13 @@ test("partial refund smaller than settled share is absorbed by netRealized max()
   const data = res.json.data;
   assert.equal(data.summary.salesCount, 1);
   assert.equal(data.summary.netSales, 400);
-  assert.equal(data.summary.totalRefunded, 100);
-  assert.equal(data.summary.netRealized, 400, "refund below settledShare is swallowed by max()");
+  assert.equal(data.summary.totalRefunded, 700);
+  assert.equal(data.summary.netRealized, 300, "settled share plus ad-hoc refund is not swallowed");
   assert.equal(data.rows.length, 1);
   assert.equal(data.rows[0].originalTotal, 1000);
   assert.equal(data.rows[0].settledShare, 600);
-  assert.equal(data.rows[0].refundedAmount, 100);
-  assert.equal(data.rows[0].netRealized, 400);
+  assert.equal(data.rows[0].refundedAmount, 700);
+  assert.equal(data.rows[0].netRealized, 300);
 });
 
 test("legacy cancelled order with stale active item status settles at order level", async () => {
@@ -1017,6 +1032,47 @@ test("fully returned orders stay in sales and dashboard order counts with zero s
   const apr = dash.json.data.chart.buckets.find((bucket) => bucket.label === "Apr");
   assert.equal(apr.orders, 1);
   assert.equal(apr.sales, 0);
+});
+
+test("legacy returned order with stale active item status settles at order level", async () => {
+  const res = await request("/admin/reports/sales?preset=custom&from=2022-05-01&to=2022-05-31", {
+    token: adminToken,
+  });
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  const data = res.json.data;
+  assert.equal(data.summary.salesCount, 1);
+  assert.equal(data.summary.netSales, 0);
+  assert.equal(data.summary.totalRefunded, 1500);
+  assert.equal(data.summary.netRealized, 0);
+  assert.equal(data.rows.length, 1);
+  assert.equal(data.rows[0].status, "returned");
+  assert.equal(data.rows[0].originalTotal, 1500);
+  assert.equal(data.rows[0].settledShare, 1500);
+  assert.equal(data.rows[0].refundedAmount, 1500);
+  assert.equal(data.rows[0].netSales, 0);
+  assert.equal(data.rows[0].netRealized, 0);
+
+  const dash = await request("/admin/reports/dashboard?period=monthly&year=2022", {
+    token: adminToken,
+  });
+  assert.equal(dash.status, 200, JSON.stringify(dash.json));
+  const may = dash.json.data.chart.buckets.find((bucket) => bucket.label === "May");
+  assert.equal(may.orders, 1);
+  assert.equal(may.sales, 0);
+
+  const ledger = await request(
+    "/admin/reports/ledger/export?preset=custom&from=2022-05-01&to=2022-05-31&format=xlsx",
+    { token: adminToken, raw: true },
+  );
+  assert.equal(ledger.status, 200);
+  const sheet = readZip(ledger.buffer).get("xl/worksheets/sheet1.xml").toString("utf8");
+  const rows = sheetRows(sheet);
+  assert.equal(summaryValue(rows, "Orders"), 1);
+  assert.equal(summaryValue(rows, "Active totals (Rs.)"), 0);
+  assert.equal(summaryValue(rows, "Cancelled / settled (Rs.)"), 1500);
+  assert.equal(summaryValue(rows, "Total refunded (Rs.)"), 1500);
+  assert.equal(summaryValue(rows, "Active refunded (incl. partial) (Rs.)"), 0);
+  assert.equal(summaryValue(rows, "Net collected (Rs.)"), 0);
 });
 
 test("coupon delete blocks used coupons and validates ids", async () => {

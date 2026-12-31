@@ -5,6 +5,7 @@ require("dotenv").config({ path: path.join(__dirname, "test.env") });
 
 const { after, before, test } = require("node:test");
 const mongoose = require("mongoose");
+const sharp = require("sharp");
 
 const app = require("../src/app");
 const Address = require("../src/models/addressModel");
@@ -2144,13 +2145,12 @@ test("multipart review uploads still attach server-saved review photos", async (
   form.append("rating", "5");
   form.append("title", "Uploaded photo");
   form.append("body", "A valid review body with a real multipart upload attached.");
-  form.append(
-    "images",
-    new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xe0, ...Buffer.from("fake-jpeg")])], {
-      type: "image/jpeg",
-    }),
-    "photo.jpg",
-  );
+  const jpeg = await sharp({
+    create: { width: 8, height: 8, channels: 3, background: { r: 200, g: 100, b: 50 } },
+  })
+    .jpeg()
+    .toBuffer();
+  form.append("images", new Blob([jpeg], { type: "image/jpeg" }), "photo.jpg");
   const response = await fetch(`${baseUrl}/user/reviews/${product._id}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },

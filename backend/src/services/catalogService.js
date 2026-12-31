@@ -73,31 +73,63 @@ const discountPriceExpr = (baseExpr, discountExpr, now) => ({
 
 // Product sale, product offer and category offer all compete at read time;
 // the lowest resulting price wins, matching pricing.bestOffer.
-// shortcut: one $cond candidate per live offer in the catalog pipeline; move to
-// a $lookup join if the store ever runs dozens of simultaneous live offers.
 const effectivePriceExpr = (now, offers = null) => {
   const baseExpr = { $ifNull: ["$price", 0] };
-  const candidates = [discountPriceExpr(baseExpr, { $ifNull: ["$discount", {}] }, now)];
+  const saleExpr = discountPriceExpr(baseExpr, { $ifNull: ["$discount", {}] }, now);
+  const entries = [];
   if (offers) {
-    const add = (field, id, list) => {
-      for (const discount of list) {
-        candidates.push({
-          $cond: [
-            { $eq: [field, new mongoose.Types.ObjectId(id)] },
-            discountPriceExpr(
-              baseExpr,
-              { $literal: { type: discount.type, value: discount.value } },
-              now,
-            ),
-            baseExpr,
-          ],
-        });
+    const add = (scope, map) => {
+      for (const [id, list] of map) {
+        for (const { type, value, startsAt, endsAt } of list) {
+          entries.push({
+            scope,
+            ref: new mongoose.Types.ObjectId(id),
+            type,
+            value,
+            startsAt: startsAt ?? null,
+            endsAt: endsAt ?? null,
+          });
+        }
       }
     };
-    for (const [id, list] of offers.byProduct) add("$_id", id, list);
-    for (const [id, list] of offers.byCategory) add("$category", id, list);
+    add("product", offers.byProduct);
+    add("category", offers.byCategory);
   }
-  return candidates.length === 1 ? candidates[0] : { $min: candidates };
+  if (entries.length === 0) return saleExpr;
+  const offerExpr = {
+    $let: {
+      vars: {
+        matched: {
+          $filter: {
+            input: { $literal: entries },
+            as: "o",
+            cond: {
+              $or: [
+                { $and: [{ $eq: ["$$o.scope", "product"] }, { $eq: ["$$o.ref", "$_id"] }] },
+                { $and: [{ $eq: ["$$o.scope", "category"] }, { $eq: ["$$o.ref", "$category"] }] },
+              ],
+            },
+          },
+        },
+      },
+      in: {
+        $cond: [
+          { $gt: [{ $size: "$$matched" }, 0] },
+          {
+            $min: {
+              $map: {
+                input: "$$matched",
+                as: "o",
+                in: discountPriceExpr(baseExpr, "$$o", now),
+              },
+            },
+          },
+          baseExpr,
+        ],
+      },
+    },
+  };
+  return { $min: [saleExpr, offerExpr] };
 };
 
 const fail = (message, status) => {

@@ -11,6 +11,7 @@ const REASONS = {
   order_cancel_refund: "Refund for cancelled order",
   order_return_refund: "Refund for returned item",
   referral_reward: "Referral reward",
+  referral_clawback: "Referral reward reversed after refund",
 };
 
 export default function Wallet() {
@@ -82,6 +83,12 @@ export default function Wallet() {
             <p className="mt-1 text-3xl font-bold text-ink tabular-nums">
               {rupees(wallet?.balance || 0)}
             </p>
+            {(wallet?.balance || 0) < 0 && (
+              <p role="note" className="mt-1 text-xs text-slate-600">
+                Your balance is negative because a referral reward was reversed after a
+                refund. It will be adjusted against future credits and refunds.
+              </p>
+            )}
             <div className="mt-4 flex flex-wrap gap-3">
               <Link
                 to="/cart"

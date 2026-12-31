@@ -577,6 +577,46 @@ test("wallet credit and debit reject non-integer amounts", async () => {
   }
 });
 
+test("wallet debit can go negative only when allowNegative is set", async () => {
+  const { user } = await makeUser();
+  await assert.rejects(
+    () =>
+      walletService.debit({
+        userId: user._id,
+        amount: 300,
+        reason: "referral_clawback",
+        key: `neg-fail:${user._id}`,
+      }),
+    (err) => err.status === 400 && err.message === "Not enough wallet balance for this order.",
+  );
+  await assert.rejects(
+    () =>
+      walletService.debit({
+        userId: new mongoose.Types.ObjectId(),
+        amount: 300,
+        reason: "referral_clawback",
+        key: `neg-missing:${user._id}`,
+        allowNegative: true,
+      }),
+    (err) => err.status === 404,
+  );
+
+  const balance = await walletService.debit({
+    userId: user._id,
+    amount: 300,
+    reason: "referral_clawback",
+    orderRef: "SV-NEG",
+    note: "Referral reward reversed after refund",
+    key: `neg-ok:${user._id}`,
+    allowNegative: true,
+  });
+  assert.equal(balance, -300);
+  const row = await WalletTransaction.findOne({ key: `neg-ok:${user._id}` }).lean();
+  assert.equal(row.balanceAfter, -300);
+  assert.equal(row.reason, "referral_clawback");
+  assert.equal(row.orderRef, "SV-NEG");
+});
+
 test("a wallet order fully covered by a coupon is placed without touching the balance", async () => {
   const { user, token, address } = await makeUser();
   const product = await makeProduct({ price: 1000, stock: 2 });

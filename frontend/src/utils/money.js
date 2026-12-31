@@ -1,2 +1,4 @@
-export const rupees = (n) =>
-  "₹" + Number(n || 0).toLocaleString("en-IN");
+export const rupees = (n) => {
+  const value = Number(n || 0);
+  return `${value < 0 ? "-" : ""}₹${Math.abs(value).toLocaleString("en-IN")}`;
+};

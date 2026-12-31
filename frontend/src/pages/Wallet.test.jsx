@@ -63,6 +63,29 @@ describe("Wallet", () => {
     expect(screen.getAllByText("SV-1").length).toBeGreaterThan(0);
   });
 
+  it("shows a note for a negative balance and labels referral clawbacks", async () => {
+    cartApi.getWallet.mockResolvedValueOnce({
+      balance: -300,
+      transactions: [
+        {
+          id: "t1",
+          type: "debit",
+          amount: 300,
+          balanceAfter: -300,
+          reason: "referral_clawback",
+          orderRef: "SV-2",
+          createdAt: "2026-12-21T10:00:00.000Z",
+        },
+      ],
+    });
+    renderPage();
+
+    expect(await screen.findByText("Referral reward reversed after refund")).toBeInTheDocument();
+    expect(screen.getByText("Balance -₹300")).toBeInTheDocument();
+    expect(screen.getByText("-₹300")).toBeInTheDocument();
+    expect(screen.getByRole("note")).toHaveTextContent(/adjusted against future credits/i);
+  });
+
   it("shows the empty state and retries after a load error", async () => {
     cartApi.getWallet.mockRejectedValueOnce({
       response: { data: { message: "Wallet down" } },

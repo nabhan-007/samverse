@@ -151,7 +151,7 @@ const addToCart = async (token, productId, quantity = 1) => {
   assert.equal(response.status, 200, JSON.stringify(response.json));
 };
 
-const placeOrder = async (userId, token, { paid = true } = {}) => {
+const placeOrder = async (userId, token, { paid = true, price = 500 } = {}) => {
   const address = await Address.create({
     userId,
     name: "Offer Order Test",
@@ -165,7 +165,7 @@ const placeOrder = async (userId, token, { paid = true } = {}) => {
   });
   fixtureIds.addresses.push(address._id);
   const category = await makeCategory();
-  const product = await makeProduct(category, { price: 500, stock: 5 });
+  const product = await makeProduct(category, { price, stock: 5 });
   await addToCart(token, product._id);
   return couponService.checkout(
     userId,
@@ -742,6 +742,139 @@ test("referral offers resolve by token or code and reward the first paid order",
   });
   const inactive = await request(`/user/auth/referral/${referral.token}`);
   assert.equal(inactive.status, 404);
+});
+
+test("cancelling the qualifying order claws back the referral reward once", async () => {
+  const code = `CLW-${suffix.slice(0, 8).toUpperCase()}`;
+  const referral = await createOffer({
+    scope: "referral",
+    title: "Clawback reward",
+    value: 300,
+    code,
+  });
+  const { user, token } = await makeUser();
+  await User.updateOne(
+    { _id: user._id },
+    { $set: { referralOffer: referral._id, referralCode: code } },
+  );
+
+  const first = await placeOrder(user._id, token, { paid: true });
+  const reward = await WalletTransaction.findOne({
+    user: user._id,
+    reason: "referral_reward",
+  }).lean();
+  assert.equal(reward.orderRef, first.orderRef);
+  assert.equal((await User.findById(user._id).lean()).walletBalance, 300);
+
+  const cancelled = await request(`/user/orders/${first.orderRef}/cancel`, {
+    method: "POST",
+    token,
+    body: { reason: "Ordered by mistake" },
+  });
+  assert.equal(cancelled.status, 200, JSON.stringify(cancelled.json));
+  assert.equal(cancelled.json.data.status, "cancelled");
+  assert.equal(cancelled.json.data.paymentStatus, "refunded");
+  assert.equal(cancelled.json.data.refundedAmount, 500);
+
+  // Reward 300 + refund 500 - clawback 300 leaves the refunded total.
+  const wallet = await request("/user/wallet", { token });
+  assert.equal(wallet.status, 200);
+  assert.equal(wallet.json.data.balance, 500);
+  const clawback = wallet.json.data.transactions.find(
+    (entry) => entry.reason === "referral_clawback",
+  );
+  assert.ok(clawback);
+  assert.equal(clawback.type, "debit");
+  assert.equal(clawback.amount, 300);
+  assert.equal(clawback.balanceAfter, 500);
+  assert.equal(clawback.orderRef, first.orderRef);
+
+  const retry = await request(`/user/orders/${first.orderRef}/cancel`, {
+    method: "POST",
+    token,
+    body: { reason: "Second try" },
+  });
+  assert.equal(retry.status, 409);
+  assert.equal(
+    await WalletTransaction.countDocuments({ user: user._id, reason: "referral_clawback" }),
+    1,
+  );
+  const unchanged = await request("/user/wallet", { token });
+  assert.equal(unchanged.json.data.balance, 500);
+
+  // A later paid order never re-rewards after the clawback.
+  await placeOrder(user._id, token, { paid: true });
+  assert.equal((await User.findById(user._id).lean()).walletBalance, 500);
+  assert.equal(
+    await WalletTransaction.countDocuments({ user: user._id, reason: "referral_reward" }),
+    1,
+  );
+  assert.equal((await Offer.findById(referral._id).lean()).usedCount, 1);
+});
+
+test("spending the referral reward before cancelling the qualifying order leaves a negative balance", async () => {
+  const code = `NEG-${suffix.slice(0, 8).toUpperCase()}`;
+  const referral = await createOffer({
+    scope: "referral",
+    title: "Spendable reward",
+    value: 300,
+    code,
+  });
+  const { user, token, address } = await makeUser();
+  await User.updateOne(
+    { _id: user._id },
+    { $set: { referralOffer: referral._id, referralCode: code } },
+  );
+
+  // Qualifying order is smaller than the reward so the clawback exceeds the refund.
+  const qualifying = await placeOrder(user._id, token, { paid: true, price: 200 });
+  assert.equal((await User.findById(user._id).lean()).walletBalance, 300);
+
+  const category = await makeCategory();
+  const spendProduct = await makeProduct(category, { price: 300, stock: 5 });
+  await addToCart(token, spendProduct._id);
+  const spent = await request("/user/payments/wallet/pay", {
+    method: "POST",
+    token,
+    body: { addressId: String(address._id), codes: [] },
+  });
+  assert.equal(spent.status, 200, JSON.stringify(spent.json));
+  assert.equal(spent.json.data.total, 300);
+  assert.equal(spent.json.data.walletBalance, 0);
+
+  const cancelled = await request(`/user/orders/${qualifying.orderRef}/cancel`, {
+    method: "POST",
+    token,
+    body: { reason: "Changed my mind" },
+  });
+  assert.equal(cancelled.status, 200, JSON.stringify(cancelled.json));
+  assert.equal(cancelled.json.data.paymentStatus, "refunded");
+
+  // Refund 200 - clawback 300 = -100; the ledger row records the negative balance.
+  const negative = await request("/user/wallet", { token });
+  assert.equal(negative.status, 200);
+  assert.equal(negative.json.data.balance, -100);
+  const clawback = negative.json.data.transactions.find(
+    (entry) => entry.reason === "referral_clawback",
+  );
+  assert.equal(clawback.amount, 300);
+  assert.equal(clawback.balanceAfter, -100);
+  assert.equal(clawback.orderRef, qualifying.orderRef);
+
+  // Refunding the wallet-paid spend order offsets the debt.
+  const offset = await request(`/user/orders/${spent.json.data.orderRef}/cancel`, {
+    method: "POST",
+    token,
+    body: { reason: "No longer needed" },
+  });
+  assert.equal(offset.status, 200, JSON.stringify(offset.json));
+  assert.equal(offset.json.data.paymentStatus, "refunded");
+  const settled = await request("/user/wallet", { token });
+  assert.equal(settled.json.data.balance, 200);
+  assert.equal(
+    await WalletTransaction.countDocuments({ user: user._id, reason: "referral_clawback" }),
+    1,
+  );
 });
 
 test("referral maxUses stops rewarding once the cap is reached", async (t) => {

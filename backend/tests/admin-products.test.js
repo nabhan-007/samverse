@@ -5,6 +5,7 @@ require("dotenv").config({ path: path.join(__dirname, "test.env") });
 
 const { after, before, test } = require("node:test");
 const mongoose = require("mongoose");
+const sharp = require("sharp");
 
 const app = require("../src/app");
 const Category = require("../src/models/categoryModel");
@@ -479,11 +480,12 @@ test("product PATCH discards a saved upload when the resulting image count is in
     homePlacement: "none",
   };
   for (const [key, value] of Object.entries(fields)) form.append(key, value);
-  form.append(
-    "images",
-    new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10])], { type: "image/jpeg" }),
-    "extra.jpg",
-  );
+  const jpeg = await sharp({
+    create: { width: 8, height: 8, channels: 3, background: { r: 200, g: 100, b: 50 } },
+  })
+    .jpeg()
+    .toBuffer();
+  form.append("images", new Blob([jpeg], { type: "image/jpeg" }), "extra.jpg");
 
   const response = await fetch(`${baseUrl}/admin/products/${product._id}`, {
     method: "PATCH",
