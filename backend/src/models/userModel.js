@@ -30,7 +30,8 @@ const userSchema = new mongoose.Schema(
     avatar: { url: String, publicId: String },
     wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
     // Rupees, integer. Only walletService may change it (always with a ledger row).
-    walletBalance: { type: Number, default: 0, min: 0 },
+    // Negative = referral clawback debt offset by future credits.
+    walletBalance: { type: Number, default: 0 },
     referralOffer: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Offer",

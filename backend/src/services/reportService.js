@@ -113,8 +113,9 @@ const formatReportDate = (value) => {
   }).format(new Date(value));
 };
 
-const SETTLED_ITEM_STATUSES = ["cancelled", "returned"];
-const settledLineExpr = { $in: ["$$it.status", SETTLED_ITEM_STATUSES] };
+const SETTLED_STATUSES = ["cancelled", "returned"];
+const settledLineExpr = { $in: ["$$it.status", SETTLED_STATUSES] };
+const settledOrderExpr = { $in: ["$status", SETTLED_STATUSES] };
 
 // Cancelled and returned lines leave sales with their prorated discounted
 // share (same rounding as orderAmounts.settledShare); refunds only reduce
@@ -133,14 +134,18 @@ const reportAmountStages = [
           input: "$allItems",
           as: "it",
           cond: {
-            // Legacy cancelled orders can carry stale active line statuses;
-            // the order-level status settles every line.
-            $and: [{ $ne: ["$status", "cancelled"] }, { $not: [settledLineExpr] }],
+            // Legacy cancelled/returned orders can carry stale active line
+            // statuses; the order-level status settles every line.
+            $and: [{ $not: [settledOrderExpr] }, { $not: [settledLineExpr] }],
           },
         },
       },
       settledItems: {
-        $filter: { input: "$allItems", as: "it", cond: settledLineExpr },
+        $cond: [
+          settledOrderExpr,
+          "$allItems",
+          { $filter: { input: "$allItems", as: "it", cond: settledLineExpr } },
+        ],
       },
     },
   },
@@ -178,7 +183,7 @@ const reportAmountStages = [
     $addFields: {
       settledShare: {
         $cond: [
-          { $eq: ["$status", "cancelled"] },
+          settledOrderExpr,
           "$total",
           {
             $cond: [
@@ -226,10 +231,8 @@ const reportAmountStages = [
         ],
       },
       netSales: { $max: [0, { $subtract: ["$total", "$settledShare"] }] },
-      // max() assumes refundedAmount only covers settled lines
-      // (orderService.settleRefund writes the cumulative settled share). An
-      // ad-hoc partial refund on an active line below settledShare would be
-      // swallowed; track settled and active refunds separately if those are added.
+      // refundedAmount is the cumulative total refunded (settled share plus
+      // any extra/ad-hoc refund), so max() with settledShare never swallows one.
       netRealized: {
         $max: [
           0,
@@ -411,26 +414,22 @@ const ledgerAggregate = async (match, { skip = 0, limit = 10 } = {}) => {
               _id: null,
               orders: { $sum: 1 },
               activeTotals: {
-                $sum: { $cond: [{ $eq: ["$status", "cancelled"] }, 0, "$netSales"] },
+                $sum: { $cond: [settledOrderExpr, 0, "$netSales"] },
               },
-              // Cancelled orders contribute their full total; other orders
-              // contribute their settled share. Keeps activeTotals +
+              // Cancelled/returned orders contribute their full total; other
+              // orders contribute their settled share. Keeps activeTotals +
               // cancelledAmount equal to gross order totals in range.
               cancelledAmount: {
-                $sum: { $cond: [{ $eq: ["$status", "cancelled"] }, "$total", "$settledShare"] },
+                $sum: { $cond: [settledOrderExpr, "$total", "$settledShare"] },
               },
               totalRefunded: { $sum: { $ifNull: ["$refundedAmount", 0] } },
               activeRefunded: {
                 $sum: {
-                  $cond: [
-                    { $eq: ["$status", "cancelled"] },
-                    0,
-                    { $ifNull: ["$refundedAmount", 0] },
-                  ],
+                  $cond: [settledOrderExpr, 0, { $ifNull: ["$refundedAmount", 0] }],
                 },
               },
               netCollected: {
-                $sum: { $cond: [{ $eq: ["$status", "cancelled"] }, 0, "$netRealized"] },
+                $sum: { $cond: [settledOrderExpr, 0, "$netRealized"] },
               },
             },
           },
@@ -504,9 +503,10 @@ const exportReport = async (kind, query = {}) => {
 
 const topSales = async () => {
   const [result] = await Order.aggregate([
-    { $match: { status: { $ne: "cancelled" } } },
+    // Returned orders are fully settled like cancelled ones.
+    { $match: { status: { $nin: SETTLED_STATUSES } } },
     { $unwind: "$items" },
-    { $match: { "items.status": { $nin: SETTLED_ITEM_STATUSES } } },
+    { $match: { "items.status": { $nin: SETTLED_STATUSES } } },
     {
       $group: {
         _id: { product: "$items.product", brand: "$items.brand", category: "$items.category" },

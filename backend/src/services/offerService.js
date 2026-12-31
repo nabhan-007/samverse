@@ -359,7 +359,11 @@ const redeemReferral = async (value, { session, now = new Date(), offerId = null
 // Rewards a referred user on their first paid order. Runs in the checkout
 // transaction: the offer is only counted and the wallet credited once, and any
 // legacy signup credit stops the reward without touching the existing ledger.
-const rewardReferral = async (userId, { session } = {}) => {
+const rewardReferral = async (userId, { session, orderRef } = {}) => {
+  // The reward is clawed back by orderRef when that order is fully refunded.
+  if (typeof orderRef !== "string" || !orderRef.trim())
+    throw new Error("referral reward requires an orderRef");
+  orderRef = orderRef.trim();
   const userQuery = User.findById(userId).select("referralOffer referralCode");
   if (session) userQuery.session(session);
   const user = await userQuery;
@@ -387,6 +391,7 @@ const rewardReferral = async (userId, { session } = {}) => {
     userId,
     amount: offer.value,
     reason: "referral_reward",
+    orderRef,
     note: offer.title,
     key: `referral:${userId}`,
     session,

@@ -1,5 +1,12 @@
 const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
 const messages = require("../constants/messages");
+const MongoRateLimitStore = require("../utils/mongoRateLimitStore");
+
+// Only tests/test.env sets this; the double gate means a stray flag or a
+// leaked NODE_ENV=test alone can never turn limiting off in a deployment.
+const limitingDisabled = () =>
+  process.env.NODE_ENV === "test" &&
+  process.env.RATE_LIMIT_DISABLED === "true";
 
 // One bucket for every credential and OTP endpoint. A normal shopper never
 // comes close; a script guessing passwords or codes is stopped in seconds.
@@ -8,6 +15,8 @@ const authLimiter = rateLimit({
   limit: 50,
   standardHeaders: "draft-7",
   legacyHeaders: false,
+  store: new MongoRateLimitStore("auth:"),
+  skip: limitingDisabled,
   message: {
     success: false,
     message: messages.common.tooManyAttempts,
@@ -22,9 +31,9 @@ const generalLimiter = rateLimit({
   limit: 300,
   standardHeaders: "draft-7",
   legacyHeaders: false,
+  store: new MongoRateLimitStore("general:"),
   skip: (req) =>
-    process.env.NODE_ENV === "test" ||
-    ["GET", "HEAD", "OPTIONS"].includes(req.method),
+    limitingDisabled() || ["GET", "HEAD", "OPTIONS"].includes(req.method),
   message: {
     success: false,
     message: messages.common.tooManyRequests,
@@ -38,7 +47,8 @@ const readLimiter = rateLimit({
   limit: 600,
   standardHeaders: "draft-7",
   legacyHeaders: false,
-  skip: (req) => process.env.NODE_ENV === "test",
+  store: new MongoRateLimitStore("read:"),
+  skip: limitingDisabled,
   message: {
     success: false,
     message: messages.common.tooManyRequests,
@@ -55,7 +65,8 @@ const moneyLimiter = rateLimit({
   limit: 60,
   standardHeaders: "draft-7",
   legacyHeaders: false,
-  skip: (req) => process.env.NODE_ENV === "test",
+  store: new MongoRateLimitStore("money:"),
+  skip: limitingDisabled,
   keyGenerator: (req) =>
     req.user?._id ? `user:${req.user._id}` : ipKeyGenerator(req.ip),
   message: {

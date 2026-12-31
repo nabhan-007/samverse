@@ -31,7 +31,7 @@ const matchesCode = (storedHash, code) => {
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 };
 
-const issue = async ({ email, purpose = "signup", payload = {} }) => {
+const issue = async ({ email, purpose = "signup", payload = {}, awaitMail = true }) => {
   const existing = await Otp.findOne({ email, purpose });
   // A new code resets the attempt counter, so a resend loop would hand out
   // endless guesses. One code per minute is enough for a real person.
@@ -60,7 +60,17 @@ const issue = async ({ email, purpose = "signup", payload = {} }) => {
     { upsert: true, returnDocument: "after", setDefaultsOnInsert: true, strict: false },
   );
 
-  await mailer.sendOtpMail(email, code, purpose);
+  // Password reset sends the mail in the background so response timing does
+  // not reveal whether an account exists; other flows still await delivery.
+  const sending = mailer.sendOtpMail(email, code, purpose);
+  if (awaitMail) await sending;
+  else
+    sending.catch(async (err) => {
+      console.error("OTP mail failed:", err.message);
+      // Drop this attempt's row so the user can retry without waiting out the
+      // cooldown for a code they never received.
+      await Otp.deleteOne({ email, purpose, codeHash: hash }).catch(() => {});
+    });
   return { email, expiresIn: TTL_SECONDS };
 };
 

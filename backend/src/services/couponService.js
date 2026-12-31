@@ -695,7 +695,7 @@ const checkout = async (userId, body, payment = {}) => {
       // A referred user is rewarded only once the order is actually paid for
       // a positive total; COD orders stay pending and defer the reward.
       if (payment.paymentStatus === "paid" && total > 0) {
-        const reward = await offerService.rewardReferral(userId, { session });
+        const reward = await offerService.rewardReferral(userId, { session, orderRef });
         if (reward && walletBalance !== undefined) walletBalance = reward.walletBalance;
       }
 

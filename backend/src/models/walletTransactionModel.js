@@ -7,7 +7,8 @@ const walletTransactionSchema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
     type: { type: String, enum: ["credit", "debit"], required: true },
     amount: { type: Number, required: true, min: 1 },
-    balanceAfter: { type: Number, required: true, min: 0 },
+    // Negative = referral clawback debt offset by future credits.
+    balanceAfter: { type: Number, required: true },
     reason: {
       type: String,
       enum: [
@@ -15,6 +16,7 @@ const walletTransactionSchema = new mongoose.Schema(
         "order_cancel_refund",
         "order_return_refund",
         "referral_reward",
+        "referral_clawback",
       ],
       required: true,
     },

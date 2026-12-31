@@ -53,14 +53,20 @@ const debit = async ({
   note = "",
   key,
   session,
+  allowNegative = false,
 }) => {
   if (!Number.isSafeInteger(amount) || amount <= 0) fail(messages.wallet.invalidAmount, BAD_REQUEST);
   const user = await User.findOneAndUpdate(
-    { _id: userId, walletBalance: { $gte: amount } },
+    allowNegative
+      ? { _id: userId }
+      : { _id: userId, walletBalance: { $gte: amount } },
     { $inc: { walletBalance: -amount } },
     { returnDocument: "after", session },
   );
-  if (!user) fail(messages.wallet.insufficient, BAD_REQUEST);
+  if (!user) {
+    if (allowNegative) fail(messages.auth.userNoLongerExists, NOT_FOUND);
+    fail(messages.wallet.insufficient, BAD_REQUEST);
+  }
   await WalletTransaction.create(
     [
       {

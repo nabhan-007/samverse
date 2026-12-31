@@ -10,6 +10,7 @@ const mongoose = require("mongoose");
 const app = require("../src/app");
 const Category = require("../src/models/categoryModel");
 const Coupon = require("../src/models/couponModel");
+const Offer = require("../src/models/offerModel");
 const Product = require("../src/models/productModel");
 
 const suffix = `${Date.now().toString(36)}${crypto.randomUUID().replace(/-/g, "").slice(0, 6)}`.toLowerCase();
@@ -20,6 +21,7 @@ let sequence = 0;
 const categoryIds = [];
 const productIds = [];
 const couponIds = [];
+const offerIds = [];
 
 const request = async (pathname) => {
   const response = await fetch(`${baseUrl}${pathname}`);
@@ -68,7 +70,7 @@ before(async () => {
   assert.ok(process.env.MONGO_URI, "MONGO_URI is required");
 
   await mongoose.connect(process.env.MONGO_URI);
-  await Promise.all([Category.init(), Product.init(), Coupon.init()]);
+  await Promise.all([Category.init(), Product.init(), Coupon.init(), Offer.init()]);
 
   server = app.listen(0, "127.0.0.1");
   await new Promise((resolve, reject) => {
@@ -85,6 +87,7 @@ after(async () => {
   }
   await Product.deleteMany({ _id: { $in: productIds } });
   await Coupon.deleteMany({ _id: { $in: couponIds } });
+  await Offer.deleteMany({ _id: { $in: offerIds } });
   await Category.deleteMany({ _id: { $in: categoryIds } });
   if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
 });
@@ -313,6 +316,132 @@ test("price filters and sorts use the live effective price", async () => {
   const desc = await query("sort=price_desc");
   assert.equal(desc.status, 200, JSON.stringify(desc.json));
   assert.deepEqual(ids(desc.json), [String(flat._id), String(expired._id), String(live._id)]);
+});
+
+test("price filters and sorts compare sale, product offer and category offer prices", async () => {
+  const category = await makeCategory();
+  const past = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const future = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+  const saleWins = await makeProduct(
+    category,
+    {},
+    { price: 1000, discount: { type: "percent", value: 20, startsAt: past, endsAt: future } },
+  );
+  const productOfferWins = await makeProduct(
+    category,
+    {},
+    { price: 1000, discount: { type: "percent", value: 5, startsAt: past, endsAt: future } },
+  );
+  const categoryOfferWins = await makeProduct(category, {}, { price: 1000 });
+
+  const categoryOffer = await Offer.create({
+    title: `Category offer ${suffix}`,
+    scope: "category",
+    category: category._id,
+    type: "percent",
+    value: 10,
+    startsAt: past,
+    endsAt: future,
+  });
+  const productOffer = await Offer.create({
+    title: `Product offer ${suffix}`,
+    scope: "product",
+    product: productOfferWins._id,
+    type: "flat",
+    value: 250,
+    startsAt: past,
+    endsAt: future,
+  });
+  offerIds.push(categoryOffer._id, productOffer._id);
+
+  const ids = (json) => json.products.map((row) => String(row._id));
+  const query = (params) => request(`/products?category=${category.slug}&limit=50&${params}`);
+
+  const asc = await query("sort=price_asc");
+  assert.equal(asc.status, 200, JSON.stringify(asc.json));
+  assert.deepEqual(ids(asc.json), [
+    String(productOfferWins._id),
+    String(saleWins._id),
+    String(categoryOfferWins._id),
+  ]);
+  assert.deepEqual(
+    asc.json.products.map((row) => row.price),
+    [750, 800, 900],
+  );
+
+  const desc = await query("sort=price_desc");
+  assert.equal(desc.status, 200, JSON.stringify(desc.json));
+  assert.deepEqual(ids(desc.json), [
+    String(categoryOfferWins._id),
+    String(saleWins._id),
+    String(productOfferWins._id),
+  ]);
+
+  const band = await query("minPrice=760&maxPrice=850&sort=latest");
+  assert.equal(band.status, 200, JSON.stringify(band.json));
+  assert.equal(band.json.pagination.total, 1);
+  assert.deepEqual(ids(band.json), [String(saleWins._id)]);
+  assert.equal(band.json.products[0].price, 800);
+
+  const offersOnly = await query("minPrice=700&maxPrice=760&sort=latest");
+  assert.equal(offersOnly.status, 200, JSON.stringify(offersOnly.json));
+  assert.deepEqual(ids(offersOnly.json), [String(productOfferWins._id)]);
+});
+
+test("expired and not-yet-started offers do not change the effective price", async () => {
+  const category = await makeCategory();
+  const past = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const future = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const plain = await makeProduct(category, {}, { price: 1000 });
+  const product = await makeProduct(category, {}, { price: 1000 });
+
+  const offers = await Offer.create([
+    {
+      title: `Expired category offer ${suffix}`,
+      scope: "category",
+      category: category._id,
+      type: "percent",
+      value: 10,
+      startsAt: past,
+      endsAt: past,
+    },
+    {
+      title: `Future category offer ${suffix}`,
+      scope: "category",
+      category: category._id,
+      type: "flat",
+      value: 300,
+      startsAt: future,
+      endsAt: future,
+    },
+    {
+      title: `Expired product offer ${suffix}`,
+      scope: "product",
+      product: product._id,
+      type: "flat",
+      value: 250,
+      startsAt: past,
+      endsAt: past,
+    },
+  ]);
+  offerIds.push(...offers.map((offer) => offer._id));
+
+  const list = await request(`/products?category=${category.slug}&limit=50&sort=price_asc`);
+  assert.equal(list.status, 200, JSON.stringify(list.json));
+  assert.deepEqual(
+    list.json.products.map((row) => [String(row._id), row.price]).sort(),
+    [
+      [String(plain._id), 1000],
+      [String(product._id), 1000],
+    ].sort(),
+  );
+
+  for (const row of [plain, product]) {
+    const single = await request(`/products/${row._id}`);
+    assert.equal(single.status, 200, JSON.stringify(single.json));
+    assert.equal(single.json.product.price, 1000);
+  }
 });
 
 test("seed manifest gives every product a unique description within its category", () => {

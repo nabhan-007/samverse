@@ -380,8 +380,108 @@ test("OTP issue enforces the 60-second cooldown and resend still requires an exi
   );
 });
 
+test("forgot password does not reveal whether an email is registered", async (t) => {
+  const sent = captureMail(t);
+  const known = await makeUser("enum-known");
+  const unknown = nextId("enum-unknown");
+
+  const knownFirst = await request("/user/auth/forgotpassword", {
+    method: "POST",
+    body: { email: known.email },
+  });
+  assert.equal(knownFirst.status, 200, JSON.stringify(knownFirst.json));
+  assert.equal(sent.otp.length, 1);
+  assert.equal(sent.otp[0].to, known.email);
+
+  const unknownFirst = await request("/user/auth/forgotpassword", {
+    method: "POST",
+    body: { email: unknown },
+  });
+  assert.equal(unknownFirst.status, 200, JSON.stringify(unknownFirst.json));
+  assert.deepEqual(unknownFirst.json, {
+    success: true,
+    message: messages.auth.resetCodeSent,
+    data: { email: unknown, expiresIn: otpService.TTL_SECONDS },
+  });
+  assert.deepEqual(
+    Object.keys(unknownFirst.json.data).sort(),
+    Object.keys(knownFirst.json.data).sort(),
+  );
+  assert.equal(unknownFirst.json.message, knownFirst.json.message);
+  assert.equal(await Otp.exists({ email: unknown }), null);
+  assert.equal(sent.otp.length, 1);
+
+  const beforeSecond = await Otp.findOne({ email: known.email, purpose: "reset" }).lean();
+  const knownSecond = await request("/user/auth/forgotpassword", {
+    method: "POST",
+    body: { email: known.email },
+  });
+  assert.equal(knownSecond.status, 200, JSON.stringify(knownSecond.json));
+  assert.deepEqual(knownSecond.json, {
+    success: true,
+    message: messages.auth.resetCodeSent,
+    data: { email: known.email, expiresIn: otpService.TTL_SECONDS },
+  });
+  const afterSecond = await Otp.findOne({ email: known.email, purpose: "reset" }).lean();
+  assert.equal(String(afterSecond._id), String(beforeSecond._id));
+  assert.equal(afterSecond.codeHash, beforeSecond.codeHash);
+  assert.equal(sent.otp.length, 1);
+});
+
+test("forgot password responds without waiting for mail delivery", async (t) => {
+  const user = await makeUser("mail-async");
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  let started = false;
+  let finished = false;
+  t.mock.method(mailer, "sendOtpMail", async () => {
+    started = true;
+    await gate;
+    finished = true;
+  });
+
+  const response = await request("/user/auth/forgotpassword", {
+    method: "POST",
+    body: { email: user.email },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  assert.equal(started, true);
+  assert.equal(finished, false, "response must not wait for SMTP");
+  release();
+  await gate;
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(finished, true);
+});
+
+test("forgot password hides background mail failures", async (t) => {
+  const user = await makeUser("mail-fail");
+  const logged = [];
+  t.mock.method(console, "error", (...args) => logged.push(args.join(" ")));
+  t.mock.method(mailer, "sendOtpMail", async () => {
+    throw new Error("smtp down");
+  });
+
+  const response = await request("/user/auth/forgotpassword", {
+    method: "POST",
+    body: { email: user.email },
+  });
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(
+    logged.some((line) => line.includes("OTP mail failed") && line.includes("smtp down")),
+    "the failed mail is logged instead of surfacing as an unhandled rejection",
+  );
+  assert.equal(
+    await Otp.exists({ email: user.email, purpose: "reset" }),
+    null,
+    "the undelivered code is removed so a retry is not stuck behind cooldown",
+  );
+});
+
 test("register, forgot password and email change all enforce the OTP cooldown", async (t) => {
-  captureMail(t);
+  const sent = captureMail(t);
 
   const registerEmail = nextId("register-cooldown");
   const registerBody = {
@@ -418,12 +518,21 @@ test("register, forgot password and email change all enforce the OTP cooldown", 
     body: { email: resetUser.email },
   });
   assert.equal(response.status, 200, JSON.stringify(response.json));
+  const resetOtp = await Otp.findOne({ email: resetUser.email, purpose: "reset" }).lean();
   response = await request("/user/auth/forgotpassword", {
     method: "POST",
     body: { email: resetUser.email },
   });
-  assert.equal(response.status, 429, JSON.stringify(response.json));
-  assert.equal(response.json.message, messages.otp.resendWait);
+  assert.equal(response.status, 200, JSON.stringify(response.json));
+  assert.deepEqual(response.json, {
+    success: true,
+    message: messages.auth.resetCodeSent,
+    data: { email: resetUser.email, expiresIn: otpService.TTL_SECONDS },
+  });
+  assert.equal(sent.otp.filter((mail) => mail.to === resetUser.email).length, 1);
+  const resetOtpAfter = await Otp.findOne({ email: resetUser.email, purpose: "reset" }).lean();
+  assert.equal(String(resetOtpAfter._id), String(resetOtp._id));
+  assert.equal(resetOtpAfter.codeHash, resetOtp.codeHash);
   await Otp.updateOne(
     { email: resetUser.email, purpose: "reset" },
     { $set: { expiresAt: new Date(Date.now() + 30_000) } },
@@ -433,6 +542,7 @@ test("register, forgot password and email change all enforce the OTP cooldown", 
     body: { email: resetUser.email },
   });
   assert.equal(response.status, 200, JSON.stringify(response.json));
+  assert.equal(sent.otp.filter((mail) => mail.to === resetUser.email).length, 2);
 
   const changeUser = await makeUser("change-cooldown");
   const token = signToken(changeUser);

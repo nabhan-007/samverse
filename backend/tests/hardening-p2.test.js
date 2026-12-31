@@ -5,6 +5,7 @@ require("dotenv").config({ path: path.join(__dirname, "test.env") });
 
 const { after, before, test } = require("node:test");
 const mongoose = require("mongoose");
+const sharp = require("sharp");
 
 const app = require("../src/app");
 const User = require("../src/models/userModel");
@@ -163,10 +164,11 @@ test("uploads must match the declared image magic bytes", async (t) => {
     saved += 1;
     return { url: `/uploads/products/${suffix}.png`, publicId: `${suffix}.png`, mimetype };
   });
-  const png = Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    Buffer.from("IHDR-test-body"),
-  ]);
+  const png = await sharp({
+    create: { width: 8, height: 8, channels: 3, background: { r: 200, g: 100, b: 50 } },
+  })
+    .png()
+    .toBuffer();
   const real = new FormData();
   real.append("avatar", new Blob([png], { type: "image/png" }), "real.png");
   const accepted = await fetch(`${baseUrl}/user/profile/avatar`, {
