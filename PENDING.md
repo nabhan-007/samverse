@@ -1437,7 +1437,7 @@ Still open: Razorpay real test-mode keys + verification, Excel desktop open,
 Module 20 (no RAW file yet). Manifest watch8 64GB storage is correct per
 Samsung/GSMArena specs (not an anomaly).
 
-### Round 4 (branch `fix/audit-round4`, off `main` @ `50eaf6e`; merged via PR #34 `--merge` on 31 Dec 2026 00:58 UTC -> `2b68f00`; branch deleted, `main` synced; CI green on PR run `52874513708`, merge run `52874807323`)
+### Round 4 (branch `fix/audit-round4`, off `main` @ `50eaf6e`; merged via PR #34 `--merge` on 31 Dec 2026 00:58 UTC -> `2b68f00`; docs `c0d2d7b`; test-flake fix PR #35 -> `dc7bddc`; branches deleted, `main` synced; CI green on PR runs `52874513708`, `52875941082`, merge run `52874807323`, main run `52876292266`)
 
 Closed the six round-4 residuals under the zero-shortcuts bar. AGY: REJECT
 (7 findings) -> fixed -> REJECT (2 gaps) -> fixed -> APPROVE; four follow-ups
@@ -1454,7 +1454,9 @@ also APPROVE.
 
 Verification: backend 319/319 in 32 files; frontend 62 files / 357 tests +
 `eslint src --max-warnings 0` + `npm run build`; Playwright e2e 15/15 in 6
-specs with limiters active; zero `shortcut:` comments.
+specs with limiters active; zero `shortcut:` comments. The mail-failure
+cleanup test now polls (bounded 2s) for the background delete instead of one
+`setImmediate` (PR #35), fixing a CI-only race.
 
 Still open: Razorpay real test-mode keys + verification, Excel desktop open,
 Module 20 (no RAW file yet). Docs updated (counts, stale COD-only/wallet/
