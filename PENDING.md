@@ -22,8 +22,9 @@ Module 20 / deployment, live keys and webhooks, and the gateway paths not
 exercised in Round 5). Still open: deployment / CD (proposal in
 `docs/CD-PROPOSAL.md`; nothing deployed) - Module 20 is the first deploy and
 has no RAW file yet; see "Module 20 / Pre-Live Gate" below. Round 6
-post-M19 audit fixes landed 31 Dec 2026 (see Round 6 below): backend 352/352
-in 32 files, Playwright e2e 15/15; frontend untouched.
+post-M19 audit fixes pushed 31 Dec 2026 (commit `f0a23be`, see Round 6 below),
+CI run 52938017414 green: backend 352/352 in 32 files, frontend lint + 362
+tests + build, Playwright e2e 15/15.
 Sections below keep their original dates as a build log.
 
 ## Module 18 plan
@@ -1583,7 +1584,8 @@ today.
 Verification: backend 352/352 in 32 files; Playwright e2e 15/15 in 6 specs
 (limiters active); production CORS spot-check returned no ACAO for
 `http://localhost:5173` and the expected origin for `FRONTEND_URL`; frontend
-untouched (Round 5 62 files / 362 tests). No schema/data changes.
+untouched (Round 5 62 files / 362 tests). No schema/data changes. Pushed to
+`origin/main` as `f0a23be`; CI run 52938017414 green (all three jobs).
 
 ## Module 20 / Pre-Live Gate
 
