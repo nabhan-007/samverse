@@ -155,9 +155,9 @@ npm run e2e
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the same three suites on every
-push to `main` and on pull requests: backend 305 tests in 31 files on a `mongo:8.0`
-replica set, frontend lint + 355 Vitest tests in 62 files + build, and the 15
-e2e tests in 6 specs. Last verified green on the Round 3 merge (run recorded in
+push to `main` and on pull requests: backend 319 tests in 32 files on a `mongo:8.0`
+replica set, frontend lint + 357 Vitest tests in 62 files + build, and the 15
+e2e tests in 6 specs. Last verified green on the Round 4 merge (run recorded in
 `PENDING.md`).
 
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`) whose

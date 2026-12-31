@@ -8,9 +8,9 @@ questions about any file in the repository.
 For review answers in spoken form, use `STUDY-NOTES.md`. This file is the map;
 that one is the script.
 
-Status: docs updated 30 Dec 2026; code last verified on the Round 3 merge
-(recorded in `PENDING.md`) - backend 305/305 tests in 31 files, frontend lint +
-355/355 tests in 62 files + build, Playwright e2e 15/15 tests in 6 specs, CI
+Status: docs updated 31 Dec 2026; code last verified on the Round 4 merge
+(recorded in `PENDING.md`) - backend 319/319 tests in 32 files, frontend lint +
+357/357 tests in 62 files + build, Playwright e2e 15/15 tests in 6 specs, CI
 green. Nothing is deployed; CD is only a proposal in `docs/CD-PROPOSAL.md`.
 
 ---
@@ -678,9 +678,11 @@ new hash. Reusing a code after it has been used returns
 `400 No active code. Request a new one.` Changing the password revokes every
 existing refresh session and issues a fresh one.
 
-An unknown email returns `404 No account with this email`. That is a deliberate,
-documented simplification: a production site would answer `200` regardless so the
-form cannot be used to enumerate accounts.
+An unknown email and a known email get the same `200` body (`email`,
+`expiresIn`); only a real account gets a code, and the reset mail is dispatched
+after the response so SMTP timing cannot reveal whether an account exists. A
+failed background send deletes the undelivered code so a retry is not stuck
+behind the 60-second cooldown.
 
 ### Profile
 
@@ -851,8 +853,12 @@ Remove. Guests are prompted to sign in; the page is account-only.
    only through return review. Admin detail exposes approve/reject buttons only
    for lines in `return_requested`.
 
-Only COD exists; there is no payment gateway, no refund ledger and no online
-payment capture. Delivery fee is free and taxes are included in the demo.
+Checkout accepts COD, Razorpay Checkout (test keys only; live keys are refused
+until a verified webhook exists) or the wallet balance. Without Razorpay keys a
+local simulator runs when `PAYMENT_SIMULATOR=true`. Paid orders refund to the
+append-only wallet ledger (`WalletTransaction`) on cancel or approved return;
+COD orders never move money. Delivery fee is free and taxes are included in the
+demo.
 
 ### Reviews
 
@@ -881,9 +887,9 @@ payment capture. Delivery fee is free and taxes are included in the demo.
 ### Support
 
 `/support` is a static FAQ page listing practical answers (COD availability,
-coupon rules, guest-cart merge, demo checkout taking no payment, reviews,
-returns). It is informational only — there is no ticket system or contact
-inbox behind it.
+coupon rules, guest-cart merge, payment and refund options, reviews, returns).
+It is informational only - there is no ticket system or contact inbox behind
+it.
 
 ---
 
@@ -915,9 +921,9 @@ services) and consistent naming. Both are literal here:
   `utils/invoice.js` (pdfkit), `utils/phone.js`, `utils/token.js` +
   `utils/authCookies.js` (JWT/cookie scopes), `middlewares/rateLimitMiddleware.js`,
   and `middlewares/uploadMiddleware.js` (memory storage, 2 MB, jpeg/png/webp).
-- Tests and CI: `backend/tests` uses Node's built-in test runner (31 files, 305
+- Tests and CI: `backend/tests` uses Node's built-in test runner (32 files, 319
   tests) against the local `samverse_test` replica set; `frontend` uses Vitest
-  + jsdom + Testing Library (355 tests in 62 files, API mocked); `e2e` uses
+  + jsdom + Testing Library (357 tests in 62 files, API mocked); `e2e` uses
   Playwright Chromium (6 specs, 15 tests) against disposable `samverse_e2e`.
   CI runs all three in `.github/workflows/ci.yml`.
 
@@ -1141,17 +1147,24 @@ Listed here so nobody has to guess whether something is missing or skipped.
   options are in `docs/CD-PROPOSAL.md`; the owner picks the host first. The
   intended shape is one origin (Express serving the built SPA) so refresh
   cookies stay same-origin.
-- **Online payments** — Cash on Delivery only. No gateway, no payment capture,
-  no refund ledger; returns approve/reject and restock, and an invoice is
-  generated, but no money moves. Delivery is free and taxes are included.
-- **Wallet, referrals, loyalty, abandoned-cart analytics** — not built; they are
-  marketing/finance reporting, outside the cart/order behaviour implemented.
+- **Online payments** - Razorpay Checkout works only with test keys
+  (`rzp_test_...`); live keys are refused until a verified webhook and
+  reconciliation exist. Without keys a local simulator runs when
+  `PAYMENT_SIMULATOR=true`. Refunds credit the wallet ledger, not the card.
+  Delivery is free and taxes are included.
+- **Wallet, referrals, loyalty** - the wallet is a rupee balance with an
+  append-only `WalletTransaction` ledger; a referral reward is credited on the
+  referrer's first paid order and clawed back if that order is fully refunded
+  (the balance may go negative to record the debt). No loyalty points or
+  abandoned-cart analytics.
 - **Admin self-service account page** — rotating the seeded admin means editing
   `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `backend/.env` and rerunning
   `npm run seed:admin`; there is no `/admin/account` route.
-- **Forgot-password enumeration protection** — it answers `404` for an unknown
-  address so a typo fails loudly. A production site would answer `200`
-  regardless so the form cannot be used to discover accounts.
+- **Forgot-password enumeration protection** - unknown and known emails get
+  the same `200` body (`email`, `expiresIn`); only a real account gets a code,
+  and the reset mail is dispatched after the response so SMTP timing cannot
+  reveal whether an account exists. A failed background send deletes the
+  undelivered code so a retry is not stuck behind the 60-second cooldown.
 - **Access-token denylist** — signing out deletes the refresh row and clears
   the cookie, so the session cannot be renewed. An access token already issued
   still works for its remaining 15 minutes; that is the accepted cost of not
@@ -1174,10 +1187,10 @@ Listed here so nobody has to guess whether something is missing or skipped.
 
 ### Tests and CI
 
-- Backend: Node's built-in test runner, **305 tests** in 31 files
+- Backend: Node's built-in test runner, **319 tests** in 32 files
   (`backend/npm test`), against local `samverse_test` on replica set `rs0` -
   offline, disposable fixtures, never Atlas.
-- Frontend: Vitest + jsdom + Testing Library, **355 tests** in 62 files
+- Frontend: Vitest + jsdom + Testing Library, **357 tests** in 62 files
   (`frontend/npm test`) covering money/dates/phone/order status/offers/guest
   cart/useDialog/api auth token storage/ProductCard/colour swatch/VerifyOtp,
   plus cart, checkout, admin screens and reports; `npm run lint` and
@@ -1190,9 +1203,9 @@ Listed here so nobody has to guess whether something is missing or skipped.
   `samverse_e2e`; built SPA previews on `:4173` behind the `/api` proxy.
 - CI: `.github/workflows/ci.yml` runs on every push to `main` and on pull
   requests - backend job starts `mongo:8.0` as replica set `rs0` and runs the
-  305 tests; frontend job runs lint + 355 Vitest tests + build; e2e job installs
+  319 tests; frontend job runs lint + 357 Vitest tests + build; e2e job installs
   Chromium, runs `npm run e2e`, and uploads report/traces on failure. Last
-  checked green on the Round 3 merge (run recorded in `PENDING.md`).
+  checked green on the Round 4 merge (run recorded in `PENDING.md`).
 
 ### Short-lived access tokens
 

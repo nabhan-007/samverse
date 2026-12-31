@@ -1384,12 +1384,11 @@ Triggered by the AGY complete project review plus money-path review and
 Verification: backend 288/288, targeted frontend AdminReports +
 AdminDashboard 9/9 (fix #7 Wallet + SignUp 8/8).
 
-Accepted residual risks: paid-then-cancel keeps the referral reward
-(no clawback); report `netRealized` swallows an ad-hoc active-line
-partial refund below settledShare (documented + tested); legacy
-`returned` order with stale active lines not guarded; ledger
-"Active refunded (incl. partial)" includes already-deducted lines so
-`Active totals - Active refunded` != `Net collected` (intentional).
+Accepted residual risks (updated in round 4): only the report
+`netRealized` `max(settledShare, refundedAmount)` cap remains documented
+(an ad-hoc refund on an active line below the settled share is absorbed);
+referral reward clawback, legacy `returned`-order settlement and ledger
+`activeRefunded` were fixed in round 4 (below).
 
 ### Round 2 (branch `fix/audit-round2`, off `main` @ `5c59798`; merged via PR #32 `--merge` on 30 Dec 2026 08:20 UTC -> `4b077bd`, branch deleted, `main` synced; CI green)
 
@@ -1437,3 +1436,26 @@ not opened in Excel desktop. Visual pass for fixes #7-#9 folded into e2e
 Still open: Razorpay real test-mode keys + verification, Excel desktop open,
 Module 20 (no RAW file yet). Manifest watch8 64GB storage is correct per
 Samsung/GSMArena specs (not an anomaly).
+
+### Round 4 (branch `fix/audit-round4`, off `main` @ `50eaf6e`; merged via PR #34 `--merge` on 31 Dec 2026 00:58 UTC -> `2b68f00`; branch deleted, `main` synced; CI green on PR run `52874513708`, merge run `52874807323`)
+
+Closed the six round-4 residuals under the zero-shortcuts bar. AGY: REJECT
+(7 findings) -> fixed -> REJECT (2 gaps) -> fixed -> APPROVE; four follow-ups
+also APPROVE.
+
+| Area | Fix | AGY |
+|---|---|---|
+| Forgot password | Unknown and known emails return the same 200 body; reset mail dispatched after the response so SMTP timing cannot leak existence; failed background send deletes the undelivered code so retry is not stuck behind cooldown | REJECT -> APPROVE |
+| Uploads | sharp re-encodes jpeg/png/webp (auto-orient, 40 MP input cap) stripping EXIF/GPS; undecodable -> 400 `imageType`, re-encoded >2 MB -> 400 `imageTooLarge`; test fixtures use real images | REJECT -> APPROVE |
+| Referral clawback | Reward ledger rows store `orderRef` (trimmed, required); full refund debits the reward once inside the refund transaction; wallet balance may go negative to record the debt; Wallet UI shows reversal + negative balance | REJECT -> APPROVE |
+| Reports | `SETTLED_STATUSES = cancelled + returned` used across active/settled items, ledger summary and topSales; legacy returned rows without `refundedAmount` no longer active; `netRealized` comment clarified | REJECT -> APPROVE |
+| Rate limits | Mongo-backed TTL-indexed counters (shared across instances, survive restart), escaped prefix `resetAll`, expired-safe `get`, atomic upsert with E11000 retry; bypass only when `NODE_ENV=test` and `RATE_LIMIT_DISABLED=true` are both set (test env only) | REJECT -> APPROVE |
+| Catalog | `effectivePriceExpr` compares sale, product offer and category offer (with `startsAt`/`endsAt` bounds) for sort and min/max filters; regression test covers live, expired and future offers | APPROVE |
+
+Verification: backend 319/319 in 32 files; frontend 62 files / 357 tests +
+`eslint src --max-warnings 0` + `npm run build`; Playwright e2e 15/15 in 6
+specs with limiters active; zero `shortcut:` comments.
+
+Still open: Razorpay real test-mode keys + verification, Excel desktop open,
+Module 20 (no RAW file yet). Docs updated (counts, stale COD-only/wallet/
+enumeration/in-memory-limiter statements).

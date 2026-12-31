@@ -144,8 +144,11 @@ the code is sent, so the plain password never touches the database or the mail.
 `/forgot-password` → `POST /user/auth/forgotpassword` (issues `purpose:"reset"`)
 → `/reset-password` → `POST /user/auth/newpassword`.
 
-- Unknown email → `404 No account with this email` (a deliberate, documented
-  simplification for a single-vendor build).
+- Unknown and known emails get the same `200` body (`email`, `expiresIn`);
+  only a real account gets a code, and the reset mail is dispatched after the
+  response so SMTP timing cannot reveal whether an account exists. A failed
+  background send deletes the undelivered code so a retry is not stuck behind
+  the 60-second cooldown.
 - The reset step verifies the code, then re-hashes and saves the new password.
 - To show the password fields only after the code is good, the page first calls
   `POST /user/auth/verify-reset-code`. It runs the same check with
@@ -411,8 +414,11 @@ Remove. Guests are prompted to sign in; the page is account-only.
    `delivered` stamps `deliveredAt`. `returned` is reachable only through return
    review.
 
-Only COD exists; there is no payment gateway, refund ledger or online payment
-capture. Delivery is free and taxes are included in the demo.
+Checkout accepts COD, Razorpay Checkout (test keys only; live keys are refused
+until a verified webhook exists) or the wallet balance. Without Razorpay keys a
+local simulator runs when `PAYMENT_SIMULATOR=true`. Paid orders refund to the
+append-only wallet ledger (`WalletTransaction`); COD orders never move money.
+Delivery is free and taxes are included in the demo.
 
 ### 4.13 Reviews
 
@@ -481,10 +487,10 @@ capture. Delivery is free and taxes are included in the demo.
 | Can an OTP be brute forced? | 6 digits, 5 attempts, then the document is dead and a new code must be requested. 120s TTL. |
 | What stops another user reading my address or order? | Every address and order query includes `userId: req.user.id`. There is no "get by id alone" endpoint; another user's order reference answers 404. |
 | SSO CSRF? | The `state` cookie. Without it an attacker could feed their own code into your callback. |
-| What rate limits exist? | Credential and OTP endpoints share `authLimiter` at **50 requests / 15 min / IP** (including admin login). Non-GET requests under `/user` and `/cart` share `generalLimiter` at **300 / 15 min / IP**; GET/HEAD/OPTIONS pass and the limiter is skipped in tests. |
+| What rate limits exist? | Credential and OTP endpoints share `authLimiter` at **50 requests / 15 min / IP** (including admin login). Non-GET requests under `/user` and `/cart` share `generalLimiter` at **300 / 15 min / IP**; GET/HEAD/OPTIONS pass. Catalog reads use `readLimiter` at **600 / 15 min / IP**; quote/checkout/payment-start use `moneyLimiter` at **60 / 15 min per shopper** (IP fallback). Counters live in a Mongo collection with a TTL index, so limits survive restarts and are shared across instances; they are bypassed only when `NODE_ENV=test` and `RATE_LIMIT_DISABLED=true` are both set (test env files only). |
 | How is checkout trusted? | The server reruns the coupon quote inside one MongoDB transaction, decrements stock with `stock >= quantity` conditions, guards `maxUses` on the counter, and claims only the quoted cart lines. The browser never supplies totals. |
 | How are images stored? | One `imageStore` path for product, avatar and review images: Cloudflare R2 when all five `R2_*` keys are set, otherwise local `backend/uploads/products` served at `/uploads/products`. The DB stores `url` + `publicId`. |
-| Anything not handled? | CD is deferred (`docs/CD-PROPOSAL.md`); no online payments or refund ledger; no access-token denylist (logout stops renewal, an issued token lasts up to 15 min); forgot-password reveals whether an email exists; the per-user coupon cap has no separate atomic claim under two simultaneous checkouts of the same account. Full list in `docs/PROJECT-GUIDE.md` §14. |
+| Anything not handled? | CD is deferred (`docs/CD-PROPOSAL.md`); no access-token denylist (logout stops renewal, an issued token lasts up to 15 min); the per-user coupon cap has no separate atomic claim under two simultaneous checkouts of the same account; online payments run only with Razorpay test keys (live keys refused until webhooks exist) and refunds go to the wallet ledger, not back to the card. Full list in `docs/PROJECT-GUIDE.md` §14. |
 
 ---
 
@@ -553,7 +559,7 @@ the 21 of them.
    layout, screens Figma never had, and the profile blocks that M16 scope
    excludes.
 10. **What is not finished?** CD: no host picked yet (`docs/CD-PROPOSAL.md`).
-    CI is in place and green: 305 backend tests, 355 Vitest frontend tests and a
+    CI is in place and green: 319 backend tests, 357 Vitest frontend tests and a
     Playwright e2e suite (15 tests in 6 specs) in GitHub Actions. Cart, checkout, orders,
     catalog and coupons were added after M16 as a practice build.
 11. **How does a guest cart survive sign-in, and what happens to lines that
@@ -618,5 +624,5 @@ the 21 of them.
 | Return reason minimum | 10 characters |
 | Rate limits | auth 50 / 15 min / IP; general writes 300 / 15 min / IP; catalog reads 600 / 15 min / IP; quote/checkout/payment-start 60 / 15 min per shopper (IP fallback) |
 | Home slots | hero 1, deal 1, featured 1-12 (default 4), bestseller 1-12 (default 4) |
-| Tests | backend 305 in 31 files, frontend 355 in 62 files, e2e 15 in 6 specs |
+| Tests | backend 319 in 32 files, frontend 357 in 62 files, e2e 15 in 6 specs |
 | Brand blue / footer / mark | `#1a44d6` / `#15171c` / `#0055FF` |
