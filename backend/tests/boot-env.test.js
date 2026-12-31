@@ -167,6 +167,23 @@ test("production boot rejects an invalid RETURN_WINDOW_DAYS value", () => {
   assert.equal(result.stderr.includes("Startup warning: STORAGE_DRIVER=local"), false);
 });
 
+test("production boot rejects an invalid TRUST_PROXY value", () => {
+  const env = bareEnv({
+    NODE_ENV: "production",
+    STORAGE_DRIVER: "local",
+    TRUST_PROXY: "true",
+  });
+  env.MONGO_URI = "mongodb://127.0.0.1:1/never-connected";
+  env.JWT_SECRET = "unique-boot-secret-value";
+
+  const result = boot(env);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(
+    result.stderr,
+    /TRUST_PROXY must be 0 \(direct\) or a whole number of proxy hops/,
+  );
+});
+
 test("production boot accepts STORAGE_DRIVER=local with a warning and no R2 keys", () => {
   const env = bareEnv({ NODE_ENV: "production", STORAGE_DRIVER: "local" });
   env.MONGO_URI = "mongodb://127.0.0.1:1/never-connected";

@@ -52,6 +52,10 @@ Why one origin: the shopper refresh cookie is HttpOnly, `SameSite=Lax`, and
 `Secure` when `NODE_ENV=production`. Same-origin keeps it working with no CORS
 or cross-site caveats. Split sites or separate subdomains break it.
 
+Express binds to `127.0.0.1`; run cloudflared (or nginx) on the same host and
+point it at `http://127.0.0.1:5000`. A host that needs the app to listen on all
+interfaces (for example Fly.io) requires revisiting that bind address.
+
 Small code change Express needs (not written yet):
 
 1. Put the current routes and the `/uploads` static mount into an
@@ -82,7 +86,7 @@ the Vite preview proxy calling `/api`, with the refresh cookie working.
 | `JWT_SECRET` | yes (boot exits without it) | Fresh long random string, not the dev value |
 | `FRONTEND_URL` | yes | Public origin, `https://<host>` |
 | `API_URL` | yes | Public origin, `https://<host>` (OAuth callback base) |
-| `TRUST_PROXY` | recommended | Leave empty for one proxy hop; set `0` when exposed directly, else the hop count |
+| `TRUST_PROXY` | recommended | `1` behind the single Cloudflare Tunnel or nginx hop; `0` when exposed directly. Do not use `true` (it trusts a client-supplied `X-Forwarded-For`); any other value fails boot |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | needed for OTP and reset in prod | Gmail `smtp.gmail.com`, `465`, app password. With no `SMTP_HOST` production refuses to send by design |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional | Only if the Google SSO button should work; add `https://<host>/user/auth/google/callback` in the Google Cloud console |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | needed on hosts with ephemeral disk (`STORAGE_DRIVER` defaults to `r2` in production) | All five are required or boot fails; `STORAGE_DRIVER=local` is an explicit opt-in that logs a warning and needs a persistent disk. Reuse the existing bucket or make a new one |

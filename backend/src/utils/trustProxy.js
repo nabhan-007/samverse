@@ -1,12 +1,15 @@
 // Trusting a proxy lets a caller change its own limiter key through
-// X-Forwarded-For, so only an explicit jump count or "true" turns it on.
+// X-Forwarded-For, so only an explicit hop count turns it on. Empty or 0
+// means the API is reached directly; anything else is invalid.
 const parseTrustProxy = (value) => {
-  if (value === undefined || value === null) return false;
+  if (value === undefined || value === null) return { hops: false, invalid: "" };
   const raw = String(value).trim();
-  if (!raw || raw.toLowerCase() === "false") return false;
-  if (raw.toLowerCase() === "true") return true;
+  if (!raw || raw === "0") return { hops: false, invalid: "" };
   const hops = Number(raw);
-  return Number.isInteger(hops) && hops > 0 ? hops : false;
+  if (/^[1-9]\d*$/.test(raw) && Number.isSafeInteger(hops)) {
+    return { hops, invalid: "" };
+  }
+  return { hops: false, invalid: raw };
 };
 
 module.exports = { parseTrustProxy };

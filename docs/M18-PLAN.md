@@ -146,17 +146,17 @@ message every time, with no console error and no optimistic count change.
 Closes pending 9.
 
 **Files:** `backend/src/services/productService.js`, product detail controller,
-`frontend/src/pages/ProductDetail.jsx`, new `frontend/src/pages/NotAvailable.jsx`.
+`frontend/src/pages/ProductDetail.jsx`.
 
 The detail endpoint distinguishes `unlisted` from missing/deleted:
 - unlisted: 409 with `code: "PRODUCT_UNAVAILABLE"`
 - deleted/missing: 404
 
-The frontend renders Not Available with the product name when known, a
-Continue shopping button, and no purchase controls.
+The frontend shows a toast and redirects to `/products` on
+`PRODUCT_UNAVAILABLE`, with no purchase controls.
 
-**Acceptance:** a product toggled to Unlisted in admin shows Not Available at
-its URL. A deleted product still shows 404.
+**Acceptance:** a product toggled to Unlisted in admin redirects from its URL
+to `/products` with a toast. A deleted product still shows 404.
 
 ### Task 0.6: Admin 404
 

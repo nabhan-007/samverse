@@ -21,7 +21,9 @@ leftovers). Modules 1-19 code and local verification are closed (excluding
 Module 20 / deployment, live keys and webhooks, and the gateway paths not
 exercised in Round 5). Still open: deployment / CD (proposal in
 `docs/CD-PROPOSAL.md`; nothing deployed) - Module 20 is the first deploy and
-has no RAW file yet; see "Module 20 / Pre-Live Gate" below.
+has no RAW file yet; see "Module 20 / Pre-Live Gate" below. Round 6
+post-M19 audit fixes landed 31 Dec 2026 (see Round 6 below): backend 352/352
+in 32 files, Playwright e2e 15/15; frontend untouched.
 Sections below keep their original dates as a build log.
 
 ## Module 18 plan
@@ -1550,6 +1552,39 @@ reconciliation deferred to Module 20):
   and wallet split. Live keys remain fail-closed in
   `paymentService.getConfig`.
 
+### Round 6 (post-M19 audit fixes, off `main` @ `c263d93`; 31 Dec 2026)
+
+Full-repo audit after Module 1-19 closeout; no P0/P1 in reviewed scope. AGY
+calibrated the findings from code excerpts (no repo access): `TRUST_PROXY`
+raised to pre-live gate, refresh bucket understated, CORS low/non-exploitable
+today.
+
+- Trust proxy: parser accepts only empty/`0` (direct) or a positive whole hop
+  count; `true`/other values fail boot instead of trusting client-supplied
+  `X-Forwarded-For`. `.env.example`, `CD-PROPOSAL.md` and `PROJECT-GUIDE.md`
+  now say `TRUST_PROXY=1` behind one tunnel/nginx, `0` direct. Express binds
+  to `127.0.0.1` only.
+- Rate limits: `/refresh` moved off the shared 50/15 min auth bucket to a
+  token-hash bucket (120/15 min) with IP fallback for missing/malformed
+  cookies plus a 600/15 min IP ceiling; admin login has its own per-IP+account
+  bucket (10/15 min) behind a 30/15 min per-IP cap (added after AGY review,
+  which flagged the removed shared IP ceiling); PIN lookup has a per-user
+  bucket (30/15 min). Auth limiter stays on credentials/OTP/credential-change
+  routes.
+- PIN service: bounded 500-entry LRU cache (24 h positive TTL, 5 min negative
+  TTL) + in-flight dedupe; directory outages (502) are not cached. Route uses
+  the per-user `pinLimiter`.
+- CORS: `http://localhost:5173` is allowed only when `NODE_ENV !== "production"`;
+  empty allowed-origin list passes `false` instead of `true`.
+- Docs: stale `NotAvailable.jsx` references replaced with the current toast +
+  `/products` redirect behavior (PROJECT-GUIDE, STUDY-NOTES, M18-PLAN);
+  `.env.example` header no longer claims every value is required.
+
+Verification: backend 352/352 in 32 files; Playwright e2e 15/15 in 6 specs
+(limiters active); production CORS spot-check returned no ACAO for
+`http://localhost:5173` and the expected origin for `FRONTEND_URL`; frontend
+untouched (Round 5 62 files / 362 tests). No schema/data changes.
+
 ## Module 20 / Pre-Live Gate
 
 Before deploying or enabling live Razorpay keys (`rzp_live_...` is refused by
@@ -1562,5 +1597,8 @@ Before deploying or enabling live Razorpay keys (`rzp_live_...` is refused by
 - Decide whether to call the Razorpay Refund API (refunds currently only
   credit the wallet ledger).
 - Add tests for webhook signatures, replay/idempotency and live-mode gating.
+- If the host is a PaaS (Fly/Render) rather than lap801 + a same-host tunnel or
+  nginx, revisit the `127.0.0.1` listen bind in `server.js`; it currently only
+  accepts local connections.
 
 Module 20 has no RAW file yet; deployment/CD is untouched.

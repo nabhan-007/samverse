@@ -26,13 +26,20 @@ const orderController = require("../controllers/orderController");
 const reportController = require("../controllers/reportController");
 const { validateCoupon } = require("../validators/couponValidator");
 const {
-  authLimiter,
+  adminLoginIpLimiter,
+  adminLoginLimiter,
   generalLimiter,
 } = require("../middlewares/rateLimitMiddleware");
 
 const router = express.Router();
 
-router.post("/auth/login", authLimiter, validate(validateLogin), login);
+router.post(
+  "/auth/login",
+  adminLoginIpLimiter,
+  adminLoginLimiter,
+  validate(validateLogin),
+  login,
+);
 router.use(generalLimiter);
 router.get("/users", protect, adminOnly, listUsers);
 router.get("/users/:id", protect, adminOnly, getUser);

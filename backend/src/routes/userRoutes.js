@@ -2,7 +2,11 @@ const express = require("express");
 const protect = require("../middlewares/authMiddleware");
 const validate = require("../middlewares/validateMiddleware");
 const { imageUpload } = require("../middlewares/uploadMiddleware");
-const { authLimiter, moneyLimiter } = require("../middlewares/rateLimitMiddleware");
+const {
+  authLimiter,
+  moneyLimiter,
+  pinLimiter,
+} = require("../middlewares/rateLimitMiddleware");
 const {
   validateProfileUpdate,
   validateAddress,
@@ -58,7 +62,7 @@ router.post(
   confirmEmailChange,
 );
 
-router.get("/pincode/:pin", lookupPin);
+router.get("/pincode/:pin", pinLimiter, lookupPin);
 
 router.get("/cart", cartController.getCart);
 router.post("/cart/merge", cartController.mergeGuestCart);

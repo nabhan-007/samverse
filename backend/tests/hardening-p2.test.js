@@ -102,20 +102,17 @@ after(async () => {
   }
 });
 
-test("trust proxy defaults off and only accepts explicit hops or true", () => {
-  assert.equal(parseTrustProxy(undefined), false);
-  assert.equal(parseTrustProxy(null), false);
-  assert.equal(parseTrustProxy(""), false);
-  assert.equal(parseTrustProxy("0"), false);
-  assert.equal(parseTrustProxy("false"), false);
-  assert.equal(parseTrustProxy("FALSE"), false);
-  assert.equal(parseTrustProxy("abc"), false);
-  assert.equal(parseTrustProxy("-1"), false);
-  assert.equal(parseTrustProxy("0.5"), false);
-  assert.equal(parseTrustProxy("1"), 1);
-  assert.equal(parseTrustProxy("2"), 2);
-  assert.equal(parseTrustProxy("true"), true);
-  assert.equal(parseTrustProxy("TRUE"), true);
+test("trust proxy defaults off and only accepts explicit hop counts", () => {
+  assert.deepEqual(parseTrustProxy(undefined), { hops: false, invalid: "" });
+  assert.deepEqual(parseTrustProxy(null), { hops: false, invalid: "" });
+  assert.deepEqual(parseTrustProxy(""), { hops: false, invalid: "" });
+  assert.deepEqual(parseTrustProxy("  "), { hops: false, invalid: "" });
+  assert.deepEqual(parseTrustProxy("0"), { hops: false, invalid: "" });
+  assert.deepEqual(parseTrustProxy("1"), { hops: 1, invalid: "" });
+  assert.deepEqual(parseTrustProxy(" 2 "), { hops: 2, invalid: "" });
+  for (const bad of ["false", "true", "TRUE", "abc", "-1", "0.5", "1.0", "1e2", "01"]) {
+    assert.deepEqual(parseTrustProxy(bad), { hops: false, invalid: bad.trim() }, bad);
+  }
   // test.env has no TRUST_PROXY, so the app must not trust X-Forwarded-For.
   assert.equal(app.get("trust proxy"), false);
 });

@@ -7,6 +7,7 @@ const connectDB = require("./config/db");
 const referralRewardService = require("./services/referralRewardService");
 const { resolveStorage } = require("./utils/storageDriver");
 const { parseReturnWindowDays } = require("./utils/returnWindow");
+const { parseTrustProxy } = require("./utils/trustProxy");
 
 const storage = resolveStorage();
 if (storage.invalid) {
@@ -15,6 +16,12 @@ if (storage.invalid) {
 }
 if (parseReturnWindowDays().invalid) {
   console.error("Startup failed: RETURN_WINDOW_DAYS must be a whole number of days, 0 or more");
+  process.exit(1);
+}
+if (parseTrustProxy(process.env.TRUST_PROXY).invalid) {
+  console.error(
+    "Startup failed: TRUST_PROXY must be 0 (direct) or a whole number of proxy hops",
+  );
   process.exit(1);
 }
 
@@ -41,7 +48,7 @@ const PORT = process.env.PORT || 5000;
 
 connectDB()
   .then(() => {
-    const server = app.listen(PORT, () =>
+    const server = app.listen(PORT, "127.0.0.1", () =>
       console.log(`API on http://localhost:${PORT}`),
     );
 

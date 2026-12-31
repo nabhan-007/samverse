@@ -270,8 +270,8 @@ are in 4.11, 4.13 and 4.14.
   unlisted/blocked products are excluded from shopper queries.
 - `GET /products/:id` returns `{ product, related }` (four newest active
   products in the same category). Deleted or missing → `404`; unlisted or
-  blocked category → `409 PRODUCT_UNAVAILABLE`, rendered by `NotAvailable.jsx`;
-  a merged duplicate follows `mergedInto` to its active parent.
+  blocked category → `409 PRODUCT_UNAVAILABLE`, shown as a toast with a redirect
+  to `/products`; a merged duplicate follows `mergedInto` to its active parent.
 - The detail page shows the gallery (the selected option's images when it has
   any, else the product gallery), variant selector (storage/colour with a swatch
   when the hex is set, default option, disabled sold-out option, per-option

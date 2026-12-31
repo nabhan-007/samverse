@@ -14,21 +14,22 @@ const { parseTrustProxy } = require("./utils/trustProxy");
 
 const app = express();
 
-// A proxy deployment sets TRUST_PROXY to its hop count (or "true"). Without
-// that, X-Forwarded-For stays untrusted so callers cannot forge limiter keys.
-app.set("trust proxy", parseTrustProxy(process.env.TRUST_PROXY));
+// A proxy deployment sets TRUST_PROXY to its hop count (for example 1 behind
+// one tunnel). Without that, X-Forwarded-For stays untrusted so callers cannot
+// forge limiter keys.
+app.set("trust proxy", parseTrustProxy(process.env.TRUST_PROXY).hops);
 app.use(helmet());
 
 // Cookies need credentials, so the allowed origins are explicit. The SPA talks
 // to /api on its own origin; this list covers direct calls from the dev server
-// and from the public tunnel URL.
+// (development only) and from the public origin.
 const webOrigins = [
   process.env.FRONTEND_URL,
-  "http://localhost:5173",
+  ...(process.env.NODE_ENV === "production" ? [] : ["http://localhost:5173"]),
 ].filter(Boolean);
 app.use(
   cors({
-    origin: webOrigins.length ? webOrigins : true,
+    origin: webOrigins.length ? webOrigins : false,
     credentials: true,
     exposedHeaders: ["Content-Disposition"],
   }),

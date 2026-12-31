@@ -10,9 +10,14 @@ const RateLimitCounter = require("../src/models/rateLimitCounterModel");
 const MongoRateLimitStore = require("../src/utils/mongoRateLimitStore");
 const {
   authLimiter,
+  adminLoginIpLimiter,
+  adminLoginLimiter,
   generalLimiter,
   readLimiter,
   moneyLimiter,
+  pinLimiter,
+  refreshLimiter,
+  refreshIpLimiter,
 } = require("../src/middlewares/rateLimitMiddleware");
 const messages = require("../src/constants/messages");
 const authRoutes = require("../src/routes/authRoutes");
@@ -32,6 +37,25 @@ const routeHas = (router, method, routePath, handler) => {
   );
   assert.ok(layer, `route ${method.toUpperCase()} ${routePath} is missing`);
   return layer.route.stack.some((item) => item.handle === handler);
+};
+
+const startMini = async (setup) => {
+  const express = require("express");
+  const mini = express();
+  mini.use(express.json());
+  setup(mini);
+  const server = mini.listen(0, "127.0.0.1");
+  await new Promise((resolve, reject) => {
+    server.once("listening", resolve);
+    server.once("error", reject);
+  });
+  return {
+    url: (pathname) => `http://127.0.0.1:${server.address().port}${pathname}`,
+    close: async () => {
+      server.closeAllConnections?.();
+      await new Promise((resolve) => server.close(resolve));
+    },
+  };
 };
 
 before(async () => {
@@ -60,7 +84,7 @@ after(async () => {
   if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
 });
 
-test("auth limiter covers OAuth, refresh and credential-change routes", () => {
+test("auth limiter covers OAuth and credential-change routes; refresh has its own", () => {
   for (const routePath of ["/google", "/google/callback"]) {
     assert.ok(routeHas(authRoutes, "get", routePath, authLimiter), routePath);
   }
@@ -72,7 +96,9 @@ test("auth limiter covers OAuth, refresh and credential-change routes", () => {
     "facebook routes must be gone",
   );
   assert.ok(routeHas(authRoutes, "post", "/oauth/exchange", authLimiter));
-  assert.ok(routeHas(authRoutes, "post", "/refresh", authLimiter));
+  assert.ok(routeHas(authRoutes, "post", "/refresh", refreshIpLimiter));
+  assert.ok(routeHas(authRoutes, "post", "/refresh", refreshLimiter));
+  assert.ok(!routeHas(authRoutes, "post", "/refresh", authLimiter));
   assert.ok(routeHas(userRoutes, "put", "/change-password", authLimiter));
   assert.ok(routeHas(userRoutes, "post", "/email-change", authLimiter));
   assert.ok(routeHas(userRoutes, "post", "/email-change/verify", authLimiter));
@@ -80,6 +106,10 @@ test("auth limiter covers OAuth, refresh and credential-change routes", () => {
 
 test("catalog routes carry the read limiter", () => {
   assert.ok(catalogRoutes.stack.some((layer) => layer.handle === readLimiter));
+});
+
+test("pincode lookup carries the per-user pin limiter", () => {
+  assert.ok(routeHas(userRoutes, "get", "/pincode/:pin", pinLimiter));
 });
 
 test("money limiter covers checkout-start routes and leaves post-payment routes out", () => {
@@ -148,8 +178,10 @@ test("money limiter is keyed per shopper and enforces its 60 request budget", as
   }
 });
 
-test("admin non-GET routes carry the general limiter, login keeps authLimiter", () => {
-  assert.ok(routeHas(adminRoutes, "post", "/auth/login", authLimiter));
+test("admin non-GET routes carry the general limiter, login keeps its own limiters", () => {
+  assert.ok(routeHas(adminRoutes, "post", "/auth/login", adminLoginIpLimiter));
+  assert.ok(routeHas(adminRoutes, "post", "/auth/login", adminLoginLimiter));
+  assert.ok(!routeHas(adminRoutes, "post", "/auth/login", authLimiter));
   assert.ok(!routeHas(adminRoutes, "post", "/auth/login", generalLimiter));
   const generalIndex = adminRoutes.stack.findIndex(
     (layer) => layer.handle === generalLimiter,
@@ -161,21 +193,144 @@ test("admin non-GET routes carry the general limiter, login keeps authLimiter", 
   assert.ok(generalIndex > loginIndex, "login must stay outside the general bucket");
 });
 
-test("auth limiter returns 429 after its budget on refresh", async () => {
+test("refresh limiter keys per token and falls back to the IP", async () => {
+  const mini = await startMini((miniApp) => {
+    miniApp.post("/refresh", refreshIpLimiter, refreshLimiter, (req, res) =>
+      res.json({ ok: true }),
+    );
+  });
   const previous = process.env.RATE_LIMIT_DISABLED;
   process.env.RATE_LIMIT_DISABLED = "false";
-  await RateLimitCounter.deleteMany({});
   try {
-    for (let attempt = 1; attempt <= 50; attempt += 1) {
-      const response = await fetch(`${baseUrl}/user/auth/refresh`, { method: "POST" });
-      assert.equal(response.status, 401, `attempt ${attempt}`);
+    await RateLimitCounter.deleteMany({ _id: /^refresh/ });
+    const tokenA = "A".repeat(43);
+    const tokenB = "B".repeat(43);
+    const post = (cookie) =>
+      fetch(mini.url("/refresh"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(cookie ? { Cookie: `refreshToken=${cookie}` } : {}),
+        },
+        body: "{}",
+      });
+    for (let attempt = 1; attempt <= 120; attempt += 1) {
+      const response = await post(tokenA);
+      assert.equal(response.status, 200, `attempt ${attempt}`);
     }
-    const blocked = await fetch(`${baseUrl}/user/auth/refresh`, { method: "POST" });
+    const blocked = await post(tokenA);
     assert.equal(blocked.status, 429);
-    const json = await blocked.json();
-    assert.equal(json.message, messages.common.tooManyAttempts);
+    assert.equal((await blocked.json()).message, messages.common.tooManyAttempts);
+
+    const other = await post(tokenB);
+    assert.equal(other.status, 200, "another token on the same IP is unaffected");
+
+    const malformed = await post("not-a-token");
+    assert.equal(malformed.status, 200);
+    const rows = await RateLimitCounter.find({ _id: /^refresh:/ }).lean();
+    const tokenKeys = rows.filter((row) => row._id.startsWith("refresh:token:"));
+    const ipKeys = rows.filter(
+      (row) =>
+        row._id.startsWith("refresh:") && !row._id.startsWith("refresh:token:"),
+    );
+    assert.ok(tokenKeys.length >= 2, "token buckets persisted per token");
+    assert.ok(ipKeys.length >= 1, "malformed cookie falls back to the IP bucket");
   } finally {
     process.env.RATE_LIMIT_DISABLED = previous;
+    await mini.close();
+  }
+});
+
+test("admin login limiter is keyed per IP and account", async () => {
+  const mini = await startMini((miniApp) => {
+    miniApp.post("/admin/login", adminLoginIpLimiter, adminLoginLimiter, (req, res) =>
+      res.json({ ok: true }),
+    );
+  });
+  const previous = process.env.RATE_LIMIT_DISABLED;
+  process.env.RATE_LIMIT_DISABLED = "false";
+  try {
+    await RateLimitCounter.deleteMany({ _id: /^admin-login/ });
+    const post = (email) =>
+      fetch(mini.url("/admin/login"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+    for (let attempt = 1; attempt <= 10; attempt += 1) {
+      const response = await post("Admin@Example.test");
+      assert.equal(response.status, 200, `attempt ${attempt}`);
+    }
+    const blocked = await post("admin@example.test");
+    assert.equal(blocked.status, 429);
+    assert.equal((await blocked.json()).message, messages.common.tooManyAttempts);
+    const other = await post("other@example.test");
+    assert.equal(other.status, 200, "another account is unaffected");
+  } finally {
+    process.env.RATE_LIMIT_DISABLED = previous;
+    await mini.close();
+  }
+});
+
+test("admin login IP cap stops one caller rotating email addresses", async () => {
+  const mini = await startMini((miniApp) => {
+    miniApp.post("/admin/login", adminLoginIpLimiter, adminLoginLimiter, (req, res) =>
+      res.json({ ok: true }),
+    );
+  });
+  const previous = process.env.RATE_LIMIT_DISABLED;
+  process.env.RATE_LIMIT_DISABLED = "false";
+  try {
+    await RateLimitCounter.deleteMany({ _id: /^admin-login/ });
+    const post = (email) =>
+      fetch(mini.url("/admin/login"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+    for (let attempt = 1; attempt <= 30; attempt += 1) {
+      const response = await post(`user${attempt}@example.test`);
+      assert.equal(response.status, 200, `attempt ${attempt}`);
+    }
+    const blocked = await post("user31@example.test");
+    assert.equal(blocked.status, 429);
+    assert.equal((await blocked.json()).message, messages.common.tooManyAttempts);
+  } finally {
+    process.env.RATE_LIMIT_DISABLED = previous;
+    await mini.close();
+  }
+});
+
+test("pin limiter is keyed per user and enforces its budget", async () => {
+  const mini = await startMini((miniApp) => {
+    miniApp.get(
+      "/pin",
+      (req, res, next) => {
+        req.user = { _id: req.get("x-user") || "" };
+        next();
+      },
+      pinLimiter,
+      (req, res) => res.json({ ok: true }),
+    );
+  });
+  const previous = process.env.RATE_LIMIT_DISABLED;
+  process.env.RATE_LIMIT_DISABLED = "false";
+  try {
+    await RateLimitCounter.deleteMany({ _id: /^pin:/ });
+    const get = (user) =>
+      fetch(mini.url("/pin"), { headers: user ? { "x-user": user } : {} });
+    for (let attempt = 1; attempt <= 30; attempt += 1) {
+      const response = await get("shopper-a");
+      assert.equal(response.status, 200, `attempt ${attempt}`);
+    }
+    const blocked = await get("shopper-a");
+    assert.equal(blocked.status, 429);
+    assert.equal((await blocked.json()).message, messages.common.tooManyRequests);
+    const other = await get("shopper-b");
+    assert.equal(other.status, 200, "another shopper is unaffected");
+  } finally {
+    process.env.RATE_LIMIT_DISABLED = previous;
+    await mini.close();
   }
 });
 

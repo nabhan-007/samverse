@@ -170,10 +170,11 @@ npm run e2e
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the same three suites on every
-push to `main` and on pull requests: backend 342 tests in 32 files on a `mongo:8.0`
+push to `main` and on pull requests: backend 352 tests in 32 files on a `mongo:8.0`
 replica set, frontend lint + 362 Vitest tests in 62 files + build, and the 15
-e2e tests in 6 specs. Last verified green on the Round 5 merge (run recorded in
-`PENDING.md`).
+e2e tests in 6 specs. Last CI run was green on the Round 5 merge (run recorded
+in `PENDING.md`); the Round 6 audit fixes pass locally (backend 352/352, e2e
+15/15).
 
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`) whose
 password comes from `DEMO_PASSWORD` in the environment. They are filler
@@ -182,8 +183,9 @@ accounts, not demo logins. The script refuses to run without that variable.
 Copy `backend/.env.example` to `backend/.env` and fill in the SMTP and OAuth keys.
 Without them the app still runs: codes print in the backend terminal and the SSO
 buttons report that sign-in is not configured. `RETURN_WINDOW_DAYS` (default 7,
-whole number >= 0) and `STORAGE_DRIVER` (`r2` or `local`, see above) are
-validated at boot; invalid values stop startup.
+whole number >= 0), `TRUST_PROXY` (`0` direct, `1` behind one proxy hop) and
+`STORAGE_DRIVER` (`r2` or `local`, see above) are validated at boot; invalid
+values stop startup.
 
 ## Demo logins
 

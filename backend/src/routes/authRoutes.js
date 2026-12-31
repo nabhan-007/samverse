@@ -20,7 +20,11 @@ const {
   logout,
 } = require("../controllers/authController");
 const oauth = require("../controllers/oauthController");
-const { authLimiter } = require("../middlewares/rateLimitMiddleware");
+const {
+  authLimiter,
+  refreshIpLimiter,
+  refreshLimiter,
+} = require("../middlewares/rateLimitMiddleware");
 
 const router = express.Router();
 
@@ -32,7 +36,7 @@ router.post("/forgotpassword", authLimiter, validate(validateEmailOnly), forgotP
 router.post("/verify-reset-code", authLimiter, validate(validateVerifyOtp), verifyResetCode);
 router.post("/newpassword", authLimiter, validate(validateNewPassword), newPassword);
 router.post("/login", authLimiter, validate(validateLogin), login);
-router.post("/refresh", authLimiter, refresh);
+router.post("/refresh", refreshIpLimiter, refreshLimiter, refresh);
 router.post("/logout", logout);
 
 router.get("/google", authLimiter, oauth.start("google"));

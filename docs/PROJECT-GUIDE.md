@@ -8,10 +8,11 @@ questions about any file in the repository.
 For review answers in spoken form, use `STUDY-NOTES.md`. This file is the map;
 that one is the script.
 
-Status: docs updated 31 Dec 2026; code last verified on the Round 5 merge
-(recorded in `PENDING.md`) - backend 342/342 tests in 32 files, frontend lint +
-362/362 tests in 62 files + build, Playwright e2e 15/15 tests in 6 specs, CI
-green. Nothing is deployed; CD is only a proposal in `docs/CD-PROPOSAL.md`.
+Status: docs updated 31 Dec 2026; Round 6 audit fixes verified locally -
+backend 352/352 tests in 32 files, frontend lint + 362/362 tests in 62 files +
+build (unchanged), Playwright e2e 15/15 tests in 6 specs. CI was last green on
+the Round 5 merge (see `PENDING.md`). Nothing is deployed; CD is only a proposal
+in `docs/CD-PROPOSAL.md`.
 
 ---
 
@@ -82,8 +83,8 @@ Browser
 - The backend is a JSON API only. It has no views and no templating engine.
 - The browser only talks to its own origin: the Vite proxy forwards `/api` to
   Express, so the SPA and API share an origin for cookies. Direct calls to
-  `:5000` work in development because CORS allows `FRONTEND_URL` and
-  `http://localhost:5173` with credentials.
+  `:5000` work in development because CORS allows `FRONTEND_URL` and (outside
+  production) `http://localhost:5173` with credentials.
 - MongoDB is the database for all state, including carts and guest carts.
 
 ### Dev database and local test databases
@@ -172,9 +173,12 @@ return transactions.
 `app.js` mounts five route groups: `/user/auth`, `/user` (protected by
 `protect`), `/admin` (per-route `protect` + `adminOnly`), `/products` (public
 catalogue) and `/cart` (public guest cart keyed by header). `generalLimiter`
-spans `/user` and `/cart`; `authLimiter` guards credential and OTP endpoints.
-`app.set("trust proxy", …)` defaults to `1` for the dev tunnel; set
-`TRUST_PROXY=0` if deployed without a proxy.
+spans `/user` and `/cart`; `authLimiter` guards credential and OTP endpoints,
+`/refresh` has its own token-keyed limiter with an IP ceiling, admin login is
+keyed per IP and account behind a 30/15 min per-IP cap, and PIN lookup is
+keyed per user. `TRUST_PROXY` is a
+whole hop count (`1` behind one tunnel/nginx, `0` when direct); it defaults off
+and invalid values fail boot. Express listens on `127.0.0.1` only.
 
 ### 3.2 Frontend — `frontend/`
 
@@ -212,7 +216,7 @@ frontend/src/
 │   ├── Profile.jsx        display page, avatar, saved addresses
 │   ├── EditProfile.jsx    edit page (name, phone, email, password)
 │   ├── AuthCallback.jsx   receives ?code= from OAuth, exchanges it, merges guest cart
-│   ├── NotFound.jsx, NotAvailable.jsx, ServerError.jsx, LoaderPreview.jsx (dev only)
+│   ├── NotFound.jsx, ServerError.jsx, LoaderPreview.jsx (dev only)
 │   └── admin/             AdminSignIn, AdminUsers, AdminUserDetail, AdminCategories,
 │                          AdminProducts, AdminProductForm, AdminInventory,
 │                          AdminReviews, AdminCoupons, AdminOrders, AdminOrderDetail,
@@ -624,10 +628,11 @@ only — replace them before any public or commercial deployment.
 
 `/products/:id` → `GET /products/:id` returns `{ product, related }` (four
 newest active products in the same category). Deleted or missing → `404`;
-unlisted or blocked category → `409 PRODUCT_UNAVAILABLE`, rendered by
-`NotAvailable.jsx`; a merged duplicate follows `mergedInto` to its active
-parent. The page shows the gallery (the selected option's own images when it has
-them, else the product gallery), variant selector (storage/colour labels with a
+unlisted or blocked category → `409 PRODUCT_UNAVAILABLE`, which
+`ProductDetail.jsx` shows as a toast and redirects to `/products`; a merged
+duplicate follows `mergedInto` to its active parent. The page shows the gallery
+(the selected option's own images when it has them, else the product gallery),
+variant selector (storage/colour labels with a
 14px swatch when the hex is set, default option, disabled sold-out option,
 per-option stock), price/MRP and discount, stock and low-stock notice, highlights,
 grouped spec table, live coupon offers applicable to the product
@@ -975,7 +980,7 @@ services) and consistent naming. Both are literal here:
   `utils/invoice.js` (pdfkit), `utils/phone.js`, `utils/token.js` +
   `utils/authCookies.js` (JWT/cookie scopes), `middlewares/rateLimitMiddleware.js`,
   and `middlewares/uploadMiddleware.js` (memory storage, 2 MB, jpeg/png/webp).
-- Tests and CI: `backend/tests` uses Node's built-in test runner (32 files, 342
+- Tests and CI: `backend/tests` uses Node's built-in test runner (32 files, 352
   tests) against the local `samverse_test` replica set; `frontend` uses Vitest
   + jsdom + Testing Library (362 tests in 62 files, API mocked); `e2e` uses
   Playwright Chromium (6 specs, 15 tests) against disposable `samverse_e2e`.
@@ -1250,7 +1255,7 @@ Listed here so nobody has to guess whether something is missing or skipped.
 
 ### Tests and CI
 
-- Backend: Node's built-in test runner, **342 tests** in 32 files
+- Backend: Node's built-in test runner, **352 tests** in 32 files
   (`backend/npm test`), against local `samverse_test` on replica set `rs0` -
   offline, disposable fixtures, never Atlas.
 - Frontend: Vitest + jsdom + Testing Library, **362 tests** in 62 files
@@ -1266,7 +1271,7 @@ Listed here so nobody has to guess whether something is missing or skipped.
   `samverse_e2e`; built SPA previews on `:4173` behind the `/api` proxy.
 - CI: `.github/workflows/ci.yml` runs on every push to `main` and on pull
   requests - backend job starts `mongo:8.0` as replica set `rs0` and runs the
-  342 tests; frontend job runs lint + 362 Vitest tests + build; e2e job installs
+  352 tests; frontend job runs lint + 362 Vitest tests + build; e2e job installs
   Chromium, runs `npm run e2e`, and uploads report/traces on failure. Last
   checked green on the Round 5 merge (run recorded in `PENDING.md`).
 
