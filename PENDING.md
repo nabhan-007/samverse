@@ -1476,7 +1476,7 @@ Still open: Razorpay real test-mode keys + verification, Excel desktop open,
 Module 20 (no RAW file yet). Docs updated (counts, stale COD-only/wallet/
 enumeration/in-memory-limiter statements).
 
-### Round 5 (branch `feat/hardening-round5`, off `main` @ `63b02e7`; merged via PR #36 `--merge` on 31 Dec 2026 -> `abbe8f6`; branch deleted local+remote, `main` synced; CI green on PR run `52903613718`)
+### Round 5 (branch `feat/hardening-round5`, off `main` @ `63b02e7`; merged via PR #36 `--merge` on 31 Dec 2026 -> `abbe8f6`; branch deleted local+remote, `main` synced; CI green on PR run `52903613718`, merge run `52903846702`, docs run `52903953408`)
 
 Hardening pass on the six user-approved AGY decisions. AGY: REJECT (P1-P3)
 -> fixes -> APPROVE (5 pre-commit checks verified in code).
