@@ -11,7 +11,9 @@ Status 31 Dec: Modules 16-19 RAW checklists built and audited; audit rounds
 Playwright e2e 15/15 in 6 specs. Section 29's owner audit ran 25-26 Dec
 (section 31). Still open: Razorpay real test-mode keys + verification
 (`RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` in `backend/.env`; simulator
-verified), Excel desktop open of XLSX report exports (content verified via
+verified; 31 Dec 2026: owner has no PAN, so Razorpay merchant onboarding
+cannot complete - simulator remains the verified path), Excel desktop open of
+XLSX report exports (content verified via
 LibreOffice CSV), and deployment/CD (proposal in `docs/CD-PROPOSAL.md`;
 nothing deployed - Module 20 is the first deploy and has no RAW file yet).
 Sections below keep their original dates as a build log.
