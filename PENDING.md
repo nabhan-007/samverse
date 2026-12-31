@@ -9,13 +9,14 @@ Status 31 Dec: Modules 16-19 RAW checklists built and audited; audit rounds
 1-5 merged (`main` @ `abbe8f6`, CI run `52903613718` green) - backend
 342/342 tests in 32 files, frontend lint + 62 files / 362 tests + build,
 Playwright e2e 15/15 in 6 specs. Section 29's owner audit ran 25-26 Dec
-(section 31). Still open: Razorpay real test-mode keys + verification
-(`RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` in `backend/.env`; simulator
-verified; 31 Dec 2026: owner has no PAN, so Razorpay merchant onboarding
-cannot complete - simulator remains the verified path), Excel desktop open of
-XLSX report exports (content verified via
-LibreOffice CSV), and deployment/CD (proposal in `docs/CD-PROPOSAL.md`;
-nothing deployed - Module 20 is the first deploy and has no RAW file yet).
+(section 31). Razorpay Test Mode happy-path checkout verified 31 Dec 2026
+with real test keys in `backend/.env` (gateway order `order_UIXSpzqPWL6YKc`,
+captured payment `pay_UIXaLZTPkeJhnt`, order `SV-1798694969238-3FF325` placed
+via signature-verified `/verify`; happy-path card capture only, no webhooks,
+live keys still blocked). Still open: Excel desktop open of XLSX report
+exports (content verified via LibreOffice CSV), and deployment/CD (proposal
+in `docs/CD-PROPOSAL.md`; nothing deployed - Module 20 is the first deploy
+and has no RAW file yet).
 Sections below keep their original dates as a build log.
 
 ## Module 18 plan
@@ -1495,5 +1496,22 @@ Hardening pass on the six user-approved AGY decisions. AGY: REJECT (P1-P3)
 Verification: backend 342/342 in 32 files; frontend 62 files / 362 tests +
 `eslint src --max-warnings 0` + `npm run build`; Playwright e2e 15/15 in 6 specs.
 
-Still open: Razorpay real test-mode keys + verification, Excel desktop open,
-Module 20 (no RAW file yet).
+Razorpay Test Mode (31 Dec 2026, after merge, docs-only verification; AGY
+sign-off: happy-path card capture + HMAC verification, no code changes):
+owner supplied test keys into `backend/.env` (gitignored; `PAYMENT_SIMULATOR`
+removed; secret not in git/docs). Storefront checkout through Patchright
+Chrome: attempt `PAY-1798694969238-B267B7` (`mode: test`) created real gateway
+order `order_UIXSpzqPWL6YKc` for Rs 7,499; official Indian test card
+`4100 2800 0000 1007` -> mock bank Success -> `pay_UIXaLZTPkeJhnt` captured
+(Razorpay API: order paid, amount_paid 749900); frontend posted the real
+signature to `/user/payments/razorpay/verify`, backend placed order
+`SV-1798694969238-3FF325` (`placed`, `razorpay`, `paid`) and marked the
+attempt `paid`. Scope caveat: happy-path Test Mode card capture only - real
+refunds, declines/modal-close, UPI/netbanking and wallet split were not run,
+and live keys stay blocked until webhook reconciliation exists. Disposable
+test user/address/order remain in the dev Atlas DB as evidence, and the
+current dev machine IP was added via `scripts/atlas-allow-ip.ps1` (Cloudflare
+WARP egress).
+
+Still open: Excel desktop open of XLSX report exports, Module 20 (no RAW file
+yet).
