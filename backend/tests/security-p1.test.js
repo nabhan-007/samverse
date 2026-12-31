@@ -473,8 +473,14 @@ test("forgot password hides background mail failures", async (t) => {
     logged.some((line) => line.includes("OTP mail failed") && line.includes("smtp down")),
     "the failed mail is logged instead of surfacing as an unhandled rejection",
   );
+  // The cleanup delete is fire-and-forget inside the catch; wait for it.
+  let remaining = await Otp.exists({ email: user.email, purpose: "reset" });
+  for (let attempt = 0; attempt < 100 && remaining; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    remaining = await Otp.exists({ email: user.email, purpose: "reset" });
+  }
   assert.equal(
-    await Otp.exists({ email: user.email, purpose: "reset" }),
+    remaining,
     null,
     "the undelivered code is removed so a retry is not stuck behind cooldown",
   );
