@@ -3,18 +3,18 @@
 Project backlog. Global agent tasks stay in `~/.config/opencode/AGENTS.md`;
 anything about Samverse lives here.
 
-Updated 25 Dec 2026.
+Updated 31 Dec 2026.
 
-Status 25 Dec: section 28's eight owner fixes and the section 30 reviewer
-follow-ups are done and pushed; section 29 is a plan only - the sectioned
-audit has not started. Status codes and user-facing messages live in
-`backend/src/constants/` (`5fd336a`); section 15's per-user coupon claim and
-the section 10 `CouponUse` unique index landed 25 Dec. Catalogue, cart,
-checkout, orders, cancel/returns, invoice, admin orders, reviews, coupons,
-wishlist, home curation and inventory are live. Backend 114/114, frontend lint
-+ 46 tests in 11 files + build, e2e 5/5; last CI green on `5fd336a` (run
-`51764270306`). CD remains open: proposal in `docs/CD-PROPOSAL.md`; nothing
-deployed. Sections below keep their original dates as a build log.
+Status 31 Dec: Modules 16-19 RAW checklists built and audited; audit rounds
+1-4 merged (`main` @ `a5df8a3`, CI run `52876643900` green) - backend
+319/319 tests in 32 files, frontend lint + 62 files / 357 tests + build,
+Playwright e2e 15/15 in 6 specs. Section 29's owner audit ran 25-26 Dec
+(section 31). Still open: Razorpay real test-mode keys + verification
+(`RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` in `backend/.env`; simulator
+verified), Excel desktop open of XLSX report exports (content verified via
+LibreOffice CSV), and deployment/CD (proposal in `docs/CD-PROPOSAL.md`;
+nothing deployed - Module 20 is the first deploy and has no RAW file yet).
+Sections below keep their original dates as a build log.
 
 ## Module 18 plan
 
@@ -915,6 +915,10 @@ removed afterwards; the two real orders stay.
 
 ## 29. Owner audit - sectioned pass - planned 16 Dec 2026
 
+Executed 25-26 Dec 2026 on disposable local stacks - see section 31
+(A-01..A-38 on `fix/audit-g1-g8`), section 37, audit rounds 1-4, and the
+axe/reflow pass.
+
 Owner plan for the next audit pass, written down before it starts. This entry is
 documentation only: no code change and no audit run here.
 
@@ -938,45 +942,47 @@ Method:
   what it cannot judge - copy, edge cases, empty states, accessibility, mobile
   layout - not on re-clicking the golden path.
 
-Section checklist - tick a section once its findings are written:
+Section checklist - executed 25-26 Dec 2026 on disposable local stacks:
+38 findings (A-01..A-38) written up and fixed (section 31; later re-verified
+in audit rounds 1-4, plus the axe/reflow pass in section 31).
 
 Storefront:
 
-- [ ] Home.
-- [ ] Listing, search, facets, sort.
-- [ ] Product detail: gallery, variants, offers, specs, reviews.
-- [ ] Cart, guest and signed-in.
-- [ ] Checkout.
-- [ ] Order success, list, detail, cancel, return, invoice.
-- [ ] Wishlist.
-- [ ] Coupons.
-- [ ] Support and static pages: privacy, data-deletion, 404.
-- [ ] Auth: signin, signup, OTP, forgot/reset, OAuth callback.
-- [ ] Profile, edit, addresses.
+- [x] Home.
+- [x] Listing, search, facets, sort.
+- [x] Product detail: gallery, variants, offers, specs, reviews.
+- [x] Cart, guest and signed-in.
+- [x] Checkout.
+- [x] Order success, list, detail, cancel, return, invoice.
+- [x] Wishlist.
+- [x] Coupons.
+- [x] Support and static pages: privacy, data-deletion, 404.
+- [x] Auth: signin, signup, OTP, forgot/reset, OAuth callback.
+- [x] Profile, edit, addresses.
 
 Admin:
 
-- [ ] Login.
-- [ ] Users and detail.
-- [ ] Categories.
-- [ ] Products list.
-- [ ] Product editor.
-- [ ] Inventory.
-- [ ] Reviews.
-- [ ] Coupons.
-- [ ] Orders and detail.
-- [ ] Returns.
-- [ ] Home page.
+- [x] Login.
+- [x] Users and detail.
+- [x] Categories.
+- [x] Products list.
+- [x] Product editor.
+- [x] Inventory.
+- [x] Reviews.
+- [x] Coupons.
+- [x] Orders and detail.
+- [x] Returns.
+- [x] Home page.
 
 Cross-cutting:
 
-- [ ] Mobile at 390px.
-- [ ] Accessibility: keyboard, focus, aria.
-- [ ] Error states: offline, 500, 404.
-- [ ] Money math.
-- [ ] Auth and session edge cases.
-- [ ] Invoice PDF.
-- [ ] Performance.
+- [x] Mobile at 390px.
+- [x] Accessibility: keyboard, focus, aria.
+- [x] Error states: offline, 500, 404.
+- [x] Money math.
+- [x] Auth and session edge cases.
+- [x] Invoice PDF.
+- [x] Performance.
 
 Rules:
 
