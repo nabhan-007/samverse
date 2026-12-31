@@ -6,6 +6,8 @@ const Variant = require("../models/variantModel");
 const WalletTransaction = require("../models/walletTransactionModel");
 const couponService = require("./couponService");
 const walletService = require("./walletService");
+const referralRewardService = require("./referralRewardService");
+const { returnWindowDays } = require("../utils/returnWindow");
 const { activeSubtotal, dueAfterDiscount, settledShare } = require("../utils/orderAmounts");
 const { BAD_REQUEST, CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
@@ -44,6 +46,16 @@ const clawbackReferral = async (order, session) => {
     allowNegative: true,
     session,
   });
+};
+
+// A referral reward still pending is cancelled by the reward service; one
+// already released is clawed back when the order no longer keeps any value
+// (including COD orders, whose settleRefund is a no-op).
+const reconcileReferralReward = async (order, session) => {
+  await referralRewardService.reconcilePendingReward(order, session);
+  if (referralRewardService.orderRewardVoided(order)) {
+    await clawbackReferral(order, session);
+  }
 };
 
 // Paid orders (Razorpay or wallet) return money to the wallet: immediately on
@@ -116,7 +128,14 @@ const orderView = (order) => ({
   statusAt: order.statusHistory?.length ? order.statusHistory[order.statusHistory.length - 1].at : order.createdAt,
 });
 
-const ORDER_STATUSES = ["placed", "packed", "shipped", "delivered", "cancelled", "returned"];
+const ORDER_STATUSES = [
+  "placed",
+  "shipped",
+  "out_for_delivery",
+  "delivered",
+  "cancelled",
+  "returned",
+];
 
 const listOrders = async (userId, { search = "", status = "", page = 1, limit = 10 } = {}) => {
   const filter = { user: userId };
@@ -237,7 +256,7 @@ const resolveIndexes = (order, itemIndexes) => {
   return [...new Set(requested)];
 };
 
-const CANCELLABLE = ["placed", "packed"];
+const CANCELLABLE = ["placed"];
 
 // Stock moves back once per line; the flag makes retries idempotent.
 const restoreItemStock = async (item, session) => {
@@ -279,6 +298,7 @@ const cancelItems = async (userId, orderRef, { itemIndexes = [], reason = "" } =
         await couponService.releaseForOrder(orderRef, session);
       }
       await settleRefund(order, "order_cancel_refund", session);
+      await reconcileReferralReward(order, session);
       await order.save({ session });
     });
   } finally {
@@ -289,6 +309,7 @@ const cancelItems = async (userId, orderRef, { itemIndexes = [], reason = "" } =
 };
 
 const MIN_RETURN_REASON = 10;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const requestReturn = async (userId, orderRef, { itemIndexes = [], reason = "" } = {}) => {
   const text = String(reason ?? "").trim().slice(0, 500);
@@ -302,6 +323,10 @@ const requestReturn = async (userId, orderRef, { itemIndexes = [], reason = "" }
       const order = await Order.findOne({ orderRef, user: userId }).session(session);
       if (!order) fail(messages.common.orderNotFound, NOT_FOUND);
       if (order.status !== "delivered") fail(messages.order.returnsAfterDelivered, CONFLICT);
+      const deliveredAt = order.deliveredAt || order.updatedAt || order.createdAt;
+      if (deliveredAt && Date.now() - new Date(deliveredAt).getTime() > returnWindowDays() * DAY_MS) {
+        fail(messages.order.returnWindowClosed, CONFLICT);
+      }
 
       for (const index of resolveIndexes(order, itemIndexes)) {
         const item = order.items[index];
@@ -351,6 +376,7 @@ const reviewReturn = async (orderRef, { itemIndexes = [], decision } = {}, admin
         order.statusHistory.push({ status: "returned", at: new Date(), by: adminId });
       }
       if (decision === "approve") await settleRefund(order, "order_return_refund", session);
+      await reconcileReferralReward(order, session);
       await order.save({ session });
     });
   } finally {
@@ -377,8 +403,8 @@ const adminOrderDetail = async (orderRef) => {
 
 const STATUS_LABEL = {
   placed: "Placed",
-  packed: "Packed",
   shipped: "Shipped",
+  out_for_delivery: "Out for delivery",
   delivered: "Delivered",
   cancelled: "Cancelled",
   returned: "Returned",
@@ -386,13 +412,17 @@ const STATUS_LABEL = {
 
 // Returns are driven by the return review, not by a manual status pick.
 const NEXT_STATUS = {
-  placed: ["packed", "cancelled"],
-  packed: ["shipped", "cancelled"],
-  shipped: ["delivered"],
+  placed: ["shipped", "cancelled"],
+  shipped: ["out_for_delivery"],
+  out_for_delivery: ["delivered"],
 };
 
 // A mis-click is undone by one step; cancelled and returned stay terminal.
-const PREV_STATUS = { packed: "placed", shipped: "packed", delivered: "shipped" };
+const PREV_STATUS = {
+  shipped: "placed",
+  out_for_delivery: "shipped",
+  delivered: "out_for_delivery",
+};
 
 const setStatus = async (orderRef, status, adminId, reason = "") => {
   if (!STATUS_LABEL[status]) fail(messages.order.unknownStatus, BAD_REQUEST);
@@ -448,11 +478,18 @@ const setStatus = async (orderRef, status, adminId, reason = "") => {
         await couponService.releaseForOrder(orderRef, session);
         await settleRefund(order, "order_cancel_refund", session);
       }
-      if (status === "delivered") order.deliveredAt = new Date();
-      if (order.status === "delivered" && status !== "delivered") order.deliveredAt = null;
+      if (status === "delivered") {
+        order.deliveredAt = new Date();
+        await referralRewardService.scheduleRelease(orderRef, order.deliveredAt, session);
+      }
+      if (order.status === "delivered" && status !== "delivered") {
+        order.deliveredAt = null;
+        await referralRewardService.clearRelease(orderRef, session);
+      }
 
       order.status = status;
       order.statusHistory.push({ status, at: new Date(), by: adminId });
+      await reconcileReferralReward(order, session);
       await order.save({ session });
     });
   } finally {

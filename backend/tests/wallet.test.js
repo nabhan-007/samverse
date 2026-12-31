@@ -142,7 +142,7 @@ const walletOf = async (token) => {
 };
 
 const advanceToDelivered = async (orderRef) => {
-  for (const status of ["packed", "shipped", "delivered"]) {
+  for (const status of ["shipped", "out_for_delivery", "delivered"]) {
     const response = await request(`/admin/orders/${orderRef}/status`, {
       method: "PATCH",
       token: adminToken,

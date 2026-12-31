@@ -38,11 +38,11 @@ const updateAvatar = async (req, res, next) => {
 
 const changePassword = async (req, res, next) => {
   try {
-    await userService.changePassword(req.user.id, {
+    const token = await userService.changePassword(req.user.id, {
       ...req.body,
       refreshToken: cookies.readRefresh(req, "user"),
     });
-    res.json({ success: true, message: messages.auth.passwordUpdated });
+    res.json({ success: true, message: messages.auth.passwordUpdated, token });
   } catch (err) {
     next(err);
   }

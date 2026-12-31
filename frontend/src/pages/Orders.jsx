@@ -12,8 +12,8 @@ import PageLoader from "../components/PageLoader";
 const FILTERS = [
   { value: "", label: "All orders" },
   { value: "placed", label: "Placed" },
-  { value: "packed", label: "Packed" },
   { value: "shipped", label: "Shipped" },
+  { value: "out_for_delivery", label: "Out for delivery" },
   { value: "delivered", label: "Delivered" },
   { value: "cancelled", label: "Cancelled" },
   { value: "returned", label: "Returned" },

@@ -21,16 +21,18 @@ describe("statusMeta", () => {
 });
 
 describe("orderNextAction", () => {
-  it("offers Cancel order only while the order is placed or packed", () => {
+  it("offers Cancel order only while the order is placed", () => {
     expect(orderNextAction({ status: "placed", orderRef: "SV-1", items: [] })).toEqual({
       label: "Cancel order",
       to: "/orders/SV-1",
     });
-    expect(orderNextAction({ status: "packed", orderRef: "SV-1", items: [] })).toEqual({
-      label: "Cancel order",
-      to: "/orders/SV-1",
-    });
     expect(orderNextAction({ status: "shipped", orderRef: "SV-1", items: [] })).toBeNull();
+    expect(orderNextAction({ status: "out_for_delivery", orderRef: "SV-1", items: [] })).toBeNull();
+  });
+
+  it("labels out for delivery distinctly from packed", () => {
+    expect(statusMeta("out_for_delivery").label).toBe("Out for delivery");
+    expect(ORDER_STATUS.packed).toBeUndefined();
   });
 
   it("keeps the return action on delivered orders", () => {

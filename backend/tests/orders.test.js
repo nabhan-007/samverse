@@ -470,6 +470,38 @@ test("a non-delivered item cannot be returned", async () => {
   assert.equal(status, 409);
 });
 
+test("a return requested after the return window is rejected", async () => {
+  const { order } = await makeCancelScenario("delivered");
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const path = `/user/orders/${order.orderRef}/return`;
+
+  await Order.updateOne(
+    { _id: order._id },
+    { $set: { deliveredAt: new Date(Date.now() - 8 * DAY_MS) } },
+  );
+  const late = await request(path, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "Screen has a dead pixel" },
+  });
+  assert.equal(late.status, 409);
+  assert.match(late.json.message, /return window/i);
+  assert.equal((await Order.findById(order._id)).items[0].status, "active");
+
+  // Inside the window the same request still goes through.
+  await Order.updateOne(
+    { _id: order._id },
+    { $set: { deliveredAt: new Date(Date.now() - 6 * DAY_MS) } },
+  );
+  const inWindow = await request(path, {
+    method: "POST",
+    token: ownerToken,
+    body: { itemIndexes: [0], reason: "Screen has a dead pixel" },
+  });
+  assert.equal(inWindow.status, 200, JSON.stringify(inWindow.json));
+  assert.equal(inWindow.json.data.items[0].status, "return_requested");
+});
+
 test("a return request marks the item return_requested", async () => {
   const { stockProduct, order } = await makeCancelScenario("delivered");
   const { status, json } = await request(`/user/orders/${order.orderRef}/return`, {
@@ -548,7 +580,7 @@ test("rejecting a return keeps the item active with the reason", async () => {
   assert.equal(await stockOf(Product, stockProduct._id), 10);
 });
 
-test("a rejected return does not block undoing delivered to shipped", async () => {
+test("a rejected return does not block undoing delivered to out for delivery", async () => {
   const { order } = await makeCancelScenario("delivered");
   const requested = await request(`/user/orders/${order.orderRef}/return`, {
     method: "POST",
@@ -567,18 +599,46 @@ test("a rejected return does not block undoing delivered to shipped", async () =
   const undo = await request(`/admin/orders/${order.orderRef}/status`, {
     method: "PATCH",
     token: adminToken,
-    body: { status: "shipped" },
+    body: { status: "out_for_delivery" },
   });
   assert.equal(undo.status, 200, JSON.stringify(undo.json));
-  assert.equal(undo.json.data.status, "shipped");
+  assert.equal(undo.json.data.status, "out_for_delivery");
   assert.equal(undo.json.data.items[0].status, "active");
 });
 
+test("an open or approved return blocks undoing delivered to out for delivery", async () => {
+  for (const decision of [null, "approve"]) {
+    const { order } = await makeCancelScenario("delivered");
+    const requested = await request(`/user/orders/${order.orderRef}/return`, {
+      method: "POST",
+      token: ownerToken,
+      body: { itemIndexes: [0], reason: "Changed my mind about the colour" },
+    });
+    assert.equal(requested.status, 200, JSON.stringify(requested.json));
+    if (decision) {
+      const approved = await request(`/admin/orders/${order.orderRef}/return`, {
+        method: "POST",
+        token: adminToken,
+        body: { itemIndexes: [0], decision },
+      });
+      assert.equal(approved.status, 200, JSON.stringify(approved.json));
+    }
+    const undo = await request(`/admin/orders/${order.orderRef}/status`, {
+      method: "PATCH",
+      token: adminToken,
+      body: { status: "out_for_delivery" },
+    });
+    assert.equal(undo.status, 400, JSON.stringify(undo.json));
+    const stored = await Order.findById(order._id).lean();
+    assert.equal(stored.status, "delivered");
+  }
+});
+
 test("an admin can undo one status step and both moves stay in the timeline", async () => {
-  const { order } = await makeCancelScenario("packed");
+  const { order } = await makeCancelScenario("shipped");
   order.statusHistory = [
     { status: "placed", at: new Date(Date.now() - 60_000) },
-    { status: "packed", at: new Date() },
+    { status: "shipped", at: new Date() },
   ];
   await order.save();
 
@@ -591,20 +651,20 @@ test("an admin can undo one status step and both moves stay in the timeline", as
   assert.equal(back.json.data.status, "placed");
   assert.deepEqual(
     back.json.data.statusHistory.map((entry) => entry.status),
-    ["placed", "packed", "placed"],
+    ["placed", "shipped", "placed"],
   );
 
   const forward = await request(`/admin/orders/${order.orderRef}/status`, {
     method: "PATCH",
     token: adminToken,
-    body: { status: "packed" },
+    body: { status: "shipped" },
   });
   assert.equal(forward.status, 200, JSON.stringify(forward.json));
-  assert.equal(forward.json.data.status, "packed");
+  assert.equal(forward.json.data.status, "shipped");
 });
 
 test("admin cancel needs a reason and cannot be undone", async () => {
-  const { order } = await makeCancelScenario("packed");
+  const { order } = await makeCancelScenario("placed");
   const path = `/admin/orders/${order.orderRef}/status`;
 
   const missing = await request(path, {
@@ -613,7 +673,7 @@ test("admin cancel needs a reason and cannot be undone", async () => {
     body: { status: "cancelled" },
   });
   assert.equal(missing.status, 400);
-  assert.equal((await Order.findById(order._id)).status, "packed");
+  assert.equal((await Order.findById(order._id)).status, "placed");
 
   const cancelled = await request(path, {
     method: "PATCH",
@@ -627,10 +687,23 @@ test("admin cancel needs a reason and cannot be undone", async () => {
   const reopen = await request(path, {
     method: "PATCH",
     token: adminToken,
-    body: { status: "packed" },
+    body: { status: "shipped" },
   });
   assert.equal(reopen.status, 400);
   assert.equal((await Order.findById(order._id)).status, "cancelled");
+});
+
+test("admin cannot cancel once the order has shipped", async () => {
+  const { order } = await makeCancelScenario("shipped");
+  const path = `/admin/orders/${order.orderRef}/status`;
+  const cancelled = await request(path, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "cancelled", reason: "Too late to stop it" },
+  });
+  assert.equal(cancelled.status, 400, JSON.stringify(cancelled.json));
+  assert.match(cancelled.json.message, /Cannot move this order from Shipped to Cancelled/);
+  assert.equal((await Order.findById(order._id)).status, "shipped");
 });
 
 test("invoice downloads as a pdf for the owner only", async () => {
@@ -724,7 +797,7 @@ test("admin order list is admin only", async () => {
 });
 
 test("admin order detail returns the customer, history and totals", async () => {
-  const { order } = await makeCancelScenario("packed");
+  const { order } = await makeCancelScenario("placed");
   const { status, json } = await request(`/admin/orders/${order.orderRef}`, {
     token: adminToken,
   });
@@ -747,7 +820,7 @@ test("admin status moves follow the ladder and grow the history", async () => {
   const { order } = await makeCancelScenario("placed");
   const path = `/admin/orders/${order.orderRef}/status`;
 
-  for (const next of ["packed", "shipped", "delivered"]) {
+  for (const next of ["shipped", "out_for_delivery", "delivered"]) {
     const { status, json } = await request(path, {
       method: "PATCH",
       token: adminToken,
@@ -756,13 +829,14 @@ test("admin status moves follow the ladder and grow the history", async () => {
     assert.equal(status, 200, JSON.stringify(json));
     assert.equal(json.data.status, next);
     assert.equal(json.data.statusHistory.at(-1).status, next);
+    assert.equal(Boolean((await Order.findById(order._id)).deliveredAt), next === "delivered");
   }
 
   const stored = await Order.findById(order._id);
   assert.ok(stored.deliveredAt);
   assert.deepEqual(
     stored.statusHistory.map((entry) => entry.status),
-    ["placed", "packed", "shipped", "delivered"],
+    ["placed", "shipped", "out_for_delivery", "delivered"],
   );
 });
 
@@ -779,7 +853,7 @@ test("an invalid status jump is rejected with a readable message", async () => {
 });
 
 test("admin cancel restores stock once before shipping", async () => {
-  const { stockProduct, variant, order } = await makeCancelScenario("packed");
+  const { stockProduct, variant, order } = await makeCancelScenario("placed");
   const path = `/admin/orders/${order.orderRef}/status`;
   const first = await request(path, {
     method: "PATCH",
@@ -811,7 +885,7 @@ test("admin status tools are admin only", async () => {
   const move = await request(`/admin/orders/${order.orderRef}/status`, {
     method: "PATCH",
     token: ownerToken,
-    body: { status: "packed" },
+    body: { status: "shipped" },
   });
   assert.equal(move.status, 403);
 });
@@ -1089,7 +1163,7 @@ test("approving the last return closes the order when another line was cancelled
   });
   assert.equal(cancelled.status, 200, JSON.stringify(cancelled.json));
 
-  for (const status of ["packed", "shipped", "delivered"]) {
+  for (const status of ["shipped", "out_for_delivery", "delivered"]) {
     const moved = await request(`/admin/orders/${order.orderRef}/status`, {
       method: "PATCH",
       token: adminToken,
@@ -1150,7 +1224,7 @@ test("an approved partial return blocks status moves, cancellation and double re
 
   for (const body of [
     { status: "shipped" },
-    { status: "packed" },
+    { status: "out_for_delivery" },
     { status: "cancelled", reason: "Customer asked by phone" },
   ]) {
     response = await request(path, { method: "PATCH", token: adminToken, body });

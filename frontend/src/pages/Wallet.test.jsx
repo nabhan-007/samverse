@@ -86,6 +86,56 @@ describe("Wallet", () => {
     expect(screen.getByRole("note")).toHaveTextContent(/adjusted against future credits/i);
   });
 
+  it("shows pending referral rewards with their release timing", async () => {
+    cartApi.getWallet.mockResolvedValueOnce({
+      balance: 100,
+      pendingReferralTotal: 450,
+      pendingReferrals: [
+        {
+          id: "r2",
+          amount: 300,
+          title: "Friend reward",
+          orderRef: "SV-3",
+          releaseAt: "2026-12-28T10:00:00.000Z",
+          createdAt: "2026-12-21T10:00:00.000Z",
+        },
+        {
+          id: "r1",
+          amount: 150,
+          title: "One-time invite",
+          orderRef: "SV-4",
+          releaseAt: null,
+          createdAt: "2026-12-22T10:00:00.000Z",
+        },
+      ],
+      transactions: [],
+    });
+    renderPage();
+
+    expect(await screen.findByText("Pending referral rewards")).toBeInTheDocument();
+    expect(screen.getByText("Friend reward")).toBeInTheDocument();
+    expect(screen.getByText("One-time invite")).toBeInTheDocument();
+    expect(screen.getByText("+₹300")).toBeInTheDocument();
+    expect(screen.getByText("+₹150")).toBeInTheDocument();
+    expect(screen.getByText("₹450")).toBeInTheDocument();
+    expect(screen.getByText(/Releases 28 Dec 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Releases after delivery and the return window/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "SV-3" })).toHaveAttribute("href", "/orders/SV-3");
+  });
+
+  it("hides the pending section when there are no pending referral rewards", async () => {
+    cartApi.getWallet.mockResolvedValueOnce({
+      balance: 100,
+      pendingReferralTotal: 0,
+      pendingReferrals: [],
+      transactions: [],
+    });
+    renderPage();
+
+    expect(await screen.findByText("No wallet transactions yet")).toBeInTheDocument();
+    expect(screen.queryByText("Pending referral rewards")).toBeNull();
+  });
+
   it("shows the empty state and retries after a load error", async () => {
     cartApi.getWallet.mockRejectedValueOnce({
       response: { data: { message: "Wallet down" } },

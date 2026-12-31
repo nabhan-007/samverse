@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const fs = require("fs/promises");
 const path = require("path");
+const { resolveStorage } = require("./storageDriver");
 
 const LOCAL_DIR = path.join(__dirname, "../../uploads/products");
 const LOCAL_PREFIX = "/uploads/products";
@@ -10,26 +11,18 @@ const EXTENSIONS = {
   "image/webp": "webp",
 };
 
-// Every key must be present before R2 is used. With no credentials the same
-// calls write to local disk, so adding the keys later needs no code change;
-// only images uploaded after that switch live in R2.
+// Production uses R2 unless STORAGE_DRIVER=local is set explicitly; elsewhere
+// the app falls back to local disk when the five R2 values are absent.
 const config = () => {
+  if (resolveStorage().driver !== "r2") return null;
   const env = process.env;
-  const keys = [
-    env.R2_ACCOUNT_ID,
-    env.R2_ACCESS_KEY_ID,
-    env.R2_SECRET_ACCESS_KEY,
-    env.R2_BUCKET,
-    env.R2_PUBLIC_URL,
-  ];
-  if (!keys.every(Boolean)) return null;
   return {
-    bucket: env.R2_BUCKET,
-    endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-    publicUrl: env.R2_PUBLIC_URL.replace(/\/$/, ""),
+    bucket: String(env.R2_BUCKET).trim(),
+    endpoint: `https://${String(env.R2_ACCOUNT_ID).trim()}.r2.cloudflarestorage.com`,
+    publicUrl: String(env.R2_PUBLIC_URL).trim().replace(/\/$/, ""),
     credentials: {
-      accessKeyId: env.R2_ACCESS_KEY_ID,
-      secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+      accessKeyId: String(env.R2_ACCESS_KEY_ID).trim(),
+      secretAccessKey: String(env.R2_SECRET_ACCESS_KEY).trim(),
     },
   };
 };

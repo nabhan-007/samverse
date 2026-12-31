@@ -47,7 +47,7 @@ const verifySignup = async ({ email, code }) => {
   if (await User.findOne({ email })) fail(messages.auth.emailRegistered, CONFLICT);
 
   // A live referral is only recorded at signup; the reward and the usage
-  // counter are deferred to the user's first paid order.
+  // counter are deferred to the user's first order with a positive total.
   let user;
   const session = await mongoose.startSession();
   try {
@@ -130,20 +130,33 @@ const resetPassword = async ({ email, code, password }) => {
   if (!user) fail(messages.auth.noAccount, NOT_FOUND);
   if (user.isBlocked) fail(messages.auth.accountBlockedSupport, FORBIDDEN);
 
-  user.passwordHash = await bcrypt.hash(password, 10);
-  await user.save();
-
-  // Changing the password ends every other session.
-  await tokenService.revokeAll(user._id);
+  const passwordHash = await bcrypt.hash(password, 10);
+  // Changing the password ends every existing session atomically with the
+  // tokenVersion bump, so no refresh can mint a token in between.
+  const session = await mongoose.startSession();
+  let updated;
+  try {
+    await session.withTransaction(async () => {
+      updated = await User.findByIdAndUpdate(
+        user._id,
+        { $set: { passwordHash }, $inc: { tokenVersion: 1 } },
+        { returnDocument: "after", session },
+      );
+      if (!updated) fail(messages.auth.noAccount, NOT_FOUND);
+      await tokenService.revokeAll(updated._id, session);
+    });
+  } finally {
+    await session.endSession();
+  }
 
   return {
-    ...(await tokenService.issue(user)),
+    ...(await tokenService.issue(updated)),
     user: {
-      id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      avatar: user.avatar?.url || null,
+      id: updated._id,
+      name: updated.name,
+      email: updated.email,
+      role: updated.role,
+      avatar: updated.avatar?.url || null,
     },
   };
 };

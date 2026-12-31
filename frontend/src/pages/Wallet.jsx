@@ -47,6 +47,7 @@ export default function Wallet() {
   if (!user) return <Navigate to="/signin?next=/wallet" replace />;
 
   const transactions = wallet?.transactions || [];
+  const pendingReferrals = wallet?.pendingReferrals || [];
 
   return (
     <div className="mx-auto w-full max-w-[900px] px-4 py-8 md:px-8">
@@ -104,6 +105,56 @@ export default function Wallet() {
               </Link>
             </div>
           </section>
+
+          {pendingReferrals.length > 0 && (
+            <section
+              className="mt-6 rounded-2xl border border-amber-200 bg-amber-50/60 p-6"
+              aria-labelledby="wallet-pending-heading"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="wallet-pending-heading" className="text-base font-bold text-ink">
+                  Pending referral rewards
+                </h2>
+                <p className="text-sm font-semibold text-amber-800 tabular-nums">
+                  {rupees(wallet?.pendingReferralTotal || 0)}
+                </p>
+              </div>
+              <p className="mt-1 text-xs text-slate-600">
+                Released to your balance after the order is delivered and its return window
+                closes.
+              </p>
+              <ul className="mt-3 divide-y divide-amber-200/70 rounded-xl border border-amber-200 bg-white">
+                {pendingReferrals.map((row) => (
+                  <li key={row.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-ink">
+                        {row.title || "Referral reward"}
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {row.releaseAt
+                          ? `Releases ${formatDate(row.releaseAt)}`
+                          : "Releases after delivery and the return window"}
+                        {row.orderRef && (
+                          <>
+                            {" · "}
+                            <Link
+                              to={`/orders/${row.orderRef}`}
+                              className="font-mono font-semibold text-brand hover:underline"
+                            >
+                              {row.orderRef}
+                            </Link>
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    <p className="text-sm font-bold text-amber-800 tabular-nums">
+                      +{rupees(row.amount)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="mt-6" aria-labelledby="wallet-tx-heading">
             <h2 id="wallet-tx-heading" className="text-base font-bold text-ink">

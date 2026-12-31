@@ -20,4 +20,21 @@ const dueAfterDiscount = (order) => {
   return Math.max(order.total - settledShare(order, cancelled), 0);
 };
 
-module.exports = { settledShare, activeSubtotal, dueAfterDiscount };
+// Money the order actually kept, matching reportService's netRealized: total
+// minus whichever is larger, the share of cancelled/returned lines or the
+// cumulative refundedAmount, clamped to [0, total].
+const netRealized = (order) => {
+  const total = order.total || 0;
+  if (total <= 0) return 0;
+  const settledStatuses = ["cancelled", "returned"];
+  const entireOrderSettled = settledStatuses.includes(order.status);
+  const items = order.items || [];
+  const settled = entireOrderSettled
+    ? items
+    : items.filter((item) => settledStatuses.includes(item.status));
+  const share = entireOrderSettled ? total : settledShare(order, settled);
+  const refunded = order.refundedAmount || 0;
+  return Math.max(0, total - Math.min(total, Math.max(share, refunded)));
+};
+
+module.exports = { settledShare, activeSubtotal, dueAfterDiscount, netRealized };

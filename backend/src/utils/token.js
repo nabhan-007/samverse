@@ -9,9 +9,16 @@ const REFRESH_DAYS = 30;
 const SHORT_DAYS = 1;
 
 const signToken = (user) =>
-  jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
-    expiresIn: ACCESS_TTL,
-  });
+  jwt.sign(
+    {
+      id: user._id,
+      role: user.role,
+      jti: crypto.randomUUID(),
+      tv: user.tokenVersion ?? 0,
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: ACCESS_TTL },
+  );
 
 // Opaque on purpose: the server only ever compares the hash, so the raw value
 // is useless in a database dump.

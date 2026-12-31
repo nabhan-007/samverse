@@ -12,8 +12,8 @@ const WIDTH = RIGHT - LEFT;
 
 const STATUS_LABEL = {
   placed: "Placed",
-  packed: "Packed",
   shipped: "Shipped",
+  out_for_delivery: "Out for delivery",
   delivered: "Delivered",
   cancelled: "Cancelled",
   returned: "Returned",

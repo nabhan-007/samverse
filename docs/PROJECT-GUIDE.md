@@ -9,8 +9,8 @@ For review answers in spoken form, use `STUDY-NOTES.md`. This file is the map;
 that one is the script.
 
 Status: docs updated 31 Dec 2026; code last verified on the Round 4 merge
-(recorded in `PENDING.md`) - backend 319/319 tests in 32 files, frontend lint +
-357/357 tests in 62 files + build, Playwright e2e 15/15 tests in 6 specs, CI
+(recorded in `PENDING.md`) - backend 342/342 tests in 32 files, frontend lint +
+362/362 tests in 62 files + build, Playwright e2e 15/15 tests in 6 specs, CI
 green. Nothing is deployed; CD is only a proposal in `docs/CD-PROPOSAL.md`.
 
 ---
@@ -46,13 +46,16 @@ What makes the app run:
 - `frontend/` — React 19 + Vite + Tailwind 4, React Router 7, axios.
 - `backend/` — Express 4, Mongoose 9, JWT, bcryptjs, nodemailer, multer,
   pdfkit, express-rate-limit, helmet, @aws-sdk/client-s3 for Cloudflare R2.
-- `e2e/` — Playwright 1.66 (Chromium only), five flows in four specs.
+- `e2e/` - Playwright 1.66 (Chromium only), 15 tests in six specs.
 - MongoDB Atlas M0 in Mumbai (`ap-south-1`, replica set) for development.
   Tests and e2e use a local single-node replica set instead and never touch
   Atlas.
-- Images (product, avatar, review) go to Cloudflare R2 when all five `R2_*`
-  keys are set; otherwise `utils/imageStore.js` writes to `backend/uploads/`
-  and `/uploads` serves them locally.
+- Images (product, avatar, review) go through `utils/imageStore.js`, which
+  picks the driver via `STORAGE_DRIVER` (`r2` or `local`; empty defaults to
+  `r2` in production and `local` in dev/test). R2 needs all five `R2_*` keys
+  or boot fails; `STORAGE_DRIVER=local` is an explicit production opt-in that
+  logs a warning. Local files live in `backend/uploads/` and are served at
+  `/uploads`; production never silently falls back to local disk.
 
 ---
 
@@ -271,15 +274,16 @@ The same layering carries the shopping flows: `POST /user/checkout` runs
 
 ## 5. Data model
 
-Fourteen Mongoose models. Every relationship is explicit; indexes are declared
+Twenty Mongoose models. Every relationship is explicit; indexes are declared
 in the model files.
 
 | Collection | Model | What it holds |
 |---|---|---|
-| `users` | `User` | accounts, providers, roles, block flag, avatar, wishlist, emailVerified |
+| `users` | `User` | accounts, providers, roles, block flag, avatar, wishlist, emailVerified, wallet balance, token version |
 | `addresses` | `Address` | saved delivery addresses, always scoped by `userId` |
 | `otps` | `Otp` | pending signup / reset / email-change codes + payload |
 | `refreshtokens` | `RefreshToken` | one row per session: hashed refresh token, expiry, rotation chain |
+| `revokedtokens` | `RevokedToken` | revoked access-token `jti` until expiry (TTL) |
 | `oauthcodes` | `OauthCode` | hashed single-use OAuth redirect codes (2 min TTL) |
 | `categories` | `Category` | category name, slug, status, system flag (`Uncategorized`) |
 | `products` | `Product` | catalogue row, images, base price/MRP, stock, specs, sale window, home placement |
@@ -287,7 +291,12 @@ in the model files.
 | `carts` | `Cart` | signed-in cart or guest cart keyed by `sessionId`, items, coupon codes, expiry |
 | `coupons` | `Coupon` | code, discount rules, scope, city/state eligibility, stack group, limits |
 | `couponuses` | `CouponUse` | one row per coupon used on an order (for per-user limits) |
+| `offers` | `Offer` | catalogue/cart offers and referral offers (code, token, value, usage cap) |
 | `orders` | `Order` | order snapshot, items, address, discounts, totals, status history |
+| `wallettransactions` | `WalletTransaction` | append-only wallet ledger (refunds, wallet pay, referral reward/clawback) |
+| `referralrewards` | `ReferralReward` | one pending/released/cancelled reward per referred user and its order |
+| `paymentattempts` | `PaymentAttempt` | Razorpay/simulator attempts, captured-but-unplaced records (TTL) |
+| `ratelimitcounters` | `RateLimitCounter` | shared Mongo rate-limit buckets (TTL) |
 | `reviews` | `Review` | product review, rating, body, images, helpful votes, moderation status |
 | `homeconfigs` | `HomeConfig` | one `home` document: featured/bestseller slot counts |
 
@@ -304,6 +313,9 @@ in the model files.
 | `avatar` | `{ url, publicId }` | `url` is served; `publicId` is the storage key used to delete the old image |
 | `wishlist` | `[Product]` | saved product ids; returned only when active |
 | `emailVerified` | Boolean | true after OTP signup or SSO |
+| `walletBalance` | Number | rupee balance; may go negative only after a referral clawback |
+| `tokenVersion` | Number | bumped on password change/reset; access tokens with an older `tv` are rejected |
+| `referralOffer`, `referralCode` | ObjectId / String | the live referral recorded at signup, claimed on the first order with a positive total |
 
 `mustChangePassword` was removed on 2 Dec 2026. It was never set, never read,
 and the account page that could have satisfied it no longer exists.
@@ -375,11 +387,13 @@ variant, variant label, name, mrp, price, quantity, lineTotal, per-line
 `cancelReason`, `returnReason`, `returnStatus` (`none` / `requested` /
 `approved` / `rejected`), `stockRestored`; a **snapshot** of the delivery
 address; `discounts[]` (code + amount); `subtotal`, `totalDiscount`, `total`;
-`status` (`placed` / `packed` / `shipped` / `delivered` / `cancelled` /
-`returned`); `paymentMethod` (`cod` only); `statusHistory[]`;
-`deliveredAt`, `cancelledAt`. Indexes on `{ user, createdAt }` and
-`{ status, createdAt }`. Item lines deliberately have no `_id`; the API
-addresses them by position in the stored order.
+`status` (`placed` / `shipped` / `out_for_delivery` / `delivered` /
+`cancelled` / `returned`); `paymentMethod` (`cod` / `razorpay` / `wallet`);
+`paymentStatus`, `refundedAmount`, `statusHistory[]`; `deliveredAt`,
+`cancelledAt`. Indexes on `{ user, createdAt }` and `{ status, createdAt }`.
+Item lines deliberately have no `_id`; the API addresses them by position in
+the stored order. `utils/migrateOrders.js` maps legacy `pending`/`packed` rows
+to `placed` and backfills `deliveredAt` on delivered rows that lack it.
 
 ### `reviews`
 
@@ -390,7 +404,7 @@ immediately; `reviewService.recalcRating` recomputes the product's cached
 `rating.average` and `rating.count` from approved reviews whenever one is
 created or moderated.
 
-### `refreshtokens`, `oauthcodes`, `homeconfigs`
+### `refreshtokens`, `revokedtokens`, `oauthcodes`, `homeconfigs`, `referralrewards`
 
 - `RefreshToken`: one row per signed-in session, storage of only the SHA-256
   hash (`tokenHash` unique), `user`, `remember` (default true), `expiresAt`
@@ -398,10 +412,32 @@ created or moderated.
   `replacedBy`. Rotation revokes the old row and inserts the new one in one
   transaction, keeping the remembered flag; replaying a rotated token revokes
   every live row for that user.
-- `OauthCode`: `codeHash` unique, `user`, `expiresAt`, `usedAt` — hashed,
+- `RevokedToken`: `jti` (unique), `expiresAt` (TTL index). Every access JWT
+  carries `{ id, role, jti, tv }`; `protect` rejects a token whose `jti` is
+  listed or whose `tv` differs from `User.tokenVersion`. Logout revokes only
+  that access token; password change bumps `tokenVersion` (killing every other
+  access token) and revokes all other refresh rows; password reset bumps it and
+  revokes every session.
+- `OauthCode`: `codeHash` unique, `user`, `expiresAt`, `usedAt` - hashed,
   single-use, two-minute code so the OAuth redirect URL never carries a JWT.
 - `HomeConfig`: one `key: "home"` row with `featured` and `bestseller` slot
-  counts (1–12, default 4). Hero and Deal are one slot each by design.
+  counts (1-12, default 4). Hero and Deal are one slot each by design.
+- `ReferralReward`: `user`, `offer`, `orderRef` (unique per order), `amount`,
+  `title`, `status` (`pending` / `released` / `cancelled`), `releaseAt`,
+  `releasedAt`. A partial unique index allows only one `pending`/`released`
+  reward per user. The first order with `total > 0` creates a pending reward
+  (wallet balance is untouched) and consumes the offer slot. Delivery sets
+  `releaseAt = deliveredAt + RETURN_WINDOW_DAYS` (default 7); undoing delivery
+  clears it. A return request holds the release; cancelling or fully returning
+  the order before release cancels the reward and frees the offer slot. A
+  scheduled release (`releaseDueReferralRewards`, run hourly and lazily on
+  wallet summary/checkout) credits the wallet once `order.status === delivered`,
+  `releaseAt <= now`, no line is `return_requested`, at least one line is
+  still `active` and the order's `netRealized > 0`. After release, the wallet
+  ledger's `referral_clawback` row reverses the reward once if the order is
+  later fully refunded/cancelled (balance may go negative). `GET /user/wallet`
+  returns `pendingReferralTotal` and `pendingReferrals[]` alongside the
+  balance and ledger.
 
 ---
 
@@ -516,12 +552,14 @@ an unknown `/admin/*` URL renders a 404 inside the shell.
   `total_desc`, `total_asc`), returns-requested queue (`?return=requested`),
   pagination and an active-filter clear. The detail page shows user, items,
   address snapshot, discounts, totals, status history and actions: advance
-  `placed → packed → shipped → delivered`, cancel (allowed from `placed` or
-  `packed`; restocks all active lines and releases coupons), and approve /
-  reject pending return items. Admin cannot manually pick `returned`; returns
-  move through the return review (approve restocks once via `stockRestored`,
-  reject returns the line to `active`). A deleted shopper shows as "Deleted
-  account" rather than breaking the row.
+  `placed → shipped → out_for_delivery → delivered` (buttons "Mark shipped",
+  "Mark out for delivery", "Mark delivered"), step back one status with a
+  confirm dialog, cancel (allowed from `placed` only; restocks all active lines
+  and releases coupons), and approve / reject pending return items. Admin
+  cannot manually pick `returned`; returns move through the return review
+  (approve restocks once via `stockRestored`, reject returns the line to
+  `active`). A deleted shopper shows as "Deleted account" rather than breaking
+  the row.
 - **Home**: `GET /admin/home` returns all active products grouped by section
   plus slot limits; `PUT` saves the whole layout in one `bulkWrite` (assigns
   placement + rank, clears products that left the page in the same operation)
@@ -809,10 +847,17 @@ Remove. Guests are prompted to sign in; the page is account-only.
      with exact conditional updates `{ stock: { $gte: quantity } }` — if either
      is short, the whole transaction throws and rolls back;
    - inserts `CouponUse` rows, increments each coupon's `usedCount` guarded by
-     `usedCount < maxUses` (rejecting if the cap was raced), creates the
-     `Order` with `status: "placed"`, `paymentMethod: "cod"` and status history,
+     `usedCount < maxUses` (rejecting if the cap was raced), re-counts the
+     user's uses inside the transaction after the increment (a parallel second
+     checkout conflicts on the `Coupon` write, retries on a fresh snapshot and
+     fails with "You have already used ..."), creates the `Order` with
+     `status: "placed"` and status history, and when `total > 0` creates a
+     pending `ReferralReward` for a stored referral (clearing
+     `User.referralOffer` and consuming the offer slot; paid, COD and
+     wallet-paid orders all qualify),
    - all writes commit or roll back together. This requires a replica set
-     (Atlas in dev; local `rs0` in tests/CI).
+     (Atlas in dev; local `rs0` in tests/CI). A lazy referral release sweep runs
+     at the start of checkout.
    - returns `{ orderRef, ...quote }`; `orderRef` is
      `SV-<timestamp>-<hex>`. The client refreshes the cart and navigates to
      `/order-success/:orderRef`, which shows the reference, payment method,
@@ -826,13 +871,17 @@ Remove. Guests are prompted to sign in; the page is account-only.
    from status history, item snapshots (images, variant label, price,
    quantity, per-item status), address snapshot, discounts, subtotal, total,
    and actions:
-   - **Cancel** — allowed while order status is `placed` or `packed`.
-     `POST /user/orders/:orderRef/cancel { itemIndexes, reason }` cancels
-     selected items or all (empty indexes = all); each line is cancelled once,
-     stock is restored once guarded by `stockRestored`, and if every item is
-     cancelled the order becomes `cancelled` with `cancelledAt`, a status
-     history entry, and coupon usage released. Cancel is transactional.
-   - **Return** — allowed only after the order is `delivered`.
+   - **Cancel** - allowed while order status is `placed` only (once `shipped`
+     it can no longer be cancelled). `POST /user/orders/:orderRef/cancel
+     { itemIndexes, reason }` cancels selected items or all (empty indexes =
+     all); each line is cancelled once, stock is restored once guarded by
+     `stockRestored`, and if every item is cancelled the order becomes
+     `cancelled` with `cancelledAt`, a status history entry, and coupon usage
+     released. Cancel is transactional and cancels any pending referral reward
+     for the order.
+   - **Return** - allowed only after the order is `delivered` and within
+     `RETURN_WINDOW_DAYS` (default 7, whole number 0 or more) of `deliveredAt`;
+     older requests fail `409` with `order.returnWindowClosed`.
      `POST /user/orders/:orderRef/return { itemIndexes, reason }` requires a
      reason of at least 10 characters; active items move to `return_requested`
      with `returnStatus: "requested"`. Returns do not restock yet.
@@ -840,18 +889,23 @@ Remove. Guests are prompted to sign in; the page is account-only.
      `{ itemIndexes, decision: "approve"|"reject" }`: approve marks
      `returned` + restocks once (`stockRestored`), reject returns the line to
      `active` with `returnStatus: "rejected"`. If all lines are returned the
-     order status becomes `returned` (with history).
+     order status becomes `returned` (with history). An open return holds a
+     pending referral reward; full return cancels it, partial return keeps it
+     when the order still realizes value.
    - **Invoice** — `GET /user/orders/:orderRef/invoice` returns a PDF built
      server-side with pdfkit (`utils/invoice.js`); cancelled/returned line
      amounts are struck through on the invoice. Download is account-scoped.
 5. **Admin order flow**: `GET /admin/orders` lists every order (user name/email
    attached; deleted users show "Deleted account") with search, status/sort/
    returns filters and pagination. `PATCH /admin/orders/:orderRef/status`
-   enforces the ladder `placed → packed → shipped → delivered`; admin can
-   cancel from `placed`/`packed` (restocks all active lines and releases
-   coupons), and `delivered` stamps `deliveredAt`. `returned` is reachable
-   only through return review. Admin detail exposes approve/reject buttons only
-   for lines in `return_requested`.
+   enforces the ladder `placed → shipped → out_for_delivery → delivered` plus
+   a one-step undo (`shipped → placed`, `out_for_delivery → shipped`,
+   `delivered → out_for_delivery`); admin can cancel from `placed` only
+   (restocks all active lines and releases coupons). `delivered` stamps
+   `deliveredAt` and schedules any pending referral reward for
+   `deliveredAt + RETURN_WINDOW_DAYS`; undoing delivery clears both. `returned`
+   is reachable only through return review. Admin detail exposes approve/reject
+   buttons only for lines in `return_requested`.
 
 Checkout accepts COD, Razorpay Checkout (test keys only; live keys are refused
 until a verified webhook exists) or the wallet balance. Without Razorpay keys a
@@ -921,9 +975,9 @@ services) and consistent naming. Both are literal here:
   `utils/invoice.js` (pdfkit), `utils/phone.js`, `utils/token.js` +
   `utils/authCookies.js` (JWT/cookie scopes), `middlewares/rateLimitMiddleware.js`,
   and `middlewares/uploadMiddleware.js` (memory storage, 2 MB, jpeg/png/webp).
-- Tests and CI: `backend/tests` uses Node's built-in test runner (32 files, 319
+- Tests and CI: `backend/tests` uses Node's built-in test runner (32 files, 342
   tests) against the local `samverse_test` replica set; `frontend` uses Vitest
-  + jsdom + Testing Library (357 tests in 62 files, API mocked); `e2e` uses
+  + jsdom + Testing Library (362 tests in 62 files, API mocked); `e2e` uses
   Playwright Chromium (6 specs, 15 tests) against disposable `samverse_e2e`.
   CI runs all three in `.github/workflows/ci.yml`.
 
@@ -976,7 +1030,7 @@ Credential/OTP routes are behind `authLimiter` (50 requests / 15 min / IP).
 | POST | `/verify-reset-code` | email, code | `200` — code checked, not consumed |
 | POST | `/newpassword` | email, code, password, confirmPassword | `200 { token, user }` + refresh cookie |
 | POST | `/refresh` | `{ scope?: "admin" }` (cookie carries token) | `200 { token }`, rotates cookie |
-| POST | `/logout` | `{ scope?: "admin" }` | `200`, deletes refresh row + clears cookie |
+| POST | `/logout` | `{ scope?: "admin" }` | `200`, revokes presented access token + deletes refresh row + clears cookie |
 | GET | `/google` | `next` (optional relative path) | `302` to Google (state + next cookies) |
 | GET | `/:provider/callback` | — | `302` to SPA `/auth/callback?code=…` |
 | POST | `/oauth/exchange` | `{ code }` | `200 { token, user }` + refresh cookie |
@@ -990,7 +1044,7 @@ Non-GET requests also pass `generalLimiter` (300 / 15 min / IP).
 | GET | `/profile` | own profile, never `passwordHash` |
 | PUT | `/profile` | name + phone |
 | POST | `/profile/avatar` | multipart image upload (2 MB) |
-| PUT | `/change-password` | current + new password; revokes other sessions |
+| PUT | `/change-password` | current + new password; revokes other sessions + old access tokens, returns fresh token |
 | POST | `/email-change` | code to the new address |
 | POST | `/email-change/verify` | confirm the new address |
 | GET / POST | `/addresses` | list / add |
@@ -1067,14 +1121,17 @@ access token; admin refresh cookie is separate).
 | PATCH | `/coupons/:id`, `/coupons/:id/toggle` | update / toggle active |
 | GET | `/orders` | `search`, `status`, `sort`, `return=requested`, `page`, `limit` |
 | GET | `/orders/:orderRef` | admin order detail (user attached) |
-| PATCH | `/orders/:orderRef/status` | status ladder (`placed→packed→shipped→delivered`, cancel from placed/packed) |
+| PATCH | `/orders/:orderRef/status` | status ladder (`placed → shipped → out_for_delivery → delivered`, one-step undo, cancel from placed only) |
 | POST | `/orders/:orderRef/return` | `{ itemIndexes, decision: "approve"|"reject" }` |
 
 ### Guards
 
-- `authMiddleware` (`protect`) reads `Bearer`, verifies the JWT, re-loads the
-  user, and rejects with `403` if `isBlocked`. Re-loading is what makes a block
-  take effect immediately, even though the access token is valid for 15 minutes.
+- `authMiddleware` (`protect`) reads `Bearer`, verifies the JWT (requires
+  `jti` and `tv`), rejects with `401` if the `jti` is in `RevokedToken` or `tv`
+  differs from `User.tokenVersion`, re-loads the user, and rejects with `403`
+  if `isBlocked`. Re-loading makes a block take effect immediately; the token
+  version + denylist make logout, password change and reset take effect
+  immediately too, without waiting out the 15-minute access token.
 - The frontend answers `403 Account blocked` with a response interceptor in
   `api/axios.js`: it clears the session and lands on `/signin?blocked=1`, where
   the page explains the block instead of looking like a random logout.
@@ -1082,8 +1139,11 @@ access token; admin refresh cookie is separate).
   `role === "admin"`. Authentication says who you are; this says what you may
   touch.
 - Refresh rotation checks the user still exists and is not blocked; a blocked
-  account cannot renew. Logout deletes the refresh row; password change and
-  reset revoke sessions; deleting a user removes their carts/tokens.
+  account cannot renew. Logout revokes the presented access token and deletes
+  its refresh row; password change revokes every other refresh row and bumps
+  `tokenVersion`, returning a fresh access token for the current session;
+  reset bumps `tokenVersion` and revokes all sessions; deleting a user removes
+  their carts, tokens, payment attempts and referral rewards.
 
 ---
 
@@ -1125,7 +1185,7 @@ access token; admin refresh cookie is separate).
 | OTP stored in its own collection | Signup, reset and email-change codes must not collide; a unique index on `email + purpose` guarantees it |
 | Password hashed before the code is sent | The plain password never touches the database or an email |
 | Memory-only access tokens, rotating refresh tokens in httpOnly cookies | A stored JWT would outlive an XSS; the refresh cookie is invisible to JavaScript, `SameSite=Lax` covers CSRF for the refresh POST, rotation with reuse detection revokes every session on replay, and separate `refreshToken` / `adminRefresh` cookies let shopper and staff sessions coexist |
-| Access-token role checked and user re-read on every request | Blocking bites immediately (next request 403) and renewals refuse blocked/deleted accounts; a deleted tainted token has at most 15 min left |
+| Access-token role checked and user re-read on every request | Blocking bites immediately (next request 403) and renewals refuse blocked/deleted accounts; access tokens carry `jti` + `tv` so logout revokes that session at once and password change/reset revokes all others via `User.tokenVersion` + `RevokedToken` |
 | Raw OAuth + hashed single-use redirect code | Two providers, one redirect; ~120 lines that can be explained line by line, and the redirect URL carries `?code=` (hashed, 2 min TTL, single use), never a JWT |
 | Images via `imageStore` (R2 when configured, local fallback) | Product, avatar and review images all use one path; DB stores only `url` + `publicId` so switching to R2 needs no code change and local dev needs no cloud account |
 | Sale as a price window computed on read | `utils/pricing.js` computes effective price/discount percent from `Product.discount` dates; starting or ending a sale needs no write job |
@@ -1153,9 +1213,14 @@ Listed here so nobody has to guess whether something is missing or skipped.
   `PAYMENT_SIMULATOR=true`. Refunds credit the wallet ledger, not the card.
   Delivery is free and taxes are included.
 - **Wallet, referrals, loyalty** - the wallet is a rupee balance with an
-  append-only `WalletTransaction` ledger; a referral reward is credited on the
-  referrer's first paid order and clawed back if that order is fully refunded
-  (the balance may go negative to record the debt). No loyalty points or
+  append-only `WalletTransaction` ledger. A referral reward is created
+  `pending` on the first order with a positive total (paid, COD or wallet),
+  released to the wallet only after delivery and the `RETURN_WINDOW_DAYS`
+  return window (default 7) with no open return and positive realized value,
+  cancelled if the order is cancelled/fully returned before release, and
+  clawed back once via `referral_clawback` if a released order is later fully
+  refunded/cancelled (the balance may go negative). `RETURN_WINDOW_DAYS` is a
+  whole number of days, 0 or more, validated at boot. No loyalty points or
   abandoned-cart analytics.
 - **Admin self-service account page** — rotating the seeded admin means editing
   `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `backend/.env` and rerunning
@@ -1165,15 +1230,13 @@ Listed here so nobody has to guess whether something is missing or skipped.
   and the reset mail is dispatched after the response so SMTP timing cannot
   reveal whether an account exists. A failed background send deletes the
   undelivered code so a retry is not stuck behind the 60-second cooldown.
-- **Access-token denylist** — signing out deletes the refresh row and clears
-  the cookie, so the session cannot be renewed. An access token already issued
-  still works for its remaining 15 minutes; that is the accepted cost of not
-  running a denylist.
-- **Per-user coupon cap under true parallel checkout** — `maxUsesPerUser` is
-  counted from `CouponUse` rows at quote time and checked before checkout; the
-  global `maxUses` increment is guarded inside the transaction, but there is no
-  separate atomic per-user claim for two simultaneous checkouts of the same
-  account. Recorded as the remaining note in `PENDING.md` §15.
+- **Payment gateway webhooks** — Razorpay test-mode payments are verified
+  server-side by signature at checkout; there is no webhook/reconciliation for
+  live keys, so live keys remain refused. Change: add verified webhooks and
+  reconciliation before enabling live mode.
+- **Rate-limit storage** — limits use the MongoDB `RateLimitCounter` collection
+  and fail closed if the store errors; `/health` is mounted before the limiter.
+  `RATE_LIMIT_DISABLED=true` is honoured only when `NODE_ENV=test`.
 - **Shopper review edit/delete** — a shopper gets one review per product
   (create + helpful toggle); changing it means admin moderation (reject) and no
   shopper-facing edit/delete endpoint exists.
@@ -1187,10 +1250,10 @@ Listed here so nobody has to guess whether something is missing or skipped.
 
 ### Tests and CI
 
-- Backend: Node's built-in test runner, **319 tests** in 32 files
+- Backend: Node's built-in test runner, **342 tests** in 32 files
   (`backend/npm test`), against local `samverse_test` on replica set `rs0` -
   offline, disposable fixtures, never Atlas.
-- Frontend: Vitest + jsdom + Testing Library, **357 tests** in 62 files
+- Frontend: Vitest + jsdom + Testing Library, **362 tests** in 62 files
   (`frontend/npm test`) covering money/dates/phone/order status/offers/guest
   cart/useDialog/api auth token storage/ProductCard/colour swatch/VerifyOtp,
   plus cart, checkout, admin screens and reports; `npm run lint` and
@@ -1203,7 +1266,7 @@ Listed here so nobody has to guess whether something is missing or skipped.
   `samverse_e2e`; built SPA previews on `:4173` behind the `/api` proxy.
 - CI: `.github/workflows/ci.yml` runs on every push to `main` and on pull
   requests - backend job starts `mongo:8.0` as replica set `rs0` and runs the
-  319 tests; frontend job runs lint + 357 Vitest tests + build; e2e job installs
+  342 tests; frontend job runs lint + 362 Vitest tests + build; e2e job installs
   Chromium, runs `npm run e2e`, and uploads report/traces on failure. Last
   checked green on the Round 4 merge (run recorded in `PENDING.md`).
 

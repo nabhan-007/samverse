@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
+const jwt = require("jsonwebtoken");
 const RefreshToken = require("../models/refreshTokenModel");
+const RevokedToken = require("../models/revokedTokenModel");
 const User = require("../models/userModel");
 const {
   signToken,
@@ -119,17 +121,49 @@ const revoke = async (raw) => {
   await RefreshToken.deleteOne({ tokenHash: hashToken(raw) });
 };
 
-const revokeAll = async (userId) => {
-  await RefreshToken.deleteMany({ user: userId });
+// Logout carries the current Bearer access token too: deny-list its jti until
+// the token's own exp. Expired/invalid tokens are already rejected elsewhere.
+const revokeAccess = async (token) => {
+  if (!token || typeof token !== "string") return;
+  let payload;
+  try {
+    payload = jwt.verify(token, process.env.JWT_SECRET);
+  } catch {
+    return;
+  }
+  if (!payload.jti || !payload.exp) return;
+  try {
+    await RevokedToken.create({
+      jti: payload.jti,
+      expiresAt: new Date(payload.exp * 1000),
+    });
+  } catch (err) {
+    if (err.code !== 11000) throw err;
+  }
+};
+
+const revokeAll = async (userId, session = null) => {
+  await RefreshToken.deleteMany(
+    { user: userId },
+    session ? { session } : {},
+  );
 };
 
 // The device that changed the password keeps its session; every other live
 // refresh token ends. With no caller cookie there is nothing to keep, so every
-// session ends.
-const revokeAllExcept = async (userId, raw) => {
+// session ends. Pass a session to keep the delete atomic with the tokenVersion
+// bump.
+const revokeAllExcept = async (userId, raw, session = null) => {
   const filter = { user: userId };
   if (raw) filter.tokenHash = { $ne: hashToken(raw) };
-  await RefreshToken.deleteMany(filter);
+  await RefreshToken.deleteMany(filter, session ? { session } : {});
 };
 
-module.exports = { issue, rotate, revoke, revokeAll, revokeAllExcept };
+module.exports = {
+  issue,
+  rotate,
+  revoke,
+  revokeAccess,
+  revokeAll,
+  revokeAllExcept,
+};

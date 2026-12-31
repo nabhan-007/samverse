@@ -74,16 +74,47 @@ describe("AdminOrderDetail return guard", () => {
     renderOrder();
 
     expect(
-      await screen.findByRole("button", { name: "Step back to Shipped" }),
+      await screen.findByRole("button", { name: "Step back to Out for delivery" }),
     ).toBeInTheDocument();
+  });
+
+  it("walks the placed -> shipped -> out for delivery -> delivered ladder", async () => {
+    const placed = baseOrder({
+      status: "placed",
+      statusHistory: [{ status: "placed", at: "2026-01-01T00:00:00.000Z" }],
+    });
+    adminApi.get.mockResolvedValue({ data: { data: placed } });
+    renderOrder();
+
+    expect(await screen.findByRole("button", { name: "Mark shipped" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel order" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Mark packed/ })).toBeNull();
+  });
+
+  it("offers out for delivery next after shipping", async () => {
+    const shipped = baseOrder({
+      status: "shipped",
+      statusHistory: [
+        { status: "placed", at: "2026-01-01T00:00:00.000Z" },
+        { status: "shipped", at: "2026-01-02T00:00:00.000Z" },
+      ],
+    });
+    adminApi.get.mockResolvedValue({ data: { data: shipped } });
+    renderOrder();
+
+    expect(
+      await screen.findByRole("button", { name: "Mark out for delivery" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Step back to Placed" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
   });
 
   it("hides step back and cancel when an item has a requested return", async () => {
     const order = baseOrder({
-      status: "packed",
+      status: "shipped",
       statusHistory: [
         { status: "placed", at: "2026-01-01T00:00:00.000Z" },
-        { status: "packed", at: "2026-01-02T00:00:00.000Z" },
+        { status: "shipped", at: "2026-01-02T00:00:00.000Z" },
       ],
       items: [
         {

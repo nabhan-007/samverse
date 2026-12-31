@@ -1,4 +1,5 @@
 const User = require("../models/userModel");
+const ReferralReward = require("../models/referralRewardModel");
 const WalletTransaction = require("../models/walletTransactionModel");
 const { BAD_REQUEST, NOT_FOUND } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
@@ -86,13 +87,33 @@ const debit = async ({
 };
 
 const summary = async (userId, { limit = 50 } = {}) => {
+  if (!(await User.exists({ _id: userId }))) fail(messages.auth.userNoLongerExists, NOT_FOUND);
+  // Lazy release before reading so due referral rewards are part of the
+  // balance the shopper sees. Required inside the call: the reward service
+  // credits through this module.
+  const { releaseDueReferralRewards } = require("./referralRewardService");
+  await releaseDueReferralRewards(new Date(), { userId });
   const user = await User.findById(userId).select("walletBalance");
   if (!user) fail(messages.auth.userNoLongerExists, NOT_FOUND);
-  const transactions = await WalletTransaction.find({ user: userId })
-    .sort({ createdAt: -1 })
-    .limit(Math.min(Math.max(Number(limit) || 50, 1), 100));
+  const [transactions, pending] = await Promise.all([
+    WalletTransaction.find({ user: userId })
+      .sort({ createdAt: -1 })
+      .limit(Math.min(Math.max(Number(limit) || 50, 1), 100)),
+    ReferralReward.find({ user: userId, status: "pending" })
+      .sort({ createdAt: -1 })
+      .lean(),
+  ]);
   return {
     balance: user.walletBalance || 0,
+    pendingReferralTotal: pending.reduce((sum, row) => sum + (row.amount || 0), 0),
+    pendingReferrals: pending.map((row) => ({
+      id: String(row._id),
+      amount: row.amount,
+      title: row.title || "",
+      orderRef: row.orderRef,
+      releaseAt: row.releaseAt || null,
+      createdAt: row.createdAt,
+    })),
     transactions: transactions.map((entry) => ({
       id: String(entry._id),
       type: entry.type,

@@ -11,6 +11,7 @@ const cartService = require("./cartService");
 const variantService = require("./variantService");
 const offerService = require("./offerService");
 const walletService = require("./walletService");
+const referralRewardService = require("./referralRewardService");
 const Address = require("../models/addressModel");
 const Order = require("../models/orderModel");
 const PaymentAttempt = require("../models/paymentAttemptModel");
@@ -516,6 +517,10 @@ const freshCheckoutState = async (userId, body, result, applied, session, paymen
 // payment is internal only: the public checkout route never forwards a
 // client-supplied payment status, so a shopper cannot mark an order paid.
 const checkout = async (userId, body, payment = {}) => {
+  // Lazy release so a shopper paying from the wallet sees every due referral
+  // reward before the quote and debit are computed. Scoped to this shopper so
+  // one account never waits on another account's pending rows.
+  await referralRewardService.releaseDueReferralRewards(new Date(), { userId });
   const { response: result, applied } = await computeQuote(userId, body);
   if (result.rejected.length) fail(result.rejected[0].reason, BAD_REQUEST);
   if (
@@ -692,11 +697,11 @@ const checkout = async (userId, body, payment = {}) => {
         { session },
       );
 
-      // A referred user is rewarded only once the order is actually paid for
-      // a positive total; COD orders stay pending and defer the reward.
-      if (payment.paymentStatus === "paid" && total > 0) {
-        const reward = await offerService.rewardReferral(userId, { session, orderRef });
-        if (reward && walletBalance !== undefined) walletBalance = reward.walletBalance;
+      // A referred user is promised one reward on the first order with a
+      // positive total (COD included); it is credited only after delivery and
+      // the return window.
+      if (total > 0) {
+        await referralRewardService.createPendingReward(userId, { session, orderRef });
       }
 
       // The gateway payment and the order commit together, so a retry can

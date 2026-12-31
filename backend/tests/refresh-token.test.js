@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const path = require("node:path");
 require("dotenv").config({ path: path.join(__dirname, "test.env") });
 
@@ -9,7 +10,9 @@ const mongoose = require("mongoose");
 
 const app = require("../src/app");
 const OauthCode = require("../src/models/oauthCodeModel");
+const Otp = require("../src/models/otpModel");
 const RefreshToken = require("../src/models/refreshTokenModel");
+const RevokedToken = require("../src/models/revokedTokenModel");
 const User = require("../src/models/userModel");
 const { hashToken } = require("../src/utils/token");
 
@@ -81,7 +84,9 @@ before(async () => {
   await Promise.all([
     User.init(),
     RefreshToken.init(),
+    RevokedToken.init(),
     OauthCode.init(),
+    Otp.init(),
   ]);
 
   const user = await User.create({
@@ -131,6 +136,8 @@ test("login hands out a 15 minute access token and an httpOnly refresh cookie", 
 
   const payload = jwt.decode(token);
   assert.equal(payload.exp - payload.iat, 15 * 60);
+  assert.ok(payload.jti, "access token must carry a jti");
+  assert.equal(payload.tv, 0, "fresh users start at tokenVersion 0");
 
   const profile = await request("/user/profile", { token });
   assert.equal(profile.status, 200);
@@ -292,6 +299,70 @@ test("logout clears the cookie and deletes the stored token", async () => {
   assert.equal(reuse.status, 401);
 });
 
+test("logout revokes the presented access token and is idempotent", async () => {
+  const session = await login();
+  const payload = jwt.decode(session.token);
+  try {
+    const before = await request("/user/profile", { token: session.token });
+    assert.equal(before.status, 200);
+
+    const out = await request("/user/auth/logout", {
+      method: "POST",
+      token: session.token,
+      cookie: session.cookie,
+    });
+    assert.equal(out.status, 200, JSON.stringify(out.json));
+
+    const after = await request("/user/profile", { token: session.token });
+    assert.equal(after.status, 401, "a logged-out Bearer token must be rejected");
+
+    const again = await request("/user/auth/logout", {
+      method: "POST",
+      token: session.token,
+      cookie: session.cookie,
+    });
+    assert.equal(again.status, 200, "duplicate logout must ignore E11000");
+
+    const row = await RevokedToken.findOne({ jti: payload.jti }).lean();
+    assert.ok(row, "revoked jti must be persisted");
+    assert.equal(row.expiresAt.getTime(), payload.exp * 1000);
+  } finally {
+    await RevokedToken.deleteMany({ jti: payload.jti });
+  }
+});
+
+test("access tokens missing or malformed jti/tv are rejected", async () => {
+  const noClaims = jwt.sign(
+    { id: userId, role: "user" },
+    process.env.JWT_SECRET,
+    { expiresIn: "15m" },
+  );
+  const missingTv = jwt.sign(
+    { id: userId, role: "user", jti: crypto.randomUUID() },
+    process.env.JWT_SECRET,
+    { expiresIn: "15m" },
+  );
+  const stringTv = jwt.sign(
+    { id: userId, role: "user", jti: crypto.randomUUID(), tv: "0" },
+    process.env.JWT_SECRET,
+    { expiresIn: "15m" },
+  );
+  const fractionTv = jwt.sign(
+    { id: userId, role: "user", jti: crypto.randomUUID(), tv: 0.5 },
+    process.env.JWT_SECRET,
+    { expiresIn: "15m" },
+  );
+  const blankJti = jwt.sign(
+    { id: userId, role: "user", jti: "  ", tv: 0 },
+    process.env.JWT_SECRET,
+    { expiresIn: "15m" },
+  );
+  for (const token of [noClaims, missingTv, stringTv, fractionTv, blankJti]) {
+    const res = await request("/user/profile", { token });
+    assert.equal(res.status, 401);
+  }
+});
+
 test("a junk or missing cookie is rejected and cleared", async () => {
   const junk = await request("/user/auth/refresh", {
     method: "POST",
@@ -425,7 +496,7 @@ test("an OAuth code cannot be reused and expired codes are rejected", async () =
   assert.equal(missing.status, 401);
 });
 
-test("changing the password ends every other session", async () => {
+test("changing the password ends every other session and issues a fresh access token", async () => {
   const mine = await login();
   const other = await login();
 
@@ -437,6 +508,19 @@ test("changing the password ends every other session", async () => {
       body: { currentPassword: password, password: "ChangedTest1", confirmPassword: "ChangedTest1" },
     });
     assert.equal(changed.status, 200, JSON.stringify(changed.json));
+    assert.ok(changed.json.token, "the current device must receive a fresh access token");
+    assert.notEqual(changed.json.token, mine.token);
+    assert.ok(
+      jwt.decode(changed.json.token).tv > jwt.decode(mine.token).tv,
+      "the token version must advance",
+    );
+
+    const otherAccess = await request("/user/profile", { token: other.token });
+    assert.equal(otherAccess.status, 401, "device B's access token must fail immediately");
+    const oldMineAccess = await request("/user/profile", { token: mine.token });
+    assert.equal(oldMineAccess.status, 401, "the pre-change access token is stale");
+    const freshAccess = await request("/user/profile", { token: changed.json.token });
+    assert.equal(freshAccess.status, 200, "the fresh device-A access token works");
 
     const mineAlive = await request("/user/auth/refresh", {
       method: "POST",
@@ -454,6 +538,87 @@ test("changing the password ends every other session", async () => {
   } finally {
     // Later tests sign in with the original fixture password, even when an
     // assertion above fails.
+    await User.updateOne(
+      { _id: userId },
+      { $set: { passwordHash: await bcrypt.hash(password, 10) } },
+    );
+    await RefreshToken.deleteMany({ user: userId });
+  }
+});
+
+test("changing the password without a caller cookie still revokes every refresh session", async () => {
+  const session = await login();
+
+  try {
+    const changed = await request("/user/change-password", {
+      method: "PUT",
+      token: session.token,
+      body: {
+        currentPassword: password,
+        password: "ChangedNoCookie1",
+        confirmPassword: "ChangedNoCookie1",
+      },
+    });
+    assert.equal(changed.status, 200, JSON.stringify(changed.json));
+    assert.ok(changed.json.token);
+    assert.equal(
+      await RefreshToken.countDocuments({ user: userId }),
+      0,
+      "a missing cookie must not leave old refresh rows alive",
+    );
+    const oldAccess = await request("/user/profile", { token: session.token });
+    assert.equal(oldAccess.status, 401);
+    const freshAccess = await request("/user/profile", { token: changed.json.token });
+    assert.equal(freshAccess.status, 200);
+  } finally {
+    await User.updateOne(
+      { _id: userId },
+      { $set: { passwordHash: await bcrypt.hash(password, 10) } },
+    );
+    await RefreshToken.deleteMany({ user: userId });
+  }
+});
+
+test("resetting the password invalidates every old access token", async () => {
+  const session = await login();
+  const code = "123456";
+  const newPassword = "ResetTest1";
+
+  try {
+    await Otp.findOneAndUpdate(
+      { email, purpose: "reset" },
+      {
+        $set: {
+          codeHash: crypto.createHash("sha256").update(code).digest("hex"),
+          payload: { email },
+          attempts: 0,
+          expiresAt: new Date(Date.now() + 60_000),
+        },
+      },
+      { upsert: true },
+    );
+
+    const reset = await request("/user/auth/newpassword", {
+      method: "POST",
+      body: { email, code, password: newPassword, confirmPassword: newPassword },
+    });
+    assert.equal(reset.status, 200, JSON.stringify(reset.json));
+    assert.ok(reset.json.token);
+
+    const oldAccess = await request("/user/profile", { token: session.token });
+    assert.equal(oldAccess.status, 401, "old access tokens die after a reset");
+    const freshAccess = await request("/user/profile", { token: reset.json.token });
+    assert.equal(freshAccess.status, 200);
+
+    const oldRefresh = await request("/user/auth/refresh", {
+      method: "POST",
+      body: {},
+      cookie: session.cookie,
+    });
+    assert.equal(oldRefresh.status, 401, "old refresh cookies also die");
+  } finally {
+    await Otp.deleteMany({ email, purpose: "reset" });
+    await RefreshToken.deleteMany({ user: userId });
     await User.updateOne(
       { _id: userId },
       { $set: { passwordHash: await bcrypt.hash(password, 10) } },

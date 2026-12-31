@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { getToken, setToken } from "../../api/auth";
 import ChangePassword from "./ChangePassword";
 
 const renderForm = () => {
@@ -50,8 +51,11 @@ describe("ChangePassword validation", () => {
   });
 
   it("updates the password when the form is valid", async () => {
+    setToken(null);
     const client = renderForm();
-    client.put.mockResolvedValue({ data: { message: "Password updated" } });
+    client.put.mockResolvedValue({
+      data: { message: "Password updated", token: "fresh-access-token" },
+    });
     fireEvent.change(screen.getByLabelText("Current password"), {
       target: { value: "Old@1234" },
     });
@@ -70,5 +74,6 @@ describe("ChangePassword validation", () => {
         confirmPassword: "NewPass1",
       }),
     );
+    await waitFor(() => expect(getToken()).toBe("fresh-access-token"));
   });
 });

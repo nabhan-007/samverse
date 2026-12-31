@@ -66,11 +66,11 @@ const orderSchema = new mongoose.Schema(
     subtotal: { type: Number, required: true, min: 0 },
     totalDiscount: { type: Number, required: true, min: 0 },
     total: { type: Number, required: true, min: 0 },
-    // Decision 7 ladder (confirmed 11 Dec): placed -> packed -> shipped ->
-    // delivered, with cancelled and returned as terminal side states.
+    // Fulfilment ladder: placed -> shipped -> out_for_delivery -> delivered,
+    // with cancelled and returned as terminal side states.
     status: {
       type: String,
-      enum: ["placed", "packed", "shipped", "delivered", "cancelled", "returned"],
+      enum: ["placed", "shipped", "out_for_delivery", "delivered", "cancelled", "returned"],
       default: "placed",
     },
     paymentMethod: { type: String, enum: ["cod", "razorpay", "wallet"], default: "cod" },

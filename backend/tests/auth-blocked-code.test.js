@@ -5,11 +5,13 @@ require("dotenv").config({ path: path.join(__dirname, "test.env") });
 
 const { after, before, test } = require("node:test");
 const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 
 const authService = require("../src/services/authService");
 const User = require("../src/models/userModel");
 const RefreshToken = require("../src/models/refreshTokenModel");
+const RevokedToken = require("../src/models/revokedTokenModel");
 const protect = require("../src/middlewares/authMiddleware");
 const tokenService = require("../src/services/tokenService");
 const { signToken } = require("../src/utils/token");
@@ -31,19 +33,8 @@ after(async () => {
   await mongoose.disconnect();
 });
 
-test("a blocked account gets a stable ACCOUNT_BLOCKED code on protected routes", async () => {
-  const user = await User.create({
-    name: "Blocked Shopper",
-    email: `blocked-${suffix}@samverse.test`,
-    phone: null,
-    passwordHash: "x",
-    emailVerified: true,
-    isBlocked: true,
-  });
-  userIds.push(user._id);
-  const token = signToken(user);
-
-  const result = await new Promise((resolve) => {
+const protectWith = (token) =>
+  new Promise((resolve) => {
     const res = {
       statusCode: 0,
       body: null,
@@ -62,9 +53,50 @@ test("a blocked account gets a stable ACCOUNT_BLOCKED code on protected routes",
     });
   });
 
+test("a blocked account gets a stable ACCOUNT_BLOCKED code on protected routes", async () => {
+  const user = await User.create({
+    name: "Blocked Shopper",
+    email: `blocked-${suffix}@samverse.test`,
+    phone: null,
+    passwordHash: "x",
+    emailVerified: true,
+    isBlocked: true,
+  });
+  userIds.push(user._id);
+  const token = signToken(user);
+
+  const result = await protectWith(token);
+
   assert.equal(result.statusCode, 403);
   assert.equal(result.body.message, messages.auth.accountBlocked);
   assert.equal(result.body.code, "ACCOUNT_BLOCKED");
+});
+
+test("a stale or revoked token on a blocked account returns 401 before revealing the block", async () => {
+  const user = await User.create({
+    name: "Blocked Revoked",
+    email: `blocked-revoked-${suffix}@samverse.test`,
+    phone: null,
+    passwordHash: "x",
+    emailVerified: true,
+    isBlocked: true,
+  });
+  userIds.push(user._id);
+
+  const stale = signToken({ _id: user._id, role: "user", tokenVersion: 5 });
+  const staleResult = await protectWith(stale);
+  assert.equal(staleResult.statusCode, 401);
+  assert.equal(staleResult.body.message, messages.auth.invalidToken);
+
+  const live = signToken(user);
+  await tokenService.revokeAccess(live);
+  try {
+    const revokedResult = await protectWith(live);
+    assert.equal(revokedResult.statusCode, 401);
+    assert.equal(revokedResult.body.message, messages.auth.invalidToken);
+  } finally {
+    await RevokedToken.deleteMany({ jti: jwt.decode(live).jti });
+  }
 });
 
 test("a blocked account reveals its status only after the password matches", async () => {

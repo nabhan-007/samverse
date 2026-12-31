@@ -74,8 +74,11 @@ $env:DEMO_PASSWORD="choose-one"; node src/utils/seedDemoUsers.js
 `backend/seed-assets/products/manifest.json` (18 phones, 10 tablets, 13 watches,
 10 earbuds). It is idempotent:
 rerunning it updates the same rows and soft-deletes seeded rows no longer in the
-manifest. When all five `R2_*` keys are set it writes R2 URLs; otherwise it
-copies photos into `backend/uploads/products/seed/`. Sources are recorded in
+manifest. The image driver comes from `STORAGE_DRIVER`: `r2` (production
+default; requires all five `R2_*` keys or boot fails) or `local` (dev/test
+default; an explicit production opt-in that logs a warning). With buffered
+storage it writes R2 URLs; locally it copies photos into
+`backend/uploads/products/seed/`. Sources are recorded in
 `ATTRIBUTION.md` beside the manifest; the images are Samsung's own press
 photography and are for this learning demo only — replace them before any
 public or commercial deployment.
@@ -120,6 +123,18 @@ or an admin cancels, and after admin approval of a return. Partial settlements
 credit the discounted share and the final settlement lands exactly on the order
 total. Refunds never apply to COD orders.
 
+A referral reward is not credited at signup or checkout. The first order with a
+positive total (paid, COD or wallet) creates a pending `ReferralReward`; the
+wallet is credited only after the order is delivered, the `RETURN_WINDOW_DAYS`
+return window (default 7) has passed, no return is open, and the order still
+realizes value. Cancelling or fully returning before release cancels the reward
+and frees the offer slot; a full refund/cancel after release debits it back
+once (the balance may go negative). Orders move `placed → shipped →
+out_for_delivery → delivered` (one-step undo, cancel only from `placed`); a
+return can be requested within `RETURN_WINDOW_DAYS` of delivery. Logout revokes
+the presented access token immediately, and password change/reset revokes all
+other sessions via `tokenVersion` + `RevokedToken`.
+
 Backend money-path tests use Node's built-in test runner against a local
 MongoDB single-node replica set (`samverse_test`, set in `tests/test.env`) and
 clean up their disposable fixtures. The suite works offline and never touches
@@ -155,9 +170,9 @@ npm run e2e
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the same three suites on every
-push to `main` and on pull requests: backend 319 tests in 32 files on a `mongo:8.0`
-replica set, frontend lint + 357 Vitest tests in 62 files + build, and the 15
-e2e tests in 6 specs. Last verified green on the Round 4 merge (run recorded in
+push to `main` and on pull requests: backend 342 tests in 32 files on a `mongo:8.0`
+replica set, frontend lint + 362 Vitest tests in 62 files + build, and the 15
+e2e tests in 6 specs. Last verified green on the Round 5 merge (run recorded in
 `PENDING.md`).
 
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`) whose
@@ -166,7 +181,9 @@ accounts, not demo logins. The script refuses to run without that variable.
 
 Copy `backend/.env.example` to `backend/.env` and fill in the SMTP and OAuth keys.
 Without them the app still runs: codes print in the backend terminal and the SSO
-buttons report that sign-in is not configured.
+buttons report that sign-in is not configured. `RETURN_WINDOW_DAYS` (default 7,
+whole number >= 0) and `STORAGE_DRIVER` (`r2` or `local`, see above) are
+validated at boot; invalid values stop startup.
 
 ## Demo logins
 
