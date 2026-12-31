@@ -1,8 +1,8 @@
 const Order = require("../models/orderModel");
 
-// Orders written before M18 Task 1.1 have no status fields at all. The old
-// ladder names map onto decision 7 so a half-migrated document cannot strand.
-const LEGACY_STATUS = { pending: "placed", out_for_delivery: "shipped" };
+// Legacy statuses map onto the current ladder so old documents never strand;
+// out_for_delivery is a current status now, so it is left untouched.
+const LEGACY_STATUS = { pending: "placed", packed: "placed" };
 
 const migrateOrders = async ({ apply = false } = {}) => {
   // Raw documents on purpose: Mongoose hydration fills schema defaults, which
@@ -19,6 +19,12 @@ const migrateOrders = async ({ apply = false } = {}) => {
     if (status !== doc.status) set.status = status;
 
     if (!doc.paymentMethod) set.paymentMethod = "cod";
+
+    // Legacy delivered orders have no deliveredAt; the return window and the
+    // referral reward release are measured from it.
+    if (status === "delivered" && !doc.deliveredAt) {
+      set.deliveredAt = doc.updatedAt || doc.createdAt || new Date();
+    }
 
     (doc.items || []).forEach((item, index) => {
       if (!item.status) set[`items.${index}.status`] = "active";

@@ -195,6 +195,8 @@ const reportAmountStages = [
                   "$total",
                   {
                     $cond: [
+                      // A zero subtotal (all-free lines) has nothing to
+                      // prorate: share is 0, never a divide-by-zero NaN.
                       { $gt: ["$subtotal", 0] },
                       {
                         $min: [
@@ -231,8 +233,14 @@ const reportAmountStages = [
         ],
       },
       netSales: { $max: [0, { $subtract: ["$total", "$settledShare"] }] },
-      // refundedAmount is the cumulative total refunded (settled share plus
-      // any extra/ad-hoc refund), so max() with settledShare never swallows one.
+      // Money actually kept: the order total minus whichever is larger, the
+      // value of cancelled/returned lines (settledShare) or the cumulative
+      // refundedAmount. Using the larger value removes a cancelled/returned
+      // paid order once (not twice) and also captures an extra ad-hoc refund
+      // beyond that share; max(0) and min(total) keep the result in [0, total].
+      // Kept in lockstep with utils/orderAmounts.js netRealized (the JS twin
+      // used for referral reward eligibility), including the settled-order
+      // branch and the zero-total guard above.
       netRealized: {
         $max: [
           0,

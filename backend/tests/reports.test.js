@@ -429,6 +429,31 @@ const seedFixtures = async () => {
     paymentStatus: "refunded",
     refundedAmount: 1500,
   });
+  // Free (zero subtotal) order: prorating settledShare must not divide by zero.
+  // Its own item keeps productB's quantities untouched for the top-10 checks.
+  const freeLine = {
+    product: new mongoose.Types.ObjectId(),
+    name: "Free Product",
+    category: null,
+    brand: "FreeBrand",
+    mrp: 0,
+    originalPrice: 0,
+    price: 0,
+    quantity: 1,
+    lineTotal: 0,
+    status: "active",
+  };
+  await seedOrder({
+    createdAt: monthsAgo("2021-01-10T10:00:00+05:30"),
+    status: "delivered",
+    address: { name: "Free Buyer" },
+    items: [{ ...freeLine, status: "cancelled" }, freeLine],
+    subtotal: 0,
+    totalDiscount: 0,
+    total: 0,
+    paymentMethod: "cod",
+    paymentStatus: "pending",
+  });
 };
 
 const cleanupFixtures = async () => {
@@ -1073,6 +1098,29 @@ test("legacy returned order with stale active item status settles at order level
   assert.equal(summaryValue(rows, "Total refunded (Rs.)"), 1500);
   assert.equal(summaryValue(rows, "Active refunded (incl. partial) (Rs.)"), 0);
   assert.equal(summaryValue(rows, "Net collected (Rs.)"), 0);
+});
+
+test("zero-subtotal orders report zero totals instead of NaN", async () => {
+  const res = await request("/admin/reports/sales?preset=custom&from=2021-01-01&to=2021-01-31", {
+    token: adminToken,
+  });
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  const data = res.json.data;
+  assert.equal(data.summary.salesCount, 1);
+  assert.equal(data.summary.netSales, 0);
+  assert.equal(data.summary.netRealized, 0);
+  assert.equal(data.rows.length, 1);
+  assert.equal(Number.isNaN(data.rows[0].netRealized), false);
+  assert.equal(data.rows[0].netRealized, 0);
+  assert.equal(data.rows[0].settledShare, 0);
+
+  const dash = await request("/admin/reports/dashboard?period=monthly&year=2021", {
+    token: adminToken,
+  });
+  assert.equal(dash.status, 200, JSON.stringify(dash.json));
+  const jan = dash.json.data.chart.buckets.find((bucket) => bucket.label === "Jan");
+  assert.equal(jan.orders, 1);
+  assert.equal(jan.sales, 0);
 });
 
 test("coupon delete blocks used coupons and validates ids", async () => {

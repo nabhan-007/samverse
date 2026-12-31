@@ -259,6 +259,7 @@ module.exports = {
     cannotCancel: "This order can no longer be cancelled",
     returnReasonMin: "Tell us why you are returning this, in at least 10 characters",
     returnsAfterDelivered: "Returns open after the order is delivered",
+    returnWindowClosed: "The return window for this order has closed",
     onlyActiveReturn: "Only active items can be returned",
     decisionInvalid: "Decision must be approve or reject",
     noPendingReturn: "No pending return in that selection",

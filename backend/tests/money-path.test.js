@@ -707,6 +707,27 @@ test("two simultaneous checkouts cannot both pass a per-user coupon cap", async 
   }
 });
 
+test("parallel checkouts with an unlimited-use coupon still honour maxUsesPerUser", async () => {
+  const { user, token, product, address } = await makeScenario({ price: 1000, stock: 5 });
+  await addToUserCart(token, product._id, 1);
+  const coupon = await makeCoupon({ value: 100, maxUses: null, maxUsesPerUser: 1 });
+
+  const settled = await Promise.allSettled([
+    checkout(token, [coupon.code], address._id),
+    checkout(token, [coupon.code], address._id),
+  ]);
+  const statuses = settled
+    .map((result) => (result.status === "fulfilled" ? result.value.status : "rejected"))
+    .sort();
+  assert.deepEqual(statuses, [200, 409]);
+  const failed = settled.find((result) => result.status === "fulfilled" && result.value.status === 409);
+  assert.ok(failed, JSON.stringify(settled));
+
+  assert.equal(await Order.countDocuments({ user: user._id }), 1);
+  assert.equal(await CouponUse.countDocuments({ coupon: coupon._id, user: user._id }), 1);
+  assert.equal((await Coupon.findById(coupon._id).select("usedCount")).usedCount, 1);
+});
+
 test("a simulated coupon-write failure leaves stock, coupon counts, and cart unchanged", async () => {
   const { user, token, product, secondProduct, address } = await makeScenario({ price: 1000, stock: 5 });
   await addToUserCart(token, product._id, 1);

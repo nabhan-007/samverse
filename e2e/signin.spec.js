@@ -23,6 +23,8 @@ test("resolves a referral link on the signup page", async ({ page }) => {
   await page.goto("/signup?ref=E2EREF");
   await expect(page.locator("#referral")).toHaveValue("E2EREF");
   await expect(
-    page.getByText(/Referral applied: E2E Referral - get ₹50 in your wallet on your first paid order\./),
+    page.getByText(
+      /Referral applied: E2E Referral - get ₹50 in your wallet after your first order is delivered and its return window closes\./,
+    ),
   ).toBeVisible();
 });

@@ -9,7 +9,7 @@ import { displayStatus, statusMeta } from "../utils/orderStatus";
 import { formatDate, formatDateTime } from "../utils/date";
 import PageLoader from "../components/PageLoader";
 
-const LADDER = ["placed", "packed", "shipped", "delivered"];
+const LADDER = ["placed", "shipped", "out_for_delivery", "delivered"];
 
 const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6";
 const eyebrow = "text-xs font-bold uppercase tracking-[0.14em] text-slate-400";
@@ -170,7 +170,7 @@ export default function OrderDetail() {
 
   const status = displayStatus(order);
   const totalItems = order.items.reduce((sum, item) => (item.status === "cancelled" ? sum : sum + item.quantity), 0);
-  const canCancel = ["placed", "packed"].includes(order.status);
+  const canCancel = order.status === "placed";
   const canReturn = order.status === "delivered";
   const activeIndexes = order.items.map((item, index) => (item.status === "active" ? index : -1)).filter((index) => index >= 0);
 

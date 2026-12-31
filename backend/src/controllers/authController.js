@@ -116,8 +116,13 @@ const refresh = async (req, res, next) => {
 
 const logout = async (req, res, next) => {
   const scope = cookies.scopeOf(req.body);
+  const header = req.headers.authorization || "";
+  const accessToken = header.startsWith("Bearer ") ? header.slice(7) : null;
   try {
-    await tokenService.revoke(cookies.readRefresh(req, scope));
+    await Promise.all([
+      tokenService.revoke(cookies.readRefresh(req, scope)),
+      tokenService.revokeAccess(accessToken),
+    ]);
     cookies.clearRefresh(res, scope);
     res.json({ success: true });
   } catch (err) {

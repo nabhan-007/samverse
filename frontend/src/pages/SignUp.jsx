@@ -256,7 +256,8 @@ export default function SignUp() {
             >
               <p>
                 Referral applied: <strong>{referralOffer.title}</strong> - get{" "}
-                {rupees(referralOffer.value)} in your wallet on your first paid order.
+                {rupees(referralOffer.value)} in your wallet after your first order is delivered
+                and its return window closes.
               </p>
               <p className="mt-1 text-emerald-700/80">
                 Referral rewards apply to email signup only.

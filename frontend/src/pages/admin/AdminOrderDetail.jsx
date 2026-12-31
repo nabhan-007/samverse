@@ -13,14 +13,18 @@ const card = "rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_
 const eyebrow = "text-xs font-bold uppercase tracking-[0.14em] text-slate-400";
 
 const NEXT_STEP = {
-  placed: { status: "packed", label: "Mark packed" },
-  packed: { status: "shipped", label: "Mark shipped" },
-  shipped: { status: "delivered", label: "Mark delivered" },
+  placed: { status: "shipped", label: "Mark shipped" },
+  shipped: { status: "out_for_delivery", label: "Mark out for delivery" },
+  out_for_delivery: { status: "delivered", label: "Mark delivered" },
 };
 
-const PREV_STEP = { packed: "placed", shipped: "packed", delivered: "shipped" };
+const PREV_STEP = {
+  shipped: "placed",
+  out_for_delivery: "shipped",
+  delivered: "out_for_delivery",
+};
 
-const CANCELLABLE = ["placed", "packed"];
+const CANCELLABLE = ["placed"];
 
 const itemChip = (item) => {
   if (item.status === "cancelled") return { label: "Cancelled", cls: "bg-red-50 text-red-600" };

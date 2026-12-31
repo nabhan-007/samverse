@@ -105,8 +105,8 @@ test("returns a delivered wallet order and refunds the wallet after admin approv
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/users/);
   await page.goto(`/admin/orders/${orderRef}`);
-  await page.getByRole("button", { name: "Mark packed" }).click();
   await page.getByRole("button", { name: "Mark shipped" }).click();
+  await page.getByRole("button", { name: "Mark out for delivery" }).click();
   await page.getByRole("button", { name: "Mark delivered" }).click();
   await expect(page.getByText("Order moved to Delivered")).toBeVisible();
 

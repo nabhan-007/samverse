@@ -114,3 +114,31 @@ test("migration fills legacy orders and a second run changes nothing", async () 
   const afterApply = await migrateOrders({ apply: false });
   assert.equal(afterApply.changed, 0);
 });
+
+test("migration maps packed to placed, keeps out_for_delivery and backfills deliveredAt", async () => {
+  const packed = legacyOrder();
+  packed.status = "packed";
+  const outForDelivery = legacyOrder();
+  outForDelivery.status = "out_for_delivery";
+  const delivered = legacyOrder();
+  delivered.status = "delivered";
+  delivered.createdAt = new Date("2026-01-01T00:00:00.000Z");
+  delivered.updatedAt = new Date("2026-01-05T12:00:00.000Z");
+  for (const doc of [packed, outForDelivery, delivered]) orderRefs.push(doc.orderRef);
+
+  const inserted = await Order.collection.insertMany([packed, outForDelivery, delivered]);
+
+  await migrateOrders({ apply: true });
+
+  const packedDoc = await Order.findById(inserted.insertedIds[0]).lean();
+  assert.equal(packedDoc.status, "placed");
+  assert.equal(packedDoc.statusHistory[0].status, "placed");
+
+  const outDoc = await Order.findById(inserted.insertedIds[1]).lean();
+  assert.equal(outDoc.status, "out_for_delivery");
+  assert.equal(outDoc.deliveredAt, undefined);
+
+  const deliveredDoc = await Order.findById(inserted.insertedIds[2]).lean();
+  assert.equal(deliveredDoc.status, "delivered");
+  assert.equal(deliveredDoc.deliveredAt.toISOString(), "2026-01-05T12:00:00.000Z");
+});

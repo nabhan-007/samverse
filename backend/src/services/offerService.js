@@ -2,9 +2,6 @@ const crypto = require("crypto");
 const Offer = require("../models/offerModel");
 const Product = require("../models/productModel");
 const Category = require("../models/categoryModel");
-const User = require("../models/userModel");
-const WalletTransaction = require("../models/walletTransactionModel");
-const walletService = require("./walletService");
 const { BAD_REQUEST, CONFLICT, NOT_FOUND } = require("../constants/httpStatus");
 const messages = require("../constants/messages");
 const { parseZonedDate } = require("../utils/zonedTime");
@@ -356,49 +353,6 @@ const redeemReferral = async (value, { session, now = new Date(), offerId = null
   return claimed || null;
 };
 
-// Rewards a referred user on their first paid order. Runs in the checkout
-// transaction: the offer is only counted and the wallet credited once, and any
-// legacy signup credit stops the reward without touching the existing ledger.
-const rewardReferral = async (userId, { session, orderRef } = {}) => {
-  // The reward is clawed back by orderRef when that order is fully refunded.
-  if (typeof orderRef !== "string" || !orderRef.trim())
-    throw new Error("referral reward requires an orderRef");
-  orderRef = orderRef.trim();
-  const userQuery = User.findById(userId).select("referralOffer referralCode");
-  if (session) userQuery.session(session);
-  const user = await userQuery;
-  if (!user || !user.referralOffer || !user.referralCode) return null;
-
-  const existingQuery = WalletTransaction.findOne({
-    user: userId,
-    reason: "referral_reward",
-  }).select("_id");
-  if (session) existingQuery.session(session);
-  const existing = await existingQuery;
-  if (existing) {
-    await User.updateOne({ _id: userId }, { $set: { referralOffer: null } }, { session });
-    return null;
-  }
-
-  const offer = await redeemReferral(user.referralCode, {
-    session,
-    offerId: user.referralOffer,
-  });
-  await User.updateOne({ _id: userId }, { $set: { referralOffer: null } }, { session });
-  if (!offer) return null;
-
-  const walletBalance = await walletService.credit({
-    userId,
-    amount: offer.value,
-    reason: "referral_reward",
-    orderRef,
-    note: offer.title,
-    key: `referral:${userId}`,
-    session,
-  });
-  return { code: offer.code, amount: offer.value, walletBalance };
-};
-
 module.exports = {
   context,
   adminView,
@@ -411,6 +365,5 @@ module.exports = {
   findReferral,
   resolveReferral,
   redeemReferral,
-  rewardReferral,
   liveWindow,
 };

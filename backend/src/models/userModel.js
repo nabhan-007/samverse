@@ -26,6 +26,9 @@ const userSchema = new mongoose.Schema(
       },
     ],
     role: { type: String, enum: ["user", "admin"], default: "user" },
+    // Bumped on password change/reset so every access token issued before it
+    // fails the middleware's tv check immediately.
+    tokenVersion: { type: Number, default: 0 },
     isBlocked: { type: Boolean, default: false },
     avatar: { url: String, publicId: String },
     wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],

@@ -9,7 +9,14 @@ import { formatDatePadded as placedOn } from "../../utils/date";
 
 const PAGE_SIZES = [10, 25, 50];
 
-const STATUSES = ["placed", "packed", "shipped", "delivered", "cancelled", "returned"];
+const STATUSES = [
+  "placed",
+  "shipped",
+  "out_for_delivery",
+  "delivered",
+  "cancelled",
+  "returned",
+];
 
 const SORTS = [
   { value: "date_desc", label: "Newest first" },

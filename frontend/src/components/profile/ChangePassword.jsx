@@ -1,5 +1,6 @@
 import { useState } from "react";
 import api from "../../api/axios";
+import { setToken } from "../../api/auth";
 import { hasErrors, passwordError } from "../../utils/validation";
 import OtpSuccess from "../OtpSuccess";
 import PasswordField from "../PasswordField";
@@ -41,6 +42,7 @@ export default function ChangePassword({ client = api }) {
     setLoading(true);
     try {
       const { data } = await client.put("/user/change-password", form);
+      if (data.token) setToken(data.token);
       setMessage(data.message);
       setForm(empty);
       setErrors({});

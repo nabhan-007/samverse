@@ -1,9 +1,11 @@
 const bcrypt = require("bcryptjs");
+const mongoose = require("mongoose");
 const User = require("../models/userModel");
 const Address = require("../models/addressModel");
 const otpService = require("./otpService");
 const pinService = require("./pinService");
 const tokenService = require("./tokenService");
+const { signToken } = require("../utils/token");
 const imageStore = require("../utils/imageStore");
 const mailer = require("../utils/mailer");
 const { normalizePhone } = require("../utils/phone");
@@ -76,11 +78,28 @@ const changePassword = async (userId, { currentPassword, password, refreshToken 
   const matches = await bcrypt.compare(currentPassword, user.passwordHash);
   if (!matches) fail(messages.user.wrongPassword, UNAUTHORIZED);
 
-  user.passwordHash = await bcrypt.hash(password, 10);
-  await user.save();
+  const passwordHash = await bcrypt.hash(password, 10);
+  // Bump the token version and revoke the other refresh rows in one
+  // transaction, so no refresh can slip through between the two writes.
+  const session = await mongoose.startSession();
+  let token;
+  try {
+    await session.withTransaction(async () => {
+      const updated = await User.findByIdAndUpdate(
+        user._id,
+        { $set: { passwordHash }, $inc: { tokenVersion: 1 } },
+        { returnDocument: "after", session },
+      );
+      if (!updated) fail(messages.common.userNotFound, NOT_FOUND);
 
-  // Every other device signed in with the old password ends; this one stays.
-  await tokenService.revokeAllExcept(user._id, refreshToken);
+      // Every other device signed in with the old password ends; this one stays.
+      await tokenService.revokeAllExcept(updated._id, refreshToken, session);
+      token = signToken(updated);
+    });
+  } finally {
+    await session.endSession();
+  }
+  return token;
 };
 
 const normalizeEmail = (email) =>

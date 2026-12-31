@@ -432,8 +432,13 @@ Still open:
       a replica set, so stock decrements, coupon-use rows, `usedCount` increments,
       order creation and the cart clear commit or roll back together. The
       compensating rollback is deleted. Guest cart expiry still works (TTL index
-      rebuilt on Atlas). Remaining from this item: a dedicated atomic claim for
-      `maxUsesPerUser` under concurrency.
+      rebuilt on Atlas).
+- [x] 31 Dec 2026: per-user coupon cap concurrency confirmed closed - the
+      unconditional `$inc usedCount` inside the transaction conflicts on the
+      `Coupon` document for parallel checkouts, retries on a fresh snapshot and
+      sees the committed `CouponUse` row; regression test in
+      `tests/money-path.test.js` (`Promise.allSettled`, two parallel orders,
+      `maxUsesPerUser: 1` -> one passes, one fails).
 - [x] 25 Dec: `CouponUse` has a unique `coupon + user + orderRef` index, and
       checkout recounts the user's uses inside the transaction after the
       `usedCount` increment. A concurrent second checkout conflicts on the
@@ -667,6 +672,8 @@ red banner, and on some screens the error renders behind an open modal.
 
 - [x] Order model migration: status ladder `placed -> packed -> shipped ->
       delivered`, `cancelled` and `returned` terminal, status history.
+      (Revised 31 Dec 2026: `packed` removed, `out_for_delivery` added,
+      cancellable only from `placed`, `pending`/`packed` migrate to `placed`.)
 - [x] Accordion checkout, COD, success page, order list and detail, cancel an
       item or the whole order, return request.
 - [x] Server-side PDF invoice at `GET /user/orders/:orderRef/invoice` (pdfkit).
@@ -851,7 +858,8 @@ against the dev database.
       green banner has a dismiss control. Cancel opens a reason box, stores the
       reason on the order, and has no action buttons after it is confirmed.
       Verified by marking packed, stepping back to placed, and cancelling with
-      a reason.
+      a reason. (31 Dec 2026: packed replaced by shipped / out for delivery /
+      delivered; the same step-back + confirm + reason flow now covers those.)
 
 - [x] **5. Test data is visible in the shop.** Product management lists 26
       `Money Path Product *` rows with broken thumbnails and no category, and

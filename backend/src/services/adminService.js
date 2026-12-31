@@ -7,7 +7,9 @@ const RefreshToken = require("../models/refreshTokenModel");
 const Review = require("../models/reviewModel");
 const CouponUse = require("../models/couponUseModel");
 const Coupon = require("../models/couponModel");
+const Offer = require("../models/offerModel");
 const WalletTransaction = require("../models/walletTransactionModel");
+const ReferralReward = require("../models/referralRewardModel");
 const PaymentAttempt = require("../models/paymentAttemptModel");
 const OauthCode = require("../models/oauthCodeModel");
 const Otp = require("../models/otpModel");
@@ -184,6 +186,21 @@ const deleteUser = async (id) => {
       await Cart.deleteMany({ user: user._id }).session(session);
       await RefreshToken.deleteMany({ user: user._id }).session(session);
       await WalletTransaction.deleteMany({ user: user._id }).session(session);
+      const pendingRewards = await ReferralReward.find({
+        user: user._id,
+        status: "pending",
+      })
+        .select("offer")
+        .session(session);
+      for (const reward of pendingRewards) {
+        if (!reward.offer) continue;
+        await Offer.updateOne(
+          { _id: reward.offer, usedCount: { $gt: 0 } },
+          { $inc: { usedCount: -1 } },
+          { session },
+        );
+      }
+      await ReferralReward.deleteMany({ user: user._id }).session(session);
       await PaymentAttempt.deleteMany({
         user: user._id,
         $or: [

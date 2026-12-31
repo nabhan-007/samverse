@@ -86,7 +86,7 @@ cart/coupon/order models`, and `POST /admin/products` runs `protect → adminOnl
 | Rate limits | `middlewares/rateLimitMiddleware.js` |
 | Validation | `validators/authValidator.js`, `userValidator.js`, `categoryValidator.js`, `productValidator.js`, `couponValidator.js`, `reviewValidator.js` |
 | Uploads | `middlewares/uploadMiddleware.js` (multer, memory, 2 MB, jpg/png/webp) |
-| Image storage | `utils/imageStore.js` (R2 when five `R2_*` keys are set, local `uploads/products` otherwise) |
+| Image storage | `utils/imageStore.js` via `utils/storageDriver.js` (`STORAGE_DRIVER=r2|local`; production defaults to r2 and requires all five `R2_*` keys, explicit `local` logs a warning) |
 | Catalogue listing / facets / detail | `services/catalogService.js`, `controllers/catalogController.js`, `routes/catalogRoutes.js` |
 | Home curation | `services/homeService.js`, `controllers/homeController.js`, `models/homeConfigModel.js` |
 | Categories | `services/categoryService.js`, `pages/admin/AdminCategories.jsx` |
@@ -135,9 +135,12 @@ the code is sent, so the plain password never touches the database or the mail.
 - Blocked account → `403 Account blocked. Contact support.`
 - Success → `{ token, user:{ id, name, email, role } }` plus the httpOnly
   refresh cookie.
-- Access JWT payload is `{ id, role }`, signed with `JWT_SECRET`, expires in
-  **15 minutes**. The refresh token is 30 days, stored only as a SHA-256 hash,
-  and rotates on every use.
+- Access JWT payload is `{ id, role, jti, tv }`, signed with `JWT_SECRET`,
+  expires in **15 minutes**. `protect` requires both `jti` and `tv`, rejects a
+  `jti` listed in `RevokedToken`, and requires `tv === user.tokenVersion`.
+  Logout revokes only that access token's `jti`; password change and reset bump
+  `tokenVersion`, invalidating every older access token. The refresh token is
+  30 days, stored only as a SHA-256 hash, and rotates on every use.
 
 ### 4.3 Forgot password
 
@@ -155,8 +158,9 @@ the code is sent, so the plain password never touches the database or the mail.
   `otpService.verify({ consume: false })`, so the code survives until the password
   is actually written. The second submit re-checks the code before deleting it.
 - Reusing the same code → `400 No active code. Request a new one.`
-- Changing the password revokes every existing refresh session, then issues a
-  fresh one.
+- Changing the password bumps `tokenVersion` and revokes every other refresh
+  session, then returns a fresh access token for the current session. Password
+  reset bumps `tokenVersion` and revokes every session.
 
 ### 4.4 Profile
 
@@ -167,10 +171,12 @@ the code is sent, so the plain password never touches the database or the mail.
   email-change flow, the password form). The display page links to the edit page;
   Cancel goes back without saving.
 - Avatar: `POST /user/profile/avatar` with `multipart/form-data`. Multer keeps the
-  file in memory; `utils/imageStore.js` saves it to Cloudflare R2 when all five
-  `R2_*` keys are set, otherwise to local disk (`backend/uploads/products`,
-  served at `/uploads/products`). The previous image is deleted after a
-  successful save. Limit 2 MB, jpg/png/webp.
+  file in memory; `utils/imageStore.js` saves it to the driver chosen by
+  `STORAGE_DRIVER` (see `utils/storageDriver.js`): `r2` needs all five `R2_*`
+  keys or boot fails, `local` writes to `backend/uploads/products` served at
+  `/uploads/products` (production defaults to `r2`; explicit `local` logs a
+  warning). The previous image is deleted after a successful save. Limit 2 MB,
+  jpg/png/webp.
 - Provider photos: SSO copies the provider's photo into `avatar.url` only when
   the account has none, so an upload always wins; `Avatar.jsx` falls back to
   initials when the image stops loading.
@@ -385,21 +391,26 @@ Remove. Guests are prompted to sign in; the page is account-only.
    reference answers `404`). Shows the timeline from status history, item
    snapshots (images, variant label, price, quantity, per-item status), address
    snapshot, discounts, subtotal, total, and actions:
-   - **Cancel** — allowed while the order is `placed` or `packed`.
+   - **Cancel** - allowed while the order is `placed` only.
      `POST /user/orders/:orderRef/cancel { itemIndexes, reason }` cancels
      selected items or all (empty indexes = all); each line is cancelled once,
      stock is restored once guarded by `stockRestored`, and if every item is
      cancelled the order becomes `cancelled` with `cancelledAt`, a status history
-     entry and coupon usage released. Cancel is transactional.
-   - **Return** — allowed only after the order is `delivered`.
-     `POST /user/orders/:orderRef/return { itemIndexes, reason }` requires a
-     reason of at least 10 characters; active items move to `return_requested`
-     with `returnStatus: "requested"`. Returns do not restock yet. An admin
-     decides via `POST /admin/orders/:orderRef/return` with
+     entry and coupon usage released. Cancel is transactional and cancels any
+     pending referral reward for the order.
+   - **Return** - allowed only after the order is `delivered` and within
+     `RETURN_WINDOW_DAYS` (default 7) of `deliveredAt`; older requests fail
+     `409` with `order.returnWindowClosed`. `POST /user/orders/:orderRef/return
+     { itemIndexes, reason }` requires a reason of at least 10 characters;
+     active items move to `return_requested` with `returnStatus: "requested"`.
+     Returns do not restock yet. An admin decides via
+     `POST /admin/orders/:orderRef/return` with
      `{ itemIndexes, decision: "approve"|"reject" }`: approve marks `returned`
      and restocks once (`stockRestored`), reject returns the line to `active`
      with `returnStatus: "rejected"`. If all lines are returned the order status
-     becomes `returned` with history.
+     becomes `returned` with history. An open return holds a pending referral
+     reward; full return cancels it, partial return keeps it when the order
+     still realizes value.
    - **Invoice** — `GET /user/orders/:orderRef/invoice` returns a PDF built
      server-side with pdfkit (`utils/invoice.js`); cancelled/returned line
      amounts are struck through. Download is account-scoped.
@@ -409,16 +420,33 @@ Remove. Guests are prompted to sign in; the page is account-only.
    are `date_desc` (default), `date_asc`, `total_desc`, `total_asc`;
    `?return=requested` opens the returns queue.
    `PATCH /admin/orders/:orderRef/status` enforces the ladder
-   `placed → packed → shipped → delivered`; admin can cancel from
-   `placed`/`packed` (restocks all active lines and releases coupons), and
-   `delivered` stamps `deliveredAt`. `returned` is reachable only through return
-   review.
+   `placed → shipped → out_for_delivery → delivered` plus a one-step undo
+   (`shipped → placed`, `out_for_delivery → shipped`,
+   `delivered → out_for_delivery`); admin can cancel from `placed` only
+   (restocks all active lines and releases coupons). `delivered` stamps
+   `deliveredAt` and schedules a pending referral reward for
+   `deliveredAt + RETURN_WINDOW_DAYS`; undoing delivery clears both. `returned`
+   is reachable only through return review.
 
 Checkout accepts COD, Razorpay Checkout (test keys only; live keys are refused
 until a verified webhook exists) or the wallet balance. Without Razorpay keys a
 local simulator runs when `PAYMENT_SIMULATOR=true`. Paid orders refund to the
 append-only wallet ledger (`WalletTransaction`); COD orders never move money.
 Delivery is free and taxes are included in the demo.
+
+Wallet and referral rewards: `GET /user/wallet` returns the balance, ledger and
+`pendingReferralTotal` / `pendingReferrals[]`. The first order with `total > 0`
+(paid, COD or wallet) creates a pending `ReferralReward` and clears
+`User.referralOffer` without touching the wallet. Delivery sets `releaseAt`,
+and `releaseDueReferralRewards` (hourly plus lazy on wallet summary/checkout)
+credits the reward once when the order is delivered, the window has passed, no
+return is open, and the order still has an active line with `netRealized > 0`.
+Cancelling/full return before release cancels the reward and frees the offer
+slot; a later full refund/cancel after release adds one
+`referral_clawback` debit (balance may go negative). The per-user coupon
+concurrency race is closed inside the checkout transaction: the `Coupon`
+increment conflicts with a parallel checkout, which retries and sees the
+committed `CouponUse` row.
 
 ### 4.13 Reviews
 
@@ -480,7 +508,7 @@ Delivery is free and taxes are included in the demo.
 |---|---|
 | Why bcrypt, not SHA? | bcrypt is deliberately slow and salted per hash; SHA is fast and unsalted. Cost 10 here. |
 | Where is the token stored? | The 15-minute access token lives only in memory and is renewed from the 30-day refresh token in an **httpOnly SameSite=Lax cookie**, so page scripts never see it; rotation with reuse detection revokes every session if a rotated cookie is replayed. |
-| Why is the blocked check inside `protect`? | A blocked user must lose access **immediately**, even with a token still valid for 15 minutes. So `protect` re-reads the user and returns 403 if `isBlocked`. |
+| Why is the blocked check inside `protect`? | A blocked user must lose access **immediately**, even with a token still valid for 15 minutes. So `protect` re-reads the user and returns 403 if `isBlocked`. The same check compares the token's `tv` with `User.tokenVersion` and looks up `jti` in `RevokedToken`, so logout/password change/reset also bite immediately. |
 | Why does `adminOnly` exist separately? | Authentication ≠ authorisation. `protect` says who you are; `adminOnly` says you may touch `/admin`. |
 | Where does the admin change email/password? | Nowhere — there is no self-service page. Edit `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `backend/.env` and run `npm run seed:admin`; it demotes every other admin, so the old login loses access. |
 | Can an admin edit a user? | Yes — `/admin/users/:id`. `PATCH` accepts **name and phone only**, using the same validator and phone normaliser as the shopper profile. Email stays user-owned because it needs the OTP proof. |
@@ -489,8 +517,8 @@ Delivery is free and taxes are included in the demo.
 | SSO CSRF? | The `state` cookie. Without it an attacker could feed their own code into your callback. |
 | What rate limits exist? | Credential and OTP endpoints share `authLimiter` at **50 requests / 15 min / IP** (including admin login). Non-GET requests under `/user` and `/cart` share `generalLimiter` at **300 / 15 min / IP**; GET/HEAD/OPTIONS pass. Catalog reads use `readLimiter` at **600 / 15 min / IP**; quote/checkout/payment-start use `moneyLimiter` at **60 / 15 min per shopper** (IP fallback). Counters live in a Mongo collection with a TTL index, so limits survive restarts and are shared across instances; they are bypassed only when `NODE_ENV=test` and `RATE_LIMIT_DISABLED=true` are both set (test env files only). |
 | How is checkout trusted? | The server reruns the coupon quote inside one MongoDB transaction, decrements stock with `stock >= quantity` conditions, guards `maxUses` on the counter, and claims only the quoted cart lines. The browser never supplies totals. |
-| How are images stored? | One `imageStore` path for product, avatar and review images: Cloudflare R2 when all five `R2_*` keys are set, otherwise local `backend/uploads/products` served at `/uploads/products`. The DB stores `url` + `publicId`. |
-| Anything not handled? | CD is deferred (`docs/CD-PROPOSAL.md`); no access-token denylist (logout stops renewal, an issued token lasts up to 15 min); the per-user coupon cap has no separate atomic claim under two simultaneous checkouts of the same account; online payments run only with Razorpay test keys (live keys refused until webhooks exist) and refunds go to the wallet ledger, not back to the card. Full list in `docs/PROJECT-GUIDE.md` §14. |
+| How are images stored? | One `imageStore` path for product, avatar and review images, with the driver chosen by `STORAGE_DRIVER` (`utils/storageDriver.js`): `r2` needs all five `R2_*` keys or boot fails; `local` writes to `backend/uploads/products` served at `/uploads/products`. Production defaults to `r2`; explicit `local` is allowed with a startup warning. The DB stores `url` + `publicId`. |
+| Anything not handled? | CD is deferred (`docs/CD-PROPOSAL.md`); online payments run only with Razorpay test keys (live keys refused until webhooks exist) and refunds go to the wallet ledger, not back to the card; the report `netRealized` cap absorbs ad-hoc refunds below the settled share. Access-token revocation and per-user coupon concurrency are enforced. Full list in `docs/PROJECT-GUIDE.md` §14. |
 
 ---
 
@@ -559,7 +587,7 @@ the 21 of them.
    layout, screens Figma never had, and the profile blocks that M16 scope
    excludes.
 10. **What is not finished?** CD: no host picked yet (`docs/CD-PROPOSAL.md`).
-    CI is in place and green: 319 backend tests, 357 Vitest frontend tests and a
+    CI is in place and green: 342 backend tests, 362 Vitest frontend tests and a
     Playwright e2e suite (15 tests in 6 specs) in GitHub Actions. Cart, checkout, orders,
     catalog and coupons were added after M16 as a practice build.
 11. **How does a guest cart survive sign-in, and what happens to lines that
@@ -624,5 +652,5 @@ the 21 of them.
 | Return reason minimum | 10 characters |
 | Rate limits | auth 50 / 15 min / IP; general writes 300 / 15 min / IP; catalog reads 600 / 15 min / IP; quote/checkout/payment-start 60 / 15 min per shopper (IP fallback) |
 | Home slots | hero 1, deal 1, featured 1-12 (default 4), bestseller 1-12 (default 4) |
-| Tests | backend 319 in 32 files, frontend 357 in 62 files, e2e 15 in 6 specs |
+| Tests | backend 342 in 32 files, frontend 362 in 62 files, e2e 15 in 6 specs |
 | Brand blue / footer / mark | `#1a44d6` / `#15171c` / `#0055FF` |

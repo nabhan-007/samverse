@@ -218,9 +218,9 @@ Branch `week-3` from `main`.
 new `backend/src/services/orderService.js`, migration script.
 
 Add:
-- `status`: `placed | packed | shipped | delivered | cancelled | returned`
-  (decision 7, confirmed 11 Dec; this replaces the earlier
-  `pending | shipped | out_for_delivery` ladder).
+- `status`: `placed | shipped | out_for_delivery | delivered | cancelled | returned`
+  (decision 7, confirmed 11 Dec; revised 31 Dec 2026: `packed` removed and
+  `out_for_delivery` added; legacy `pending`/`packed` rows migrate to `placed`).
 - `paymentMethod`: `cod` only for now.
 - Per item: `status` (`active | cancelled | return_requested | returned`),
   `cancelReason`, `returnReason`, `returnStatus` (`none | requested | approved | rejected`),
@@ -299,7 +299,7 @@ invoice button, cancel and return controls per the rules below.
 **Files:** `orderService.js`, `orderController.js`, `OrderDetail.jsx`,
 `backend/tests/orders.test.js`.
 
-- Allowed while `placed` or `packed`, not once `shipped` or later.
+- Allowed while `placed` only, not once `shipped` or later.
 - Whole order or selected items. Reason optional.
 - On cancel: increment stock once per item, guarded by `stockRestored`.
 - If every item is cancelled, order status becomes `cancelled`.
@@ -312,7 +312,8 @@ twice does not double-restore; a delivered order cannot be cancelled.
 
 **Files:** same as 2.3.
 
-- Only after `delivered`, per item.
+- Only after `delivered` and within `RETURN_WINDOW_DAYS` (default 7) of
+  `deliveredAt`, per item.
 - Reason mandatory, minimum 10 characters.
 - Item becomes `return_requested`. Admin approves or rejects.
 - Approve: item `returned`, stock increments once. Reject: item `active`,
@@ -356,8 +357,10 @@ all, page 2 keeps filters.
 `orderService.js`, `adminRoutes.js`.
 
 - Full order, user, address, items, totals, history.
-- Allowed transitions: `placed -> packed -> shipped -> delivered`, plus
-  `cancelled` before `shipped`. `returned` is set by an approved return.
+- Allowed transitions: `placed -> shipped -> out_for_delivery -> delivered`,
+  plus a one-step undo (`shipped -> placed`, `out_for_delivery -> shipped`,
+  `delivered -> out_for_delivery`). `cancelled` is allowed from `placed` only.
+  `returned` is set by an approved return.
 - Invalid transitions are rejected server-side.
 - Cancel restores stock once, same guard as user cancel.
 - Delivered enables return review; returns queue is a filter on the order list
@@ -411,7 +414,7 @@ filters match the product manager counts.
 | 4 | Blocked category scope | Hide the category and its products from the storefront; admin still sees both |
 | 5 | Branch name | `week-3`, cut from `main` after `week-2` merges |
 | 6 | Checkout layout | Accordion (address, then payment, then review) like IKEA, deferred here from the research pass. Alternative: one page with three steps |
-| 7 | Order status ladder | `placed → packed → shipped → delivered`, with `cancelled` and `returned` as terminal side states. Confirmed 11 Dec |
+| 7 | Order status ladder | `placed → shipped → out_for_delivery → delivered`, with `cancelled` and `returned` as terminal side states. Confirmed 11 Dec; revised 31 Dec 2026 (packed removed, out_for_delivery added, cancel only from placed) |
 
 ## Out of scope
 
