@@ -94,7 +94,7 @@ describe("AdminDashboard", () => {
               chart: {
                 period: "yearly",
                 year: Number(params.year),
-                buckets: [2022, 2023, 2024, 2025, 2026].map((label) => ({
+                buckets: [currentYear - 4, currentYear - 3, currentYear - 2, currentYear - 1, currentYear].map((label) => ({
                   key: label,
                   label: String(label),
                   orders: label === Number(params.year) ? 2 : 0,
