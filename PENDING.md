@@ -3,7 +3,7 @@
 Project backlog. Global agent tasks stay in `~/.config/opencode/AGENTS.md`;
 anything about Samverse lives here.
 
-Updated 31 Dec 2026.
+Updated 2 Jan 2027.
 
 Status 31 Dec: Modules 16-19 RAW checklists built and audited; audit rounds
 1-5 merged (`main` @ `abbe8f6`, CI run `52903613718` green) - backend
@@ -25,6 +25,9 @@ has no RAW file yet; see "Module 20 / Pre-Live Gate" below. Round 6
 post-M19 audit fixes pushed 31 Dec 2026 (commit `f0a23be`, see Round 6 below),
 CI run 52938017414 green: backend 352/352 in 32 files, frontend lint + 362
 tests + build, Playwright e2e 15/15.
+2 Jan 2027: Atlas access list cleared (all 31 `dev` temp IP entries removed via
+the Admin API; 0 left - run `scripts/atlas-allow-ip.ps1` before the next dev
+backend start); Razorpay test history left as-is (no API to delete it).
 Sections below keep their original dates as a build log.
 
 ## Module 18 plan
@@ -1546,8 +1549,11 @@ reconciliation deferred to Module 20):
   `6b35e79d7063438543c1898d`): 1 user, 1 address, 1 cart, 1 order, 1 payment
   attempt, 1 wallet transaction, 4 refresh tokens. Post-cleanup scan across
   all collections found 0 leftover references; users 9 -> 8; product stock
-  20 and variant stock 10. Razorpay test history and temporary Atlas IP
-  entries were left in place (owner to confirm removal).
+  20 and variant stock 10. Razorpay test history was left in place (no
+  gateway API to delete test history). Temporary Atlas IP entries (31
+  `dev YYYY-MM-DD` single-IP rows added 16 Dec - 2 Jan by
+  `scripts/atlas-allow-ip.ps1`) were deleted 2 Jan 2027 via the Atlas Admin
+  API; access list is empty.
 - Not exercised: real Razorpay refunds (no gateway Refund API integration),
   gateway decline/modal-close recovery beyond simulator tests, UPI/netbanking,
   and wallet split. Live keys remain fail-closed in
