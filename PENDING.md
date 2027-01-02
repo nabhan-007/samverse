@@ -41,9 +41,11 @@ removed, 1143 new images uploaded to R2 under `seed-*` (417 old R2 keys left
 until after the Atlas reseed). AdminDashboard yearly-chart test buckets made
 relative to the current year (2022-2026 fixture broke on 1 Jan 2027).
 Verified: frontend 363/363 + lint + build, backend 353/353 sequential,
-scratch-DB seed run (5 products, twice) and admin variant re-save check. Not
-yet done: Atlas reseed (run `scripts/atlas-allow-ip.ps1` then
-`npm run seed:catalog` when resuming), stale R2 key cleanup, push.
+scratch-DB seed run (5 products, twice) and admin variant re-save check.
+Pushed and reseeded Atlas the same day (51 products, 204 variants verified;
+temporary dev IP entry removed). Old R2 keys kept: 12 unlisted legacy products,
+65 unlisted variants and all 8 orders still reference them; live browser check
+pending.
 Sections below keep their original dates as a build log.
 
 ## Module 18 plan
