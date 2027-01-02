@@ -3,3 +3,21 @@ test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
+
+# Owner/agent internal files — kept on disk locally, never tracked
+AGENTS.md
+CLAUDE.md
+PENDING.md
+.planning/
+.opencode/
+.agents/
+.claude/
+docs/AUDIT-2026-12-12.md
+docs/CD-PROPOSAL.md
+docs/M18-PLAN.md
+docs/MOTION-AUDIT.md
+docs/PORT-FORWARDING.md
+docs/RESEARCH.md
+docs/SKILLS-AUDIT.md
+docs/STUDY-NOTES.md
+docs/research/

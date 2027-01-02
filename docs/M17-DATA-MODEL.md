@@ -168,6 +168,6 @@ per product is enforced by a unique index on the pair.
 
 None block the models. Before the storefront UI:
 
-1. Address validator API — `PENDING.md` #5.
-2. Reference-driven UX from PENDING #1: price filter control, category filter
+1. Address validator API.
+2. Reference-driven UX: price filter control, category filter
    control, image zoom behaviour, and confirmation of the soft-delete view.

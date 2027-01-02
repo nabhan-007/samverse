@@ -5,14 +5,12 @@ what every folder is for, how the storefront and the admin console work now, and
 why the code is arranged the way it is. Read this once and you can answer
 questions about any file in the repository.
 
-For review answers in spoken form, use `STUDY-NOTES.md`. This file is the map;
-that one is the script.
+For review answers, this file is the map.
 
 Status: docs updated 31 Dec 2026; Round 6 audit fixes merged to `main` -
 backend 352/352 tests in 32 files, frontend lint + 362/362 tests in 62 files +
-build, Playwright e2e 15/15 tests in 6 specs, CI green (run 52938017414, see
-`PENDING.md`). Nothing is deployed; CD is only a proposal in
-`docs/CD-PROPOSAL.md`.
+build, Playwright e2e 15/15 tests in 6 specs, CI green (run 52938017414).
+Nothing is deployed; CD is only a proposal.
 
 ---
 
@@ -995,8 +993,8 @@ VS Code port forwarding, no hosting. Only **5173** is forwarded and set to
 the Vite proxy sends `/api/*` to it, so there is one public origin, no CORS and
 the refresh/OAuth cookies stay same-site.
 
-The full procedure, including what to change in `.env` and in the two OAuth
-consoles, is in `PORT-FORWARDING.md`. Three things that bite if forgotten:
+The procedure covers what to change in `.env` and in the two OAuth consoles.
+Three things that bite if forgotten:
 
 - `frontend/.env` stays `VITE_API_URL=/api`; Vite only reads it at boot.
 - `backend/.env` must set `API_URL` and `FRONTEND_URL` to the forwarded 5173
@@ -1008,9 +1006,9 @@ consoles, is in `PORT-FORWARDING.md`. Three things that bite if forgotten:
   `Blocked request. This host is not allowed.`
 
 Deployment/CD is deliberately not started. There is no deploy config in the
-repo; `docs/CD-PROPOSAL.md` is a host comparison and outline (the recommended
-shape is serving the built SPA from Express on one origin so the refresh
-cookie stays same-origin). The owner picks the host first.
+repo; the host comparison is an outline only (the recommended shape is serving
+the built SPA from Express on one origin so the refresh cookie stays
+same-origin). The owner picks the host first.
 
 ---
 
@@ -1209,7 +1207,7 @@ access token; admin refresh cookie is separate).
 Listed here so nobody has to guess whether something is missing or skipped.
 
 - **Deployment / CD** — nothing is deployed and no deploy config exists. Host
-  options are in `docs/CD-PROPOSAL.md`; the owner picks the host first. The
+  options are still open; the owner picks the host first. The
   intended shape is one origin (Express serving the built SPA) so refresh
   cookies stay same-origin.
 - **Online payments** - Razorpay Checkout works only with test keys
@@ -1273,7 +1271,7 @@ Listed here so nobody has to guess whether something is missing or skipped.
   requests - backend job starts `mongo:8.0` as replica set `rs0` and runs the
   352 tests; frontend job runs lint + 362 Vitest tests + build; e2e job installs
   Chromium, runs `npm run e2e`, and uploads report/traces on failure. Last
-  checked green on Round 6 (run 52938017414, recorded in `PENDING.md`).
+  checked green on Round 6 (run 52938017414).
 
 ### Short-lived access tokens
 
@@ -1315,4 +1313,3 @@ blocked account.
    `OrderDetail.jsx` — the shopper flow end to end.
 8. `frontend/src/pages/admin/AdminUsers.jsx`, `AdminProductForm.jsx`,
    `AdminOrders.jsx`, `AdminOrderDetail.jsx`, `AdminHome.jsx` — the staff tools.
-9. `docs/STUDY-NOTES.md` — the spoken review answers and demo script.

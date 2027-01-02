@@ -26,7 +26,7 @@ project.
 | Admin side        | `/admin/login`, `/admin/users`, `/admin/users/:id` — search, pagination, sort, block/unblock, user detail and edit; plus `/admin/categories`, `/admin/products`, `/admin/inventory`, `/admin/reviews`, `/admin/coupons`, `/admin/orders`, `/admin/returns`, `/admin/home` |
 | User side         | `/` curated home, `/products` catalogue with facets and variants, signup with OTP, login, Google SSO, forgot password, profile, addresses, cart with guest merge, wishlist, coupons, COD/Razorpay/wallet checkout, wallet page, orders with cancel/returns/invoice, reviews |
 | Project structure | `backend/src/{routes,controllers,services,models,middlewares,validators,utils}`                                     |
-| Go live           | VS Code port forwarding — see `docs/PORT-FORWARDING.md`                                                             |
+| Go live           | VS Code port forwarding                                                                                             |
 
 ## Stack
 
@@ -172,8 +172,7 @@ npm run e2e
 GitHub Actions (`.github/workflows/ci.yml`) runs the same three suites on every
 push to `main` and on pull requests: backend 352 tests in 32 files on a `mongo:8.0`
 replica set, frontend lint + 362 Vitest tests in 62 files + build, and the 15
-e2e tests in 6 specs. CI last ran green on Round 6 (run 52938017414, recorded
-in `PENDING.md`).
+e2e tests in 6 specs. CI last ran green on Round 6 (run 52938017414).
 
 `seedDemoUsers.js` rebuilds 21 filler rows (`demo1…demo21@samverse.test`) whose
 password comes from `DEMO_PASSWORD` in the environment. They are filler
@@ -201,14 +200,10 @@ demotes any other admin so the old login stops working.
 
 ## Documentation
 
-For the review, read `docs/PROJECT-GUIDE.md` first, then `docs/STUDY-NOTES.md`.
+For the review, read `docs/PROJECT-GUIDE.md` first.
 
-| File                                                       | Read it for                                                                  |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `docs/PROJECT-GUIDE.md`                                    | how the whole project is put together — architecture, data model, every flow |
-| `docs/STUDY-NOTES.md`                                      | answers to give in the review and the demo script                            |
-| `docs/PORT-FORWARDING.md`                                  | making the project reachable for the reviewer                                |
-| `docs/CD-PROPOSAL.md`                                      | deferred deployment options and the single-origin layout (nothing deployed)  |
-| `PENDING.md`                                               | backlog and closed-work log                                                  |
-| `docs/AUDIT-2026-12-12.md`                                 | audit findings and fixes, with the 15 Dec status                             |
-| `FromHub/Module 16/Learnings/Project-RAW/FIGMA-CHANGES.md` | every deliberate deviation from the Figma file (in the course workspace)     |
+| File                          | Read it for                                                                  |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| `docs/PROJECT-GUIDE.md`       | how the whole project is put together — architecture, data model, every flow |
+| `docs/M17-DATA-MODEL.md`      | Module 17 data model contract — collections, routes and admin screens         |
+| `docs/atlas-guide/index.html` | MongoDB Atlas free-tier setup walkthrough with screenshots                   |
