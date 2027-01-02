@@ -43,9 +43,13 @@ relative to the current year (2022-2026 fixture broke on 1 Jan 2027).
 Verified: frontend 363/363 + lint + build, backend 353/353 sequential,
 scratch-DB seed run (5 products, twice) and admin variant re-save check.
 Pushed and reseeded Atlas the same day (51 products, 204 variants verified;
-temporary dev IP entry removed). Old R2 keys kept: 12 unlisted legacy products,
-65 unlisted variants and all 8 orders still reference them; live browser check
-pending.
+temporary dev IP entry removed). Patchright browser pass caught variant images
+on non-default colours still using local URLs; seedCatalog now rewrites colour
+images to R2 URLs too (and copies every colour photo in local mode), Atlas was
+reseeded again and the browser re-checked (Buds FE Mystic White, S25 Ultra
+Titanium Jetblack, Tab S10 Platinum Silver, Gear IconX, listing cards; all R2
+images loaded). Old R2 keys kept: 12 unlisted legacy products, 65 unlisted
+variants and all 8 orders still reference them.
 Sections below keep their original dates as a build log.
 
 ## Module 18 plan

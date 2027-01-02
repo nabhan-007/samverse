@@ -41,17 +41,20 @@ const ONLY = process.argv.slice(2);
     const category = await Category.findOne({ slug: item.category });
     if (!category) throw new Error(`No category for ${item.slug}`);
 
-    const images = [];
-    for (const image of item.images) {
-      if (useR2) {
-        images.push({ ...image, url: `${process.env.R2_PUBLIC_URL.replace(/\/$/, "")}/${image.publicId}` });
-        continue;
-      }
-      const file = path.basename(image.publicId).replace(/^seed-/, "");
+    const colourItems = (item.colours || []).flatMap((colour) => colour.images || []);
+    if (!useR2) {
+      // Local storage serves copied files; product and colour photos both need a copy.
+      const files = new Set(
+        [...item.images, ...colourItems].map((image) =>
+          path.basename(image.publicId).replace(/^seed-/, ""),
+        ),
+      );
       await fs.mkdir(SERVED, { recursive: true });
-      await fs.copyFile(path.join(ASSETS, file), path.join(SERVED, file));
-      images.push(image);
+      for (const file of files) await fs.copyFile(path.join(ASSETS, file), path.join(SERVED, file));
     }
+    const publicUrl = useR2 ? `${process.env.R2_PUBLIC_URL.replace(/\/$/, "")}/` : null;
+    const served = (image) => (publicUrl ? { ...image, url: `${publicUrl}${image.publicId}` } : image);
+    const images = item.images.map(served);
 
     const merged = await Product.findOne({ slug: item.slug }).select("mergedInto");
     if (merged?.mergedInto) continue;
@@ -86,8 +89,7 @@ const ONLY = process.argv.slice(2);
     if (rows.length) {
       // Product.images holds only the default colour gallery (3-10 images); pass the
       // other colour option images so new variant rows may claim their own photos.
-      const colourImages = (item.colours || []).flatMap((colour) => colour.images || []);
-      await variantService.replaceVariants(product._id, rows, colourImages);
+      await variantService.replaceVariants(product._id, rows, colourItems.map(served));
     } else {
       await variantService.applyProductFields(product);
       await variantService.syncProduct(product._id);
