@@ -50,6 +50,14 @@ reseeded again and the browser re-checked (Buds FE Mystic White, S25 Ultra
 Titanium Jetblack, Tab S10 Platinum Silver, Gear IconX, listing cards; all R2
 images loaded). Old R2 keys kept: 12 unlisted legacy products, 65 unlisted
 variants and all 8 orders still reference them.
+2 Jan 2027 (legacy R2 cleanup): 417 stale R2 seed keys deleted (only 138
+referenced, 279 unreferenced; temp backup kept outside repo). Atlas purge
+of 8 orders, 6 couponuses, 12 unlisted legacy products and 65 unlisted
+variants; 4 coupon usedCounts recomputed to 0; 6 carts trimmed. Leftover
+unlisted `test` product, its 1 active variant and 3 uploaded R2 files
+removed. Final state: 51 active products, 204 active variants (7 unlisted
+variants remain, 211 total), 1143 R2 seed keys (4 non-seed uploads remain,
+1147 objects total).
 Sections below keep their original dates as a build log.
 
 ## Module 18 plan
