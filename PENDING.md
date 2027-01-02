@@ -28,6 +28,22 @@ tests + build, Playwright e2e 15/15.
 2 Jan 2027: Atlas access list cleared (all 31 `dev` temp IP entries removed via
 the Admin API; 0 left - run `scripts/atlas-allow-ip.ps1` before the next dev
 backend start); Razorpay test history left as-is (no API to delete it).
+2 Jan 2027 (catalogue images): all 51 products rebuilt with official per-colour
+galleries - 152 colours, 1143 images (3-8 per colour, hero-first): 47 products
+from Samsung Mobile Press product galleries and 4 without press coverage from
+Samsung India PDP galleries (galaxy-buds2, galaxy-buds-core, galaxy-tab-s10 via
+Tab S10+ renders, galaxy-tab-s10-ultra). `product.images` holds the default
+colour's 3-8 photos (within the 3-10 model/admin cap); each variant owns its
+colour's images. `replaceVariants` accepts a seed-only `extraOwned` list for
+colour photos outside the product gallery; `ProductDetail` shows only the
+selected colour's images (no padding from other colours). 417 old seed jpgs
+removed, 1143 new images uploaded to R2 under `seed-*` (417 old R2 keys left
+until after the Atlas reseed). AdminDashboard yearly-chart test buckets made
+relative to the current year (2022-2026 fixture broke on 1 Jan 2027).
+Verified: frontend 363/363 + lint + build, backend 353/353 sequential,
+scratch-DB seed run (5 products, twice) and admin variant re-save check. Not
+yet done: Atlas reseed (run `scripts/atlas-allow-ip.ps1` then
+`npm run seed:catalog` when resuming), stale R2 key cleanup, push.
 Sections below keep their original dates as a build log.
 
 ## Module 18 plan

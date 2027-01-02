@@ -1084,6 +1084,37 @@ test("two options of one product keep their own stock and cart line", async () =
   assert.equal((await Product.findById(product._id).select("stock")).stock, 6);
 });
 
+test("replaceVariants accepts colour-owned seed images outside the product gallery", async () => {
+  const { product } = await makeScenario({ price: 1000, stock: 4 });
+  const colourImages = [
+    { url: "/uploads/products/seed/seed-a-1.jpg", publicId: "seed-a-1" },
+    { url: "/uploads/products/seed/seed-b-1.jpg", publicId: "seed-b-1" },
+  ];
+  const variants = await variantService.replaceVariants(
+    product._id,
+    [
+      { storage: "", colour: "Colour A", mrp: 1000, price: 900, stock: 2, images: [{ publicId: "seed-a-1" }] },
+      { storage: "", colour: "Colour B", mrp: 1000, price: 900, stock: 2, images: [{ publicId: "seed-b-1" }] },
+    ],
+    colourImages,
+  );
+  const byColour = Object.fromEntries(variants.map((variant) => [variant.attributes.colour, variant]));
+  const picked = (variant) => (variant.images || []).map((image) => [image.url, image.publicId]);
+  assert.deepEqual(picked(byColour["Colour A"]), [[colourImages[0].url, colourImages[0].publicId]]);
+  assert.deepEqual(picked(byColour["Colour B"]), [[colourImages[1].url, colourImages[1].publicId]]);
+  assert.equal((await Product.findById(product._id)).images.length, 3, "product gallery stays separate");
+
+  await assert.rejects(
+    () =>
+      variantService.replaceVariants(
+        product._id,
+        [{ storage: "", colour: "Colour C", mrp: 1000, price: 900, stock: 1, images: [{ publicId: "seed-c-1" }] }],
+        colourImages,
+      ),
+    (err) => err.status === 400,
+  );
+});
+
 test("legacy cart lines match the default option and upgrade beside new options", async () => {
   const { user, token, product } = await makeScenario({ price: 1000, stock: 9 });
   const variants = await variantService.replaceVariants(product._id, [

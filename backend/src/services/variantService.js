@@ -161,7 +161,9 @@ const rowNumber = (value, field) => {
   return number;
 };
 
-const replaceVariants = async (productId, rows) => {
+// extraOwned carries images stored on colour options (used by the seed script);
+// HTTP callers never pass it.
+const replaceVariants = async (productId, rows, extraOwned = []) => {
   if (!Array.isArray(rows) || rows.length === 0) fail(messages.variant.atLeastOneOption, BAD_REQUEST);
   if (rows.length > MAX_VARIANTS) fail(messages.variant.maxOptions(MAX_VARIANTS), BAD_REQUEST);
 
@@ -216,6 +218,10 @@ const replaceVariants = async (productId, rows) => {
         return sku;
       };
       const owned = new Map((product.images || []).map((image) => [image.publicId, image]));
+      for (const image of extraOwned) {
+        const publicId = String(image?.publicId ?? "").trim();
+        if (publicId && image?.url && !owned.has(publicId)) owned.set(publicId, image);
+      }
       const pickedImages = (row) => {
         if (!Array.isArray(row.images)) return null;
         // An option row also sends its own uploaded images back, so a public id is

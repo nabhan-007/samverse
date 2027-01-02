@@ -451,6 +451,17 @@ test("seed manifest gives every product a unique description within its category
   const byCategory = new Map();
   for (const product of manifest) {
     assert.ok(product.description?.trim(), `${product.slug} has no description`);
+    assert.ok(
+      product.images.length >= 3 && product.images.length <= 10,
+      `${product.slug} product gallery must stay within the 3-10 image limit`,
+    );
+    for (const colour of product.colours || []) {
+      assert.ok(colour.images?.length > 0, `${product.slug} ${colour.name} has no images`);
+      for (const image of colour.images) {
+        assert.match(image.url, /^\/uploads\/products\/seed\/.+\.jpg$/);
+        assert.equal(image.publicId, `seed-${image.url.split("/").pop()}`);
+      }
+    }
     if (!byCategory.has(product.category)) byCategory.set(product.category, new Map());
     const seen = byCategory.get(product.category);
     assert.equal(

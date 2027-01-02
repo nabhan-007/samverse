@@ -174,16 +174,8 @@ export default function ProductDetail() {
   const offer = mrp > price && mrp ? Math.round(((mrp - price) / mrp) * 100) : 0;
   const ownImages = selected?.images || [];
   const galleryImages = product.images || [];
-  const ownIds = new Set(ownImages.map((image) => image.publicId).filter(Boolean));
-  const images =
-    ownImages.length === 0
-      ? galleryImages
-      : ownImages.length >= 3
-        ? ownImages
-        : [
-            ...ownImages,
-            ...galleryImages.filter((image) => !ownIds.has(image.publicId)),
-          ].slice(0, 3);
+  // Never mix other colours' photos into a selected colour's gallery.
+  const images = ownImages.length > 0 ? ownImages : galleryImages;
   const imageIndex = Math.min(Math.max(active, 0), Math.max(images.length - 1, 0));
   const imageUrl = assetUrl(images[imageIndex]?.url);
   const soldOut = stock === 0;

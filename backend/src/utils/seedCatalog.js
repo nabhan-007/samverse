@@ -84,7 +84,10 @@ const ONLY = process.argv.slice(2);
       variantService.storageFromName({ name: item.name, specs: item.specs || {} }),
     );
     if (rows.length) {
-      await variantService.replaceVariants(product._id, rows);
+      // Product.images holds only the default colour gallery (3-10 images); pass the
+      // other colour option images so new variant rows may claim their own photos.
+      const colourImages = (item.colours || []).flatMap((colour) => colour.images || []);
+      await variantService.replaceVariants(product._id, rows, colourImages);
     } else {
       await variantService.applyProductFields(product);
       await variantService.syncProduct(product._id);

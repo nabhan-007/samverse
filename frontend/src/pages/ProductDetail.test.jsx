@@ -438,7 +438,7 @@ describe("ProductDetail variant selectors", () => {
     expect(screen.getByText("₹799")).toBeInTheDocument();
   });
 
-  it("pads a short colour gallery with product images to show at least three", async () => {
+  it("shows only the selected colour's images instead of padding with other colours", async () => {
     mockProduct({
       ...product,
       images: [
@@ -459,15 +459,25 @@ describe("ProductDetail variant selectors", () => {
     });
     renderPage();
 
-    expect(await screen.findByText("1 / 3")).toBeInTheDocument();
+    expect(await screen.findByText("1 / 2")).toBeInTheDocument();
     expect(screen.getByAltText("Galaxy Phone")).toHaveAttribute("src", "/one.jpg");
-    expect(screen.getByRole("group", { name: "Product images" }).querySelectorAll("img")).toHaveLength(3);
+    expect(screen.getByRole("group", { name: "Product images" }).querySelectorAll("img")).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("button", { name: "Next image" }));
-    expect(screen.getByText("2 / 3")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Next image" }));
-    expect(screen.getByText("3 / 3")).toBeInTheDocument();
-    expect(screen.getByAltText("Galaxy Phone")).toHaveAttribute("src", "/three.jpg");
+    expect(screen.getByText("2 / 2")).toBeInTheDocument();
+    expect(screen.getByAltText("Galaxy Phone")).toHaveAttribute("src", "/two.jpg");
+  });
+
+  it("falls back to product images when the selected colour has none", async () => {
+    mockProduct({
+      ...product,
+      images: [{ url: "/one.jpg", publicId: "one" }],
+      variants: [variant("graphite", { colour: "Graphite", isDefault: true, images: [] })],
+    });
+    renderPage();
+
+    expect(await screen.findByText("1 / 1")).toBeInTheDocument();
+    expect(screen.getByAltText("Galaxy Phone")).toHaveAttribute("src", "/one.jpg");
   });
 
   it("prioritises the main image for LCP and keeps thumbnails lazy", async () => {
